@@ -143,7 +143,7 @@ describe("admin panel: players, games and matches", () => {
       ["GET", "/api/admin/games"],
       ["PUT", "/api/admin/games/joker"],
     ] as const) {
-      expect((await p.json(method, path, {})).status, `${method} ${path}`).toBe(403);
+      expect((await p.json(method, path, method === "GET" ? undefined : {})).status, `${method} ${path}`).toBe(403);
     }
   });
 });
