@@ -19,8 +19,17 @@ function base32Decode(input: string): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** The configured owner with MFA enrolled and a step-up header for admin routes. */
-async function adminWithStepUp(): Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> {
+/**
+ * The configured owner with MFA enrolled and a step-up header for admin routes. Enrollment works
+ * once per database, so the tests in this file share one admin session (step-up lasts 15 minutes).
+ */
+let adminSession: Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> | null = null;
+function adminWithStepUp() {
+  adminSession ??= createAdminWithStepUp();
+  return adminSession;
+}
+
+async function createAdminWithStepUp(): Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> {
   const p = await player("panel_adm");
   p.uid = "owner-firebase-uid";
   p.tok = await token("owner-firebase-uid", { email: "owner@croco.test" });

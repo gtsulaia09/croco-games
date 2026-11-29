@@ -1,0 +1,4 @@
+# False positives reviewed by hand (gitleaks fingerprint: commit:file:rule:line).
+# DESIGN_REVIEW.md line 17 is prose about room-password hashing ("PBKDF2-SHA-256 with 20 000
+# iterations"), not a key.
+d2b8fc2d4c39ef1846aea90c31e88c33b241a6ff:docs/security/DESIGN_REVIEW.md:generic-api-key:17
