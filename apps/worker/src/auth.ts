@@ -180,15 +180,16 @@ export function requireStaff(allowed: Role[]): MiddlewareHandler<AppEnv> {
     if (!mfa?.enrolled_at) throw new ApiError("mfa_not_enrolled");
     const stepUp = c.req.header("X-Admin-Step-Up");
     if (!stepUp || !/^[A-Za-z0-9_-]{40,64}$/.test(stepUp)) throw new ApiError("step_up_required");
-    const row = await one<{ user_id: string }>(
+    const row = await one<{ user_id: string; created_at: number }>(
       c.env.DB,
-      "SELECT user_id FROM admin_step_up WHERE token_hash = ? AND user_id = ? AND auth_time = ? AND expires_at > ?",
+      "SELECT user_id, created_at FROM admin_step_up WHERE token_hash = ? AND user_id = ? AND auth_time = ? AND expires_at > ?",
       await sha256Hex(stepUp),
       auth.user.id,
       auth.token.authTime,
       Date.now(),
     );
     if (!row) throw new ApiError("step_up_required");
+    c.set("stepUpIssuedAt", row.created_at);
     await next();
   };
 }

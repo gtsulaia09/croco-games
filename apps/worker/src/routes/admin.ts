@@ -53,6 +53,18 @@ function assertStaffRole(c: Ctx): void {
   if (!c.get("config").admin.enabled) throw new ApiError("service_unavailable");
 }
 
+/**
+ * Sensitive staff actions (roles, platform settings, recovery codes) need fresh proof: a sign-in
+ * or an authenticator code from the last 10 minutes. The panel's day-long step-up alone is not enough.
+ */
+function assertRecentStaffProof(c: Ctx): void {
+  const now = Date.now();
+  if (now - c.get("auth").token.authTime * 1000 <= LIMITS.admin.recentAuthMs) return;
+  const issued = c.get("stepUpIssuedAt");
+  if (issued !== undefined && now - issued <= LIMITS.admin.recentAuthMs) return;
+  throw new ApiError("recent_auth_required");
+}
+
 async function mfaFailuresRecently(c: Ctx): Promise<number> {
   const row = await one<{ n: number }>(
     c.env.DB,
@@ -181,6 +193,16 @@ adminRoutes.post("/admin/mfa/verify", async (c) => {
   return c.json(await issueStepUp(c));
 });
 
+/** "Lock panel": ends this step-up session on the server, so the token is useless even if copied. */
+adminRoutes.post("/admin/mfa/lock", async (c) => {
+  const { user } = c.get("auth");
+  const token = c.req.header("X-Admin-Step-Up");
+  if (token && /^[A-Za-z0-9_-]{40,64}$/.test(token)) {
+    await run(c.env.DB, "DELETE FROM admin_step_up WHERE token_hash = ? AND user_id = ?", await sha256Hex(token), user.id);
+  }
+  return c.json({ ok: true });
+});
+
 adminRoutes.post("/admin/mfa/recover", async (c) => {
   assertStaffRole(c);
   const { user } = c.get("auth");
@@ -200,7 +222,7 @@ adminRoutes.post("/admin/mfa/recover", async (c) => {
 
 adminRoutes.post("/admin/mfa/recovery-codes/regenerate", staff, async (c) => {
   await rateLimit(c, "auth", "mfa_regenerate", c.get("auth").user.id);
-  assertRecentAuth(c);
+  assertRecentStaffProof(c);
   const codes = generateRecoveryCodes(LIMITS.admin.recoveryCodes);
   await storeRecoveryCodes(c, codes);
   await audit(c, "mfa.recovery_codes_regenerated", "user", c.get("auth").user.id);
@@ -343,7 +365,7 @@ adminRoutes.post("/admin/users/:id/revoke-sessions", staff, async (c) => {
 adminRoutes.post("/admin/users/:id/roles", adminOnly, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  assertRecentAuth(c);
+  assertRecentStaffProof(c);
   const target = await targetInfo(c, c.req.param("id"));
   if (target.id === user.id) throw new ApiError("forbidden");
   const input = await readJson(c, adminRoleChangeSchema);
@@ -655,7 +677,7 @@ adminRoutes.get("/admin/settings", adminOnly, async (c) => {
 adminRoutes.put("/admin/settings", adminOnly, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  assertRecentAuth(c);
+  assertRecentStaffProof(c);
   const input = await readJson(c, adminSettingsSchema);
   const before = await getSettings(c.env, true);
   const now = Date.now();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env, SELF } from "cloudflare:test";
-import { currentTimeStep, totpCodeAt } from "@croco/security";
+import { currentTimeStep, randomToken, sha256Hex, totpCodeAt } from "@croco/security";
 import { attach, msgId, ORIGIN, player, token, type Client } from "./helpers";
 
 function base32Decode(input: string): Uint8Array {
@@ -21,7 +21,7 @@ function base32Decode(input: string): Uint8Array {
 
 /**
  * The configured owner with MFA enrolled and a step-up header for admin routes. Enrollment works
- * once per database, so the tests in this file share one admin session (step-up lasts 15 minutes).
+ * once per database, so the tests in this file share one admin session (step-up lasts a day).
  */
 let adminSession: Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> | null = null;
 function adminWithStepUp() {
@@ -178,5 +178,40 @@ describe("chat mute and username changes", () => {
     expect((await q.json("PATCH", "/api/me/profile", { username: name })).body.error.code).toBe("username_taken");
     expect((await q.json("PATCH", "/api/me/profile", { username: "x" })).status).toBe(400);
     expect((await q.json("PATCH", "/api/me/profile", { username: "Moderator_1" })).status).toBe(400);
+  });
+});
+
+describe("day-long admin step-up", () => {
+  it("asks for a fresh code before role changes and ends the session on lock", async () => {
+    const { admin } = await adminWithStepUp();
+    const target = await player("panel_mod");
+    const signedIn = admin.tok;
+    // Signed in an hour ago: only a recent authenticator check can prove presence.
+    const oldAuth = Math.floor(Date.now() / 1000) - 3600;
+    admin.tok = await token("owner-firebase-uid", { email: "owner@croco.test", authTime: oldAuth });
+    const stepUpIssuedAt = async (createdAt: number) => {
+      const raw = randomToken(32);
+      await env.DB.prepare("INSERT INTO admin_step_up (token_hash, user_id, auth_time, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(await sha256Hex(raw), admin.userId, oldAuth, Date.now() + 86_400_000, createdAt)
+        .run();
+      return { "X-Admin-Step-Up": raw };
+    };
+    try {
+      const grant = { role: "moderator", action: "grant" };
+      const hourOld = await stepUpIssuedAt(Date.now() - 3_600_000);
+      expect((await admin.json("GET", "/api/admin/overview", undefined, hourOld)).status).toBe(200);
+      const refused = await admin.json("POST", `/api/admin/users/${target.userId}/roles`, grant, hourOld);
+      expect(refused.status).toBe(403);
+      expect(refused.body.error.code).toBe("recent_auth_required");
+
+      const fresh = await stepUpIssuedAt(Date.now());
+      expect((await admin.json("POST", `/api/admin/users/${target.userId}/roles`, grant, fresh)).status).toBe(200);
+      expect((await admin.json("GET", `/api/admin/users/${target.userId}`, undefined, fresh)).body.user.roles).toContain("moderator");
+
+      expect((await admin.json("POST", "/api/admin/mfa/lock", undefined, fresh)).status).toBe(200);
+      expect((await admin.json("GET", "/api/admin/overview", undefined, fresh)).body.error.code).toBe("step_up_required");
+    } finally {
+      admin.tok = signedIn;
+    }
   });
 });

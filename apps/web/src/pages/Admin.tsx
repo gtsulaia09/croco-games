@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Flag, Lock, ShieldAlert, ShieldCheck, Users as UsersIcon } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Flag, Lock, LogOut, ShieldAlert, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import { GAME_TYPES, type PlatformSettingsDto as PlatformSettings, type PublicUser } from "@croco/shared/client";
 import { api, ApiError, clearStepUp, get, hasStepUp, post, setStepUp } from "../lib/api";
 import { useSession } from "../store/session";
@@ -22,19 +22,39 @@ export default function Admin() {
 
   useEffect(() => {
     get<{ enrolled: boolean }>("/api/admin/mfa/status").then(setMfa).catch(setError);
-    return () => clearStepUp();
   }, []);
 
-  // A step-up token expires after 15 minutes; any request answering step_up_required locks the panel again.
-  const guard = useCallback(<T,>(p: Promise<T>): Promise<T> => {
-    return p.catch((e: unknown) => {
-      if (e instanceof ApiError && (e.code === "step_up_required" || e.code === "mfa_required")) {
+  // Sensitive actions (roles, platform settings) ask for a fresh authenticator code; the answer
+  // resolves this promise, and the action is sent again.
+  const [confirming, setConfirming] = useState<{ resolve(ok: boolean): void } | null>(null);
+  const reconfirm = useCallback(() => new Promise<boolean>((resolve) => setConfirming({ resolve })), []);
+
+  // The step-up lasts a day (until "Lock panel" or sign-out); a request answering step_up_required locks the panel again.
+  const guard = useCallback(
+    <T,>(task: Promise<T> | (() => Promise<T>)): Promise<T> => {
+      const lockOn = (e: unknown): never => {
+        if (e instanceof ApiError && (e.code === "step_up_required" || e.code === "mfa_required")) {
+          clearStepUp();
+          setUnlocked(false);
+        }
+        throw e;
+      };
+      return (typeof task === "function" ? task() : task).catch(async (e: unknown) => {
+        if (e instanceof ApiError && e.code === "recent_auth_required" && typeof task === "function" && (await reconfirm())) return task().catch(lockOn);
+        return lockOn(e);
+      });
+    },
+    [reconfirm],
+  );
+
+  const lockPanel = () => {
+    void post("/api/admin/mfa/lock")
+      .catch(() => undefined)
+      .finally(() => {
         clearStepUp();
         setUnlocked(false);
-      }
-      throw e;
-    });
-  }, []);
+      });
+  };
 
   if (!me?.roles.some((r) => r === "admin" || r === "moderator")) return <ErrorText error="forbidden" />;
   if (!mfa) return error ? <ErrorText error={error} /> : <Spinner />;
@@ -64,10 +84,23 @@ export default function Admin() {
             <p className="text-xs text-muted mt-0.5">{t("ui.staffConsole")}</p>
           </div>
         </div>
-        <span className="chip bg-primary/14 text-primary border border-primary/35">
-          <Lock size={11} /> {t("admin.mfaVerified")}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="chip bg-primary/14 text-primary border border-primary/35">
+            <Lock size={11} /> {t("admin.mfaVerified")}
+          </span>
+          <button className="btn-ghost btn-sm" onClick={lockPanel}>
+            <LogOut size={14} /> {t("admin.lockPanel")}
+          </button>
+        </div>
       </div>
+      {confirming && (
+        <ConfirmCode
+          onDone={(ok) => {
+            confirming.resolve(ok);
+            setConfirming(null);
+          }}
+        />
+      )}
 
       <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist">
         {tabs.map((x) => (
@@ -98,7 +131,58 @@ export default function Admin() {
   );
 }
 
-type Guard = <T>(p: Promise<T>) => Promise<T>;
+/** Runs an admin request; pass a function (not a promise) when the action may need a fresh authenticator code. */
+type Guard = <T>(task: Promise<T> | (() => Promise<T>)) => Promise<T>;
+
+/** Asks for a fresh authenticator code before a sensitive action (granting roles, platform settings). */
+function ConfirmCode({ onDone }: { onDone(ok: boolean): void }) {
+  const t = useT();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const cancel = useCallback(() => onDone(false), [onDone]);
+  return (
+    <Modal open onClose={cancel} title={t("admin.confirmTitle")}>
+      <form
+        className="grid gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          post<{ stepUpToken: string; expiresAt: number }>("/api/admin/mfa/verify", { code: code.trim() })
+            .then((r) => {
+              setStepUp(r.stepUpToken, r.expiresAt);
+              onDone(true);
+            })
+            .catch((err: unknown) => {
+              setError(err);
+              setCode("");
+            })
+            .finally(() => setBusy(false));
+        }}
+      >
+        <p className="text-sm text-text-2">{t("admin.confirmBody")}</p>
+        <label>
+          <span className="label">{t("admin.code")}</span>
+          <input
+            className="input font-mono text-center text-lg tracking-[0.25em]"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            pattern="\d{6}"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            required
+          />
+        </label>
+        <ErrorText error={error} />
+        <button className="btn-primary h-11" disabled={busy}>
+          {t("admin.verify")}
+        </button>
+      </form>
+    </Modal>
+  );
+}
 
 function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocked(): void }) {
   const t = useT();
@@ -357,7 +441,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
   const [profileId, setProfileId] = useState<string | null>(null);
   // Taken once per visit: render stays pure (the list reloads after every action anyway).
   const [now] = useState(() => Date.now());
-  const act = (p: Promise<unknown>) => guard(p).then(reload).catch(setError);
+  const act = (p: Promise<unknown> | (() => Promise<unknown>)) => guard(p).then(reload).catch(setError);
   return (
     <div className="grid gap-3">
       <form
@@ -430,7 +514,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                           {isAdmin && (
                             <button
                               className="btn-ghost btn-sm"
-                              onClick={() => act(post(`/api/admin/users/${u.id}/roles`, { role: "moderator", action: u.roles.includes("moderator") ? "revoke" : "grant" }))}
+                              onClick={() => act(() => post(`/api/admin/users/${u.id}/roles`, { role: "moderator", action: u.roles.includes("moderator") ? "revoke" : "grant" }))}
                             >
                               {u.roles.includes("moderator") ? t("admin.revokeMod") : t("admin.grantMod")}
                             </button>
@@ -687,7 +771,7 @@ function SettingsTab({ guard }: { guard: Guard }) {
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
-        void guard(api("PUT", "/api/admin/settings", draft))
+        void guard(() => api("PUT", "/api/admin/settings", draft))
           .then(() => setSaved(true))
           .catch(setError);
       }}

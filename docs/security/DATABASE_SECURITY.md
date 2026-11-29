@@ -44,7 +44,7 @@ Croco Games uses **Cloudflare D1 (SQLite)** for persistent relational records an
 | Account passwords | Firebase Auth only | Managed by Firebase (never in D1) | Account lifetime |
 | Admin TOTP secrets | `admin_mfa.secret_enc` | AES-256-GCM with `MFA_ENCRYPTION_KEY` + user AAD | Until unenrolled / deleted |
 | Recovery codes | `admin_recovery_codes.code_hash` | HMAC-SHA-256 with `RECOVERY_CODE_PEPPER` | Until used / regenerated |
-| Step-up tokens & invite link codes | `admin_step_up`, `invite_links` | SHA-256 hash only | 15 min / 2 hours |
+| Step-up tokens & invite link codes | `admin_step_up`, `invite_links` | SHA-256 hash only | 24 hours / 2 hours |
 | Room passwords | RoomDO storage only | PBKDF2-SHA-256 + 16-byte salt (never in D1/API) | Room lifetime |
 | Hidden game state (cards/deck) | RoomDO storage only | Never written to D1 or sent unredacted | Match lifetime only |
 | IP addresses | Not stored raw | Truncated `HMAC-SHA-256(IP_HASH_KEY, ip)` + coarse country | 90 days |

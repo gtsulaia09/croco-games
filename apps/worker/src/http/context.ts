@@ -45,6 +45,8 @@ export interface Variables {
   ipHash: string;
   country: string | null;
   auth: AuthState;
+  /** When the admin step-up token on this request was issued (set by requireStaff). */
+  stepUpIssuedAt?: number;
 }
 
 export type AppEnv = { Bindings: Env; Variables: Variables };

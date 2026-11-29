@@ -95,7 +95,7 @@ Create separate Firebase projects for staging, demo (optional), and production:
 2. Re-authenticate if prompted (`auth_time ≤ 10 min`).
 3. Scan/enter the TOTP secret into an authenticator app (Google Authenticator, Aegis, 1Password, etc.) and confirm with the 6-digit code.
 4. Store the 10 one-time recovery codes offline in an enterprise vault.
-5. Verify that privileged admin tabs unlock only after TOTP step-up and re-lock after 15 minutes.
+5. Verify that privileged admin tabs unlock only after TOTP step-up and re-lock after 24 hours or "Lock panel"; granting a role asks for a fresh code.
 
 ### 10. Configure Worker & GitHub Secrets
 Generate strong random secrets locally (see `docs/security/SECRETS_MANAGEMENT.md`) and upload directly to Cloudflare:

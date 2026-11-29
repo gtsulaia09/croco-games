@@ -52,7 +52,8 @@ export const LIMITS = {
     maxFriends: 500,
   },
   admin: {
-    stepUpTtlMs: 15 * 60_000,
+    /** An authenticator check keeps the admin panel open for a day, until "Lock panel" or sign-out. */
+    stepUpTtlMs: 24 * 60 * 60_000,
     recentAuthMs: 10 * 60_000,
     mfaFailuresPer15Min: 5,
     recoveryCodes: 10,
