@@ -26,6 +26,17 @@ interface SessionState {
 let lobby: TicketSocket<ServerLobbyMessage> | null = null;
 let started = false;
 
+/** Kinds the server stores (they count as unread; the others are live-only). */
+const COUNTED_KINDS = new Set<NotificationDto["kind"]>(["friend_request", "friend_accepted", "game_invitation", "invitation_accepted", "match_completed", "announcement"]);
+
+type NotificationListener = (n: NotificationDto) => void;
+const listeners = new Set<NotificationListener>();
+/** Called once for every notification that arrives live (sound, desktop alerts). Returns an unsubscribe. */
+export function onLiveNotification(fn: NotificationListener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 function startLobby(set: (p: Partial<SessionState>) => void, getState: () => SessionState): void {
   if (lobby) return;
   lobby = new TicketSocket<ServerLobbyMessage>(
@@ -35,7 +46,16 @@ function startLobby(set: (p: Partial<SessionState>) => void, getState: () => Ses
       if (msg.type === "hello") set({ unread: msg.unread });
       if (msg.type === "notification") {
         const st = getState();
-        set({ liveNotifications: [msg.notification, ...st.liveNotifications].slice(0, 5), unread: st.unread + (msg.notification.kind === "friend_online" ? 0 : 1) });
+        const n = msg.notification;
+        if (st.liveNotifications.some((x) => x.id === n.id)) return;
+        set({ liveNotifications: [n, ...st.liveNotifications].slice(0, 6), unread: st.unread + (COUNTED_KINDS.has(n.kind) ? 1 : 0) });
+        for (const fn of listeners) {
+          try {
+            fn(n);
+          } catch {
+            // A failing listener (sound, desktop alert) must not break the lobby socket.
+          }
+        }
       }
       if (msg.type === "presence") set({ presence: { ...getState().presence, [msg.userId]: msg.status } });
     },

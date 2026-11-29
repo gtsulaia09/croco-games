@@ -4,10 +4,14 @@
  * 24 hands in four sets (1→8, 4×9, 8→1, 4×9), exact bidding with the dealer restriction,
  * high/low jokers, the ხიშტი penalty and the set premia, both chosen by the table creator. The "nines" game (ცხრიანები) plays four sets of
  * four nine-card deals (16 deals). Variations are configurable.
+ *
+ * Pairs (`pairs`, 2 v 2): partners sit opposite (seats 0+2 against 1+3). Every rule — bids, the
+ * dealer restriction, khishti, premia and erasures — still applies to each player on their own;
+ * a team's score is the sum of its two players' totals and the match is ranked by team.
  */
 import { z } from "zod";
 import { DECK_36_JOKERS, isJoker, rankValue, suitOf, SUITS, type Card, type Suit } from "../../core/cards";
-import { deepClone, fail, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
+import { deepClone, fail, oppositeTeams, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
 import { pick, shuffle } from "../../core/rng";
 
 const PLAYERS = 4;
@@ -35,6 +39,8 @@ export const jokerConfigSchema = z.strictObject({
   nineTrump: z.enum(["lastCard", "choose"]).default("choose"),
   /** When a high joker is led naming a non-trump suit and someone trumps: does the trump win? */
   ledJokerTrumped: z.enum(["trumpWins", "jokerWins"]).default("trumpWins"),
+  /** Pairs (2 v 2): partners opposite, team score = sum of the partners' scores. */
+  pairs: z.boolean().default(false),
 });
 export type JokerConfig = z.infer<typeof jokerConfigSchema>;
 
@@ -131,6 +137,10 @@ export interface JokerView {
   /** The table's scoring rules, shown on the score sheet. */
   rules: { hist: JokerConfig["hist"]; setBonus: JokerConfig["setBonus"] };
   handCounts: number[];
+  /** Team index per seat in a pairs game ([0, 1, 0, 1]), or null when everyone plays alone. */
+  teams: number[] | null;
+  /** Team totals (sum of the partners' totals) in a pairs game, or null. */
+  teamTotals: number[] | null;
   you: { seat: number; hand: Card[]; forbiddenBid: number | null; playable: Card[] } | null;
 }
 
@@ -140,6 +150,28 @@ export function jokerSchedule(ruleset: JokerConfig["ruleset"]): number[][] {
 }
 
 const seatAfter = (s: number, k = 1) => (s + k) % PLAYERS;
+
+/** Team per seat for a pairs game, or null. Saved matches from before pairs have no `pairs` key. */
+export function jokerTeams(config: Pick<JokerConfig, "pairs">): number[] | null {
+  return config.pairs ? oppositeTeams(PLAYERS) : null;
+}
+
+/** Sum of the partners' totals per team. */
+export function teamTotals(totals: readonly number[], teams: readonly number[]): number[] {
+  const out = [0, 0];
+  totals.forEach((v, s) => (out[teams[s]!]! += v));
+  return out;
+}
+
+/**
+ * Match placements. Alone: by total (ties share). Pairs: by team total — both partners get their
+ * team's placement, the better team 1 and the other 2 (a tie places both teams first).
+ */
+export function jokerPlacements(totals: readonly number[], teams: readonly number[] | null): number[] {
+  if (!teams) return placementsFromScores(totals);
+  const byTeam = teamTotals(totals, teams);
+  return teams.map((team) => 1 + byTeam.filter((v) => v > byTeam[team]!).length);
+}
 
 function startHand(state: JokerState, ctx: EngineContext, events: PublicEvent[]): void {
   state.cards = state.schedule[state.setIndex]![state.handInSet]!;
@@ -476,6 +508,8 @@ export const jokerEngine: GameEngine<JokerState, JokerAction, JokerConfig, Joker
       bonuses: deepClone(state.bonuses),
       rules: { hist: state.config.hist, setBonus: state.config.setBonus },
       handCounts: state.hands.map((h) => h.length),
+      teams: jokerTeams(state.config),
+      teamTotals: state.config.pairs ? teamTotals(state.totals, oppositeTeams(PLAYERS)) : null,
       you:
         seat === null
           ? null
@@ -489,7 +523,8 @@ export const jokerEngine: GameEngine<JokerState, JokerAction, JokerConfig, Joker
   },
 
   isOver: (state) => state.phase === "over",
-  outcome: (state) => ({ placements: placementsFromScores(state.totals), scores: [...state.totals] }),
+  outcome: (state) => ({ placements: jokerPlacements(state.totals, jokerTeams(state.config)), scores: [...state.totals] }),
+  teams: (config) => jokerTeams(config),
   timeoutAction: (state, seat, ctx) => jokerEngine.bot({ view: jokerEngine.view(state, seat), legal: legal(state, seat), seat, difficulty: "easy", rng: ctx.rng }),
 
   bot({ view, legal: options, difficulty, rng }) {

@@ -10,9 +10,11 @@ export interface JokerTableRules {
   hist: JokerKhishti;
   /** Nine-card deals: the player after the dealer declares trump, or the dealer's last card shows it. */
   nineTrump: JokerNineTrump;
+  /** Pairs (2 v 2): partners opposite, team score = sum of the partners' scores. */
+  pairs: boolean;
 }
 
-export const DEFAULT_JOKER_RULES: JokerTableRules = { ruleset: "standard", setBonus: "eraseLast", hist: "perCard", nineTrump: "choose" };
+export const DEFAULT_JOKER_RULES: JokerTableRules = { ruleset: "standard", setBonus: "eraseLast", hist: "perCard", nineTrump: "choose", pairs: false };
 
 /** Reads table rules from URL parameters, falling back to the defaults for anything unknown. */
 export function jokerRulesFromParams(params: URLSearchParams): JokerTableRules {
@@ -22,6 +24,7 @@ export function jokerRulesFromParams(params: URLSearchParams): JokerTableRules {
     setBonus: pick(params.get("premia"), JOKER_PREMIA, DEFAULT_JOKER_RULES.setBonus),
     hist: pick(params.get("khishti"), JOKER_KHISHTI, DEFAULT_JOKER_RULES.hist),
     nineTrump: pick(params.get("trump"), JOKER_NINE_TRUMP, DEFAULT_JOKER_RULES.nineTrump),
+    pairs: params.get("pairs") === "1",
   };
 }
 
@@ -31,6 +34,7 @@ export function jokerRulesToParams(rules: JokerTableRules): Record<string, strin
   if (rules.setBonus !== DEFAULT_JOKER_RULES.setBonus) out.premia = rules.setBonus;
   if (rules.hist !== DEFAULT_JOKER_RULES.hist) out.khishti = rules.hist;
   if (rules.nineTrump !== DEFAULT_JOKER_RULES.nineTrump) out.trump = rules.nineTrump;
+  if (rules.pairs) out.pairs = "1";
   return out;
 }
 
@@ -52,8 +56,8 @@ function Choice<T extends string>({ name, legend, value, options, label, hint, o
 }
 
 /**
- * Before a Joker practice game: clean, effortless rule cards for format, premia,
- * nine-card trump declaration, and khishti penalty.
+ * Before a Joker practice game: clean, effortless rule cards for format, players (alone or in
+ * pairs), premia, nine-card trump declaration, and khishti penalty.
  */
 export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRules; onChange(patch: Partial<JokerTableRules>): void; onStart(): void }) {
   const t = useT();
@@ -83,6 +87,15 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
         options={["standard", "nines"] as const}
         label={(v) => t(`joker.rulesets.${v}`)}
         onChange={(ruleset) => onChange({ ruleset })}
+      />
+      <Choice
+        name="players"
+        legend={t("gx.joker.players")}
+        value={rules.pairs ? "pairs" : "solo"}
+        options={["solo", "pairs"] as const}
+        label={(v) => t(`gx.joker.modes.${v}`)}
+        hint={(v) => t(`gx.joker.modeHints.${v}`)}
+        onChange={(v) => onChange({ pairs: v === "pairs" })}
       />
       <Choice
         name="premia"

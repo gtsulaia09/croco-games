@@ -252,22 +252,16 @@ button.hud-chip:hover {
   --felt-lo: #083a21;
 }
 
-.gt-felt[data-felt="shortdeck"] {
-  --felt-hi: #8c2d3c;
-  --felt: #631a27;
-  --felt-lo: #310a12;
+.gt-felt[data-felt="phurti"] {
+  --felt-hi: #2f7d6b;
+  --felt: #1d5c4e;
+  --felt-lo: #0c2e27;
 }
 
 .gt-felt[data-felt="omaha"] {
   --felt-hi: #2a6aa4;
   --felt: #194c7b;
   --felt-lo: #0b2643;
-}
-
-.gt-felt[data-felt="omaha_hilo"] {
-  --felt-hi: #4a4a96;
-  --felt: #31316d;
-  --felt-lo: #17173a;
 }
 
 /* Wooden table top (dominoes) */
@@ -1771,4 +1765,60 @@ button.chain-end {
   .p-board {
     gap: 4px;
   }
+}
+
+/* Rule-defined chess clock (turn time + personal time bank), shown above the table. */
+.game-clock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.game-clock-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--navy-2);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.game-clock-seat[data-active] {
+  border-color: rgba(39, 182, 84, 0.55);
+  background: rgba(24, 149, 65, 0.16);
+}
+
+.game-clock-seat[data-low] {
+  border-color: rgba(217, 68, 63, 0.6);
+  background: rgba(187, 44, 44, 0.2);
+  color: #ffb3ae;
+}
+
+.game-clock-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-clock-turn,
+.game-clock-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.game-clock-bank {
+  opacity: 0.75;
+}
+
+.game-clock-bank[data-draining] {
+  opacity: 1;
+  color: var(--gold);
 }

@@ -1,5 +1,25 @@
 # Croco Games — Game Rules & Engine Specifications
 
+> **Current rules (2026-11-29): the per-game documents below are authoritative.** They implement
+> `game-rulesPrompt.md` (owner’s rules, 2026-11-29) and list every interpretation of an open
+> point. The sections further down describe the earlier (2026-11-25) handbook and are kept for
+> history only; where they differ, the per-game document wins.
+>
+> | Game | Rules |
+> |---|---|
+> | Joker (incl. 2 v 2 pairs mode) | [rules/joker.md](rules/joker.md) |
+> | Japanese Joker | [rules/japanese_joker.md](rules/japanese_joker.md) |
+> | 3-Card Bura | [rules/bura3.md](rules/bura3.md) |
+> | 5-Card Bura (1 v 1 and 2 v 2) | [rules/bura5.md](rules/bura5.md) |
+> | Poker — Texas Hold’em and Omaha | [rules/poker.md](rules/poker.md) |
+> | Dominoes | [rules/dominoes.md](rules/dominoes.md) |
+> | Nardi — Georgian Nardi, International Backgammon, Long Nardi | [rules/backgammon.md](rules/backgammon.md) |
+> | Phurti (new) | [rules/phurti.md](rules/phurti.md) |
+>
+> Short Deck and Omaha Hi-Lo were removed. Platform-wide: games with a rule clock (3-Card Bura,
+> Dominoes) get a per-player time bank enforced by the room server; staff can cancel a running
+> match after a verified technical failure (no result, no rating change — there is no wallet).
+
 All ten game modes run as independent, server-authoritative engines inside `packages/game-engine/src/games/`. Every rule variation documented here is configurable at room creation and validated strictly on the server.
 
 **Source of the rules (2026-11-25):** the owner's handbook _„თამაშების წესები და ტერმინების ლექსიკონი"_ (10 games, rules and glossary), which cites pagat.com (Joker), mygame.ge (Japanese Joker), parabura.ge (Bura), nardeon.com (long nardi), tamashebi.cc (dominoes) and PokerStars (poker). Where the handbook leaves a detail open, the choice made here is marked **Interpretation**. House variants stay available as room options but are off by default.

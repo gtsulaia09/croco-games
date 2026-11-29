@@ -1,0 +1,105 @@
+# 3-Card Bura (ბურა, 3 კარტი) — rules as implemented
+
+Engine: `packages/game-engine/src/games/bura3/index.ts` · tests: `bura3/bura3.test.ts` ·
+board: `apps/web/src/games/Bura3Board.tsx` · source: `game-rulesPrompt.md`, "3-Card Bura".
+
+## Players and cards
+- Two players, one against one.
+- 20-card pack: T, J, Q, K, A in hearts, diamonds, spades and clubs. No jokers, no low cards.
+- Card points: Ace 11, Ten 10, King 4, Queen 3, Jack 2 (120 in the pack).
+- Card strength (separate from points): inside a suit A > T > K > Q > J. Any trump beats any
+  non-trump. A card of another non-trump suit never beats.
+
+## Start of every hand: colour call
+1. The engine draws (secure RNG) which player calls the colour.
+2. That player calls RED or BLACK.
+3. The pack is shuffled; three cards each are dealt one at a time, alternating (the caller's
+   opponent first). The next card is turned face up: its suit is trump. It lies at the bottom of
+   the stock and is the last card drawn.
+4. The call is checked against the colour of that trump card (hearts/diamonds red,
+   spades/clubs black). Correct → the caller leads. Wrong → the opponent leads.
+5. No call in time → the engine draws the first player at random (it is not a loss).
+All of this is decided by the server; the client only sends the colour.
+
+## Playing a trick
+- The leader plays 1, 2 or 3 cards of one suit, in any order (never more cards than the
+  opponent holds).
+- The opponent answers with the same number of cards:
+  - **Beat**: every led card is beaten one-for-one by a distinct card (higher card of its suit,
+    or a trump). Then the answering player takes the trick.
+  - **Surrender face down**: if they cannot (or do not want to) beat, they give the same number of
+    cards face down; the leader takes the trick. If at least one led card stays unbeaten the
+    leader takes the trick. Point totals are never compared.
+- The trick winner takes all its cards (and their points). Both hands are refilled to three from
+  the stock, trick winner first (a short stock is shared equally); the winner leads next.
+
+## Face-down cards
+- Surrendered cards are hidden from everyone — the receiver, the thrower, spectators and bots —
+  in every view and event. Only their number is public (shown as a dashed "face down" counter).
+- They still belong to the taker's pile and are counted by the server at a var, and when the hand
+  ends. After the hand they are revealed in the hand result.
+
+## Ending a hand
+- **Var** (ვარ): only on your own turn (when leading or answering). The server counts your whole
+  pile, face-down cards included: 31 or more wins the hand, fewer loses it (the opponent scores).
+  Nothing happens automatically at 31.
+- **Bura** (ბურა, three trumps in hand): may be shown at any time — on your turn, out of turn,
+  while answering, while a Party Davi offer is pending, in either malutka mode. It wins the hand
+  regardless of points.
+- **Royal bura** (სამეფო ბურა, table option, default off): three aces including the trump ace.
+  Checked automatically whenever cards are dealt or drawn (the player on turn first); it wins the
+  whole match at once. With the option off three aces mean nothing special.
+- **Cards run out** without a var: more card points win the hand; 60 : 60 is a draw (nobody scores).
+
+## Malutka (მალუტკა: three cards of one suit, not all trumps)
+- **By turn**: a malutka is only used on your own turn, as an ordinary three-card lead (the
+  opponent must beat all three).
+- **Out of turn** (default): additionally, the answering player may lay all three cards over a
+  one- or two-card lead. The leader then tops up to three cards (the led cards count) and takes the
+  trick only by beating all three; otherwise the malutka takes it (unbeating top-up cards go face down).
+- Three trumps are always a bura, never a malutka.
+- Both players hold a malutka: the player on turn has priority — they may lead theirs first, and
+  against a three-card lead there is no out-of-turn malutka.
+
+## Game type, Party Davi and match
+- Match target: 1, 3, 5, 7, 9 or 11 match points (31 is only the hand threshold).
+- A won hand scores its current value: 1, or the agreed Party Davi value.
+- **Normal game**: no stake offers (the server rejects them).
+- **Party Davi**: on your own turn you may offer the next level, strictly in sequence:
+  davi 2 → se 3 → chari 4 → fanji 5 → shashi 6 (დავი, სე, ჩარი, ფანჯი, შაში). The opponent
+  accepts or refuses (no counter-offer). Acceptance sets the hand value and play resumes; the
+  accepting side gets the right to make the next offer. **Refusing loses the whole match.**
+  The value applies to the current hand; every new hand starts at 1.
+- The match ends when a player reaches the target, on royal bura, on a refused offer, or on time.
+
+## Clock
+- 30 s per turn (15 s with "fast game") plus one 60 s time bank per player for the whole match;
+  time beyond the turn allowance drains the bank, which is never reset.
+- When turn time and bank are both used up the player loses the match (`forfeit`). During the
+  colour call the timeout is the random starter draw instead.
+- Without the rule clock (current room timer) a timeout plays a conservative move: random
+  starter, accept an offer, show a bura, cheapest face-down answer, or the cheapest single lead.
+
+## Table options
+`targetPoints` (1/3/5/7/9/11), `gameType` (normal / partyDavi), `malutkaMode` (outOfTurn / byTurn),
+`royalBura`, `fast`, `memoryAid` (shows the points of the face-up cards in your own pile; hidden
+cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `raises` → game type;
+`deck` and `closedDiscards` are ignored (20-card pack and face-down surrender are the rule).
+
+## Ambiguities and interpretations
+- **Colour call target**: the guess is checked against the colour of the turned trump card.
+- **Deal order**: the caller's opponent receives the first card.
+- **Hidden cards and the thrower**: hidden from all views, the thrower's included (strictest reading).
+- **Var timing**: allowed whenever it is your turn (leading or answering), not only after a won trick.
+- **No var before the cards run out**: more points win, equal is a draw (previous behaviour kept).
+- **Bura is a choice** (button, also out of turn) so a player may first raise the stakes; royal
+  bura is automatic and resolved before an ordinary bura can be shown.
+- **Malutka priority**: "the player on turn has priority" is implemented as: the leader may lead
+  their malutka first and no out-of-turn malutka exists against a three-card lead. No extra
+  clash rule was invented.
+- **Party Davi scope**: the value is per hand; offers only on your own turn; the accepting side
+  offers next; the first offer may come from either player.
+- **Refusal / timeout result**: the match ends with the other player first; match scores stay as
+  they were (no wallet; placements decide the result).
+- **Out-of-turn bura in the room**: `actors()` lists the player on turn first and then a player
+  holding a bura, so the room accepts the bura out of turn while timing only the player on turn.

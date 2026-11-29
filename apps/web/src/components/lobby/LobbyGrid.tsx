@@ -1,10 +1,11 @@
 import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard } from "./GameLobbyCard";
-import { BuraArt, JapaneseJokerArt, JokerArt } from "./LobbyArt";
+import { GameArtwork } from "../GameArt";
+import { BuraArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
 /**
- * The three games of this phase (see lib/availability.ts). `online` adds the Play buttons that
+ * Every game of the catalog (see lib/availability.ts); Bura and Poker show their two games as modes. `online` adds the Play buttons that
  * open the room browser; without a backend only local practice against bots is offered.
  */
 export function LobbyGrid({ online, leaders = {} }: { online: boolean; leaders?: Record<string, GameLeaderDto> }) {
@@ -43,6 +44,48 @@ export function LobbyGrid({ online, leaders = {} }: { online: boolean; leaders?:
           { label: t("lobby.bura3Mode"), note: t("games.bura3.tag"), playTo: online ? "/games/bura3" : undefined, practiceTo: "/practice/bura3" },
           { label: t("lobby.bura5Mode"), note: t("games.bura5.tag"), playTo: online ? "/games/bura5" : undefined, practiceTo: "/practice/bura5" },
         ]}
+      />
+      <GameLobbyCard
+        title={t("games.phurti.name")}
+        tag={t("games.phurti.tag")}
+        description={t("games.phurti.desc")}
+        art={<PhurtiArt />}
+        accent="lime"
+        leader={leaders["phurti"]}
+        modes={[
+          { label: t("lobby.phurtiDuel"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti" },
+          { label: t("lobby.phurtiTeams"), note: t("lobby.phurtiTeamsNote"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti?players=4" },
+        ]}
+      />
+      <GameLobbyCard
+        title={t("lobby.pokerName")}
+        tag={t("lobby.pokerTag")}
+        description={t("lobby.pokerDesc")}
+        art={<PokerArt />}
+        accent="teal"
+        leader={leaders["holdem"] ?? leaders["omaha"]}
+        modes={[
+          { label: t("games.holdem.name"), note: t("games.holdem.tag"), playTo: online ? "/games/holdem" : undefined, practiceTo: "/practice/holdem" },
+          { label: t("games.omaha.name"), note: t("games.omaha.tag"), playTo: online ? "/games/omaha" : undefined, practiceTo: "/practice/omaha" },
+        ]}
+      />
+      <GameLobbyCard
+        title={t("games.dominoes.name")}
+        tag={t("games.dominoes.tag")}
+        description={t("games.dominoes.desc")}
+        art={<GameArtwork game="dominoes" className="w-full h-full" />}
+        accent="gold"
+        leader={leaders["dominoes"]}
+        modes={[{ label: t("games.dominoes.name"), playTo: online ? "/games/dominoes" : undefined, practiceTo: "/practice/dominoes" }]}
+      />
+      <GameLobbyCard
+        title={t("games.backgammon.name")}
+        tag={t("games.backgammon.tag")}
+        description={t("games.backgammon.desc")}
+        art={<GameArtwork game="backgammon" className="w-full h-full" />}
+        accent="gold"
+        leader={leaders["backgammon"]}
+        modes={[{ label: t("lobby.nardiModes"), playTo: online ? "/games/backgammon" : undefined, practiceTo: "/practice/backgammon" }]}
       />
     </ul>
   );

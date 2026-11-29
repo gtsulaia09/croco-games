@@ -1,5 +1,7 @@
+import { FRAGMENTS } from "./fragments";
+import { mergeDictionaries } from "./merge";
 /** English dictionary. Keys are the source of truth for both languages. */
-export const en = {
+const enBase = {
   app: {
     name: "Croco Games",
     tagline: "Multiplayer card and board games with friends",
@@ -101,9 +103,8 @@ export const en = {
     bura3: { name: "Bura (3 Cards)", desc: "One-on-one Bura with 20 cards: reach 61 points, or call var (31+) right after a trick.", tag: "1 v 1 · 61 points" },
     bura5: { name: "Bura (5 Cards)", desc: "Team Bura for four: 61 points wins the deal, raise it with davi … shashi.", tag: "2 v 2 · Raises" },
     holdem: { name: "Texas Hold'em", desc: "Two private hole cards and five shared community cards.", tag: "No-Limit · 2 hole cards" },
-    shortdeck: { name: "6+ Hold'em (Short Deck)", desc: "36-card action deck (6–A) where a flush beats a full house.", tag: "36 Cards · 6+" },
+    phurti: { name: "Phurti", desc: "Capture cards that add up to 11 with the card you play; a jack (phurti) sweeps the table. Most cards, clubs, 10♦ and 2♣ score.", tag: "1 v 1 · 2 v 2 · to 11" },
     omaha: { name: "Omaha", desc: "Four hole cards — build your hand using exactly 2 hole and 3 board cards.", tag: "Pot-Limit · 4 Hole" },
-    omaha_hilo: { name: "Omaha Hi-Lo", desc: "Split-pot Omaha dividing the pot between best High and 8-or-better Low.", tag: "Hi / Lo Split" },
     dominoes: { name: "Dominoes", desc: "Georgian dominoes: the stavka opens four ways, open ends score in fives, domino and riba.", tag: "2 players · 28 tiles" },
     backgammon: { name: "Long Nardi", desc: "Long nardi: all fifteen stones start on the head, no hitting, a mars scores 2.", tag: "Head · Mars" },
   },
@@ -431,8 +432,6 @@ export const en = {
     currentBet: "Current bet: {n}",
     useHole: "Use 2 hole",
     useBoard: "Use 3 board",
-    anteButton: "Ante {ante} · Button Blind {bb}",
-    shortDeckRanks: "6+ Ranking: Royal › Str. Flush › Quads › Flush › Full House › Straight › Trips",
     streets: {
       preflop: "Preflop",
       flop: "Flop",
@@ -767,11 +766,7 @@ export const en = {
     playersExact: "{n} players",
     arenaHero: "Ten classic multiplayer card & board games",
     quickPractice: "Practice vs bots",
-    shortDeckRule: "36-card deck (6–A) · Flush beats Full House",
     omahaRule: "4 hole cards · Must use exactly 2 hole + 3 community cards",
-    omahaHiLoRule: "Split pot · Best High & 8-or-better Low share the pot",
-    highPot: "HIGH",
-    lowPot: "LOW",
     minBet: "Min",
     halfPot: "½ Pot",
     threeQuarterPot: "¾ Pot",
@@ -826,15 +821,12 @@ export const en = {
     bettingStructure: "Betting limit",
     maxHands: "Max hands",
     blindLevelHands: "Double blinds every N hands (0 = off)",
-    tripsBeatStraight: "Three of a kind beats straight",
     variant: "Mode",
-    scoreLimit: "Winning score",
     matchLength: "Match to points",
     jokerLow: "A joker on the opponent's card may go low",
     raises: "Raises (davi … shashi)",
     malutka: "Malutka",
     malutkaAnySuit: "Malutka with any suit",
-    shortDeckBlinds: "Forced bets",
     values: {
       standard: "Standard (24 hands)",
       nines: "Nines (16 nine-card deals)",
@@ -917,4 +909,7 @@ export const en = {
 } as const;
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
-export type Dictionary = Widen<typeof en>;
+export type Dictionary = Widen<typeof enBase>;
+
+/** English dictionary: the base text plus every game's own fragment (see ./fragments). */
+export const en: Dictionary = mergeDictionaries(enBase as unknown as Dictionary, FRAGMENTS.map((f) => f.en));

@@ -18,6 +18,7 @@ import {
 import { all, one } from "../db";
 import { loadConfig, type Env } from "../env";
 import { publicUser } from "../users";
+import { broadcastNotificationId } from "../notify";
 
 interface Attachment {
   userId: string;
@@ -77,6 +78,22 @@ export class LobbyDO extends DurableObject<Env> {
 
   async push(userId: string, notification: NotificationDto): Promise<void> {
     for (const ws of this.sockets(userId)) this.send(ws, { type: "notification", seq: ++this.seq, notification });
+  }
+
+  /**
+   * Live delivery of a platform announcement to every open socket. Each recipient gets the id of
+   * their own stored copy (see `broadcastNotificationId`), so "mark as read" works. Returns the
+   * number of distinct users reached.
+   */
+  async broadcast(idBase: string, template: Omit<NotificationDto, "id" | "actor">): Promise<number> {
+    if (!/^[A-Za-z0-9]{10}$/.test(idBase)) return 0;
+    const reached = new Set<string>();
+    for (const ws of this.sockets()) {
+      const { userId } = ws.deserializeAttachment() as Attachment;
+      reached.add(userId);
+      this.send(ws, { type: "notification", seq: ++this.seq, notification: { ...template, id: broadcastNotificationId(idBase, userId) } });
+    }
+    return reached.size;
   }
 
   async presence(userIds: string[]): Promise<PresenceEntry[]> {

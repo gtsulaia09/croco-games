@@ -5,8 +5,9 @@ import type { SeatInfo } from "@croco/shared/client";
 import { useT } from "../i18n";
 import { Avatar } from "../components/ui";
 import { useSeatName } from "./common";
-import { buildSheet, type SheetCell, type SheetSet } from "./jokerSheet";
+import { buildSheet, type SheetCell, type SheetSet, type SheetTeams } from "./jokerSheet";
 import { bidLabel, dealPoints, sheetTotal, signedPoints } from "./ui/labels";
+import "./jokerTeams.css";
 
 /*
  * The Joker score sheet (ოქმი), drawn as the paper sheet players keep beside the table. A deal's
@@ -32,6 +33,24 @@ function setTitle(t: ReturnType<typeof useT>, set: SheetSet): string {
   const last = set.cards[set.cards.length - 1]!;
   const shape = first === last ? `${set.cards.length} × ${first}` : `${first} → ${last}`;
   return `${t("joker.set", { n: ROMAN[set.index] ?? set.index + 1 })} · ${shape}`;
+}
+
+/** Pairs game: both team totals (in hundreds), the viewer's team highlighted. */
+function TeamTotals({ teams, mySeat }: { teams: SheetTeams; mySeat: number | null }) {
+  const t = useT();
+  return (
+    <div className="jteams" role="group" aria-label={t("gx.joker.teamScore")}>
+      {teams.totals.map((v, i) => (
+        <div key={i} className="jteam" data-team={i} data-mine={mySeat !== null && teams.members[i]!.includes(mySeat) ? "true" : "false"}>
+          <i className="jteam-dot" aria-hidden="true" />
+          <span className="truncate">
+            {teams.leader === i && <Crown size={11} className="scc-crown inline shrink-0" aria-label={t("table.leader")} />} {t(`gx.joker.teams.${i}`)}
+          </span>
+          <b data-sign={v < 0 ? "minus" : "plus"}>{sheetTotal(v)}</b>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 type CellState = "made" | "miss" | "khishti" | "current" | "upcoming";
@@ -104,13 +123,21 @@ export function CompactScoreboard({ view, seats, mySeat, onOpen }: { view: Joker
           <span>{t("table.fullSheet")}</span>
         </button>
       </div>
+      {sheet.teams && <TeamTotals teams={sheet.teams} mySeat={mySeat} />}
       <ol className="scc-players">
         {[0, 1, 2, 3].map((s) => {
           const bid = view.bids[s];
           const tricks = view.tricks[s] ?? 0;
           const tone = bid === null || bid === undefined ? "none" : tricks > bid ? "over" : tricks === bid ? "ok" : "short";
           return (
-            <li key={s} className="scc-player" data-you={s === mySeat ? "true" : "false"} data-active={view.toAct === s ? "true" : "false"}>
+            <li
+              key={s}
+              className="scc-player"
+              data-you={s === mySeat ? "true" : "false"}
+              data-active={view.toAct === s ? "true" : "false"}
+              data-team={view.teams ? view.teams[s] : undefined}
+              title={view.teams ? t(`gx.joker.teams.${view.teams[s]}`) : undefined}
+            >
               <SeatAvatar seats={seats} seat={s} size={26} />
               <span className="scc-name">
                 {sheet.leaders.includes(s) && <Crown size={12} className="scc-crown shrink-0" aria-label={t("table.leader")} />}
@@ -189,8 +216,12 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
 
   if (!open) return null;
   const sheet = buildSheet(view);
-  const ranked = [0, 1, 2, 3].slice().sort((a, b) => (view.totals[b] ?? 0) - (view.totals[a] ?? 0));
-  const place = (s: number) => ranked.findIndex((x) => view.totals[x] === view.totals[s]) + 1;
+  // Pairs: a player's place is their team's place (partners share it).
+  const teamTotals = sheet.teams?.totals;
+  const place = (s: number) =>
+    teamTotals && view.teams
+      ? 1 + teamTotals.filter((v) => v > teamTotals[view.teams![s]!]!).length
+      : 1 + view.totals.filter((v) => v > (view.totals[s] ?? 0)).length;
   const rules = view.rules;
 
   return (
@@ -200,7 +231,8 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
           <div className="min-w-0">
             <h2 className="ok-title">{t("joker.sheet")}</h2>
             <p className="ok-sub">
-              {t(`joker.rulesets.${view.ruleset}`)} · {view.phase === "over" ? t("game.finished") : t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })}
+              {t(`joker.rulesets.${view.ruleset}`)}
+              {view.teams ? ` · ${t("gx.joker.pairsShort")}` : ""} · {view.phase === "over" ? t("game.finished") : t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })}
             </p>
             {rules && (
               <ul className="ok-rules" aria-label={t("joker.rules")}>
@@ -228,11 +260,12 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                   </span>
                 </th>
                 {[0, 1, 2, 3].map((s) => (
-                  <th key={s} scope="col" className="ok-player" data-you={s === mySeat ? "true" : "false"}>
+                  <th key={s} scope="col" className="ok-player" data-you={s === mySeat ? "true" : "false"} data-team={view.teams ? view.teams[s] : undefined}>
                     <span className="ok-player-in">
                       <SeatAvatar seats={seats} seat={s} size={28} />
                       <span className="ok-player-name">
                         <span className="truncate">{name(s)}</span>
+                        {view.teams && <span className="sr-only">{t(`gx.joker.teams.${view.teams[s]}`)}</span>}
                         <span className="ok-place">
                           {place(s) === 1 && sheet.leaders.length ? <Crown size={11} /> : null}#{place(s)}
                         </span>
@@ -302,6 +335,20 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                   </td>
                 ))}
               </tr>
+              {sheet.teams && view.teams && (
+                <tr className="ok-team-row">
+                  <th scope="row">{t("gx.joker.teamScore")}</th>
+                  {[0, 1, 2, 3].map((s) => {
+                    const team = view.teams![s]!;
+                    const v = sheet.teams!.totals[team]!;
+                    return (
+                      <td key={s} data-team={team} data-leader={sheet.teams!.leader === team ? "true" : "false"} data-sign={v < 0 ? "minus" : "plus"} title={t(`gx.joker.teams.${team}`)}>
+                        {sheetTotal(v)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
             </tfoot>
           </table>
         </div>

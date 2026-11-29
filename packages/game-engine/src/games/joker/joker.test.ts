@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { simulate, testCtx } from "../../testing";
-import { forbiddenDealerBid, jokerConfigSchema, jokerEngine, jokerSchedule, playableCards, trickWinner, type HandRecord, type JokerConfig, type JokerState } from "./index";
+import { forbiddenDealerBid, handScore, jokerConfigSchema, jokerEngine, jokerPlacements, jokerSchedule, teamTotals, playableCards, trickWinner, type HandRecord, type JokerConfig, type JokerState } from "./index";
 
 const cfg = (o: Record<string, unknown> = {}) => jokerConfigSchema.parse(o);
 
@@ -320,5 +320,54 @@ describe("full Joker matches", () => {
         for (const c of s.hands[other]!) if (c !== s.trumpCard) expect(json).not.toContain(`"${c}"`);
       }
     }
+  });
+});
+
+describe("pairs (2 v 2)", () => {
+  it("is off by default; partners sit opposite when on", () => {
+    expect(cfg().pairs).toBe(false);
+    expect(jokerEngine.teams!(cfg(), 4)).toBeNull();
+    expect(jokerEngine.teams!(cfg({ pairs: true }), 4)).toEqual([0, 1, 0, 1]);
+  });
+
+  it("adds the partners' totals and exposes them in every view", () => {
+    expect(teamTotals([300, -100, 450, 200], [0, 1, 0, 1])).toEqual([750, 100]);
+    const s = jokerEngine.create(cfg({ pairs: true }), 4, testCtx(7));
+    s.totals = [300, -100, 450, 200];
+    for (const seat of [0, 1, 2, 3, null]) {
+      const v = jokerEngine.view(s, seat);
+      expect(v.teams).toEqual([0, 1, 0, 1]);
+      expect(v.teamTotals).toEqual([750, 100]);
+    }
+    const solo = jokerEngine.create(cfg(), 4, testCtx(7));
+    expect(jokerEngine.view(solo, 0).teams).toBeNull();
+    expect(jokerEngine.view(solo, 0).teamTotals).toBeNull();
+  });
+
+  it("ranks the match by team: both partners share the placement", () => {
+    expect(jokerPlacements([300, -100, 450, 200], [0, 1, 0, 1])).toEqual([1, 2, 1, 2]);
+    // The best single player can still lose with the team.
+    expect(jokerPlacements([900, 400, -500, 300], [0, 1, 0, 1])).toEqual([2, 1, 2, 1]);
+    expect(jokerPlacements([100, 200, 100, 0], [0, 1, 0, 1])).toEqual([1, 1, 1, 1]); // tie
+    expect(jokerPlacements([300, -100, 450, 200], null)).toEqual([2, 4, 1, 3]);
+  });
+
+  it("keeps every rule per player: scores, khishti and premia are not shared", () => {
+    const { state, finished } = simulate(jokerEngine, cfg({ pairs: true, ruleset: "nines" }), 4, 5, { difficulty: ["hard", "medium", "hard", "medium"] });
+    expect(finished).toBe(true);
+    for (const h of state.history) for (let s = 0; s < 4; s++) expect(h.scores[s]).toBe(handScore(h.bids[s]!, h.tricks[s]!, h.cards, "perCard"));
+    const out = jokerEngine.outcome(state);
+    expect(out.scores).toEqual(state.totals);
+    expect(out.placements).toEqual(jokerPlacements(state.totals, [0, 1, 0, 1]));
+    expect(out.placements[0]).toBe(out.placements[2]);
+    expect(out.placements[1]).toBe(out.placements[3]);
+    expect(jokerEngine.view(state, null).teamTotals).toEqual([state.totals[0]! + state.totals[2]!, state.totals[1]! + state.totals[3]!]);
+  });
+
+  it("treats saved matches without the pairs key as individual games", () => {
+    const s = jokerEngine.create(cfg(), 4, testCtx(8));
+    delete (s.config as Partial<JokerConfig>).pairs;
+    expect(jokerEngine.view(s, 0).teams).toBeNull();
+    expect(jokerEngine.outcome(s).placements).toEqual([1, 1, 1, 1]);
   });
 });

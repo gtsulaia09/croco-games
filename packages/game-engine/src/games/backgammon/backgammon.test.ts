@@ -12,11 +12,12 @@ import {
   pipCount,
   relCount,
   relPoint,
-  type BackgammonState,
+  type LongNardiState as BackgammonState,
   type Position,
 } from "./index";
 
-const cfg = (o: Record<string, unknown> = {}) => backgammonConfigSchema.parse(o);
+/** Long Nardi tables (the default variant is now Georgian Nardi). */
+const cfg = (o: Record<string, unknown> = {}) => backgammonConfigSchema.parse({ variant: "long", ...o });
 
 /** Builds a position from {player: {rel: count}}. */
 function position(stones: Record<0 | 1, Record<number, number>>, off: [number, number] = [0, 0]): Position {
@@ -101,7 +102,7 @@ describe("long nardi board", () => {
 
 describe("long nardi play", () => {
   it("decides the starter with single dice, then the starter rolls both dice", () => {
-    const s = backgammonEngine.create(cfg(), 2, testCtx(3));
+    const s = backgammonEngine.create(cfg(), 2, testCtx(3)) as BackgammonState;
     expect(s.openingRoll![0]).not.toBe(s.openingRoll![1]);
     expect(s.toAct).toBe(s.openingRoll![0] > s.openingRoll![1] ? 0 : 1);
     expect(s.phase).toBe("preroll");
@@ -111,7 +112,7 @@ describe("long nardi play", () => {
   });
 
   it("rejects a second stone from the head on a normal turn", () => {
-    const s: BackgammonState = backgammonEngine.create(cfg(), 2, testCtx(4));
+    const s = backgammonEngine.create(cfg(), 2, testCtx(4)) as BackgammonState;
     s.toAct = 0;
     s.phase = "move";
     s.dice = [5, 3];
@@ -122,7 +123,7 @@ describe("long nardi play", () => {
   });
 
   it("scores 2 for a mars and 1 otherwise", () => {
-    const s: BackgammonState = backgammonEngine.create(cfg({ matchLength: 7 }), 2, testCtx(5));
+    const s = backgammonEngine.create(cfg({ matchLength: 7 }), 2, testCtx(5)) as BackgammonState;
     s.pos = position({ 0: { 1: 1 }, 1: { 24: 15 } }, [14, 0]);
     s.toAct = 0;
     s.phase = "move";

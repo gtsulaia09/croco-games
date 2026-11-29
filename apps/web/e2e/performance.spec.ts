@@ -87,10 +87,11 @@ test.describe("performance and responsiveness", () => {
     // 1. Verify Georgian (ka, default) has native Georgian text, zero English tag leaks, and zero overflow across all 7 viewports.
     await page.goto("./#/");
     await expect(page.locator("html")).toHaveAttribute("lang", "ka");
-    // This phase offers only Joker, Japanese Joker and Bura; the other games stay implemented but unlisted.
+    // Every game is listed again (owner, 2026-11-29): Bura and Poker show their two games as modes.
     await expect(page.getByRole("heading", { name: "იაპონური ჯოკერი" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "ბურა", exact: true })).toBeVisible();
-    await expect(page.getByText("ტეხას ჰოლდემი")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "ფურთი", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "პოკერი", exact: true })).toBeVisible();
     await expect(page.getByText("MULTIPLAYER ARENA")).toHaveCount(0);
     await expect(page.getByText("4P · Trick")).toHaveCount(0);
 
@@ -112,7 +113,8 @@ test.describe("performance and responsiveness", () => {
       "./#/practice/bura3",
       "./#/practice/bura5",
       "./#/practice/holdem",
-      "./#/practice/omaha_hilo",
+      "./#/practice/omaha",
+      "./#/practice/phurti",
       "./#/practice/dominoes",
       "./#/practice/backgammon",
     ];

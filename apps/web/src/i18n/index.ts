@@ -50,6 +50,21 @@ export function translate(locale: Locale, key: string, params?: Record<string, s
   return template.replace(/\{(\w+)\}/g, (_, name: string) => (name in params ? String(params[name]) : `{${name}}`));
 }
 
+/** First key of `keys` that has a text (in the locale or English), e.g. a game-specific key before a generic one. */
+export function firstKey(keys: readonly string[]): string {
+  return keys.find((k) => lookup(en, k) !== null) ?? keys[keys.length - 1]!;
+}
+
+/**
+ * Label of a room option: a game may override the generic `opt.<key>` / `opt.values.<v>` /
+ * `opt.hints.<v>` texts with `gx.<game>.opt.<key>` / `gx.<game>.values.<v>` / `gx.<game>.hints.<v>`.
+ */
+export function optionKey(game: string, kind: "label" | "value" | "hint", name: string): string {
+  const generic = kind === "label" ? `opt.${name}` : kind === "value" ? `opt.values.${name}` : `opt.hints.${name}`;
+  const scoped = kind === "label" ? `gx.${game}.opt.${name}` : kind === "value" ? `gx.${game}.values.${name}` : `gx.${game}.hints.${name}`;
+  return firstKey([scoped, generic]);
+}
+
 export function useT(): TFunction {
   const locale = useLocale((s) => s.locale);
   return (key, params) => translate(locale, key, params);

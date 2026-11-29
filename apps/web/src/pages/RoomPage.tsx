@@ -13,6 +13,7 @@ import { GameBoard } from "../games/GameBoard";
 import { ChatFab, ChatWindow, GameChatContext, UnreadBadge } from "../games/ui/gameChat";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
+import { GameClockStrip } from "../components/GameClock";
 
 export function seatName(seats: SeatInfo[], seat: number, t: TFunction): string {
   const s = seats[seat];
@@ -178,6 +179,7 @@ export default function RoomPage() {
       {playing ? (
         <GameChatContext.Provider value={{ open: chatWindow, unread, toggle: toggleChatWindow }}>
           <div className="min-w-0">
+            {conn.game!.clock && <GameClockStrip clock={conn.game!.clock} seats={room.seats} mySeat={you.spectator ? null : you.seat} />}
             <GameBoard gameType={room.gameType} view={conn.game!.view} deadline={conn.game!.deadline} mySeat={you.spectator ? null : you.seat} seats={room.seats} onAction={conn.act} />
           </div>
           <ChatFab />
@@ -285,6 +287,8 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
   const [difficulty, setDifficulty] = useState(room.settings.botDifficulty);
   const mySeat = you.seat !== null ? room.seats[you.seat] : undefined;
   const occupied = room.seats.filter((s) => s.occupant !== "empty").length;
+  const teams = room.teams ?? null;
+  const canMove = mySeat !== undefined && room.phase === "waiting";
   return (
     <div className="grid gap-4">
       <div className="card p-5 sm:p-6 grid gap-5">
@@ -310,11 +314,17 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
           </span>
         </div>
 
+        {teams && (
+          <p className="text-xs text-text-2 -mt-1">
+            {t("teams.explain")}
+          </p>
+        )}
         <ul className="grid sm:grid-cols-2 gap-3">
           {room.seats.map((s) => (
             <li
               key={s.seat}
-              className={`flex items-center gap-3 rounded-2xl p-3.5 border min-h-[4.5rem] transition-colors ${
+              data-team={teams ? teams[s.seat] : undefined}
+              className={`relative flex items-center gap-3 rounded-2xl p-3.5 border min-h-[4.5rem] transition-colors ${teams ? (teams[s.seat] === 0 ? "border-l-4 border-l-accent" : "border-l-4 border-l-gold") : ""} ${
                 s.occupant === "empty"
                   ? "bg-surface-3/65 border-dashed border-line"
                   : s.ready
@@ -380,10 +390,20 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-2.5 text-sm text-muted/80 px-1">
+                <div className="flex items-center gap-2.5 text-sm text-muted/80 px-1 flex-1">
                   <span className="size-10 rounded-full border border-dashed border-line-strong flex items-center justify-center text-xs font-bold">#{s.seat + 1}</span>
-                  <span>{t("room.emptySeat")}</span>
+                  <span className="flex-1">{t("room.emptySeat")}</span>
+                  {canMove && (
+                    <button className="btn-secondary btn-sm text-xs" onClick={() => send({ type: "room.seat", seat: s.seat })}>
+                      {teams ? t("teams.joinTeam", { team: teams[s.seat] === 0 ? "A" : "B" }) : t("teams.sitHere")}
+                    </button>
+                  )}
                 </div>
+              )}
+              {teams && (
+                <span className={`absolute top-1.5 right-2 text-[10px] font-extrabold uppercase tracking-wider ${teams[s.seat] === 0 ? "text-accent" : "text-gold"}`}>
+                  {t("teams.team", { team: teams[s.seat] === 0 ? "A" : "B" })}
+                </span>
               )}
             </li>
           ))}

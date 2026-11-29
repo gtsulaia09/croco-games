@@ -29,8 +29,10 @@ import {
   totpCodeSchema,
   usernameSkeleton,
 } from "@croco/shared";
-import { assertRecentAuth, authenticate, requireProfile, requireStaff } from "../auth";
-import { appendAudit, securityEvent, verifyAuditChain } from "../audit";
+import { assertRecentAuth, authenticate, requireProfile } from "../auth";
+import { securityEvent, verifyAuditChain } from "../audit";
+import { adminOnly, assertRecentStaffProof, audit, staff, targetInfo } from "../admin/common";
+import { registerAdminTools } from "../admin/tools";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { query, readJson } from "../http/app";
@@ -43,26 +45,12 @@ import { publicUsers } from "../users";
 export const adminRoutes = new Hono<AppEnv>();
 adminRoutes.use("/admin/*", authenticate, requireProfile);
 
-const staff = requireStaff(["admin", "moderator"]);
-const adminOnly = requireStaff(["admin"]);
 const TOTP_AAD = (userId: string) => `${userId}:totp:v1`;
 
 function assertStaffRole(c: Ctx): void {
   const { roles } = c.get("auth");
   if (!roles.has("admin") && !roles.has("moderator")) throw new ApiError("forbidden");
   if (!c.get("config").admin.enabled) throw new ApiError("service_unavailable");
-}
-
-/**
- * Sensitive staff actions (roles, platform settings, recovery codes) need fresh proof: a sign-in
- * or an authenticator code from the last 10 minutes. The panel's day-long step-up alone is not enough.
- */
-function assertRecentStaffProof(c: Ctx): void {
-  const now = Date.now();
-  if (now - c.get("auth").token.authTime * 1000 <= LIMITS.admin.recentAuthMs) return;
-  const issued = c.get("stepUpIssuedAt");
-  if (issued !== undefined && now - issued <= LIMITS.admin.recentAuthMs) return;
-  throw new ApiError("recent_auth_required");
 }
 
 async function mfaFailuresRecently(c: Ctx): Promise<number> {
@@ -86,9 +74,6 @@ async function issueStepUp(c: Ctx): Promise<{ stepUpToken: string; expiresAt: nu
   ]);
   return { stepUpToken, expiresAt };
 }
-
-const audit = (c: Ctx, action: string, targetType: string | null, targetId: string | null, details: Record<string, unknown> = {}) =>
-  appendAudit(c.env, { actorId: c.get("auth").user.id, action, targetType, targetId, details, ipHash: c.get("ipHash") });
 
 // ───────────────────────────── MFA ─────────────────────────────
 
@@ -308,17 +293,6 @@ adminRoutes.get("/admin/users", staff, async (c) => {
   });
 });
 
-async function targetInfo(c: Ctx, id: string): Promise<{ id: string; isAdmin: boolean; roomId: string | null }> {
-  if (!/^u_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
-  const row = await one<{ id: string; is_admin: number; room_id: string | null }>(
-    c.env.DB,
-    "SELECT u.id, EXISTS (SELECT 1 FROM roles r WHERE r.user_id = u.id AND r.role = 'admin') AS is_admin, (SELECT room_id FROM room_members m WHERE m.user_id = u.id AND m.left_at IS NULL) AS room_id FROM users u WHERE u.id = ? AND u.status <> 'deleted'",
-    id,
-  );
-  if (!row) throw new ApiError("not_found");
-  return { id: row.id, isAdmin: row.is_admin === 1, roomId: row.room_id };
-}
-
 adminRoutes.post("/admin/users/:id/suspend", staff, async (c) => {
   const { user, roles } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
@@ -486,39 +460,8 @@ adminRoutes.post("/admin/users/:id/rating", adminOnly, async (c) => {
 
 // ───────────────────────────── matches & games ─────────────────────────────
 
-adminRoutes.get("/admin/matches", staff, async (c) => {
-  await rateLimit(c, "read", "admin", c.get("auth").user.id);
-  const q = query(c);
-  const offset = decodeOffsetCursor(q["cursor"]);
-  const game = q["game"] && isGameType(q["game"]) ? q["game"] : null;
-  const player = q["user"] && /^u_[A-Za-z0-9]{16,32}$/.test(q["user"]) ? q["user"] : null;
-  const rows = await all<{ id: string; room_id: string; game_type: string; status: string; rated: number; players: number; humans: number; started_at: number; finished_at: number | null }>(
-    c.env.DB,
-    "SELECT s.id, s.room_id, s.game_type, s.status, s.rated, s.players, s.humans, s.started_at, s.finished_at FROM game_sessions s WHERE (? IS NULL OR s.game_type = ?) AND (? IS NULL OR EXISTS (SELECT 1 FROM match_participants mp WHERE mp.match_id = s.id AND mp.user_id = ?)) ORDER BY s.started_at DESC LIMIT 50 OFFSET ?",
-    game,
-    game,
-    player,
-    player,
-    offset,
-  );
-  const parts = rows.length
-    ? await all<{ match_id: string; seat: number; user_id: string | null; is_bot: number; placement: number; score: number; rating_delta: number | null }>(
-        c.env.DB,
-        "SELECT match_id, seat, user_id, is_bot, placement, score, rating_delta FROM match_participants WHERE match_id IN (SELECT value FROM json_each(?)) ORDER BY placement, seat",
-        JSON.stringify(rows.map((r) => r.id)),
-      )
-    : [];
-  const users = await publicUsers(c.env.DB, parts.map((p) => p.user_id).filter((x): x is string => Boolean(x)));
-  return c.json({
-    items: rows.map((r) => ({
-      ...r,
-      participants: parts
-        .filter((p) => p.match_id === r.id)
-        .map((p) => ({ seat: p.seat, isBot: p.is_bot === 1, placement: p.placement, score: p.score, ratingDelta: p.rating_delta, user: p.user_id ? (users.get(p.user_id) ?? null) : null })),
-    })),
-    nextCursor: nextOffsetCursor(offset, 50, rows.length),
-  });
-});
+// GET /admin/matches (filters), voids, statistics, announcements, history and exports.
+registerAdminTools(adminRoutes);
 
 adminRoutes.get("/admin/games", staff, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);

@@ -1,7 +1,7 @@
-import { DECK_36, DECK_52, rankValue, suitOf, type Card } from "../../core/cards";
+import { DECK_52, rankValue, suitOf, type Card } from "../../core/cards";
 import type { BotInput } from "../../core/engine";
 import { shuffle } from "../../core/rng";
-import { bestHoldemHand, bestOmahaHand } from "./evaluator";
+import { bestHand } from "./evaluator";
 import type { PokerAction, PokerView } from "./engine";
 
 /** Rough preflop strength in [0, 1] from the best two-card combination. */
@@ -25,22 +25,19 @@ function preflopStrength(hole: Card[]): number {
 
 /** Monte-Carlo equity against `opponents` random hands. Uses only cards visible to this seat. */
 function estimateEquity(view: PokerView, hole: Card[], opponents: number, samples: number, rng: BotInput<PokerView, PokerAction>["rng"]): number {
-  const omaha = view.variant === "omaha" || view.variant === "omaha_hilo";
-  const fullDeck = view.variant === "shortdeck" ? DECK_36 : DECK_52;
   const known = new Set([...hole, ...view.board]);
-  const remaining = fullDeck.filter((c) => !known.has(c));
-  const holeSize = omaha ? 4 : 2;
-  const rules = { shortDeck: view.variant === "shortdeck", tripsBeatStraight: true };
+  const remaining = DECK_52.filter((c) => !known.has(c));
+  const holeSize = hole.length;
   let score = 0;
   for (let s = 0; s < samples; s++) {
     const deck = shuffle(remaining, rng);
     const board = [...view.board, ...deck.splice(0, 5 - view.board.length)];
-    const mine = omaha ? bestOmahaHand(hole, board).value : bestHoldemHand(hole, board, rules).value;
+    const mine = bestHand(view.variant, hole, board).value;
     let beaten = false;
     let ties = 0;
     for (let o = 0; o < opponents; o++) {
       const opp = deck.splice(0, holeSize);
-      const v = omaha ? bestOmahaHand(opp, board).value : bestHoldemHand(opp, board, rules).value;
+      const v = bestHand(view.variant, opp, board).value;
       if (v > mine) {
         beaten = true;
         break;

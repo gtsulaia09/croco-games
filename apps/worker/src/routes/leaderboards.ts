@@ -41,6 +41,7 @@ async function recentForm(db: D1Database, gameType: GameType, userIds: string[])
          ROW_NUMBER() OVER (PARTITION BY mp.user_id ORDER BY mp.finished_at DESC) AS rn
        FROM match_participants mp
        WHERE mp.game_type = ? AND mp.user_id IN (SELECT value FROM json_each(?))
+         AND NOT EXISTS (SELECT 1 FROM game_sessions v WHERE v.id = mp.match_id AND v.status = 'void')
      ) WHERE rn <= 5`,
     gameType,
     JSON.stringify(userIds),
@@ -91,6 +92,7 @@ leaderboardRoutes.get("/leaderboards/:gameType", async (c) => {
          SUM(CASE WHEN mp.placement = 1 THEN 0 ELSE 1 END) AS losses, 0 AS draws, COUNT(*) AS rated
        FROM match_participants mp JOIN profiles p ON p.user_id = mp.user_id JOIN users u ON u.id = mp.user_id
        WHERE mp.game_type = ? AND mp.finished_at >= ? AND mp.rating_delta IS NOT NULL AND u.status = 'active'
+         AND NOT EXISTS (SELECT 1 FROM game_sessions v WHERE v.id = mp.match_id AND v.status = 'void')
        GROUP BY mp.user_id HAVING COUNT(*) >= 3
        ORDER BY rating DESC, matches DESC, p.user_id ASC
        LIMIT ? OFFSET ?`,

@@ -6,7 +6,21 @@ import type { JokerView } from "@croco/game-engine/games/joker";
  * per-set subtotals, which are plain sums of the engine's own numbers.
  */
 
-export type SheetView = Pick<JokerView, "ruleset" | "handNumber" | "phase" | "bids" | "tricks" | "history" | "bonuses" | "totals">;
+export type SheetView = Pick<JokerView, "ruleset" | "handNumber" | "phase" | "bids" | "tricks" | "history" | "bonuses" | "totals"> & {
+  /** Team per seat in a pairs game (missing or null when everyone plays alone). */
+  teams?: number[] | null;
+};
+
+/** Pairs game: the two teams' seats, totals and per-set subtotals (sums of the partners). */
+export interface SheetTeams {
+  /** Seats of each team, e.g. [[0, 2], [1, 3]]. */
+  members: number[][];
+  totals: number[];
+  /** Per set, the team subtotals. */
+  subtotals: number[][];
+  /** Leading team, or null on a tie / before the first finished deal. */
+  leader: number | null;
+}
 
 export interface SheetCell {
   bid: number | null;
@@ -54,7 +68,7 @@ export function jokerSchedule(ruleset: JokerView["ruleset"]): number[][] {
 /** Older matches stored adjustments without a kind: a positive amount was a premia. */
 const kindOf = (b: JokerView["bonuses"][number]) => b.kind ?? (b.amount >= 0 ? "premia" : "erase");
 
-export function buildSheet(view: SheetView): { sets: SheetSet[]; totals: number[]; leaders: number[] } {
+export function buildSheet(view: SheetView): { sets: SheetSet[]; totals: number[]; leaders: number[]; teams: SheetTeams | null } {
   const schedule = jokerSchedule(view.ruleset);
   const byHand = new Map(view.history.map((h) => [h.hand, h]));
   const marked = (kind: "premia" | "erase", hand: number, seat: number) =>
@@ -110,7 +124,27 @@ export function buildSheet(view: SheetView): { sets: SheetSet[]; totals: number[
       active: rows.some((r) => r.status === "current"),
     };
   });
+  const teams = view.teams ? teamSheet(view.teams, view.totals, sets) : null;
+  if (teams) {
+    // Pairs: the partners of the leading team(s) lead together.
+    const best = Math.max(...teams.totals);
+    const leading = teams.totals.flatMap((v, i) => (v === best ? [i] : []));
+    const leaders = view.history.length ? view.teams!.flatMap((team, s) => (leading.includes(team) ? [s] : [])) : [];
+    return { sets, totals: [...view.totals], leaders, teams: { ...teams, leader: view.history.length && leading.length === 1 ? leading[0]! : null } };
+  }
   const max = Math.max(...view.totals);
   const leaders = view.history.length ? view.totals.flatMap((v, s) => (v === max ? [s] : [])) : [];
-  return { sets, totals: [...view.totals], leaders };
+  return { sets, totals: [...view.totals], leaders, teams: null };
+}
+
+function teamSheet(teams: number[], totals: number[], sets: SheetSet[]): SheetTeams {
+  const count = Math.max(...teams) + 1;
+  const members = Array.from({ length: count }, (_, i) => teams.flatMap((team, s) => (team === i ? [s] : [])));
+  const sum = (values: number[], i: number) => members[i]!.reduce((acc, s) => acc + (values[s] ?? 0), 0);
+  return {
+    members,
+    totals: members.map((_, i) => sum(totals, i)),
+    subtotals: sets.map((set) => members.map((_, i) => sum(set.subtotal, i))),
+    leader: null,
+  };
 }

@@ -89,3 +89,33 @@ export function HeroArt({ className }: { className?: string }) {
     />
   );
 }
+
+export function PhurtiArt({ className, cw = 64 }: { className?: string; cw?: number }) {
+  return (
+    <Scene
+      className={className}
+      cw={cw}
+      cards={[
+        { card: "7H", x: 26, y: 50, r: -6 },
+        { card: "2C", x: 40, y: 47, r: 3 },
+        { card: "TD", x: 54, y: 50, r: -2 },
+        { card: "JC", x: 72, y: 54, r: 14, z: 5 },
+      ]}
+    />
+  );
+}
+
+export function PokerArt({ className, cw = 66 }: { className?: string; cw?: number }) {
+  return (
+    <Scene
+      className={className}
+      cw={cw}
+      cards={[
+        { card: "AS", x: 30, y: 52, r: -14 },
+        { card: "AH", x: 41, y: 48, r: -4 },
+        { card: "KD", x: 59, y: 48, r: 4 },
+        { card: "QC", x: 70, y: 52, r: 14 },
+      ]}
+    />
+  );
+}

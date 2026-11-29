@@ -1,83 +1,112 @@
 /**
- * Bura — five-card team game (owner's rules handbook, 2026-11-25; parabura.ge):
- *  - four players in two teams; partners sit opposite (seats 0+2 against 1+3);
- *  - 36-card pack (6–A, ten ranks above king), 120 card points; five cards each, one card turned
- *    for trump at the bottom of the stock; hands are refilled after every trick;
- *  - lead 1–5 cards of one suit; everyone answers with the same number, beating every card with a
- *    distinct higher card of its suit or a trump, or throwing (partners may feed points);
- *  - malutka: when an opponent leads a single card and all five of your cards are of one suit and
- *    beat it, you may lay all five at once — they become the new target;
- *  - host option "malutka with any suit" (მალუტკა ნებისმიერი ფერით, parabura.ge): a full hand of
- *    one suit goes down on your turn whatever the lead size; everyone else answers it — players who
- *    already played top up to five (earlier cards count), the rest lay five — and takes it only by
- *    beating all five one-for-one;
- *  - bura: a full hand of five trumps, shown on your turn, wins the deal at once;
- *  - raises on your own turn — davi ×2, se ×3, chari ×4, panji ×5, shashi ×6 — the teams alternate;
- *    the other team accepts, raises again or concedes (the raisers then score the value before the
- *    raise, card points are not counted);
- *  - a deal is won with 61+ card points (60:60 scores nothing) and is worth its current value;
- *    first team to the target (6 / 11 / 21) wins.
+ * 5-Card Bura (owner's rules: game-rulesPrompt.md "5-Card Bura"; docs/games/rules/bura5.md).
+ *
+ *  - 1 against 1 (default) or 2 against 2 (partners opposite, seats 0+2 against 1+3); in a team
+ *    game "player" in the rules means the team for points, var and the match score;
+ *  - 36-card pack, A > T > K > Q > J > 9 > 8 > 7 > 6, points A 11 · T 10 · K 4 · Q 3 · J 2;
+ *  - every hand starts with the colour challenge: the table creator's opponent (seat 1) calls red
+ *    or black, then the card turned for trump is revealed — a correct call lets seat 1 lead, a wrong
+ *    one gives the lead to the creator (seat 0). The trump is that card's suit;
+ *  - five cards each, dealt one at a time from the starter; the trump card lies face up at the
+ *    bottom of the stock; after every trick the hands are refilled, trick winner first;
+ *  - a move is 1–5 cards of one suit; everyone answers with the same number of cards and takes the
+ *    trick only by beating every card one-for-one; otherwise the cards go to the leader. All cards
+ *    of a trick are face up, so both sides see exactly which cards were taken;
+ *  - malutka (five cards of one suit) — table mode "outOfTurn" or "byTurn"; bura (five trumps) is
+ *    always playable out of turn and wins the hand at once;
+ *  - var: the side with 61+ captured points declares var on its lead and wins the hand; a false var
+ *    (under 61) gives the hand to the opponents. 60 : 60 is a drawn hand;
+ *  - game type "normal" or "partyDavi" (davi 2, se 3, chari 4, fanji 5, shashi 6; refusing an
+ *    offer loses the whole match); Crawford rule always on (the hand after a side first comes
+ *    within one point of the target is played without davi);
+ *  - first side to the target (6 / 11 / 21 match points) wins the match.
  */
 import { z } from "zod";
 import { suitOf, type Card, type Suit } from "../../core/cards";
-import { deepClone, fail, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
+import { deepClone, fail, oppositeTeams, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
 import { pick, shuffle } from "../../core/rng";
-import { combos } from "../poker/evaluator";
 import {
   addAnswer,
   answerBeats,
   beats,
-  BURA_DECK_36,
-  buraRank,
+  BURA5_DECK,
   cardPoints,
   cheapestBeat,
   cheapestDiscard,
+  colorOf,
+  combos,
+  isBuraHand,
   isMalutkaHand,
   isValidLead,
   leadOptions,
   owedBy,
   playedBy,
+  rankStrength,
   sumPoints,
   trickCards,
+  type CardColor,
   type Trick,
-} from "../_bura/core";
+} from "./rules";
 
-const PLAYERS = 4;
-const HAND = 5;
+export { BURA5_DECK, beats, canBeatSet, cardPoints, colorOf, rankStrength, sumPoints } from "./rules";
+
+export const HAND = 5;
+/** Captured card points needed for a valid var (and to win a hand played to the end). */
+export const VAR_POINTS = 61;
+/** The hand value after shashi. */
 export const MAX_VALUE = 6;
-export const DEAL_POINTS = 61;
-/** Georgian names of the deal values 1..6. */
-export const RAISE_NAMES = ["", "plain", "davi", "se", "chari", "panji", "shashi"] as const;
+/** Names of the hand values 1..6 (1 = no davi). */
+export const RAISE_NAMES = ["", "plain", "davi", "se", "chari", "fanji", "shashi"] as const;
+/** The table creator sits at seat 0; the creator's opponent (seat 1) calls the colour every hand. */
+export const CREATOR_SEAT = 0;
+export const CHOOSER_SEAT = 1;
+/**
+ * Crawford rule (always on): when a side first comes within one match point of the target, the
+ * next hand is played without davi. As in the standard Crawford rule it happens once per match;
+ * davi is allowed again from the hand after it.
+ */
+export const CRAWFORD_ONCE_PER_MATCH = true;
+
+export const MALUTKA_MODES = ["outOfTurn", "byTurn"] as const;
+export const BURA5_GAME_TYPES = ["normal", "partyDavi"] as const;
 
 export const bura5ConfigSchema = z.strictObject({
   targetPoints: z.union([z.literal(6), z.literal(11), z.literal(21)]).default(11),
-  /** Thrown (non-beating) cards are played face down. */
-  closedDiscards: z.boolean().default(true),
-  /** Allow raising the deal value (davi … shashi). */
-  raises: z.boolean().default(true),
-  malutka: z.boolean().default(true),
-  /** Host option (parabura.ge): a five-card one-suit malutka against a lead of any size. */
+  /** "normal": no davi offers; "partyDavi": davi … shashi offers, refusal loses the match. */
+  gameType: z.enum(BURA5_GAME_TYPES).default("normal"),
+  /** "outOfTurn": a malutka may be played when it is not your turn; "byTurn": only on your turn. */
+  malutkaMode: z.enum(MALUTKA_MODES).default("outOfTurn"),
+  /** Host option (parabura.ge): a malutka goes down against a lead of any size (1–4 cards) and need not beat it. */
   malutkaAnySuit: z.boolean().default(false),
+  /** Legacy keys of older tables; accepted and ignored (all cards are face up, davi is `gameType`). */
+  closedDiscards: z.boolean().optional(),
+  raises: z.boolean().optional(),
+  malutka: z.boolean().optional(),
 });
 export type Bura5Config = z.infer<typeof bura5ConfigSchema>;
 
-const cardSchema = z.enum(BURA_DECK_36 as [string, ...string[]]);
+const cardSchema = z.enum(BURA5_DECK as [string, ...string[]]);
 const cardsSchema = z.array(cardSchema).min(1).max(HAND);
 export const bura5ActionSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("color"), color: z.enum(["red", "black"]) }),
   z.strictObject({ type: z.literal("lead"), cards: cardsSchema }),
+  /** Beat every card one-for-one and take the trick (the "Take" button; in 2 v 2 a later seat may still beat it). */
   z.strictObject({ type: z.literal("beat"), cards: cardsSchema }),
+  /** Do not beat: the cards go face up to the side holding the trick. */
   z.strictObject({ type: z.literal("discard"), cards: cardsSchema }),
   z.strictObject({ type: z.literal("malutka"), cards: z.array(cardSchema).length(HAND) }),
   z.strictObject({ type: z.literal("bura") }),
-  z.strictObject({ type: z.literal("raise") }),
+  z.strictObject({ type: z.literal("var") }),
+  z.strictObject({ type: z.literal("offer") }),
   z.strictObject({ type: z.literal("accept") }),
-  z.strictObject({ type: z.literal("fold") }),
+  z.strictObject({ type: z.literal("refuse") }),
 ]);
 export type Bura5Action = z.infer<typeof bura5ActionSchema>;
 
-export type Bura5EndReason = "points" | "bura" | "fold" | "draw";
+export type Bura5Phase = "color" | "lead" | "respond" | "offer" | "over";
+export type Bura5EndReason = "points" | "var" | "false_var" | "bura" | "draw" | "refused";
 
-export interface PendingRaise {
+export interface PendingOffer {
   by: number;
   team: number;
   from: number;
@@ -86,297 +115,463 @@ export interface PendingRaise {
   resume: "lead" | "respond";
 }
 
+export interface ColorChallenge {
+  chooser: number;
+  guess: CardColor;
+  /** The card turned for trump and its colour. */
+  card: Card;
+  actual: CardColor;
+  correct: boolean;
+  starter: number;
+}
+
+export interface HandRecord {
+  handNumber: number;
+  winnerTeam: number | null;
+  reason: Bura5EndReason;
+  value: number;
+  crawford: boolean;
+}
+
 export interface Bura5State {
   config: Bura5Config;
   players: number;
+  phase: Bura5Phase;
   hands: Card[][];
   stock: Card[];
-  trumpCard: Card;
-  trump: Suit;
+  trumpCard: Card | null;
+  trump: Suit | null;
   captured: Card[][];
   tricksWon: number[];
   leader: number;
-  dealer: number;
-  phase: "lead" | "respond" | "raise" | "over";
   trick: Trick | null;
-  /**
-   * The last finished trick (presentation only): tables show it before it is collected. Optional
-   * because games persisted before it existed have none; it never affects play or scoring.
-   */
+  /** The last finished trick (presentation only). */
   lastTrick?: { plays: Trick["plays"]; winner: number } | null;
-  /** Current deal value (1 = plain … 6 = shashi). */
+  /** This hand's colour challenge (null while seat 1 is still choosing). */
+  color: ColorChallenge | null;
+  /** Current hand value in match points (1, or the accepted davi level 2…6). */
   value: number;
-  raise: PendingRaise | null;
-  /** Team whose raise was last accepted: the next raise must come from the other team. */
-  lastRaiseTeam: number | null;
-  /** Team scores [seats 0+2, seats 1+3]. */
+  offer: PendingOffer | null;
+  /** Team whose offer was last accepted: the next offer must come from the other team. */
+  lastOfferTeam: number | null;
+  /** Match points per team (in 1 v 1 the team is the seat). */
   scores: [number, number];
   handNumber: number;
+  /** This hand is the Crawford hand: no davi. */
+  crawford: boolean;
+  crawfordUsed: boolean;
+  matchWinner: number | null;
   lastHand: {
     handNumber: number;
     winnerTeam: number | null;
     reason: Bura5EndReason;
     value: number;
-    points: [number, number] | null;
+    /** Captured card points per team at the end of the hand. */
+    points: [number, number];
     by: number | null;
     revealed: Record<number, Card[]>;
   } | null;
+  history: HandRecord[];
+}
+
+export interface Bura5PlayView {
+  seat: number;
+  faceUp: Card[];
+  count: number;
 }
 
 export interface Bura5View {
-  phase: Bura5State["phase"];
+  phase: Bura5Phase;
+  players: number;
+  /** Team table (2 v 2). */
+  teams: boolean;
   handNumber: number;
-  trumpCard: Card;
-  trump: Suit;
+  trumpCard: Card | null;
+  trump: Suit | null;
   stockCount: number;
   leader: number;
   toAct: number | null;
+  gameType: Bura5Config["gameType"];
+  malutkaMode: Bura5Config["malutkaMode"];
   value: number;
-  raise: Omit<PendingRaise, "resume"> | null;
+  offer: Omit<PendingOffer, "resume"> | null;
+  lastOfferTeam: number | null;
+  crawford: boolean;
   scores: [number, number];
+  /** Captured card points of each team this hand (all captured cards are face up). */
+  handPoints: [number, number];
   targetPoints: number;
-  players: Array<{ seat: number; team: number; handCount: number; capturedCount: number; tricksWon: number }>;
-  trick: { leader: number; count: number; bestSeat: number; plays: Array<{ seat: number; faceUp: Card[] | null; count: number }> } | null;
-  /** The last finished trick, redacted like `trick` (face-down discards stay hidden from others). */
-  lastTrick: { winner: number; plays: Array<{ seat: number; faceUp: Card[] | null; count: number }> } | null;
-  you: { seat: number; team: number; hand: Card[]; canRaise: boolean; canBura: boolean; malutka: Card[] | null } | null;
+  color: ColorChallenge | null;
+  seats: Array<{ seat: number; team: number; handCount: number; captured: Card[]; capturedCount: number; tricksWon: number }>;
+  trick: { leader: number; count: number; bestSeat: number; plays: Bura5PlayView[] } | null;
+  lastTrick: { winner: number; plays: Bura5PlayView[] } | null;
+  you: { seat: number; team: number; hand: Card[]; canOffer: boolean; canBura: boolean; canVar: boolean; malutka: Card[] | null } | null;
   lastHand: Bura5State["lastHand"];
+  history: HandRecord[];
+  matchWinner: number | null;
 }
 
+/** Team of a seat: seats 0+2 against 1+3 (in 1 v 1 simply the seat). */
 export const teamOf = (seat: number) => seat % 2;
-const order = (from: number) => Array.from({ length: PLAYERS }, (_, i) => (from + i) % PLAYERS);
+const order = (from: number, players: number) => Array.from({ length: players }, (_, i) => (from + i) % players);
+const handPoints = (state: Pick<Bura5State, "captured">): [number, number] => {
+  const p: [number, number] = [0, 0];
+  state.captured.forEach((c, s) => (p[teamOf(s)]! += sumPoints(c)));
+  return p;
+};
+const IN_PLAY: readonly Bura5Phase[] = ["lead", "respond", "offer"];
 
-function deal(state: Bura5State, ctx: EngineContext, events: PublicEvent[]): void {
-  const deck = shuffle(BURA_DECK_36, ctx.rng);
+/** Start a hand: seat 1 calls the colour first; cards are dealt after the call. */
+function startHand(state: Bura5State, events: PublicEvent[]): void {
   state.handNumber += 1;
-  state.hands = Array.from({ length: PLAYERS }, () => []);
-  state.captured = Array.from({ length: PLAYERS }, () => []);
-  state.tricksWon = new Array<number>(PLAYERS).fill(0);
-  for (let r = 0; r < HAND; r++) for (const s of order(state.dealer + 1)) state.hands[s]!.push(deck.pop()!);
-  state.trumpCard = deck.pop()!;
-  state.trump = suitOf(state.trumpCard);
-  state.stock = [state.trumpCard, ...deck];
-  state.leader = (state.dealer + 1) % PLAYERS;
+  state.phase = "color";
+  state.hands = Array.from({ length: state.players }, () => []);
+  state.captured = Array.from({ length: state.players }, () => []);
+  state.tricksWon = new Array<number>(state.players).fill(0);
+  state.stock = [];
+  state.trumpCard = null;
+  state.trump = null;
   state.trick = null;
+  state.color = null;
   state.value = 1;
-  state.raise = null;
-  state.lastRaiseTeam = null;
-  state.phase = "lead";
-  events.push({ type: "deal", handNumber: state.handNumber, dealer: state.dealer, trumpCard: state.trumpCard });
+  state.offer = null;
+  state.lastOfferTeam = null;
+  state.leader = CHOOSER_SEAT;
+  const nearTarget = state.scores.some((p) => p === state.config.targetPoints - 1);
+  state.crawford = nearTarget && !(CRAWFORD_ONCE_PER_MATCH && state.crawfordUsed);
+  if (state.crawford) state.crawfordUsed = true;
+  events.push({ type: "hand_start", handNumber: state.handNumber, crawford: state.crawford });
 }
 
-function endDeal(
+/** Resolve the colour call: shuffle, turn the trump card, pick the starter and deal from them. */
+function dealAfterCall(state: Bura5State, guess: CardColor, ctx: EngineContext, events: PublicEvent[]): void {
+  const deck = shuffle(BURA5_DECK, ctx.rng);
+  const dealt = state.players * HAND;
+  const trumpCard = deck[dealt]!;
+  const actual = colorOf(trumpCard);
+  const correct = guess === actual;
+  const starter = correct ? CHOOSER_SEAT : CREATOR_SEAT;
+  let i = 0;
+  // One card at a time, alternating, starting with the player who leads.
+  for (let r = 0; r < HAND; r++) for (const s of order(starter, state.players)) state.hands[s]!.push(deck[i++]!);
+  state.trumpCard = trumpCard;
+  state.trump = suitOf(trumpCard);
+  // The trump card lies face up at the bottom of the stock: it is drawn last (draws pop from the end).
+  state.stock = [trumpCard, ...deck.slice(dealt + 1)];
+  state.leader = starter;
+  state.color = { chooser: CHOOSER_SEAT, guess, card: trumpCard, actual, correct, starter };
+  state.phase = "lead";
+  events.push({ type: "color", seat: CHOOSER_SEAT, guess, actual, correct, starter, trumpCard, handNumber: state.handNumber });
+}
+
+function endHand(
   state: Bura5State,
-  ctx: EngineContext,
   events: PublicEvent[],
-  result: { winnerTeam: number | null; reason: Bura5EndReason; award: number; by?: number; revealed?: Record<number, Card[]> },
+  result: { winnerTeam: number | null; reason: Bura5EndReason; by?: number; revealed?: Record<number, Card[]> },
 ): void {
-  if (result.winnerTeam !== null) state.scores[result.winnerTeam]! += result.award;
-  const points: [number, number] = [0, 0];
-  state.captured.forEach((c, s) => (points[teamOf(s)]! += sumPoints(c)));
+  const award = result.winnerTeam === null ? 0 : state.value;
+  if (result.winnerTeam !== null) state.scores[result.winnerTeam]! += award;
   state.lastHand = {
     handNumber: state.handNumber,
     winnerTeam: result.winnerTeam,
     reason: result.reason,
-    value: result.award,
-    points: result.reason === "points" || result.reason === "draw" ? points : null,
+    value: award,
+    points: handPoints(state),
     by: result.by ?? null,
     revealed: result.revealed ?? {},
   };
-  events.push({ type: "hand_end", ...state.lastHand });
+  state.history = [...(state.history ?? []), { handNumber: state.handNumber, winnerTeam: result.winnerTeam, reason: result.reason, value: award, crawford: state.crawford }];
+  events.push({ type: "hand_end", ...state.lastHand, crawford: state.crawford });
   state.trick = null;
-  state.raise = null;
-  if (state.scores.some((p) => p >= state.config.targetPoints)) {
+  state.offer = null;
+  const champion = state.scores.findIndex((p) => p >= state.config.targetPoints);
+  if (champion >= 0) {
+    state.matchWinner = champion;
     state.phase = "over";
     return;
   }
-  state.dealer = (state.dealer + 1) % PLAYERS;
-  deal(state, ctx, events);
+  startHand(state, events);
 }
 
-/** Refill hands to five from the winner clockwise, as far as the stock goes (trump card last). */
+/** Refill hands to five, one card at a time, trick winner first then clockwise, while the stock lasts. */
 function refill(state: Bura5State, winner: number): void {
   for (let round = 0; round < HAND; round++) {
-    for (const s of order(winner)) {
-      if (state.hands[s]!.length < HAND && state.stock.length > 0) state.hands[s]!.push(state.stock.pop()!);
-    }
+    for (const s of order(winner, state.players)) if (state.hands[s]!.length < HAND && state.stock.length > 0) state.hands[s]!.push(state.stock.pop()!);
   }
 }
 
 function currentActor(state: Bura5State): number | null {
-  if (state.phase === "over") return null;
-  if (state.phase === "raise") return state.raise!.responder;
-  if (state.phase === "respond") return state.trick?.pending[0] ?? null;
-  return state.leader;
+  switch (state.phase) {
+    case "over":
+      return null;
+    case "color":
+      return CHOOSER_SEAT;
+    case "offer":
+      return state.offer!.responder;
+    case "respond":
+      return state.trick?.pending[0] ?? null;
+    case "lead":
+      return state.leader;
+  }
 }
 
-const hasBura = (state: Bura5State, seat: number) => state.hands[seat]!.length === HAND && state.hands[seat]!.every((c) => suitOf(c) === state.trump);
+const hasBura = (state: Bura5State, seat: number) => state.trump !== null && isBuraHand(state.hands[seat] ?? [], HAND, state.trump);
+/** Bura can be shown at any moment of play, in or out of turn. */
+const canBura = (state: Bura5State, seat: number) => IN_PLAY.includes(state.phase) && hasBura(state, seat);
 
-function canRaise(state: Bura5State, seat: number): boolean {
-  if (!state.config.raises || state.value >= MAX_VALUE) return false;
+export function canOffer(state: Bura5State, seat: number): boolean {
+  if (state.config.gameType !== "partyDavi" || state.crawford || state.value >= MAX_VALUE) return false;
   if (state.phase !== "lead" && state.phase !== "respond") return false;
   if (currentActor(state) !== seat) return false;
-  return state.lastRaiseTeam !== teamOf(seat);
+  return state.lastOfferTeam !== teamOf(seat);
 }
 
-/** Malutka cards for a responder, or null. */
-export function malutkaFor(state: Pick<Bura5State, "config" | "phase" | "trick" | "hands" | "trump">, seat: number): Card[] | null {
-  if (!state.config.malutka || state.phase !== "respond") return null;
+/** Var: on the side's own lead, i.e. right after winning a trick (never before the first trick). */
+export function canVar(state: Bura5State, seat: number): boolean {
+  return state.phase === "lead" && state.leader === seat && state.tricksWon.some((n) => n > 0);
+}
+
+/**
+ * The malutka a seat may lay now, or null.
+ *  - Lead phase: the leader may lead it (a five-card lead); with "outOfTurn" any other seat may lay
+ *    it instead of waiting, taking the lead.
+ *  - Respond phase, before the seat has answered: laid over the trick it becomes the set to beat,
+ *    and everyone else answers it with five cards (those who already played top up). Without the
+ *    host option it needs a single card led by an opponent that all five cards beat; with
+ *    `malutkaAnySuit` any lead of 1–4 cards. "byTurn" allows it only to the seat whose answer is
+ *    due; "outOfTurn" to any seat still to answer.
+ */
+export function malutkaFor(state: Bura5State, seat: number): Card[] | null {
+  if (state.trump === null) return null;
+  const hand = state.hands[seat];
+  if (!hand || !isMalutkaHand(hand, HAND, state.trump)) return null;
+  const outOfTurn = state.config.malutkaMode !== "byTurn";
+  if (state.phase === "lead") {
+    if (state.hands.some((h) => h.length < HAND)) return null;
+    return seat === state.leader || outOfTurn ? [...hand] : null;
+  }
+  if (state.phase !== "respond" || !state.trick) return null;
   const trick = state.trick;
-  if (!trick || trick.pending[0] !== seat || playedBy(trick, seat).length > 0) return null;
-  const hand = state.hands[seat]!;
-  if (!isMalutkaHand(hand, HAND, state.trump)) return null;
-  // Any suit, any lead size (the lead is not already five cards); it need not beat the table.
-  if (state.config.malutkaAnySuit && trick.count < HAND) return [...hand];
-  if (trick.count !== 1 || teamOf(trick.leader) === teamOf(seat) || trick.plays.length !== 1) return null;
+  if (!trick.pending.includes(seat) || playedBy(trick, seat).length > 0) return null;
+  if (!outOfTurn && trick.pending[0] !== seat) return null;
+  if (trick.count >= HAND) return null;
+  if (state.config.malutkaAnySuit) return [...hand];
+  if (trick.count !== 1 || trick.plays.length !== 1 || teamOf(trick.leader) === teamOf(seat)) return null;
   const led = trick.best[0]!;
-  if (!hand.every((c) => beats(c, led, state.trump))) return null;
-  // Everyone still to answer must be able to answer five cards.
-  if (trick.pending.slice(1).some((s) => state.hands[s]!.length < HAND)) return null;
-  return [...hand];
+  return hand.every((c) => beats(c, led, state.trump!)) ? [...hand] : null;
 }
 
-function resolveTrick(state: Bura5State, ctx: EngineContext, events: PublicEvent[]): void {
+function resolveTrick(state: Bura5State, events: PublicEvent[]): void {
   const trick = state.trick!;
   const winner = trick.bestSeat;
-  state.captured[winner]!.push(...trickCards(trick));
+  const cards = trickCards(trick);
+  state.captured[winner]!.push(...cards);
   state.tricksWon[winner]! += 1;
-  events.push({ type: "trick_won", seat: winner, team: teamOf(winner) });
+  // Face up: everyone sees exactly which cards went to whom.
+  events.push({ type: "trick_won", seat: winner, team: teamOf(winner), cards, points: sumPoints(cards) });
   state.lastTrick = { plays: deepClone(trick.plays), winner };
   state.trick = null;
   state.leader = winner;
   refill(state, winner);
   if (state.hands.every((h) => h.length === 0)) {
-    const points: [number, number] = [0, 0];
-    state.captured.forEach((c, s) => (points[teamOf(s)]! += sumPoints(c)));
-    const winnerTeam = points[0] >= DEAL_POINTS ? 0 : points[1] >= DEAL_POINTS ? 1 : null;
-    endDeal(state, ctx, events, { winnerTeam, reason: winnerTeam === null ? "draw" : "points", award: state.value });
+    // Played out without a declaration: 61+ wins on points, 60 : 60 is a draw.
+    const points = handPoints(state);
+    const winnerTeam = points[0] >= VAR_POINTS ? 0 : points[1] >= VAR_POINTS ? 1 : null;
+    endHand(state, events, { winnerTeam, reason: winnerTeam === null ? "draw" : "points" });
     return;
   }
   state.phase = "lead";
 }
 
-function legal(state: Bura5State, seat: number): Bura5Action[] {
-  if (currentActor(state) !== seat) return [];
-  if (state.phase === "raise") {
-    const out: Bura5Action[] = [{ type: "accept" }, { type: "fold" }];
-    if (state.raise!.to < MAX_VALUE) out.push({ type: "raise" });
-    return out;
-  }
+function inTurnLegal(state: Bura5State, seat: number): Bura5Action[] {
+  if (state.phase === "color") return [{ type: "color", color: "red" }, { type: "color", color: "black" }];
+  if (state.phase === "offer") return [{ type: "accept" }, { type: "refuse" }];
   const hand = state.hands[seat]!;
   const out: Bura5Action[] = [];
-  if (hasBura(state, seat)) out.push({ type: "bura" });
-  if (canRaise(state, seat)) out.push({ type: "raise" });
+  if (canOffer(state, seat)) out.push({ type: "offer" });
   if (state.phase === "lead") {
-    // Every player must be able to answer with the same number of cards.
-    const minHand = Math.min(...state.hands.map((h) => h.length));
-    for (const cards of leadOptions(hand, Math.min(HAND, minHand))) out.push({ type: "lead", cards });
+    if (canVar(state, seat)) out.push({ type: "var" });
+    const max = Math.min(HAND, ...state.hands.map((h) => h.length));
+    for (const cards of leadOptions(hand, max)) out.push({ type: "lead", cards });
     return out;
   }
   const trick = state.trick!;
-  const mal = malutkaFor(state, seat);
-  if (mal) out.push({ type: "malutka", cards: mal });
   for (const o of combos(hand, owedBy(trick, seat, hand.length))) {
-    if (answerBeats(trick, seat, o, state.trump)) out.push({ type: "beat", cards: o });
+    if (answerBeats(trick, seat, o, state.trump!)) out.push({ type: "beat", cards: o });
     out.push({ type: "discard", cards: o });
   }
   return out;
 }
 
+function legal(state: Bura5State, seat: number): Bura5Action[] {
+  if (state.phase === "over" || seat < 0 || seat >= state.players) return [];
+  const out: Bura5Action[] = [];
+  if (canBura(state, seat)) out.push({ type: "bura" });
+  const mal = malutkaFor(state, seat);
+  if (mal) out.push({ type: "malutka", cards: mal });
+  if (currentActor(state) === seat) out.push(...inTurnLegal(state, seat));
+  return out;
+}
+
 const holds = (hand: readonly Card[], cards: readonly Card[]) => new Set(cards).size === cards.length && cards.every((c) => hand.includes(c));
+
+function redactPlays(plays: Trick["plays"]): Bura5PlayView[] {
+  return plays.map((p) => ({ seat: p.seat, faceUp: [...p.cards], count: p.cards.length }));
+}
 
 export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5View> = {
   type: "bura5",
   configSchema: bura5ConfigSchema as unknown as z.ZodType<Bura5Config>,
   actionSchema: bura5ActionSchema,
-  seatLimits: () => ({ min: PLAYERS, max: PLAYERS }),
+  seatLimits: () => ({ min: 2, max: 4 }),
+  teams: (_config, players) => (players === 4 ? oppositeTeams(4) : null),
 
-  create(config, players, ctx) {
-    if (players !== PLAYERS) throw new Error("Five-card Bura is played by four players in two teams");
+  create(config, players, _ctx) {
+    if (players !== 2 && players !== 4) throw new Error("5-Card Bura is played one against one or two against two");
     const state: Bura5State = {
       config,
       players,
+      phase: "color",
       hands: [],
       stock: [],
-      trumpCard: "AS",
-      trump: "S",
+      trumpCard: null,
+      trump: null,
       captured: [],
       tricksWon: [],
-      leader: 0,
-      dealer: ctx.rng.int(PLAYERS),
-      phase: "lead",
+      leader: CHOOSER_SEAT,
       trick: null,
+      lastTrick: null,
+      color: null,
       value: 1,
-      raise: null,
-      lastRaiseTeam: null,
+      offer: null,
+      lastOfferTeam: null,
       scores: [0, 0],
       handNumber: 0,
+      crawford: false,
+      crawfordUsed: false,
+      matchWinner: null,
       lastHand: null,
+      history: [],
     };
-    deal(state, ctx, []);
+    startHand(state, []);
     return state;
   },
 
+  /**
+   * The seat whose move is due comes first (the room times it). During play every other seat is
+   * listed as well, because bura (always) and malutka ("outOfTurn") may be played out of turn;
+   * `apply` rejects anything else from them. Listing all seats reveals nothing about hands.
+   */
   actors(state) {
     const a = currentActor(state);
-    return a === null ? [] : [a];
+    if (a === null) return [];
+    if (!IN_PLAY.includes(state.phase)) return [a];
+    return order(a, state.players);
   },
 
   legalActions: legal,
 
   apply(state, seat, action, ctx) {
     if (state.phase === "over") return fail("match_over");
-    if (currentActor(state) !== seat) return fail("not_your_turn");
+    if (seat < 0 || seat >= state.players) return fail("not_your_turn");
     const next = deepClone(state);
     const events: PublicEvent[] = [];
+    const inTurn = currentActor(next) === seat;
+
+    switch (action.type) {
+      case "bura": {
+        if (!IN_PLAY.includes(next.phase)) return fail("not_your_turn");
+        if (!hasBura(next, seat)) return fail("no_bura");
+        events.push({ type: "bura", seat, cards: [...next.hands[seat]!] });
+        endHand(next, events, { winnerTeam: teamOf(seat), reason: "bura", by: seat, revealed: { [seat]: [...next.hands[seat]!] } });
+        return { ok: true, state: next, events };
+      }
+      case "malutka": {
+        const mal = malutkaFor(next, seat);
+        if (!mal) return fail(inTurn || next.config.malutkaMode !== "byTurn" ? "no_malutka" : "not_your_turn");
+        if (!holds(mal, action.cards)) return fail("no_malutka");
+        const cards = [...mal];
+        next.hands[seat] = [];
+        if (next.phase === "lead") {
+          // Led on the seat's turn, or laid out of turn: the malutka holder takes the lead.
+          next.leader = seat;
+          next.trick = { leader: seat, count: HAND, plays: [{ seat, faceUp: [...cards], cards: [...cards] }], bestSeat: seat, best: [...cards], pending: order(seat, next.players).slice(1) };
+          next.phase = "respond";
+          events.push({ type: "malutka", seat, cards, outOfTurn: !inTurn });
+          return { ok: true, state: next, events };
+        }
+        const trick = next.trick!;
+        trick.plays.push({ seat, faceUp: [...cards], cards: [...cards] });
+        trick.best = [...cards];
+        trick.bestSeat = seat;
+        trick.count = HAND;
+        // Everyone else answers five cards; players who already played top up to five.
+        trick.pending = order(seat, next.players)
+          .slice(1)
+          .filter((s) => owedBy(trick, s, next.hands[s]!.length) > 0);
+        events.push({ type: "malutka", seat, cards, outOfTurn: !inTurn });
+        if (trick.pending.length === 0) resolveTrick(next, events);
+        return { ok: true, state: next, events };
+      }
+    }
+
+    if (!inTurn) return fail("not_your_turn");
     const hand = next.hands[seat]!;
 
     switch (action.type) {
-      case "raise": {
-        if (next.phase === "raise") {
-          const r = next.raise!;
-          if (r.to >= MAX_VALUE) return fail("max_value");
-          // A counter-raise accepts the pending raise and asks for one step more.
-          next.value = r.to;
-          next.lastRaiseTeam = r.team;
-          next.raise = { by: seat, team: teamOf(seat), from: r.to, to: r.to + 1, responder: (seat + 1) % PLAYERS, resume: r.resume };
-        } else {
-          if (!canRaise(next, seat)) return fail("cannot_raise");
-          next.raise = { by: seat, team: teamOf(seat), from: next.value, to: next.value + 1, responder: (seat + 1) % PLAYERS, resume: next.phase as "lead" | "respond" };
-          next.phase = "raise";
-        }
-        events.push({ type: "raise", seat, to: next.raise.to });
+      case "color": {
+        if (next.phase !== "color") return fail("not_your_turn");
+        dealAfterCall(next, action.color, ctx, events);
+        return { ok: true, state: next, events };
+      }
+      case "offer": {
+        if (next.config.gameType !== "partyDavi") return fail("normal_game");
+        if (next.crawford) return fail("crawford_hand");
+        if (next.value >= MAX_VALUE) return fail("max_value");
+        if (!canOffer(next, seat)) return fail("cannot_offer");
+        const responder = order(seat, next.players).find((s) => teamOf(s) !== teamOf(seat))!;
+        next.offer = { by: seat, team: teamOf(seat), from: next.value, to: next.value + 1, responder, resume: next.phase as "lead" | "respond" };
+        next.phase = "offer";
+        events.push({ type: "offer", seat, to: next.offer.to, name: RAISE_NAMES[next.offer.to] });
         return { ok: true, state: next, events };
       }
       case "accept": {
-        if (next.phase !== "raise") return fail("no_raise");
-        const r = next.raise!;
-        next.value = r.to;
-        next.lastRaiseTeam = r.team;
-        next.phase = r.resume;
-        next.raise = null;
-        events.push({ type: "raise_accepted", seat, value: next.value });
+        if (next.phase !== "offer" || !next.offer) return fail("no_offer");
+        const o = next.offer;
+        next.value = o.to;
+        next.lastOfferTeam = o.team;
+        next.phase = o.resume;
+        next.offer = null;
+        events.push({ type: "offer_accepted", seat, value: next.value, name: RAISE_NAMES[next.value] });
         return { ok: true, state: next, events };
       }
-      case "fold": {
-        if (next.phase !== "raise") return fail("no_raise");
-        const r = next.raise!;
-        events.push({ type: "raise_folded", seat, value: r.from });
-        endDeal(next, ctx, events, { winnerTeam: r.team, reason: "fold", award: r.from, by: seat });
+      case "refuse": {
+        if (next.phase !== "offer" || !next.offer) return fail("no_offer");
+        // Refusing a davi offer loses the entire match, not just the hand.
+        const o = next.offer;
+        next.lastHand = { handNumber: next.handNumber, winnerTeam: o.team, reason: "refused", value: 0, points: handPoints(next), by: seat, revealed: {} };
+        next.history = [...(next.history ?? []), { handNumber: next.handNumber, winnerTeam: o.team, reason: "refused", value: 0, crawford: next.crawford }];
+        next.offer = null;
+        next.trick = null;
+        next.matchWinner = o.team;
+        next.phase = "over";
+        events.push({ type: "offer_refused", seat, value: o.to, winnerTeam: o.team });
         return { ok: true, state: next, events };
       }
-      case "bura": {
-        if (next.phase !== "lead" && next.phase !== "respond") return fail("not_your_turn");
-        if (!hasBura(next, seat)) return fail("no_bura");
-        events.push({ type: "bura", seat });
-        endDeal(next, ctx, events, { winnerTeam: teamOf(seat), reason: "bura", award: next.value, by: seat, revealed: { [seat]: [...hand] } });
+      case "var": {
+        if (!canVar(next, seat)) return fail("var_not_allowed");
+        const points = handPoints(next);
+        const team = teamOf(seat);
+        const valid = points[team]! >= VAR_POINTS;
+        events.push({ type: "var", seat, points: points[team]!, valid });
+        endHand(next, events, { winnerTeam: valid ? team : 1 - team, reason: valid ? "var" : "false_var", by: seat });
         return { ok: true, state: next, events };
       }
       case "lead": {
         if (next.phase !== "lead") return fail("not_your_turn");
         if (!holds(hand, action.cards)) return fail("card_not_in_hand");
-        const minHand = Math.min(...next.hands.map((h) => h.length));
-        if (!isValidLead(action.cards, Math.min(HAND, minHand))) return fail("invalid_lead");
+        const max = Math.min(HAND, ...next.hands.map((h) => h.length));
+        if (!isValidLead(action.cards, max)) return fail("invalid_lead");
         next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
         next.trick = {
           leader: seat,
@@ -384,31 +579,10 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
           plays: [{ seat, faceUp: [...action.cards], cards: [...action.cards] }],
           bestSeat: seat,
           best: [...action.cards],
-          pending: order(seat).slice(1),
+          pending: order(seat, next.players).slice(1),
         };
         next.phase = "respond";
         events.push({ type: "lead", seat, cards: [...action.cards] });
-        return { ok: true, state: next, events };
-      }
-      case "malutka": {
-        const mal = malutkaFor(next, seat);
-        if (!mal || !holds(mal, action.cards) || action.cards.length !== HAND) return fail("no_malutka");
-        const trick = next.trick!;
-        next.hands[seat] = [];
-        trick.plays.push({ seat, faceUp: [...action.cards], cards: [...action.cards] });
-        trick.best = [...action.cards];
-        trick.bestSeat = seat;
-        trick.count = HAND;
-        if (next.config.malutkaAnySuit) {
-          // Everyone else answers the malutka in turn, topping up to five or laying their hand.
-          trick.pending = order(seat)
-            .slice(1)
-            .filter((s) => owedBy(trick, s, next.hands[s]!.length) > 0);
-        } else {
-          trick.pending.shift();
-        }
-        events.push({ type: "malutka", seat, cards: [...action.cards] });
-        if (trick.pending.length === 0) resolveTrick(next, ctx, events);
         return { ok: true, state: next, events };
       }
       case "beat":
@@ -417,105 +591,119 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
         if (next.phase !== "respond" || !trick) return fail("not_your_turn");
         if (action.cards.length !== owedBy(trick, seat, hand.length)) return fail("wrong_card_count");
         if (!holds(hand, action.cards)) return fail("card_not_in_hand");
-        if (action.type === "beat" && !answerBeats(trick, seat, action.cards, next.trump)) return fail("does_not_beat");
+        if (action.type === "beat" && !answerBeats(trick, seat, action.cards, next.trump!)) return fail("does_not_beat");
         next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
-        const faceUp = action.type === "beat" || !next.config.closedDiscards ? [...action.cards] : null;
-        addAnswer(trick, seat, action.cards, action.type === "beat", next.config.closedDiscards);
+        addAnswer(trick, seat, action.cards, action.type === "beat");
         trick.pending.shift();
-        events.push({ type: action.type, seat, cards: faceUp ?? undefined, count: action.cards.length });
-        if (trick.pending.length === 0) resolveTrick(next, ctx, events);
+        events.push({ type: action.type, seat, cards: [...action.cards], count: action.cards.length });
+        if (trick.pending.length === 0) resolveTrick(next, events);
         return { ok: true, state: next, events };
       }
     }
+    return fail("invalid_action");
   },
 
   view(state, seat) {
+    const you = seat !== null && seat >= 0 && seat < state.players ? seat : null;
     return {
       phase: state.phase,
+      players: state.players,
+      teams: state.players === 4,
       handNumber: state.handNumber,
       trumpCard: state.trumpCard,
       trump: state.trump,
       stockCount: state.stock.length,
       leader: state.leader,
       toAct: currentActor(state),
+      gameType: state.config.gameType ?? "normal",
+      malutkaMode: state.config.malutkaMode ?? "outOfTurn",
       value: state.value,
-      raise: state.raise ? { by: state.raise.by, team: state.raise.team, from: state.raise.from, to: state.raise.to, responder: state.raise.responder } : null,
+      offer: state.offer ? { by: state.offer.by, team: state.offer.team, from: state.offer.from, to: state.offer.to, responder: state.offer.responder } : null,
+      lastOfferTeam: state.lastOfferTeam,
+      crawford: state.crawford ?? false,
       scores: [...state.scores] as [number, number],
+      handPoints: handPoints(state),
       targetPoints: state.config.targetPoints,
-      players: state.hands.map((h, i) => ({ seat: i, team: teamOf(i), handCount: h.length, capturedCount: state.captured[i]!.length, tricksWon: state.tricksWon[i]! })),
-      trick: state.trick
-        ? {
-            leader: state.trick.leader,
-            count: state.trick.count,
-            bestSeat: state.trick.bestSeat,
-            plays: state.trick.plays.map((p) => ({ seat: p.seat, faceUp: seat === p.seat ? [...p.cards] : p.faceUp ? [...p.faceUp] : null, count: p.cards.length })),
-          }
-        : null,
+      color: state.color ? { ...state.color } : null,
+      seats: state.hands.map((h, i) => ({
+        seat: i,
+        team: teamOf(i),
+        handCount: h.length,
+        captured: [...(state.captured[i] ?? [])],
+        capturedCount: state.captured[i]?.length ?? 0,
+        tricksWon: state.tricksWon[i] ?? 0,
+      })),
+      trick: state.trick ? { leader: state.trick.leader, count: state.trick.count, bestSeat: state.trick.bestSeat, plays: redactPlays(state.trick.plays) } : null,
+      lastTrick: state.lastTrick ? { winner: state.lastTrick.winner, plays: redactPlays(state.lastTrick.plays) } : null,
       you:
-        seat === null
+        you === null
           ? null
           : {
-              seat,
-              team: teamOf(seat),
-              hand: [...state.hands[seat]!],
-              canRaise: canRaise(state, seat),
-              canBura: currentActor(state) === seat && (state.phase === "lead" || state.phase === "respond") && hasBura(state, seat),
-              malutka: malutkaFor(state, seat),
+              seat: you,
+              team: teamOf(you),
+              hand: [...(state.hands[you] ?? [])],
+              canOffer: canOffer(state, you),
+              canBura: canBura(state, you),
+              canVar: canVar(state, you),
+              malutka: malutkaFor(state, you),
             },
-      lastTrick: state.lastTrick
-        ? {
-            winner: state.lastTrick.winner,
-            plays: state.lastTrick.plays.map((p) => ({ seat: p.seat, faceUp: seat === p.seat ? [...p.cards] : p.faceUp ? [...p.faceUp] : null, count: p.cards.length })),
-          }
-        : null,
       lastHand: state.lastHand ? deepClone(state.lastHand) : null,
+      history: deepClone(state.history ?? []),
+      matchWinner: state.matchWinner ?? null,
     };
   },
 
   isOver: (state) => state.phase === "over",
   outcome: (state) => {
-    const scores = [0, 1, 2, 3].map((s) => state.scores[teamOf(s)]!);
+    const seats = Array.from({ length: state.players }, (_, s) => s);
+    const scores = seats.map((s) => state.scores[teamOf(s)]!);
+    if (state.matchWinner !== null && state.matchWinner !== undefined) {
+      return { placements: seats.map((s) => (teamOf(s) === state.matchWinner ? 1 : 2)), scores };
+    }
     return { placements: placementsFromScores(scores), scores };
   },
 
   timeoutAction(state, seat, ctx) {
-    if (state.phase === "raise") return { type: "accept" };
-    if (state.phase === "respond" && state.trick) {
-      const hand = state.hands[seat]!;
-      return { type: "discard", cards: cheapestDiscard(hand, owedBy(state.trick, seat, hand.length), state.trump) };
-    }
-    const options = legal(state, seat).filter((o) => o.type === "lead");
-    return options.find((o) => o.type === "lead" && o.cards.length === 1) ?? pick(options, ctx.rng);
+    // Colour call timed out: the engine picks at random, so the starter is random.
+    if (state.phase === "color") return { type: "color", color: pick(["red", "black"] as const, ctx.rng) };
+    // Never refuse on a timeout: refusing loses the match.
+    if (state.phase === "offer") return { type: "accept" };
+    const hand = state.hands[seat]!;
+    if (state.phase === "respond" && state.trick) return { type: "discard", cards: cheapestDiscard(hand, owedBy(state.trick, seat, hand.length), state.trump!) };
+    const leads = inTurnLegal(state, seat).filter((o): o is Extract<Bura5Action, { type: "lead" }> => o.type === "lead");
+    const singles = leads.filter((o) => o.cards.length === 1).sort((a, b) => cardPoints(a.cards[0]!) - cardPoints(b.cards[0]!) || rankStrength(a.cards[0]!) - rankStrength(b.cards[0]!));
+    return singles[0] ?? pick(leads, ctx.rng);
   },
 
   bot({ view, legal: options, difficulty, rng }) {
     const you = view.you!;
-    const trump = view.trump;
+    if (options.some((o) => o.type === "bura")) return { type: "bura" };
+    if (view.phase === "color") return { type: "color", color: rng.int(2) === 0 ? "red" : "black" };
+    // Refusing loses the whole match: bots always accept.
+    if (view.phase === "offer") return { type: "accept" };
+    const trump = view.trump!;
+    if (options.some((o) => o.type === "var") && view.handPoints[you.team]! >= VAR_POINTS) return { type: "var" };
     const trumps = you.hand.filter((c) => suitOf(c) === trump);
     const strength = trumps.length + you.hand.filter((c) => c[0] === "A" || c[0] === "T").length * 0.5;
-    if (options.some((o) => o.type === "bura")) return { type: "bura" };
-    if (view.phase === "raise") {
-      if (difficulty === "easy") return { type: "accept" };
-      if (difficulty === "hard" && strength >= 4 && options.some((o) => o.type === "raise")) return { type: "raise" };
-      return strength >= 1.5 || view.raise!.to <= 2 ? { type: "accept" } : { type: "fold" };
-    }
-    if (difficulty !== "easy" && you.canRaise && strength >= (difficulty === "hard" ? 3.5 : 4) && view.value < 3) return { type: "raise" };
-    if (you.malutka) return { type: "malutka", cards: you.malutka };
+    if (difficulty !== "easy" && you.canOffer && strength >= (difficulty === "hard" ? 3.5 : 4) && view.value < 3) return { type: "offer" };
+    const mal = options.find((o): o is Extract<Bura5Action, { type: "malutka" }> => o.type === "malutka");
+    if (mal) return mal;
 
     if (view.phase === "respond" && view.trick) {
-      const best = view.trick.plays.find((p) => p.seat === view.trick!.bestSeat)?.faceUp ?? [];
-      const partnerWinning = teamOf(view.trick.bestSeat) === you.team;
-      const mine = view.trick.plays.find((p) => p.seat === you.seat)?.count ?? 0;
-      const count = Math.min(view.trick.count - mine, you.hand.length);
+      const trick = view.trick;
+      const best = trick.plays.find((p) => p.seat === trick.bestSeat)?.faceUp ?? [];
+      const partnerWinning = teamOf(trick.bestSeat) === you.team;
+      const mine = trick.plays.find((p) => p.seat === you.seat)?.count ?? 0;
+      const count = Math.min(trick.count - mine, you.hand.length);
+      const beatsList = options.filter((o): o is Extract<Bura5Action, { type: "beat" }> => o.type === "beat");
       if (mine > 0) {
-        // Answering a malutka with cards already on the felt: beat it as cheaply as the rules allow.
-        const beats = options.filter((o): o is Extract<Bura5Action, { type: "beat" }> => o.type === "beat");
-        if (beats.length && !partnerWinning) return beats.sort((a, b) => sumPoints(a.cards) - sumPoints(b.cards))[0]!;
+        // Topping up against a malutka: beat it as cheaply as possible.
+        if (beatsList.length && !partnerWinning) return beatsList.sort((a, b) => sumPoints(a.cards) - sumPoints(b.cards))[0]!;
         return { type: "discard", cards: cheapestDiscard(you.hand, count, trump) };
       }
       if (partnerWinning && difficulty !== "easy") {
-        // Feed points to a winning partner when nobody after us can still take the trick cheaply.
-        const lastToAnswer = view.trick.plays.length === 3;
+        // Feed points to a winning partner when nobody after us can still take the trick.
+        const lastToAnswer = trick.plays.length === view.players - 1;
         const feed = you.hand
           .filter((c) => suitOf(c) !== trump)
           .sort((a, b) => cardPoints(b) - cardPoints(a))
@@ -523,7 +711,7 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
         if (lastToAnswer && feed.length === count) return { type: "discard", cards: feed };
         return { type: "discard", cards: cheapestDiscard(you.hand, count, trump) };
       }
-      const atStake = view.trick.plays.reduce((s, p) => s + (p.faceUp ? sumPoints(p.faceUp) : 0), 0);
+      const atStake = trick.plays.reduce((s, p) => s + sumPoints(p.faceUp), 0);
       const beat = cheapestBeat(you.hand, best, trump);
       if (beat) {
         const spendsTrump = beat.some((c) => suitOf(c) === trump);
@@ -534,6 +722,7 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
       return { type: "discard", cards: cheapestDiscard(you.hand, count, trump) };
     }
     const leads = options.filter((o): o is Extract<Bura5Action, { type: "lead" }> => o.type === "lead");
+    if (leads.length === 0) return options[0]!;
     if (difficulty === "easy") return pick(leads, rng);
     const nonTrump = leads.filter((o) => o.cards.every((c) => suitOf(c) !== trump));
     if (difficulty === "hard") {
@@ -541,8 +730,9 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
       if (strong.length) return strong.sort((a, b) => b.cards.length - a.cards.length)[0]!;
     }
     const pool = nonTrump.length ? nonTrump : leads;
-    return pool.slice().sort((a, b) => a.cards.length - b.cards.length || sumPoints(a.cards) - sumPoints(b.cards) || buraRank(a.cards[0]!) - buraRank(b.cards[0]!))[0]!;
+    return pool.slice().sort((a, b) => a.cards.length - b.cards.length || sumPoints(a.cards) - sumPoints(b.cards) || rankStrength(a.cards[0]!) - rankStrength(b.cards[0]!))[0]!;
   },
 
-  stage: (state) => (state.phase === "over" ? "finished" : `hand ${state.handNumber} · x${state.value} · ${state.stock.length} in stock`),
+  stage: (state) =>
+    state.phase === "over" ? "finished" : state.phase === "color" ? `hand ${state.handNumber} · colour call` : `hand ${state.handNumber} · x${state.value}${state.crawford ? " · crawford" : ""} · ${state.stock.length} in stock`,
 };

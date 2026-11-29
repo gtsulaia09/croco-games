@@ -274,7 +274,7 @@ meRoutes.get("/me/matches", authenticate, requireProfile, async (c) => {
     c.env.DB,
     `SELECT mp.match_id, mp.game_type, mp.finished_at, mp.placement, mp.score, mp.rating_delta, gs.rated, gs.players
      FROM match_participants mp JOIN game_sessions gs ON gs.id = mp.match_id
-     WHERE mp.user_id = ? AND (? IS NULL OR mp.finished_at < ? OR (mp.finished_at = ? AND mp.match_id < ?))
+     WHERE mp.user_id = ? AND gs.status <> 'void' AND (? IS NULL OR mp.finished_at < ? OR (mp.finished_at = ? AND mp.match_id < ?))
      ORDER BY mp.finished_at DESC, mp.match_id DESC LIMIT ?`,
     user.id,
     after ? 1 : null,

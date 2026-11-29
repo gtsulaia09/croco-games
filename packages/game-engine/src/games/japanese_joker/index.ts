@@ -1,32 +1,47 @@
 /**
  * Japanese Joker (იაპონური ჯოკერი) — a two-player Georgian game, distinct from Joker:
- *  - 36-card pack, black sixes are jokers;
- *  - 3 cards dealt, one player (alternating) names trump or "bez" (no trump) and leads; then each
- *    player receives 5 face-down table cards covered by 5 face-up cards and 5 more cards to the hand;
- *  - a player's first card of a deal comes from the hand; afterwards hand or open table cards;
- *    when an open table card is played the card beneath is turned face up;
+ *  - 36-card pack, black sixes are jokers (18 pairs: every trick takes one card of each player);
+ *  - 3 cards dealt, one player names trump or "bez" (no trump) and leads — the first declarer is
+ *    random, then the right alternates; then each player receives 5 face-down table cards covered
+ *    by 5 face-up cards and 5 more cards to the hand (3 + 5 in hand + 10 on the table = 18 each);
+ *  - the deal's first card comes from the leader's hand; once it is on the table both players may
+ *    also play their open table cards; when an open table card is played the card beneath goes to
+ *    that player's HAND (owner's rule, 2026-11-29) — the opponent only sees the hand count grow;
  *  - following suit is compulsory, then trumping; a joker beats everything (a joker played on a
- *    joker wins); with the `jokerLow` option (owner's request, on by default) a following joker may
- *    instead be played low ("გატანება") and gives the trick away;
+ *    joker wins); house option `jokerLow` (off by default): a following joker may instead be played
+ *    low ("გატანება") and gives the trick away;
  *  - a led joker demands the highest card of a named suit; without that (non-trump) suit the
  *    opponent must trump, and the trump beats the joker;
  *  - 18 tricks per deal; the player with more tricks scores the difference (11:7 gives 4, 9:9 is a
- *    draw); first to the chosen target (1 / 3 / 7 / 11 / 21) wins.
- * Source: owner's rules handbook (2026-11-25) and mygame.ge; see docs/games/GAME_RULES.md.
+ *    draw), times the deal's Party Doubling multiplier (./doubling.ts); first to the chosen target
+ *    (1 / 3 / 7 / 11 / 21) wins.
+ * Source: game-rulesPrompt.md, the owner's rules handbook (2026-11-25) and mygame.ge; see
+ * docs/games/rules/japanese_joker.md.
  */
 import { z } from "zod";
 import { DECK_36_JOKERS, isJoker, rankValue, suitOf, SUITS, type Card, type Suit } from "../../core/cards";
 import { deepClone, fail, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
 import { pick, shuffle } from "../../core/rng";
+import { answerOffer, canOffer, DOUBLING_SETTINGS, freshDoubling, makeOffer, maxMultiplier, type DoublingState } from "./doubling";
+
+export { DOUBLING_SETTINGS, maxMultiplier, type DoublingSetting } from "./doubling";
 
 export const japaneseJokerConfigSchema = z.strictObject({
   targetPoints: z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(11), z.literal(21)]).default(11),
-  /** After a face-up table card is played the card beneath is turned face up (rules) or goes to the hand (house variant). */
-  revealMode: z.enum(["flip", "toHand"]).default("flip"),
+  /**
+   * Legacy key (rooms created before 2026-11-29, when "flip" turned the covered card face up).
+   * The covered card now always goes to the hand; the key is accepted and ignored.
+   */
+  revealMode: z.enum(["flip", "toHand"]).optional(),
   /** House variant: when only one complete pile is left on a player's table, both cards go to the hand. */
   lastPileToHand: z.boolean().default(false),
-  /** A following joker may be played "high" (takes the trick, "მოჯოკვრა") or "low" (gives it away). */
-  jokerLow: z.boolean().default(true),
+  /**
+   * House rule from the owner's handbook: a following joker may be played "low" (gives the trick
+   * away). Off by default — the spec says a joker beats every card, including the other joker.
+   */
+  jokerLow: z.boolean().default(false),
+  /** Party Doubling: off, or the highest multiplier a deal can be raised to (×2 / ×3 / ×4). */
+  doubling: z.enum(DOUBLING_SETTINGS).default("off"),
 });
 export type JapaneseJokerConfig = z.infer<typeof japaneseJokerConfigSchema>;
 
@@ -43,9 +58,14 @@ export const japaneseJokerActionSchema = z.discriminatedUnion("type", [
     /** Following joker only: "high" takes the trick (default), "low" gives it away. */
     joker: z.strictObject({ mode: z.enum(["high", "low"]) }).optional(),
   }),
+  /** Party Doubling: offer the next multiplier of this deal (own turn, before leading). */
+  z.strictObject({ type: z.literal("double") }),
+  /** Party Doubling: the opponent's answer to an offer. */
+  z.strictObject({ type: z.literal("doubleAnswer"), accept: z.boolean() }),
 ]);
 export type JapaneseJokerAction = z.infer<typeof japaneseJokerActionSchema>;
 type Demand = z.infer<typeof demandSchema>;
+type PlayAction = Extract<JapaneseJokerAction, { type: "play" }>;
 
 export interface Pile {
   up: Card | null;
@@ -78,9 +98,14 @@ export interface JapaneseJokerState {
   /** Tricks taken this deal. */
   won: number[];
   scores: number[];
-  /** Whether each player has played a card this deal (the first card must come from the hand). */
+  /**
+   * Whether each player has played a card this deal. Table cards open for both players once
+   * either has played (the deal's first card comes from the leader's hand).
+   */
   playedThisDeal: [boolean, boolean];
-  lastRound: { round: number; won: number[]; points: number[] } | null;
+  /** Party Doubling of the current deal (missing on matches saved before it existed). */
+  doubling?: DoublingState;
+  lastRound: { round: number; won: number[]; points: number[]; multiplier?: number } | null;
 }
 
 export interface JapaneseJokerView {
@@ -89,6 +114,7 @@ export interface JapaneseJokerView {
   dealer: number;
   trump: Suit | null;
   trumpChosen: boolean;
+  /** Seat whose input is awaited (the answering player while a doubling offer is open). */
   toAct: number | null;
   leader: number;
   trick: Play[];
@@ -100,11 +126,37 @@ export interface JapaneseJokerView {
   jokerLow: boolean;
   table: Array<Array<{ up: Card | null; hasDown: boolean }>>;
   handCounts: number[];
-  you: { seat: number; hand: Card[]; playable: Card[]; firstFromHand: boolean } | null;
+  /** Party Doubling, or null when the table plays without it. */
+  doubling: { max: number; multiplier: number; offer: { by: number; multiplier: number } | null } | null;
+  you: {
+    seat: number;
+    hand: Card[];
+    playable: Card[];
+    /** The deal's first card has not been played yet: it must come from the hand. */
+    firstFromHand: boolean;
+    /** This seat may offer the next multiplier now. */
+    canDouble: boolean;
+    /** This seat must answer the opponent's offer. */
+    mustAnswer: boolean;
+  } | null;
   lastRound: JapaneseJokerState["lastRound"];
 }
 
 const other = (s: number) => 1 - s;
+
+/** Table cards can be played once the deal's first card has been played (by either player). */
+const tableOpen = (state: Pick<JapaneseJokerState, "playedThisDeal">) => state.playedThisDeal[0] || state.playedThisDeal[1];
+const doublingOf = (state: JapaneseJokerState): DoublingState => state.doubling ?? freshDoubling();
+/** Seat that must answer a pending Party Doubling offer, or null. */
+const responder = (state: JapaneseJokerState): number | null => (state.doubling?.offer ? other(state.doubling.offer.by) : null);
+const tricksPlayed = (state: JapaneseJokerState) => state.won[0]! + state.won[1]!;
+
+/** Party Doubling: on your own turn, before leading a trick, within the table's limit. */
+function mayOffer(state: JapaneseJokerState, seat: number): boolean {
+  if (state.config.doubling === "off" || state.phase !== "play") return false;
+  if (state.toAct !== seat || state.trick.length !== 0) return false;
+  return canOffer(doublingOf(state), state.config.doubling, seat, tricksPlayed(state));
+}
 
 function deal(state: JapaneseJokerState, ctx: EngineContext, events: PublicEvent[]): void {
   const deck = shuffle(DECK_36_JOKERS, ctx.rng);
@@ -132,11 +184,12 @@ function deal(state: JapaneseJokerState, ctx: EngineContext, events: PublicEvent
   // trick being collected before the new cards arrive. It never affects play or scoring.
   state.won = [0, 0];
   state.playedThisDeal = [false, false];
+  state.doubling = freshDoubling();
   events.push({ type: "deal", round: state.round, dealer: state.dealer });
 }
 
 function playable(state: Pick<JapaneseJokerState, "hands" | "table" | "trick" | "trump" | "playedThisDeal">, seat: number): Card[] {
-  const tableUp = state.playedThisDeal[seat] ? state.table[seat]!.map((p) => p.up).filter((c): c is Card => c !== null) : [];
+  const tableUp = tableOpen(state) ? state.table[seat]!.map((p) => p.up).filter((c): c is Card => c !== null) : [];
   const pool = [...state.hands[seat]!, ...tableUp];
   const lead = state.trick[0];
   if (!lead) return pool;
@@ -161,6 +214,7 @@ function playable(state: Pick<JapaneseJokerState, "hands" | "table" | "trick" | 
   return pool;
 }
 
+/** Centralised card comparison: the seat that takes a two-card trick. */
 export function japaneseTrickWinner(trick: Play[], trump: Suit | null): number {
   const [lead, follow] = trick as [Play, Play];
   if (isJoker(follow.card)) return follow.joker?.mode === "low" ? lead.seat : follow.seat; // a joker played on a joker wins, unless played low
@@ -186,9 +240,9 @@ function removeCard(state: JapaneseJokerState, seat: number, card: Card): "hand"
   const pile = state.table[seat]!.find((p) => p.up === card);
   if (!pile) return null;
   pile.up = null;
+  // The covered card goes to the player's hand; only its owner ever sees it.
   if (pile.down) {
-    if (state.config.revealMode === "flip") pile.up = pile.down;
-    else hand.push(pile.down);
+    hand.push(pile.down);
     pile.down = null;
   }
   if (state.config.lastPileToHand) {
@@ -206,13 +260,21 @@ function cardsLeft(state: JapaneseJokerState): number {
   return state.hands.reduce((s, h) => s + h.length, 0) + state.table.flat().reduce((s, p) => s + (p.up ? 1 : 0) + (p.down ? 1 : 0), 0);
 }
 
+/** Deal points: the player with more tricks scores the difference, times the deal's multiplier. */
+export function roundPoints(won: readonly number[], multiplier = 1): number[] {
+  const diff = won[0]! - won[1]!;
+  return [Math.max(0, diff) * multiplier, Math.max(0, -diff) * multiplier];
+}
+
 function finishRound(state: JapaneseJokerState, ctx: EngineContext, events: PublicEvent[]): void {
-  const diff = state.won[0]! - state.won[1]!;
-  const points = [Math.max(0, diff), Math.max(0, -diff)];
+  const multiplier = doublingOf(state).multiplier;
+  const points = roundPoints(state.won, multiplier);
   state.scores[0]! += points[0]!;
   state.scores[1]! += points[1]!;
-  state.lastRound = { round: state.round, won: [...state.won], points };
+  state.lastRound = { round: state.round, won: [...state.won], points, multiplier };
   events.push({ type: "round_end", ...state.lastRound });
+  // Only one player scores per deal and both were below the target before it, so the scorer is
+  // always strictly ahead when the target is reached; the tie guard only protects odd saved states.
   if (state.scores.some((s) => s >= state.config.targetPoints) && state.scores[0] !== state.scores[1]) {
     state.phase = "over";
     return;
@@ -223,7 +285,10 @@ function finishRound(state: JapaneseJokerState, ctx: EngineContext, events: Publ
 }
 
 function legal(state: JapaneseJokerState, seat: number): JapaneseJokerAction[] {
-  if (state.phase === "over" || state.toAct !== seat) return [];
+  if (state.phase === "over") return [];
+  const answering = responder(state);
+  if (answering !== null) return answering === seat ? [{ type: "doubleAnswer", accept: true }, { type: "doubleAnswer", accept: false }] : [];
+  if (state.toAct !== seat) return [];
   if (state.phase === "trump") return [...SUITS.map((suit) => ({ type: "trump" as const, suit })), { type: "trump", suit: "none" }];
   const out: JapaneseJokerAction[] = [];
   const leading = state.trick.length === 0;
@@ -236,6 +301,7 @@ function legal(state: JapaneseJokerState, seat: number): JapaneseJokerAction[] {
       out.push({ type: "play", card });
     }
   }
+  if (mayOffer(state, seat)) out.push({ type: "double" });
   return out;
 }
 
@@ -249,6 +315,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
     if (players !== 2) throw new Error("Japanese Joker is a two-player game");
     const state: JapaneseJokerState = {
       config,
+      // The first trump declarer (the non-dealer) is chosen at random; then it alternates.
       dealer: ctx.rng.int(2),
       round: 1,
       phase: "trump",
@@ -264,20 +331,41 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
       won: [0, 0],
       scores: [0, 0],
       playedThisDeal: [false, false],
+      doubling: freshDoubling(),
       lastRound: null,
     };
     deal(state, ctx, []);
     return state;
   },
 
-  actors: (state) => (state.phase === "over" ? [] : [state.toAct]),
+  actors: (state) => (state.phase === "over" ? [] : [responder(state) ?? state.toAct]),
   legalActions: legal,
 
   apply(state, seat, action, ctx) {
     if (state.phase === "over") return fail("match_over");
+    const answering = responder(state);
+    if (action.type === "doubleAnswer") {
+      if (answering === null) return fail("no_offer");
+      if (answering !== seat) return fail("not_your_turn");
+      const next = deepClone(state);
+      const offered = next.doubling!.offer!.multiplier;
+      next.doubling = answerOffer(next.doubling!, action.accept);
+      return { ok: true, state: next, events: [{ type: action.accept ? "double_accepted" : "double_declined", seat, multiplier: offered }] };
+    }
+    if (answering !== null) return fail(answering === seat ? "answer_offer_first" : "offer_pending");
     if (state.toAct !== seat) return fail("not_your_turn");
     const next = deepClone(state);
     const events: PublicEvent[] = [];
+    if (action.type === "double") {
+      if (next.config.doubling === "off") return fail("doubling_disabled");
+      if (next.phase !== "play") return fail("not_play_phase");
+      if (next.trick.length !== 0) return fail("double_before_lead");
+      const offered = makeOffer(doublingOf(next), next.config.doubling, seat, tricksPlayed(next));
+      if (!offered) return fail("double_not_allowed");
+      next.doubling = offered;
+      events.push({ type: "double_offered", seat, multiplier: offered.offer!.multiplier });
+      return { ok: true, state: next, events };
+    }
     if (action.type === "trump") {
       if (next.phase !== "trump") return fail("not_trump_phase");
       next.trump = action.suit === "none" ? null : action.suit;
@@ -297,7 +385,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
     if (!playable(next, seat).includes(action.card)) {
       const inHand = next.hands[seat]!.includes(action.card);
       const onTable = next.table[seat]!.some((p) => p.up === action.card);
-      if (onTable && !inHand && !next.playedThisDeal[seat]) return fail("first_card_from_hand");
+      if (onTable && !inHand && !tableOpen(next)) return fail("first_card_from_hand");
       return fail(inHand || onTable ? "must_follow_rules" : "card_not_available");
     }
     const leading = next.trick.length === 0;
@@ -336,6 +424,8 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
   },
 
   view(state, seat) {
+    const answering = responder(state);
+    const d = doublingOf(state);
     const tableFor = (s: number) =>
       (state.phase === "trump" ? [] : state.table[s]!).map((p) => ({ up: p.up, hasDown: p.down !== null }));
     return {
@@ -344,7 +434,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
       dealer: state.dealer,
       trump: state.trump,
       trumpChosen: state.trumpChosen,
-      toAct: state.phase === "over" ? null : state.toAct,
+      toAct: state.phase === "over" ? null : (answering ?? state.toAct),
       leader: state.leader,
       trick: deepClone(state.trick),
       lastTrick: state.lastTrick ? deepClone(state.lastTrick) : null,
@@ -354,14 +444,18 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
       jokerLow: state.config.jokerLow,
       table: [tableFor(0), tableFor(1)],
       handCounts: state.hands.map((h) => h.length),
+      doubling:
+        state.config.doubling === "off" ? null : { max: maxMultiplier(state.config.doubling), multiplier: d.multiplier, offer: d.offer ? { ...d.offer } : null },
       you:
         seat === null
           ? null
           : {
               seat,
               hand: [...state.hands[seat]!],
-              playable: state.phase === "play" && state.toAct === seat ? playable(state, seat) : [],
-              firstFromHand: state.phase === "play" && !state.playedThisDeal[seat],
+              playable: state.phase === "play" && state.toAct === seat && answering === null ? playable(state, seat) : [],
+              firstFromHand: state.phase === "play" && !tableOpen(state),
+              canDouble: answering === null && mayOffer(state, seat),
+              mustAnswer: answering === seat,
             },
       lastRound: state.lastRound ? deepClone(state.lastRound) : null,
     };
@@ -369,10 +463,24 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
 
   isOver: (state) => state.phase === "over",
   outcome: (state) => ({ placements: placementsFromScores(state.scores), scores: [...state.scores] }),
-  timeoutAction: (state, seat, ctx) => japaneseJokerEngine.bot({ view: japaneseJokerEngine.view(state, seat), legal: legal(state, seat), seat, difficulty: "easy", rng: ctx.rng }),
+  // A timed-out answer declines the offer (nothing changes); a timed-out turn never offers.
+  timeoutAction: (state, seat, ctx) => {
+    if (responder(state) === seat) return { type: "doubleAnswer", accept: false };
+    const options = legal(state, seat).filter((a) => a.type !== "double");
+    return japaneseJokerEngine.bot({ view: japaneseJokerEngine.view(state, seat), legal: options, seat, difficulty: "easy", rng: ctx.rng });
+  },
 
   bot({ view, legal: options, difficulty, rng }) {
     const you = view.you!;
+    const opp = other(you.seat);
+    const trickLead = (view.won[you.seat] ?? 0) - (view.won[opp] ?? 0);
+    if (you.mustAnswer) {
+      if (difficulty === "easy") return { type: "doubleAnswer", accept: rng.int(2) === 0 };
+      // Accept when not behind in tricks this deal; hard bots also count jokers and trumps in hand.
+      const strong = you.hand.filter((c) => isJoker(c) || (view.trump !== null && suitOf(c) === view.trump)).length;
+      return { type: "doubleAnswer", accept: difficulty === "hard" ? trickLead + strong >= 2 : trickLead >= 0 };
+    }
+    if (difficulty !== "easy" && options.some((o) => o.type === "double") && trickLead >= (difficulty === "hard" ? 3 : 5)) return { type: "double" };
     if (view.phase === "trump") {
       if (difficulty === "easy") return pick(options, rng);
       const best = SUITS.map((s) => ({ s, v: you.hand.filter((c) => !isJoker(c) && suitOf(c) === s).reduce((t, c) => t + rankValue(c), 0) })).sort(
@@ -380,13 +488,13 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
       )[0]!;
       return best.v >= 18 ? { type: "trump", suit: best.s } : { type: "trump", suit: "none" };
     }
-    const plays = options as Array<Extract<JapaneseJokerAction, { type: "play" }>>;
+    const plays = options.filter((o): o is PlayAction => o.type === "play");
     if (difficulty === "easy") return pick(plays, rng);
     const trump = view.trump;
     const value = (c: Card) => (isJoker(c) ? 30 : rankValue(c) + (trump && suitOf(c) === trump ? 10 : 0));
     if (view.trick.length === 0) {
       // Hard bots use a joker to pull the suit of the opponent's best visible card.
-      const oppUp = (view.table[1 - you.seat] ?? []).map((p) => p.up).filter((c): c is Card => c !== null && !isJoker(c));
+      const oppUp = (view.table[opp] ?? []).map((p) => p.up).filter((c): c is Card => c !== null && !isJoker(c));
       const target = oppUp.sort((a, b) => value(b) - value(a))[0];
       const jokerDemand = target ? plays.find((p) => isJoker(p.card) && p.demand?.suit === suitOf(target)) : undefined;
       if (difficulty === "hard" && jokerDemand && target && rankValue(target) >= 13) return jokerDemand;
@@ -398,7 +506,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
       return plays[0]!;
     }
     const lead = view.trick[0]!;
-    const asPlay = (p: (typeof plays)[number]): Play => ({ seat: you.seat, card: p.card, from: "hand", ...(p.joker ? { joker: p.joker } : {}) });
+    const asPlay = (p: PlayAction): Play => ({ seat: you.seat, card: p.card, from: "hand", ...(p.joker ? { joker: p.joker } : {}) });
     const winners = plays.filter((p) => japaneseTrickWinner([lead, asPlay(p)], trump) === you.seat);
     if (winners.length) {
       const cheap = winners.filter((p) => !isJoker(p.card));

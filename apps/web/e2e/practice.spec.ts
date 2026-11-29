@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures";
  * Plays every game in local practice mode against bots for a number of human turns,
  * through the real UI. A turn counts when "Your turn" disappears after our input.
  */
-const GAMES = ["joker", "japanese_joker", "bura3", "bura5", "holdem", "shortdeck", "omaha", "omaha_hilo", "dominoes", "backgammon"] as const;
+const GAMES = ["joker", "japanese_joker", "bura3", "bura5", "holdem", "omaha", "dominoes", "backgammon", "phurti"] as const;
 const HUMAN_TURNS = 6;
 
 async function firstEnabled(scope: Locator): Promise<Locator | null> {
@@ -42,8 +42,9 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       return;
     case "bura3":
     case "bura5": {
-      // Decisions that interrupt the normal flow: var after a won trick, or an opponent's raise.
-      if (await clickFirst(page.getByRole("button", { name: "Continue", exact: true }))) return;
+      // Decisions that interrupt the normal flow: the colour call that decides who leads, or an
+      // opponent's Party Davi offer (refusing would lose the match).
+      if (await clickFirst(page.getByRole("button", { name: "Red", exact: true }))) return;
       if (await clickFirst(page.getByRole("button", { name: "Accept", exact: true }))) return;
       const lead = page.getByRole("button", { name: "Lead", exact: true });
       if (await lead.isVisible()) {
@@ -55,14 +56,12 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       const need = Number((await respond.textContent())?.match(/\d+/)?.[0] ?? 1);
       const cards = await hand(page).locator("button.pcard").all();
       for (const c of cards.slice(0, need)) await c.click();
-      // Throwing cards face down is always legal; beating may not be.
-      await page.getByRole("button", { name: "Throw face down" }).click();
+      // Giving the cards up (face down in 3-Card Bura, face up in 5-Card Bura) is always legal; beating may not be.
+      await page.getByRole("button", { name: game === "bura3" ? "Throw face down" : "Give the cards" }).click();
       return;
     }
     case "holdem":
-    case "shortdeck":
     case "omaha":
-    case "omaha_hilo":
       if (await clickFirst(page.getByRole("button", { name: "Check", exact: true }))) return;
       await clickFirst(page.getByRole("button", { name: /^Call \d+$/ }));
       return;
@@ -72,20 +71,26 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
         return;
       }
       if (await clickFirst(hand(page).getByRole("button"))) return;
-      if (await clickFirst(page.getByRole("button", { name: "Draw", exact: true }))) return;
+      if (await clickFirst(page.getByRole("button", { name: /^Draw/ }))) return;
       await clickFirst(page.getByRole("button", { name: "Pass", exact: true }));
       return;
     case "backgammon": {
       if (await clickFirst(page.getByRole("button", { name: "Take", exact: true }))) return;
       if (await clickFirst(page.getByRole("button", { name: "Roll", exact: true }))) return;
-      const confirm = page.getByRole("button", { name: "Confirm move" });
-      for (let i = 0; i < 4 && !(await confirm.isEnabled()); i++) {
-        await page.locator("[data-source]").first().dispatchEvent("click");
-        await page.locator("[data-target]").first().dispatchEvent("click");
-      }
-      await confirm.click();
+      // Georgian Nardi (default): every move is sent as soon as a highlighted point is clicked.
+      await page.locator("[data-source]").first().dispatchEvent("click");
+      await page.locator("[data-target]").first().dispatchEvent("click");
       return;
     }
+    case "phurti":
+      // Play the first card; take the best capture when there is one, else place it on the table.
+      if (!(await clickFirst(hand(page).locator("button.pcard")))) return;
+      if (await clickFirst(page.getByRole("button", { name: /^(Best|Phurti)/ }))) {
+        await clickFirst(page.getByRole("button", { name: /^Capture/ }));
+        return;
+      }
+      await clickFirst(page.getByRole("button", { name: "Place on table", exact: true }));
+      return;
   }
 }
 
@@ -122,9 +127,9 @@ test.describe("practice mode", () => {
 
   test("new game restarts the table", async ({ guarded: page }) => {
     await page.goto("./#/practice/dominoes");
-    await expect(page.getByText("Round 1")).toBeVisible();
+    await expect(page.getByText(/Hand 1 of/)).toBeVisible();
     await page.getByRole("button", { name: "New game" }).click();
-    await expect(page.getByText("Round 1")).toBeVisible();
+    await expect(page.getByText(/Hand 1 of/)).toBeVisible();
   });
 });
 

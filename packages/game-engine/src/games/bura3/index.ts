@@ -1,30 +1,38 @@
 /**
- * Bura — three-card version, one against one (owner's rules handbook, 2026-11-25; parabura.ge):
- *  - 20-card pack (10, J, Q, K, A in four suits; 6–9 removed), 120 card points;
- *  - three cards each; one card is turned for trump and lies at the bottom of the stock;
- *  - lead 1–3 cards of one suit; the opponent answers with the same number, beating every card
- *    with a distinct higher card of its suit or a trump, or throwing the cards (face down);
- *  - after winning a trick the taker chooses "var" or "continue" BEFORE the hands are refilled:
- *    var with 31+ captured points wins the deal, with fewer the opponent wins it;
- *  - "bura" (three trumps in hand on your turn) wins the deal at once;
- *  - malutka with any suit is standard here: on your turn you may lay all three cards of one suit
- *    over a one- or two-card lead; the leader tops up to three (the led cards count) and takes the
- *    trick only by beating all three one-for-one;
- *  - raises (davi ×2 … shashi ×6) on your own turn, the players alternating; the other accepts,
- *    raises again or concedes (the raiser then scores the value before the raise);
- *  - otherwise the deal is played out: 61+ card points wins, 60:60 is a draw;
- *  - a deal won scores its current value (1 unless raised); first to the target (6 / 11 / 21) wins.
+ * Bura — three-card version, one against one (game-rulesPrompt.md, "3-Card Bura"; full rules as
+ * implemented in docs/games/rules/bura3.md):
+ *  - 20-card pack (T, J, Q, K, A in four suits), A 11 · T 10 · K 4 · Q 3 · J 2 = 120 card points;
+ *    strength inside a suit A > T > K > Q > J, any trump beats any non-trump (strength ≠ points);
+ *  - every hand starts with a colour call: a randomly selected player calls RED or BLACK; three
+ *    cards each are dealt one at a time, alternating, and the next card is turned for trump (it
+ *    lies at the bottom of the stock). A correct call (colour of the trump card) leads, a wrong one
+ *    gives the lead to the opponent; no call in time → the engine draws the starter at random;
+ *  - lead 1–3 cards of one suit; the opponent answers with the same number. The answer takes the
+ *    trick only if every led card is beaten one-for-one by a distinct higher card of its suit or a
+ *    trump; otherwise the leader takes it. Cards that do not beat are surrendered FACE DOWN: nobody
+ *    (not even the taker) sees them until the hand ends; they still count for the taker;
+ *  - "var" on your own turn: 31+ captured points (hidden cards included) win the hand, fewer lose
+ *    it. Nothing is automatic at 31. If the cards run out without a var, more points win (equal: draw);
+ *  - bura (three trumps in hand) may be shown at any time, even out of turn: it wins the hand;
+ *  - royal bura (table option): three aces including the trump ace win the whole match at once;
+ *  - malutka (three cards of one suit): "byTurn" — only as an ordinary three-card lead on your own
+ *    turn; "outOfTurn" — also laid over a one- or two-card lead (the leader tops up to three and
+ *    takes the trick only by beating all three);
+ *  - game type "partyDavi": davi 2 → se 3 → chari 4 → fanji 5 → shashi 6, offered on your own turn
+ *    in sequence; the accepting side gets the next offer; refusing an offer loses the whole match;
+ *  - a won hand scores its current value (1 or the Party Davi value); first to the target
+ *    (1/3/5/7/9/11) wins the match. Clock: 30 s per turn (15 s fast) + a 60 s bank; a player
+ *    whose turn time and bank run out loses the match.
  */
 import { z } from "zod";
 import { suitOf, type Card, type Suit } from "../../core/cards";
-import { deepClone, fail, placementsFromScores, type EngineContext, type GameEngine, type PublicEvent } from "../../core/engine";
+import { deepClone, fail, placementsFromScores, type ApplyResult, type EngineContext, type GameClock, type GameEngine, type PublicEvent } from "../../core/engine";
 import { pick, shuffle } from "../../core/rng";
 import { combos } from "../poker/evaluator";
 import {
   addAnswer,
   answerBeats,
   BURA_DECK_20,
-  BURA_DECK_32,
   BURA_DECK_36,
   cardPoints,
   cheapestBeat,
@@ -43,49 +51,118 @@ import {
 const PLAYERS = 2;
 const HAND = 3;
 const MAX_LEAD = 3;
+/** Captured points a "var" needs to win the hand (the hand threshold, not the match target). */
 export const VAR_POINTS = 31;
-export const DEAL_POINTS = 61;
+/** Party Davi levels: hand value → name. 1 is the plain hand. */
+export const PARTY_DAVI_LEVELS = [
+  { value: 2, name: "davi" },
+  { value: 3, name: "se" },
+  { value: 4, name: "chari" },
+  { value: 5, name: "fanji" },
+  { value: 6, name: "shashi" },
+] as const;
 export const MAX_VALUE = 6;
+export const MATCH_TARGETS = [1, 3, 5, 7, 9, 11] as const;
+/** Clock (rules §7): 30 s per turn, 15 s in fast mode, plus one 60 s bank per player per match. */
+export const TURN_MS = 30_000;
+export const FAST_TURN_MS = 15_000;
+export const BANK_MS = 60_000;
+const RED_SUITS: readonly Suit[] = ["H", "D"];
 
-export const bura3ConfigSchema = z.strictObject({
-  targetPoints: z.union([z.literal(6), z.literal(11), z.literal(21)]).default(11),
-  /** "20" is the rules pack; 32/36 are house variants (6–9 / 7–9 are worth nothing). */
-  deck: z.enum(["20", "32", "36"]).default("20"),
-  /** Thrown (non-beating) cards are played face down and stay hidden. */
-  closedDiscards: z.boolean().default(true),
-  /** Show players the known points in their own pile (default off: players must remember). */
+export type Bura3Color = "red" | "black";
+export const colorOfSuit = (suit: Suit): Bura3Color => (RED_SUITS.includes(suit) ? "red" : "black");
+
+/** Old room configs (targets 6/21, deck/raises/closedDiscards options) map onto the current rules. */
+const LEGACY_TARGET: Record<number, number> = { 6: 5, 21: 11 };
+
+const configObject = z.strictObject({
+  /** Match target in match points (hands won × their value). */
+  targetPoints: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(9), z.literal(11)]).default(11),
+  /** "normal": no stake offers at all; "partyDavi": davi … shashi offers. */
+  gameType: z.enum(["normal", "partyDavi"]).default("normal"),
+  /** "byTurn": a malutka is only an ordinary lead; "outOfTurn": it may also answer a shorter lead. */
+  malutkaMode: z.enum(["byTurn", "outOfTurn"]).default("outOfTurn"),
+  /** Three aces including the trump ace win the whole match. */
+  royalBura: z.boolean().default(false),
+  /** Fast game: 15 s per turn instead of 30 s (the 60 s bank is the same). */
+  fast: z.boolean().default(false),
+  /** Show players the known points in their own pile (hidden cards are never counted). */
   memoryAid: z.boolean().default(false),
-  /** Allow raising the deal value (davi … shashi), as in five-card Bura. */
-  raises: z.boolean().default(true),
 });
-export type Bura3Config = z.infer<typeof bura3ConfigSchema>;
 
+export const bura3ConfigSchema = z.preprocess((raw) => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const o: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  if (typeof o["targetPoints"] === "number" && LEGACY_TARGET[o["targetPoints"]] !== undefined) o["targetPoints"] = LEGACY_TARGET[o["targetPoints"]];
+  if (o["gameType"] === undefined && typeof o["raises"] === "boolean") o["gameType"] = o["raises"] ? "partyDavi" : "normal";
+  delete o["raises"];
+  delete o["deck"];
+  delete o["closedDiscards"];
+  return o;
+}, configObject);
+export type Bura3Config = z.output<typeof configObject>;
+
+// Any Bura card is accepted by the schema (games saved with the old 32/36 packs); apply checks the hand.
 const cardSchema = z.enum(BURA_DECK_36 as [string, ...string[]]);
 const cardsSchema = z.array(cardSchema).min(1).max(MAX_LEAD);
 export const bura3ActionSchema = z.discriminatedUnion("type", [
+  /** The colour call; without a colour (only sent by the room's timeout) the starter is drawn at random. */
+  z.strictObject({ type: z.literal("color"), color: z.enum(["red", "black"]).optional() }),
   z.strictObject({ type: z.literal("lead"), cards: cardsSchema }),
   z.strictObject({ type: z.literal("beat"), cards: cardsSchema }),
+  /** Surrender cards face down (they do not beat). */
   z.strictObject({ type: z.literal("discard"), cards: cardsSchema }),
-  /** "Var": claim the deal with 31+ captured points (only right after winning a trick). */
-  z.strictObject({ type: z.literal("claim") }),
-  /** Decline var and refill the hands. */
-  z.strictObject({ type: z.literal("continue") }),
-  /** All three cards of one suit over a one- or two-card lead. */
+  /** All three cards of one suit over a one- or two-card lead ("outOfTurn" mode). */
   z.strictObject({ type: z.literal("malutka"), cards: z.array(cardSchema).length(HAND) }),
-  z.strictObject({ type: z.literal("raise") }),
+  /** "Var": end the hand claiming 31+ captured points (own turn only). */
+  z.strictObject({ type: z.literal("var") }),
+  /** Show three trumps: wins the hand (any time, even out of turn). */
+  z.strictObject({ type: z.literal("bura") }),
+  /** Party Davi: offer the next stake level. */
+  z.strictObject({ type: z.literal("offer") }),
   z.strictObject({ type: z.literal("accept") }),
-  z.strictObject({ type: z.literal("fold") }),
+  /** Refusing an offer loses the whole match. */
+  z.strictObject({ type: z.literal("refuse") }),
 ]);
 export type Bura3Action = z.infer<typeof bura3ActionSchema>;
 
-export type Bura3EndReason = "points" | "var" | "false_var" | "bura" | "draw" | "fold";
+export type Bura3EndReason = "points" | "draw" | "var" | "false_var" | "bura" | "royal_bura";
+export type Bura3MatchReason = "target" | "royal_bura" | "refused" | "timeout";
+export type Bura3Phase = "color" | "lead" | "respond" | "offer" | "over";
 
-export interface Bura3Raise {
+export interface Bura3Offer {
   by: number;
-  from: number;
+  /** Value the hand would be worth after acceptance. */
   to: number;
   responder: number;
   resume: "lead" | "respond";
+}
+
+export interface Bura3ColorPick {
+  seat: number;
+  /** null: no call in time — the starter was drawn at random. */
+  color: Bura3Color | null;
+  trumpColor: Bura3Color;
+  correct: boolean | null;
+  starter: number;
+}
+
+export interface Bura3HandResult {
+  handNumber: number;
+  winner: number | null;
+  reason: Bura3EndReason;
+  claimer: number | null;
+  claimedPoints: number | null;
+  /** Captured points of both players (hidden cards included). */
+  points: number[];
+  /** Both captured piles, revealed when the hand is over. */
+  revealed: Record<number, Card[]>;
+  /** The face-down cards each player received, revealed when the hand is over. */
+  hidden?: Record<number, Card[]>;
+  /** The bura / royal bura hand that ended it. */
+  shown?: Card[] | null;
+  /** Match points the hand gave its winner. */
+  value?: number;
 }
 
 export interface Bura3State {
@@ -93,196 +170,280 @@ export interface Bura3State {
   players: number;
   hands: Card[][];
   stock: Card[];
-  trumpCard: Card;
-  trump: Suit;
+  /** null while the colour is being called (nothing is dealt yet). */
+  trumpCard: Card | null;
+  trump: Suit | null;
   captured: Card[][];
-  /** Cards each player saw go into their own pile (for the memory aid and bots). */
+  /** Cards each player saw go into their own pile (memory aid and bots). */
   known: Card[][];
+  /** Face-down cards in each player's pile: identities hidden from everyone until the hand ends. */
+  hidden: Card[][];
   tricksWon: number[];
   leader: number;
-  dealer: number;
-  phase: "lead" | "respond" | "var" | "raise" | "over";
+  /** Player calling the colour this hand. */
+  chooser: number | null;
+  colorPick: Bura3ColorPick | null;
+  phase: Bura3Phase;
   trick: Trick | null;
-  /** Current deal value (1 = plain … 6 = shashi). Missing in games saved before raises existed. */
-  value?: number;
-  raise?: Bura3Raise | null;
-  /** Player whose raise was last accepted: the next raise must come from the other player. */
-  lastRaiser?: number | null;
-  /**
-   * The last finished trick (presentation only): tables show it before it is collected. Optional
-   * because games persisted before it existed have none; it never affects play or scoring.
-   */
+  /** Current hand value (1 = plain … 6 = shashi). */
+  value: number;
+  offer: Bura3Offer | null;
+  /** Who may make the next offer: the side that accepted the last one (null = either). */
+  offerRight: number | null;
+  /** The last finished trick (presentation only). */
   lastTrick?: { plays: Trick["plays"]; winner: number } | null;
   scores: number[];
   handNumber: number;
-  lastHand: {
-    handNumber: number;
-    winner: number | null;
-    reason: Bura3EndReason;
-    claimer: number | null;
-    claimedPoints: number | null;
-    points: number[];
-    revealed: Record<number, Card[]>;
-    /** Points the deal was worth to its winner (optional in games saved before raises). */
-    value?: number;
-    /** Who conceded a raise. */
-    by?: number | null;
-  } | null;
+  lastHand: Bura3HandResult | null;
+  matchEnd: { winner: number; reason: Bura3MatchReason; by?: number } | null;
 }
 
+type ViewPlay = { seat: number; faceUp: Card[] | null; count: number };
+
 export interface Bura3View {
-  phase: Bura3State["phase"];
+  phase: Bura3Phase;
   handNumber: number;
-  trumpCard: Card;
-  trump: Suit;
+  trumpCard: Card | null;
+  trump: Suit | null;
   stockCount: number;
   leader: number;
   toAct: number | null;
+  chooser: number | null;
+  colorPick: Bura3ColorPick | null;
   scores: number[];
   targetPoints: number;
+  gameType: Bura3Config["gameType"];
+  malutkaMode: Bura3Config["malutkaMode"];
+  royalBura: boolean;
+  clock: GameClock;
   value: number;
-  raise: Omit<Bura3Raise, "resume"> | null;
-  players: Array<{ seat: number; handCount: number; capturedCount: number; tricksWon: number }>;
-  trick: { leader: number; count: number; bestSeat: number; plays: Array<{ seat: number; faceUp: Card[] | null; count: number }> } | null;
-  /** The last finished trick, redacted like `trick` (face-down discards stay hidden from others). */
-  lastTrick: { winner: number; plays: Array<{ seat: number; faceUp: Card[] | null; count: number }> } | null;
-  you: { seat: number; hand: Card[]; knownPoints: number | null; hiddenInPile: number | null; canRaise: boolean; malutka: Card[] | null } | null;
-  lastHand: Bura3State["lastHand"];
-}
-
-function deckFor(config: Bura3Config): readonly Card[] {
-  return config.deck === "36" ? BURA_DECK_36 : config.deck === "32" ? BURA_DECK_32 : BURA_DECK_20;
+  offer: Omit<Bura3Offer, "resume"> | null;
+  offerRight: number | null;
+  players: Array<{ seat: number; handCount: number; capturedCount: number; hiddenCount: number; tricksWon: number }>;
+  trick: { leader: number; count: number; bestSeat: number; plays: ViewPlay[] } | null;
+  lastTrick: { winner: number; plays: ViewPlay[] } | null;
+  you: {
+    seat: number;
+    hand: Card[];
+    knownPoints: number | null;
+    hiddenInPile: number;
+    canOffer: boolean;
+    canVar: boolean;
+    canBura: boolean;
+    malutka: Card[] | null;
+  } | null;
+  lastHand: Bura3HandResult | null;
+  matchEnd: Bura3State["matchEnd"];
 }
 
 const other = (s: number) => 1 - s;
 
-function deal(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
-  const deck = shuffle(deckFor(state.config), ctx.rng);
+function clockFor(config: Pick<Bura3Config, "fast">): GameClock {
+  return { turnMs: config.fast ? FAST_TURN_MS : TURN_MS, bankMs: BANK_MS };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hand flow
+// ---------------------------------------------------------------------------------------------
+
+/** A new hand: nothing is dealt until the selected player has called a colour. */
+function startHand(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
   state.handNumber += 1;
   state.hands = [[], []];
+  state.stock = [];
+  state.trumpCard = null;
+  state.trump = null;
   state.captured = [[], []];
   state.known = [[], []];
+  state.hidden = [[], []];
   state.tricksWon = [0, 0];
-  const first = other(state.dealer);
-  for (let r = 0; r < HAND; r++) for (const s of [first, state.dealer]) state.hands[s]!.push(deck.pop()!);
-  state.trumpCard = deck.pop()!;
-  state.trump = suitOf(state.trumpCard);
-  // The trump indicator lies face up at the bottom of the stock and is drawn last.
-  state.stock = [state.trumpCard, ...deck];
-  state.leader = first;
   state.trick = null;
-  state.phase = "lead";
+  state.lastTrick = null;
   state.value = 1;
-  state.raise = null;
-  state.lastRaiser = null;
-  events.push({ type: "deal", handNumber: state.handNumber, dealer: state.dealer, trumpCard: state.trumpCard });
-  checkBura(state, first, ctx, events);
+  state.offer = null;
+  state.offerRight = null;
+  state.colorPick = null;
+  state.chooser = ctx.rng.int(PLAYERS);
+  state.leader = state.chooser;
+  state.phase = "color";
+  events.push({ type: "hand_start", handNumber: state.handNumber, chooser: state.chooser });
 }
 
-const hasBura = (state: Bura3State, seat: number) => state.hands[seat]!.length === HAND && state.hands[seat]!.every((c) => suitOf(c) === state.trump);
-
-/** Three trumps on your turn win the deal at once. Returns true if the deal ended. */
-function checkBura(state: Bura3State, seat: number, ctx: EngineContext, events: PublicEvent[]): boolean {
-  if (!hasBura(state, seat)) return false;
-  endDeal(state, ctx, events, { winner: seat, reason: "bura", revealed: { [seat]: [...state.hands[seat]!] } });
-  return true;
+/**
+ * Deal (one card at a time, alternating, the chooser's opponent first), turn the trump and decide
+ * the starter from the call. `color` null = no call: the starter is drawn with the engine's RNG.
+ */
+function resolveColor(state: Bura3State, color: Bura3Color | null, ctx: EngineContext, events: PublicEvent[]): void {
+  const chooser = state.chooser!;
+  const deck = shuffle(BURA_DECK_20, ctx.rng);
+  const first = other(chooser);
+  for (let r = 0; r < HAND; r++) for (const s of [first, chooser]) state.hands[s]!.push(deck.pop()!);
+  const trumpCard = deck.pop()!;
+  state.trumpCard = trumpCard;
+  state.trump = suitOf(trumpCard);
+  // The trump card lies face up at the bottom of the stock and is drawn last.
+  state.stock = [trumpCard, ...deck];
+  const trumpColor = colorOfSuit(state.trump);
+  const correct = color === null ? null : color === trumpColor;
+  const starter = correct === null ? ctx.rng.int(PLAYERS) : correct ? chooser : other(chooser);
+  state.colorPick = { seat: chooser, color, trumpColor, correct, starter };
+  state.leader = starter;
+  state.phase = "lead";
+  events.push({ type: "color", seat: chooser, color, correct, starter, trumpCard });
+  events.push({ type: "deal", handNumber: state.handNumber, trumpCard, starter });
+  checkRoyalBura(state, events);
 }
 
-function endDeal(
+const hasBura = (state: Bura3State, seat: number) =>
+  state.trump !== null && state.hands[seat]!.length === HAND && state.hands[seat]!.every((c) => suitOf(c) === state.trump);
+
+/** Three aces including the trump ace (only with the royal bura option). */
+export function isRoyalBura(hand: readonly Card[], trump: Suit | null, enabled: boolean): boolean {
+  if (!enabled || trump === null || hand.length !== HAND) return false;
+  return hand.every((c) => c[0] === "A") && hand.includes(`A${trump}`);
+}
+
+/**
+ * Royal bura is checked whenever hands receive cards (deal and refill), the player on turn first.
+ * It is never a choice, so it is resolved at once and always before an ordinary bura can be shown.
+ */
+function checkRoyalBura(state: Bura3State, events: PublicEvent[]): boolean {
+  for (const seat of [state.leader, other(state.leader)]) {
+    const hand = state.hands[seat]!;
+    if (!isRoyalBura(hand, state.trump, state.config.royalBura)) continue;
+    events.push({ type: "royal_bura", seat, cards: [...hand] });
+    state.lastHand = handResult(state, { winner: seat, reason: "royal_bura", shown: [...hand], value: 0 });
+    events.push({ type: "hand_end", ...state.lastHand });
+    endMatch(state, seat, "royal_bura", events);
+    return true;
+  }
+  return false;
+}
+
+function handResult(
+  state: Bura3State,
+  r: { winner: number | null; reason: Bura3EndReason; claimer?: number; shown?: Card[]; value: number },
+): Bura3HandResult {
+  const points = state.captured.map(sumPoints);
+  return {
+    handNumber: state.handNumber,
+    winner: r.winner,
+    reason: r.reason,
+    claimer: r.claimer ?? null,
+    claimedPoints: r.claimer !== undefined ? points[r.claimer]! : null,
+    points,
+    revealed: { 0: [...state.captured[0]!], 1: [...state.captured[1]!] },
+    hidden: { 0: [...state.hidden[0]!], 1: [...state.hidden[1]!] },
+    shown: r.shown ?? null,
+    value: r.value,
+  };
+}
+
+function endMatch(state: Bura3State, winner: number, reason: Bura3MatchReason, events: PublicEvent[], by?: number): void {
+  state.phase = "over";
+  state.trick = null;
+  state.offer = null;
+  state.matchEnd = by === undefined ? { winner, reason } : { winner, reason, by };
+  events.push({ type: "match_end", winner, reason });
+}
+
+/** End the hand: its winner scores the current value; the match ends at the target. */
+function endHand(
   state: Bura3State,
   ctx: EngineContext,
   events: PublicEvent[],
-  result: { winner: number | null; reason: Bura3EndReason; claimer?: number; revealed?: Record<number, Card[]>; award?: number; by?: number },
+  r: { winner: number | null; reason: Bura3EndReason; claimer?: number; shown?: Card[] },
 ): void {
-  // The deal scores its current value; a concession scores the value before the raise.
-  const award = result.award ?? state.value ?? 1;
-  if (result.winner !== null) state.scores[result.winner]! += award;
-  const points = state.captured.map(sumPoints);
-  state.lastHand = {
-    handNumber: state.handNumber,
-    winner: result.winner,
-    reason: result.reason,
-    claimer: result.claimer ?? null,
-    claimedPoints: result.claimer !== undefined ? points[result.claimer]! : null,
-    points: result.reason === "points" || result.reason === "draw" || result.claimer !== undefined ? points : [],
-    revealed: result.revealed ?? {},
-    value: result.winner === null ? 0 : award,
-    by: result.by ?? null,
-  };
+  const award = r.winner === null ? 0 : state.value;
+  if (r.winner !== null) state.scores[r.winner]! += award;
+  state.lastHand = handResult(state, { ...r, value: award });
   events.push({ type: "hand_end", ...state.lastHand });
   state.trick = null;
-  state.raise = null;
-  if (state.scores.some((p) => p >= state.config.targetPoints)) {
-    state.phase = "over";
+  state.offer = null;
+  if (r.winner !== null && state.scores[r.winner]! >= state.config.targetPoints) {
+    endMatch(state, r.winner, "target", events);
     return;
   }
-  // The deal winner deals next; after a draw the deal passes on.
-  state.dealer = result.winner ?? other(state.dealer);
-  deal(state, ctx, events);
+  startHand(state, ctx, events);
 }
 
-/** Refill both hands to three, winner first, sharing a short stock equally (trump card last). */
+/** Refill both hands to three, trick winner first, sharing a short stock equally (trump card last). */
 function refill(state: Bura3State, winner: number): void {
   const need = HAND - state.hands[winner]!.length;
   const each = Math.min(need, Math.floor(state.stock.length / PLAYERS));
   for (let k = 0; k < each; k++) for (const s of [winner, other(winner)]) state.hands[s]!.push(state.stock.pop()!);
 }
 
+function finishByPoints(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
+  const [a, b] = state.captured.map(sumPoints) as [number, number];
+  const winner = a > b ? 0 : b > a ? 1 : null;
+  endHand(state, ctx, events, { winner, reason: winner === null ? "draw" : "points" });
+}
+
 function resolveTrick(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
   const trick = state.trick!;
   const winner = trick.bestSeat;
   const cards = trickCards(trick);
+  // Cards the loser did not beat with were surrendered face down: nobody sees them.
+  const hidden = trick.plays.filter((p) => p.seat !== winner).flatMap((p) => p.cards.filter((c) => !(p.faceUp ?? []).includes(c)));
   state.captured[winner]!.push(...cards);
+  state.hidden[winner]!.push(...hidden);
+  state.known[winner]!.push(...seenByWinner(trick, winner, true));
   state.tricksWon[winner]! += 1;
-  state.known[winner]!.push(...seenByWinner(trick, winner, state.config.closedDiscards));
-  events.push({ type: "trick_won", seat: winner, cards: cards.length });
+  events.push({ type: "trick_won", seat: winner, cards: cards.length, hidden: hidden.length });
   state.lastTrick = { plays: deepClone(trick.plays), winner };
   state.trick = null;
   state.leader = winner;
-  if (state.hands.every((h) => h.length === 0) && state.stock.length === 0) {
-    finishByPoints(state, ctx, events);
-    return;
-  }
-  // The taker may declare "var" before the hands are refilled.
-  state.phase = "var";
-}
-
-function finishByPoints(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
-  const points = state.captured.map(sumPoints);
-  const winner = points[0]! >= DEAL_POINTS ? 0 : points[1]! >= DEAL_POINTS ? 1 : null;
-  endDeal(state, ctx, events, { winner, reason: winner === null ? "draw" : "points" });
-}
-
-function continueDeal(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
-  refill(state, state.leader);
-  if (state.hands[state.leader]!.length === 0) {
+  refill(state, winner);
+  if (state.hands[winner]!.length === 0) {
     finishByPoints(state, ctx, events);
     return;
   }
   state.phase = "lead";
-  checkBura(state, state.leader, ctx, events);
+  checkRoyalBura(state, events);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Turn rules
+// ---------------------------------------------------------------------------------------------
 
 function currentActor(state: Bura3State): number | null {
-  if (state.phase === "over") return null;
-  if (state.phase === "raise") return state.raise?.responder ?? null;
-  if (state.phase === "respond") return state.trick?.pending[0] ?? null;
-  return state.leader;
+  switch (state.phase) {
+    case "over":
+      return null;
+    case "color":
+      return state.chooser;
+    case "offer":
+      return state.offer?.responder ?? null;
+    case "respond":
+      return state.trick?.pending[0] ?? null;
+    default:
+      return state.leader;
+  }
 }
 
-/** Raises on your own turn (leading or answering), the two players alternating. */
-function canRaise(state: Bura3State, seat: number): boolean {
-  if (!state.config.raises || (state.value ?? 1) >= MAX_VALUE) return false;
-  if (state.phase !== "lead" && state.phase !== "respond") return false;
-  if (currentActor(state) !== seat) return false;
-  return (state.lastRaiser ?? null) !== seat;
+const inPlay = (state: Bura3State) => state.phase === "lead" || state.phase === "respond";
+
+/** Bura may be shown at any time of the play, also out of turn and while an offer is pending. */
+const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state.phase === "offer") && hasBura(state, seat);
+
+/** "Var" is declared only on your own turn (leading or answering). */
+const canVar = (state: Bura3State, seat: number) => inPlay(state) && currentActor(state) === seat;
+
+/** Party Davi offers: own turn, next level in sequence, the accepting side offers next. */
+function canOffer(state: Bura3State, seat: number): boolean {
+  if (state.config.gameType !== "partyDavi" || state.value >= MAX_VALUE) return false;
+  if (!inPlay(state) || currentActor(state) !== seat) return false;
+  return state.offerRight === null || state.offerRight === seat;
 }
 
 /**
- * Malutka cards for the player answering, or null: all three cards of one suit (not all trumps,
- * that is a bura) over a one- or two-card lead. Any suit — they need not beat the lead.
+ * Malutka cards for the answering player, or null: "outOfTurn" mode only, all three cards of one
+ * suit (three trumps are a bura) over a one- or two-card lead. Any suit — they need not beat it.
+ * In "byTurn" mode a malutka is just an ordinary three-card lead on the holder's own turn.
  */
-export function bura3MalutkaFor(state: Pick<Bura3State, "phase" | "trick" | "hands" | "trump">, seat: number): Card[] | null {
+export function bura3MalutkaFor(state: Pick<Bura3State, "phase" | "trick" | "hands" | "trump" | "config">, seat: number): Card[] | null {
+  if (state.config.malutkaMode !== "outOfTurn" || state.trump === null) return null;
   const trick = state.trick;
   if (state.phase !== "respond" || !trick || trick.pending[0] !== seat || trick.count >= HAND) return null;
   if (playedBy(trick, seat).length > 0) return null;
@@ -291,35 +452,179 @@ export function bura3MalutkaFor(state: Pick<Bura3State, "phase" | "trick" | "han
 }
 
 function legal(state: Bura3State, seat: number): Bura3Action[] {
-  const hand = state.hands[seat]!;
-  if (state.phase === "var" && seat === state.leader) return [{ type: "claim" }, { type: "continue" }];
-  if (state.phase === "raise" && state.raise?.responder === seat) {
-    const out: Bura3Action[] = [{ type: "accept" }, { type: "fold" }];
-    if (state.raise.to < MAX_VALUE) out.push({ type: "raise" });
-    return out;
-  }
   const out: Bura3Action[] = [];
-  if (canRaise(state, seat)) out.push({ type: "raise" });
-  if (state.phase === "lead" && seat === state.leader) {
-    const max = Math.min(MAX_LEAD, state.hands[other(seat)]!.length);
-    for (const cards of leadOptions(hand, max)) out.push({ type: "lead", cards });
+  if (state.phase === "over") return out;
+  if (state.phase === "color") return seat === state.chooser ? [{ type: "color", color: "red" }, { type: "color", color: "black" }] : [];
+  if (canShowBura(state, seat)) out.push({ type: "bura" });
+  if (state.phase === "offer") {
+    if (state.offer?.responder === seat) out.push({ type: "accept" }, { type: "refuse" });
     return out;
   }
-  if (state.phase === "respond" && state.trick?.pending[0] === seat) {
-    const mal = bura3MalutkaFor(state, seat);
-    if (mal) out.push({ type: "malutka", cards: mal });
-    for (const o of combos(hand, owedBy(state.trick, seat, hand.length))) {
-      if (answerBeats(state.trick, seat, o, state.trump)) out.push({ type: "beat", cards: o });
-      out.push({ type: "discard", cards: o });
-    }
+  if (currentActor(state) !== seat) return out;
+  if (canVar(state, seat)) out.push({ type: "var" });
+  if (canOffer(state, seat)) out.push({ type: "offer" });
+  const hand = state.hands[seat]!;
+  if (state.phase === "lead") {
+    for (const cards of leadOptions(hand, Math.min(MAX_LEAD, state.hands[other(seat)]!.length))) out.push({ type: "lead", cards });
     return out;
   }
-  return [];
+  const trick = state.trick!;
+  const mal = bura3MalutkaFor(state, seat);
+  if (mal) out.push({ type: "malutka", cards: mal });
+  for (const o of combos(hand, owedBy(trick, seat, hand.length))) {
+    if (answerBeats(trick, seat, o, state.trump!)) out.push({ type: "beat", cards: o });
+    out.push({ type: "discard", cards: o });
+  }
+  return out;
 }
 
 function holds(hand: readonly Card[], cards: readonly Card[]): boolean {
   if (new Set(cards).size !== cards.length) return false;
   return cards.every((c) => hand.includes(c));
+}
+
+/** Games saved by the previous engine ("var" / "raise" phases, no hidden piles) continue under the current rules. */
+function normalize(state: Bura3State): Bura3State {
+  const s = state as Bura3State & { phase: string; raise?: { by: number; to: number; responder: number; resume: "lead" | "respond" } | null; lastRaiser?: number | null };
+  if (s.hidden !== undefined && (s.phase as string) !== "var" && (s.phase as string) !== "raise" && s.matchEnd !== undefined) return state;
+  const n = deepClone(s);
+  n.config = bura3ConfigSchema.parse(n.config);
+  n.hidden ??= n.captured.map((pile, i) => pile.filter((c) => !(n.known[i] ?? []).includes(c)));
+  n.value ??= 1;
+  n.offerRight ??= n.lastRaiser === undefined || n.lastRaiser === null ? null : other(n.lastRaiser);
+  n.offer ??= null;
+  n.chooser ??= null;
+  n.colorPick ??= null;
+  n.matchEnd ??= null;
+  if ((n.phase as string) === "raise" && n.raise) n.offer = { by: n.raise.by, to: n.raise.to, responder: n.raise.responder, resume: n.raise.resume };
+  if ((n.phase as string) === "raise") n.phase = n.offer ? "offer" : "lead";
+  if ((n.phase as string) === "var") {
+    refill(n, n.leader);
+    n.phase = "lead";
+  }
+  delete n.raise;
+  delete n.lastRaiser;
+  delete (n as { dealer?: number }).dealer;
+  return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Engine
+// ---------------------------------------------------------------------------------------------
+
+function redact(plays: Trick["plays"]): ViewPlay[] {
+  // Face-down cards are hidden from every view, the thrower's included: on the felt they are backs.
+  return plays.map((p) => ({ seat: p.seat, faceUp: p.faceUp ? [...p.faceUp] : null, count: p.cards.length }));
+}
+
+function applyAction(state: Bura3State, seat: number, action: Bura3Action, ctx: EngineContext): ApplyResult<Bura3State> {
+  if (state.phase === "over") return fail("match_over");
+  if (seat !== 0 && seat !== 1) return fail("not_your_turn");
+  const next = deepClone(state);
+  const events: PublicEvent[] = [];
+  const done = (): ApplyResult<Bura3State> => ({ ok: true, state: next, events });
+
+  if (action.type === "color") {
+    if (next.phase !== "color") return fail("color_not_available");
+    if (seat !== next.chooser) return fail("not_your_turn");
+    resolveColor(next, action.color ?? null, ctx, events);
+    return done();
+  }
+  if (next.phase === "color") return fail("color_pending");
+
+  if (action.type === "bura") {
+    if (!canShowBura(next, seat)) return fail(hasBura(next, seat) ? "bura_not_available" : "no_bura");
+    const shown = [...next.hands[seat]!];
+    events.push({ type: "bura", seat, cards: shown });
+    endHand(next, ctx, events, { winner: seat, reason: "bura", shown });
+    return done();
+  }
+
+  if (action.type === "accept" || action.type === "refuse") {
+    const o = next.offer;
+    if (next.phase !== "offer" || !o) return fail("no_offer");
+    if (seat !== o.responder) return fail("not_your_turn");
+    if (action.type === "accept") {
+      next.value = o.to;
+      next.offerRight = seat;
+      next.phase = o.resume;
+      next.offer = null;
+      events.push({ type: "davi_accept", seat, value: next.value });
+    } else {
+      events.push({ type: "davi_refuse", seat, value: o.to });
+      endMatch(next, o.by, "refused", events, seat);
+    }
+    return done();
+  }
+  if (next.phase === "offer") return fail("offer_pending");
+
+  if (action.type === "offer") {
+    if (next.config.gameType !== "partyDavi") return fail("party_davi_disabled");
+    if (!canOffer(next, seat)) return fail("cannot_offer");
+    next.offer = { by: seat, to: next.value + 1, responder: other(seat), resume: next.phase as "lead" | "respond" };
+    next.phase = "offer";
+    events.push({ type: "davi_offer", seat, to: next.offer.to });
+    return done();
+  }
+
+  if (action.type === "var") {
+    if (!canVar(next, seat)) return fail("var_not_available");
+    // The server counts the whole pile, face-down cards included.
+    const points = sumPoints(next.captured[seat]!);
+    const success = points >= VAR_POINTS;
+    events.push({ type: "var", seat, points, success });
+    endHand(next, ctx, events, { winner: success ? seat : other(seat), reason: success ? "var" : "false_var", claimer: seat });
+    return done();
+  }
+
+  const hand = next.hands[seat]!;
+  if (action.type === "lead") {
+    if (next.phase !== "lead" || seat !== next.leader) return fail("not_your_turn");
+    if (!holds(hand, action.cards)) return fail("card_not_in_hand");
+    if (!isValidLead(action.cards, Math.min(MAX_LEAD, next.hands[other(seat)]!.length))) return fail("lead_must_be_one_suit");
+    next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
+    next.trick = {
+      leader: seat,
+      count: action.cards.length,
+      plays: [{ seat, faceUp: [...action.cards], cards: [...action.cards] }],
+      bestSeat: seat,
+      best: [...action.cards],
+      pending: [other(seat)],
+    };
+    next.phase = "respond";
+    events.push({ type: "lead", seat, cards: [...action.cards] });
+    return done();
+  }
+
+  const trick = next.trick;
+  if (next.phase !== "respond" || !trick || trick.pending[0] !== seat) return fail("not_your_turn");
+
+  if (action.type === "malutka") {
+    const mal = bura3MalutkaFor(next, seat);
+    if (!mal) return fail(next.config.malutkaMode === "byTurn" ? "malutka_by_turn" : "no_malutka");
+    if (!holds(mal, action.cards)) return fail("no_malutka");
+    next.hands[seat] = [];
+    trick.plays.push({ seat, faceUp: [...action.cards], cards: [...action.cards] });
+    trick.best = [...action.cards];
+    trick.bestSeat = seat;
+    trick.count = HAND;
+    // The leader answers: the led cards plus enough to make three.
+    trick.pending = owedBy(trick, trick.leader, next.hands[trick.leader]!.length) > 0 ? [trick.leader] : [];
+    events.push({ type: "malutka", seat, cards: [...action.cards] });
+    if (trick.pending.length === 0) resolveTrick(next, ctx, events);
+    return done();
+  }
+
+  // beat / discard
+  if (action.cards.length !== owedBy(trick, seat, hand.length)) return fail("wrong_card_count");
+  if (!holds(hand, action.cards)) return fail("card_not_in_hand");
+  if (action.type === "beat" && !answerBeats(trick, seat, action.cards, next.trump!)) return fail("does_not_beat");
+  next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
+  addAnswer(trick, seat, action.cards, action.type === "beat", true);
+  trick.pending.shift();
+  events.push(action.type === "beat" ? { type: "beat", seat, cards: [...action.cards], count: action.cards.length } : { type: "discard", seat, count: action.cards.length });
+  if (trick.pending.length === 0) resolveTrick(next, ctx, events);
+  return done();
 }
 
 export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3View> = {
@@ -333,140 +638,51 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     const state: Bura3State = {
       config,
       players,
-      hands: [],
+      hands: [[], []],
       stock: [],
-      trumpCard: "AS",
-      trump: "S",
-      captured: [],
-      known: [],
-      tricksWon: [],
+      trumpCard: null,
+      trump: null,
+      captured: [[], []],
+      known: [[], []],
+      hidden: [[], []],
+      tricksWon: [0, 0],
       leader: 0,
-      dealer: ctx.rng.int(PLAYERS),
-      phase: "lead",
+      chooser: null,
+      colorPick: null,
+      phase: "color",
       trick: null,
+      value: 1,
+      offer: null,
+      offerRight: null,
+      lastTrick: null,
       scores: [0, 0],
       handNumber: 0,
       lastHand: null,
+      matchEnd: null,
     };
-    deal(state, ctx, []);
+    startHand(state, ctx, []);
     return state;
   },
 
-  actors(state) {
+  /**
+   * The player on turn first (the room times them); a player holding a bura is also accepted, so
+   * it can be shown out of turn.
+   */
+  actors(raw) {
+    const state = normalize(raw);
     const a = currentActor(state);
-    return a === null ? [] : [a];
+    if (a === null) return [];
+    const out = [a];
+    for (let s = 0; s < PLAYERS; s++) if (s !== a && canShowBura(state, s)) out.push(s);
+    return out;
   },
 
-  legalActions: legal,
+  legalActions: (state, seat) => legal(normalize(state), seat),
 
-  apply(state, seat, action, ctx) {
-    if (state.phase === "over") return fail("match_over");
-    const next = deepClone(state);
-    const events: PublicEvent[] = [];
-    const hand = next.hands[seat]!;
+  apply: (state, seat, action, ctx) => applyAction(normalize(state), seat, action, ctx),
 
-    if (action.type === "raise") {
-      if (next.phase === "raise") {
-        const r = next.raise!;
-        if (seat !== r.responder) return fail("not_your_turn");
-        if (r.to >= MAX_VALUE) return fail("max_value");
-        // A counter-raise accepts the pending raise and asks for one step more.
-        next.value = r.to;
-        next.lastRaiser = r.by;
-        next.raise = { by: seat, from: r.to, to: r.to + 1, responder: other(seat), resume: r.resume };
-      } else {
-        if (!canRaise(next, seat)) return fail("cannot_raise");
-        const from = next.value ?? 1;
-        next.raise = { by: seat, from, to: from + 1, responder: other(seat), resume: next.phase as "lead" | "respond" };
-        next.phase = "raise";
-      }
-      events.push({ type: "raise", seat, to: next.raise.to });
-      return { ok: true, state: next, events };
-    }
-
-    if (action.type === "accept" || action.type === "fold") {
-      const r = next.raise;
-      if (next.phase !== "raise" || !r || seat !== r.responder) return fail("no_raise");
-      if (action.type === "accept") {
-        next.value = r.to;
-        next.lastRaiser = r.by;
-        next.phase = r.resume;
-        next.raise = null;
-        events.push({ type: "raise_accepted", seat, value: next.value });
-      } else {
-        events.push({ type: "raise_folded", seat, value: r.from });
-        endDeal(next, ctx, events, { winner: r.by, reason: "fold", award: r.from, by: seat });
-      }
-      return { ok: true, state: next, events };
-    }
-
-    if (next.phase === "raise") return fail("raise_pending");
-
-    if (action.type === "claim" || action.type === "continue") {
-      if (next.phase !== "var" || seat !== next.leader) return fail("var_not_available");
-      if (action.type === "continue") {
-        continueDeal(next, ctx, events);
-        return { ok: true, state: next, events };
-      }
-      const points = sumPoints(next.captured[seat]!);
-      const revealed = { [seat]: [...next.captured[seat]!] };
-      events.push({ type: "var", seat, points });
-      if (points >= VAR_POINTS) endDeal(next, ctx, events, { winner: seat, reason: "var", claimer: seat, revealed });
-      else endDeal(next, ctx, events, { winner: other(seat), reason: "false_var", claimer: seat, revealed });
-      return { ok: true, state: next, events };
-    }
-
-    if (action.type === "lead") {
-      if (next.phase !== "lead" || seat !== next.leader) return fail("not_your_turn");
-      if (!holds(hand, action.cards)) return fail("card_not_in_hand");
-      if (!isValidLead(action.cards, Math.min(MAX_LEAD, next.hands[other(seat)]!.length))) return fail("lead_must_be_one_suit");
-      next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
-      next.trick = {
-        leader: seat,
-        count: action.cards.length,
-        plays: [{ seat, faceUp: [...action.cards], cards: [...action.cards] }],
-        bestSeat: seat,
-        best: [...action.cards],
-        pending: [other(seat)],
-      };
-      next.phase = "respond";
-      events.push({ type: "lead", seat, cards: [...action.cards] });
-      checkBura(next, other(seat), ctx, events);
-      return { ok: true, state: next, events };
-    }
-
-    const trick = next.trick;
-    if (next.phase !== "respond" || !trick || trick.pending[0] !== seat) return fail("not_your_turn");
-
-    if (action.type === "malutka") {
-      const mal = bura3MalutkaFor(next, seat);
-      if (!mal || !holds(mal, action.cards)) return fail("no_malutka");
-      next.hands[seat] = [];
-      trick.plays.push({ seat, faceUp: [...action.cards], cards: [...action.cards] });
-      trick.best = [...action.cards];
-      trick.bestSeat = seat;
-      trick.count = HAND;
-      // The leader answers: the led cards plus enough to make three.
-      trick.pending = owedBy(trick, trick.leader, next.hands[trick.leader]!.length) > 0 ? [trick.leader] : [];
-      events.push({ type: "malutka", seat, cards: [...action.cards] });
-      if (trick.pending.length === 0) resolveTrick(next, ctx, events);
-      return { ok: true, state: next, events };
-    }
-
-    // beat / discard
-    if (action.cards.length !== owedBy(trick, seat, hand.length)) return fail("wrong_card_count");
-    if (!holds(hand, action.cards)) return fail("card_not_in_hand");
-    if (action.type === "beat" && !answerBeats(trick, seat, action.cards, next.trump)) return fail("does_not_beat");
-    next.hands[seat] = hand.filter((c) => !action.cards.includes(c));
-    const faceUp = action.type === "beat" || !next.config.closedDiscards ? [...action.cards] : null;
-    addAnswer(trick, seat, action.cards, action.type === "beat", next.config.closedDiscards);
-    trick.pending.shift();
-    events.push({ type: action.type, seat, cards: faceUp ?? undefined, count: action.cards.length });
-    if (trick.pending.length === 0) resolveTrick(next, ctx, events);
-    return { ok: true, state: next, events };
-  },
-
-  view(state, seat) {
+  view(raw, seat) {
+    const state = normalize(raw);
     const you =
       seat === null
         ? null
@@ -474,8 +690,10 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
             seat,
             hand: [...state.hands[seat]!],
             knownPoints: state.config.memoryAid ? sumPoints(state.known[seat]!) : null,
-            hiddenInPile: state.config.memoryAid ? state.captured[seat]!.length - state.known[seat]!.length : null,
-            canRaise: canRaise(state, seat),
+            hiddenInPile: state.hidden[seat]!.length,
+            canOffer: canOffer(state, seat),
+            canVar: canVar(state, seat),
+            canBura: canShowBura(state, seat),
             malutka: bura3MalutkaFor(state, seat),
           };
     return {
@@ -486,78 +704,95 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
       stockCount: state.stock.length,
       leader: state.leader,
       toAct: currentActor(state),
+      chooser: state.chooser,
+      colorPick: state.colorPick ? { ...state.colorPick } : null,
       scores: [...state.scores],
       targetPoints: state.config.targetPoints,
-      value: state.value ?? 1,
-      raise: state.raise ? { by: state.raise.by, from: state.raise.from, to: state.raise.to, responder: state.raise.responder } : null,
-      players: state.hands.map((h, i) => ({ seat: i, handCount: h.length, capturedCount: state.captured[i]!.length, tricksWon: state.tricksWon[i]! })),
-      trick: state.trick
-        ? {
-            leader: state.trick.leader,
-            count: state.trick.count,
-            bestSeat: state.trick.bestSeat,
-            plays: state.trick.plays.map((p) => ({
-              seat: p.seat,
-              faceUp: seat === p.seat ? [...p.cards] : p.faceUp ? [...p.faceUp] : null,
-              count: p.cards.length,
-            })),
-          }
-        : null,
+      gameType: state.config.gameType,
+      malutkaMode: state.config.malutkaMode,
+      royalBura: state.config.royalBura,
+      clock: clockFor(state.config),
+      value: state.value,
+      offer: state.offer ? { by: state.offer.by, to: state.offer.to, responder: state.offer.responder } : null,
+      offerRight: state.offerRight,
+      players: state.hands.map((h, i) => ({
+        seat: i,
+        handCount: h.length,
+        capturedCount: state.captured[i]!.length,
+        hiddenCount: state.hidden[i]!.length,
+        tricksWon: state.tricksWon[i]!,
+      })),
+      trick: state.trick ? { leader: state.trick.leader, count: state.trick.count, bestSeat: state.trick.bestSeat, plays: redact(state.trick.plays) } : null,
+      lastTrick: state.lastTrick ? { winner: state.lastTrick.winner, plays: redact(state.lastTrick.plays) } : null,
       you,
-      lastTrick: state.lastTrick
-        ? {
-            winner: state.lastTrick.winner,
-            plays: state.lastTrick.plays.map((p) => ({ seat: p.seat, faceUp: seat === p.seat ? [...p.cards] : p.faceUp ? [...p.faceUp] : null, count: p.cards.length })),
-          }
-        : null,
       lastHand: state.lastHand ? deepClone(state.lastHand) : null,
+      matchEnd: state.matchEnd ? { ...state.matchEnd } : null,
     };
   },
 
-  botView(state, seat) {
-    // Bots get the same information as a player with perfect memory of their own pile.
+  botView(raw, seat) {
+    // A bot knows exactly the face-up cards that went into its own pile — never the hidden ones.
+    const state = normalize(raw);
     const v = bura3Engine.view(state, seat);
-    if (v.you) {
-      v.you.knownPoints = sumPoints(state.known[seat]!);
-      v.you.hiddenInPile = state.captured[seat]!.length - state.known[seat]!.length;
-    }
+    if (v.you) v.you.knownPoints = sumPoints(state.known[seat]!);
     return v;
   },
 
   isOver: (state) => state.phase === "over",
 
-  outcome: (state) => ({ placements: placementsFromScores(state.scores), scores: [...state.scores] }),
+  outcome(raw) {
+    const state = normalize(raw);
+    if (state.matchEnd) return { placements: state.scores.map((_, s) => (s === state.matchEnd!.winner ? 1 : 2)), scores: [...state.scores] };
+    return { placements: placementsFromScores(state.scores), scores: [...state.scores] };
+  },
 
-  timeoutAction(state, seat, ctx) {
-    if (state.phase === "var") return { type: "continue" };
-    if (state.phase === "raise") return { type: "accept" };
+  clock: (config) => clockFor(config),
+
+  forfeit(raw, seat, ctx) {
+    const state = normalize(raw);
+    if (state.phase === "over") return fail("match_over");
+    const next = deepClone(state);
+    const events: PublicEvent[] = [];
+    // No colour called in time: the engine draws the starter (rules §1) — not a loss.
+    if (next.phase === "color") resolveColor(next, null, ctx, events);
+    else {
+      events.push({ type: "timeout", seat });
+      endMatch(next, other(seat), "timeout", events);
+    }
+    return { ok: true, state: next, events };
+  },
+
+  timeoutAction(raw, seat, ctx) {
+    const state = normalize(raw);
+    if (state.phase === "color") return { type: "color" };
+    if (state.phase === "offer") return { type: "accept" }; // refusing would lose the match
+    if (canShowBura(state, seat)) return { type: "bura" };
     if (state.phase === "respond" && state.trick) {
       const hand = state.hands[seat]!;
-      return { type: "discard", cards: cheapestDiscard(hand, owedBy(state.trick, seat, hand.length), state.trump) };
+      return { type: "discard", cards: cheapestDiscard(hand, owedBy(state.trick, seat, hand.length), state.trump!) };
     }
     const options = legal(state, seat).filter((o) => o.type === "lead");
-    const singles = options.filter((o) => o.type === "lead" && o.cards.length === 1);
-    return singles.length ? (singles[0] as Bura3Action) : pick(options, ctx.rng);
+    const singles = options.filter((o) => o.type === "lead" && o.cards.length === 1) as Array<Extract<Bura3Action, { type: "lead" }>>;
+    if (singles.length) return singles.sort((a, b) => sumPoints(a.cards) - sumPoints(b.cards))[0]!;
+    return pick(options, ctx.rng);
   },
 
   bot({ view, legal: options, difficulty, rng }) {
     const you = view.you!;
-    const trump = view.trump;
     if (options.length === 1) return options[0]!;
-    const strength = you.hand.filter((c) => suitOf(c) === trump).length + you.hand.filter((c) => c[0] === "A" || c[0] === "T").length * 0.5;
-    if (view.phase === "raise") {
-      if (difficulty === "easy") return { type: "accept" };
-      if (difficulty === "hard" && strength >= 3 && options.some((o) => o.type === "raise")) return { type: "raise" };
-      return strength >= 1 || view.raise!.to <= 2 ? { type: "accept" } : { type: "fold" };
-    }
-    if (difficulty !== "easy" && you.canRaise && strength >= (difficulty === "hard" ? 2.5 : 3) && view.value < 3) return { type: "raise" };
-    if (difficulty !== "easy" && you.malutka) return { type: "malutka", cards: you.malutka };
-    if (view.phase === "var") {
-      // Only points the bot actually saw count; hidden thrown cards may be worth nothing.
+    if (options.some((o) => o.type === "bura")) return { type: "bura" };
+    if (view.phase === "color") return { type: "color", color: rng.int(2) === 0 ? "red" : "black" };
+    // Refusing an offer loses the whole match: always accept.
+    if (view.phase === "offer") return { type: "accept" };
+    const trump = view.trump!;
+    if (you.canVar) {
       const known = you.knownPoints ?? 0;
       const estimate = difficulty === "easy" ? known + rng.int(9) - 4 : known;
-      return estimate >= VAR_POINTS ? { type: "claim" } : { type: "continue" };
+      if (estimate >= VAR_POINTS) return { type: "var" };
     }
+    const strength = you.hand.filter((c) => suitOf(c) === trump).length + you.hand.filter((c) => c[0] === "A" || c[0] === "T").length * 0.5;
+    if (difficulty !== "easy" && you.canOffer && strength >= (difficulty === "hard" ? 2.5 : 3) && view.value < 3) return { type: "offer" };
+    if (difficulty !== "easy" && you.malutka) return { type: "malutka", cards: you.malutka };
     if (view.phase === "respond" && view.trick) {
       const mine = view.trick.plays.find((p) => p.seat === you.seat)?.count ?? 0;
       if (mine > 0) {
@@ -579,7 +814,8 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     }
     // Leading.
     const leads = options.filter((o): o is Extract<Bura3Action, { type: "lead" }> => o.type === "lead");
-    if (difficulty === "easy") return pick(leads.length ? leads : options, rng);
+    if (!leads.length) return options.find((o) => o.type !== "var") ?? options[0]!;
+    if (difficulty === "easy") return pick(leads, rng);
     const nonTrump = leads.filter((o) => o.cards.every((c) => suitOf(c) !== trump));
     // Strong multi-card leads of high cards grab points; otherwise lead a low single.
     const strong = nonTrump.filter((o) => o.cards.length > 1 && o.cards.every((c) => cardPoints(c) >= 10));
@@ -588,5 +824,6 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     return pool.slice().sort((a, b) => a.cards.length - b.cards.length || sumPoints(a.cards) - sumPoints(b.cards))[0]!;
   },
 
-  stage: (state) => (state.phase === "over" ? "finished" : `hand ${state.handNumber} · x${state.value ?? 1} · ${state.stock.length} in stock`),
+  stage: (state) =>
+    state.phase === "over" ? "finished" : state.phase === "color" ? `hand ${state.handNumber} · colour call` : `hand ${state.handNumber} · x${state.value ?? 1} · ${state.stock.length} in stock`,
 };

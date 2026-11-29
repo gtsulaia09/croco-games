@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Globe, Info, KeyRound, Lock, Mail, Plus, RefreshCw, Search, Users } from "lucide-react";
-import { BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@croco/shared/client";
+import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@croco/shared/client";
 import { ApiError, get, post } from "../lib/api";
-import { useT } from "../i18n";
+import { optionKey, useT } from "../i18n";
 import { Avatar, EmptyState, ErrorText, Modal, Spinner, UserName } from "../components/ui";
 import { GameArtwork, GameBadgeIcon } from "../components/GameArt";
 import { BuraArt, JapaneseJokerArt, JokerArt } from "../components/lobby/LobbyArt";
 import { defaultOptions, GAME_OPTIONS } from "../games/options";
+import { pokerOptionsIssue } from "../games/gameOptions/poker";
 import { ChatPanel } from "../components/ChatPanel";
 import { useGameChat } from "../hooks/useGameChat";
 import { useSession } from "../store/session";
@@ -387,6 +388,13 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    // Poker table stakes (buy-in at least 20 big blinds, small blind ≤ big blind) are checked here
+    // for a clear message; the server's engine schema checks them again.
+    const pokerIssue = game === "holdem" || game === "omaha" ? pokerOptionsIssue(gameConfig) : null;
+    if (pokerIssue) {
+      setError(pokerIssue);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -401,7 +409,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
     }
   }
 
-  const players = Array.from({ length: info.maxPlayers - info.minPlayers + 1 }, (_, i) => info.minPlayers + i);
+  const players = allowedSeatCounts(game);
   return (
     <Modal open={open} onClose={onClose} title={t("create.title", { game: t(`games.${game}.name`) })} wide>
       <form onSubmit={(e) => void submit(e)} className="grid gap-4">
@@ -482,11 +490,11 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
               {opt.kind === "boolean" ? (
                 <label className="flex items-center gap-2.5 text-xs font-semibold text-text-2 mt-4 rounded-xl bg-surface-2/75 border border-line/65 px-3.5 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
                   <input type="checkbox" className="accent-[var(--color-primary)]" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
-                  {t(`opt.${opt.key}`)}
+                  {t(optionKey(game, "label", opt.key))}
                 </label>
               ) : (
                 <>
-                  <label className="label" htmlFor={`opt-${opt.key}`}>{t(`opt.${opt.key}`)}</label>
+                  <label className="label" htmlFor={`opt-${opt.key}`}>{t(optionKey(game, "label", opt.key))}</label>
                   {opt.kind === "select" ? (
                     <>
                       <select
@@ -496,10 +504,10 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
                         onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: typeof opt.default === "number" ? Number(e.target.value) : e.target.value }))}
                       >
                         {opt.options.map((v) => (
-                          <option key={String(v)} value={String(v)}>{typeof v === "number" ? v : t(`opt.values.${v}`)}</option>
+                          <option key={String(v)} value={String(v)}>{typeof v === "number" ? v : t(optionKey(game, "value", String(v)))}</option>
                         ))}
                       </select>
-                      {opt.hints && <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t(`opt.hints.${String(gameConfig[opt.key])}`)}</p>}
+                      {opt.hints && <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t(optionKey(game, "hint", String(gameConfig[opt.key])))}</p>}
                     </>
                   ) : (
                     <input

@@ -1,3 +1,5 @@
+import { FRAGMENTS } from "./fragments";
+import { mergeDictionaries } from "./merge";
 import type { Dictionary } from "./en";
 
 /**
@@ -10,7 +12,7 @@ import type { Dictionary } from "./en";
  *  - Boneyard / Tile -> ბაზარი / ქვა
  *  - Room / Host / Spectator / Leaderboard -> ოთახი / მასპინძელი / მაყურებელი / ლიდერბორდი
  */
-export const ka: Dictionary = {
+const kaBase: Dictionary = {
   app: {
     name: "Croco Games",
     tagline: "კარტისა და სამაგიდო თამაშები მეგობრებთან ერთად",
@@ -112,9 +114,8 @@ export const ka: Dictionary = {
     bura3: { name: "ბურა (3 კარტი)", desc: "1x1 ბურა 20 კარტით: დააგროვე 61 ქულა ან კარტის მოგებისთანავე გამოაცხადე - ვარ (31+).", tag: "1x1 · 61 ქულა" },
     bura5: { name: "ბურა (5 კარტი)", desc: "გუნდური ბურა ოთხი მოთამაშით: დარიგებას 61 ქულა იგებს, ღირებულებას ზრდი გამოძახებებით — დავიდან შაშამდე.", tag: "2x2 · გამოძახებები" },
     holdem: { name: "ტეხას ჰოლდემი", desc: "ორი პირადი კარტი და ხუთი საერთო კარტი მაგიდაზე.", tag: "No-Limit · 2 პირადი კარტი" },
-    shortdeck: { name: "6+ ჰოლდემი (Short Deck)", desc: "36-კარტიანი დასტა (6–A), სადაც ფლეში ფულ-ჰაუსზე ძლიერია.", tag: "36 კარტი · 6+" },
+    phurti: { name: "ფურთი", desc: "ჩამოსული კარტით აიღე მაგიდიდან ის კარტები, რომლებთან ერთადაც ჯამი 11-ია; ვალეტი (ფურთი) მაგიდას ხვეტავს. ქულას იძლევა მეტი კარტი, მეტი ჯვარი, 10♦ და 2♣.", tag: "1 1-ზე · 2 2-ზე · 11-მდე" },
     omaha: { name: "ომაჰა", desc: "ოთხი ჯიბის კარტი — კომბინაციაში აუცილებლად მონაწილეობს 2 ჯიბის და 3 მაგიდის კარტი.", tag: "პოტ-ლიმიტი · 4 კარტი" },
-    omaha_hilo: { name: "ომაჰა ჰაი-ლოუ", desc: "ბანკი იყოფა საუკეთესო მაღალ და „8 ან უკეთეს“ დაბალ კომბინაციებს შორის.", tag: "ჰაი / ლოუ გაყოფა" },
     dominoes: { name: "დომინო", desc: "ქართული დომინო: სტავკა ოთხ მიმართულებას ხსნის, ღია ბოლოების 5-ის ჯერადი ჯამი ქულაა, დომინო და რიბა.", tag: "2 მოთამაშე · 28 ქვა" },
     backgammon: { name: "გრძელი ნარდი", desc: "გრძელი ნარდი: 15-ვე ქვა თავიდან იწყებს, ქვის მოკვლა არ ხდება, მარსი 2 ქულაა.", tag: "თავი · მარსი" },
   },
@@ -442,8 +443,6 @@ export const ka: Dictionary = {
     currentBet: "ფსონი: {n}",
     useHole: "2 ჯიბის კარტი",
     useBoard: "3 მაგიდის კარტი",
-    anteButton: "ანტე {ante} · Button Blind {bb}",
-    shortDeckRanks: "6+ სიძლიერე: სტრიტ-ფლეში › კარე › ფლეში › ფულ-ჰაუსი › სტრიტი › სეტი",
     streets: {
       preflop: "პრეფლოპი",
       flop: "ფლოპი",
@@ -778,11 +777,7 @@ export const ka: Dictionary = {
     playersExact: "{n} მოთამაშე",
     arenaHero: "ათი კლასიკური კარტისა და სამაგიდო თამაში",
     quickPractice: "ვარჯიში ბოტებთან",
-    shortDeckRule: "36 კარტი (6–A) · ფლეში ფულ-ჰაუსზე ძლიერია",
     omahaRule: "4 ჯიბის კარტი · კომბინაციაში აუცილებლად მონაწილეობს 2 ჯიბის + 3 მაგიდის კარტი",
-    omahaHiLoRule: "ბანკის გაყოფა · საუკეთესო მაღალი (High) და 8-მდე გატანება (Low) ხელი ინაწილებს ბანკს",
-    highPot: "მაღალი",
-    lowPot: "გატანება",
     minBet: "მინ.",
     halfPot: "½ ბანკი",
     threeQuarterPot: "¾ ბანკი",
@@ -837,15 +832,12 @@ export const ka: Dictionary = {
     bettingStructure: "ფსონის ლიმიტი",
     maxHands: "მაქს. დარიგება",
     blindLevelHands: "ბლაინდების ზრდა ყოველ N დარიგებაში (0 = არა)",
-    tripsBeatStraight: "სეტი სტრიტზე ძლიერია",
     variant: "რეჟიმი",
-    scoreLimit: "მოსაგები ქულა",
     matchLength: "პარტია ქულამდე",
     jokerLow: "მეტოქის კარტზე ჯოკრის დაბლა ჩაგდება",
     raises: "გამოძახებები (დავი … შაში)",
     malutka: "მალუტკა",
     malutkaAnySuit: "მალუტკა ნებისმიერი ფერით",
-    shortDeckBlinds: "სავალდებულო ფსონები",
     values: {
       standard: "სტანდარტული (24 დარიგება)",
       nines: "ცხრიანები (16 დარიგება 9 კარტით)",
@@ -926,3 +918,6 @@ export const ka: Dictionary = {
     invalid_characters: "დასაშვებია მხოლოდ ქართული/ლათინური ასოები, ციფრები და ქვედა ტირე.",
   },
 };
+
+/** Georgian dictionary: the base text plus every game's own fragment (see ./fragments). */
+export const ka: Dictionary = mergeDictionaries(kaBase, FRAGMENTS.map((f) => f.ka));
