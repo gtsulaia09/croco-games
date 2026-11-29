@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Award, Monitor, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
+import { Award, Monitor, Pencil, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
 import { AVATAR_IDS, LIMITS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@croco/shared/client";
 import { api, ApiError, get, post } from "../lib/api";
 import { deleteFirebaseUser, reauthenticate } from "../lib/firebase";
@@ -86,8 +86,19 @@ export default function Settings() {
         <div className="hero-surface p-5 sm:p-6 border-b border-line flex flex-wrap items-center gap-4">
           <Avatar id={profile.avatar} size={64} ring={profile.badges.admin ? "gold" : "primary"} />
           <div className="min-w-0 flex-1">
-            <div className="text-xl font-black text-white">
+            <div className="text-xl font-black text-white flex flex-wrap items-center gap-2.5">
               <UserName user={profile} />
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => {
+                  const field = document.getElementById("settings-username");
+                  field?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  field?.focus({ preventScroll: true });
+                }}
+              >
+                <Pencil size={13} /> {t("settings.changeName")}
+              </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-1">
               <span className="inline-flex items-center gap-1.5 text-primary font-semibold">

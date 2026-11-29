@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, CheckCircle2, Flag, Lock, ShieldAlert, ShieldC
 import { GAME_TYPES, type PlatformSettingsDto as PlatformSettings, type PublicUser } from "@croco/shared/client";
 import { api, ApiError, clearStepUp, get, hasStepUp, post, setStepUp } from "../lib/api";
 import { useSession } from "../store/session";
+import { encodeQr, qrSvgPath } from "../lib/qr";
 import { useT } from "../i18n";
 import { AdminBadge, EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../components/ui";
 
@@ -168,12 +169,18 @@ function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocked(): vo
           <>
             <p className="text-sm text-text-2 leading-relaxed">{t("admin.mfaSetupBody")}</p>
             {setup ? (
-              <div className="grid gap-1.5">
-                <span className="label">{t("admin.secret")}</span>
-                <code className="font-mono text-sm break-all panel-inset p-3 select-all text-gold">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
-                <a className="text-xs text-primary underline break-all" href={setup.otpauthUri}>
-                  otpauth://
-                </a>
+              <div className="grid gap-3">
+                <ol className="text-sm text-text-2 grid gap-1 list-decimal pl-5">
+                  <li>{t("admin.mfaStep1")}</li>
+                  <li>{t("admin.mfaStep2")}</li>
+                  <li>{t("admin.mfaStep3")}</li>
+                </ol>
+                <QrImage text={setup.otpauthUri} label={t("admin.qrLabel")} />
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-muted">{t("admin.cantScan")}</summary>
+                  <span className="label mt-2">{t("admin.secret")}</span>
+                  <code className="block font-mono text-sm break-all panel-inset p-3 select-all text-gold">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
+                </details>
               </div>
             ) : (
               <Spinner />
@@ -204,6 +211,20 @@ function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocked(): vo
         )}
       </div>
     </form>
+  );
+}
+
+/** The authenticator setup link as a QR code (drawn locally: the secret never leaves the page). */
+function QrImage({ text, label }: { text: string; label: string }) {
+  const qr = encodeQr(text);
+  const box = qr.size + 8;
+  return (
+    <div className="justify-self-center rounded-2xl bg-white p-3 shadow-lg">
+      <svg viewBox={`0 0 ${box} ${box}`} width={224} height={224} role="img" aria-label={label} shapeRendering="crispEdges">
+        <rect width={box} height={box} fill="#ffffff" />
+        <path d={qrSvgPath(qr)} fill="#000000" />
+      </svg>
+    </div>
   );
 }
 
