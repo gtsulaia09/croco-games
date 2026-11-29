@@ -11,6 +11,7 @@ import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
 import { ChatFab, ChatWindow, GameChatContext } from "../games/ui/gameChat";
 import { useUnread } from "../hooks/useUnread";
+import { MatchResultsModal } from "../components/MatchResultsModal";
 import { JokerSetup, jokerRulesFromParams, jokerRulesToParams, type JokerTableRules } from "../games/JokerSetup";
 
 const PRACTICE_PLAYERS: Record<GameType, number> = {
@@ -218,6 +219,8 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   const unread = useUnread(chat.messages, "local", chatOpen);
   const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
   const closeChat = useCallback(() => setChatOpen(false), []);
+  /** The final-scores popup opens once per finished game (keyed by the game version). */
+  const [resultsClosedFor, setResultsClosedFor] = useState<number | null>(null);
   const seats: SeatInfo[] = Array.from({ length: players }, (_, i) =>
     i === 0
       ? { seat: 0, occupant: "human", user: { id: "local", username: t("common.you"), avatar: "a01", badges: { admin: false, moderator: false } }, connected: true, botControlled: false, ready: true }
@@ -275,10 +278,32 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
               <span className="font-extrabold text-white">
                 {t("game.finished")} — {t("game.placement")}: #{engine.outcome(state).placements[0]} / {players}
               </span>
-              <button className="btn-gold btn-sm ml-auto" onClick={newGame}>
+              <button className="btn-secondary btn-sm ml-auto" onClick={() => setResultsClosedFor(null)}>
+                <Trophy size={13} /> {t("room.showResults")}
+              </button>
+              <button className="btn-gold btn-sm" onClick={newGame}>
                 <RotateCcw size={13} /> {t("practice.newGame")}
               </button>
             </div>
+          )}
+          {engine.isOver(state) && (
+            <MatchResultsModal
+              open={resultsClosedFor !== version}
+              onClose={() => setResultsClosedFor(version)}
+              rows={engine.outcome(state).placements.map((placement, i) => ({
+                seat: i,
+                name: i === 0 ? t("common.you") : `#${i}`,
+                isBot: i !== 0,
+                you: i === 0,
+                placement,
+                score: engine.outcome(state).scores[i] ?? 0,
+              }))}
+              actions={
+                <button className="btn-gold" onClick={newGame}>
+                  <RotateCcw size={14} /> {t("practice.newGame")}
+                </button>
+              }
+            />
           )}
           <GameChatContext.Provider value={{ open: chatOpen, unread, toggle: toggleChat }}>
             <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />

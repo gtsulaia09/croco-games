@@ -21,6 +21,7 @@ import {
   type ServerGameChatMessage,
 } from "@croco/shared";
 import { loadConfig, type Env } from "../env";
+import { chatMutedUntil } from "../users";
 
 interface Attachment {
   user: PublicUser;
@@ -142,6 +143,11 @@ export class GameChatDO extends DurableObject<Env> {
       return;
     }
     this.limiter.hit(user.id);
+    // Platform-wide mute set by staff in the admin panel: reading stays possible, sending does not.
+    if ((await chatMutedUntil(this.env.DB, user.id)) > Date.now()) {
+      this.send(ws, { type: "error", seq: ++this.seq, id: msg.id, code: "muted" });
+      return;
+    }
     const chat: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user, text: msg.text };
     this.history.push(chat);
     if (this.history.length > LIMITS.chat.historySize) this.history.splice(0, this.history.length - LIMITS.chat.historySize);

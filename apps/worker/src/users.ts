@@ -28,6 +28,12 @@ export async function publicUsers(db: D1Database, ids: string[]): Promise<Map<st
   return new Map(rows.map((r) => [r.id, toPublicUser(r)]));
 }
 
+/** Until when staff muted this player's chat (epoch ms); 0 when not muted. */
+export async function chatMutedUntil(db: D1Database, userId: string): Promise<number> {
+  const row = await one<{ until: number | null }>(db, "SELECT chat_muted_until AS until FROM users WHERE id = ?", userId);
+  return row?.until ?? 0;
+}
+
 export async function publicUser(db: D1Database, id: string): Promise<PublicUser | null> {
   return (await publicUsers(db, [id])).get(id) ?? null;
 }

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Flag, Lock, ShieldAlert, ShieldCheck, Users as UsersIcon } from "lucide-react";
-import type { PlatformSettingsDto as PlatformSettings, PublicUser } from "@croco/shared/client";
+import { GAME_TYPES, type PlatformSettingsDto as PlatformSettings, type PublicUser } from "@croco/shared/client";
 import { api, ApiError, clearStepUp, get, hasStepUp, post, setStepUp } from "../lib/api";
 import { useSession } from "../store/session";
 import { useT } from "../i18n";
-import { AdminBadge, EmptyState, ErrorText, Section, Spinner, UserName } from "../components/ui";
+import { AdminBadge, EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../components/ui";
 
-type Tab = "overview" | "users" | "rooms" | "reports" | "integrity" | "audit" | "security" | "settings";
-const STAFF_TABS: Tab[] = ["overview", "users", "rooms", "reports", "integrity"];
+type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "audit" | "security" | "settings";
+const STAFF_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity"];
 const ADMIN_TABS: Tab[] = ["audit", "security", "settings"];
 
 export default function Admin() {
@@ -86,6 +86,8 @@ export default function Admin() {
       {tab === "overview" && <Overview guard={guard} />}
       {tab === "users" && <Users guard={guard} isAdmin={isAdmin} />}
       {tab === "rooms" && <Rooms guard={guard} />}
+      {tab === "matches" && <Matches guard={guard} />}
+      {tab === "games" && <Games guard={guard} isAdmin={isAdmin} />}
       {tab === "reports" && <Reports guard={guard} />}
       {tab === "integrity" && <Integrity guard={guard} />}
       {tab === "audit" && isAdmin && <Audit guard={guard} />}
@@ -231,7 +233,19 @@ function Stat({ label, value, tone = "default", icon }: { label: string; value: 
 
 function Overview({ guard }: { guard: Guard }) {
   const t = useT();
-  const { data, error } = useLoad<{ users: number; activeToday: number; online: number; rooms: Record<string, number>; matchesToday: Record<string, number>; openReports: number; openIntegrityFlags: number }>(guard, "/api/admin/overview");
+  const { data, error } = useLoad<{
+    users: number;
+    activeToday: number;
+    online: number;
+    rooms: Record<string, number>;
+    matchesToday: Record<string, number>;
+    openReports: number;
+    openIntegrityFlags: number;
+    suspendedUsers: number;
+    mutedUsers: number;
+    totalMatches: number;
+    daily: Array<{ day: string; signups: number; matches: number }>;
+  }>(guard, "/api/admin/overview");
   const online = useLoad<{ items: Array<{ user: PublicUser; status: string; roomId: string | null; gameType: string | null }> }>(guard, "/api/admin/online");
   if (error) return <ErrorText error={error} />;
   if (!data) return <Spinner />;
@@ -244,7 +258,13 @@ function Overview({ guard }: { guard: Guard }) {
         <Stat label={t("admin.tabs.rooms")} value={(data.rooms["waiting"] ?? 0) + (data.rooms["playing"] ?? 0)} />
         <Stat label={t("admin.openReports")} value={data.openReports} tone={data.openReports > 0 ? "danger" : "default"} icon={<Flag size={14} />} />
         <Stat label={t("admin.openFlags")} value={data.openIntegrityFlags} tone={data.openIntegrityFlags > 0 ? "warning" : "default"} icon={<AlertTriangle size={14} />} />
+        <Stat label={t("admin.totalMatches")} value={data.totalMatches} />
+        <Stat label={t("admin.suspendedUsers")} value={data.suspendedUsers} tone={data.suspendedUsers > 0 ? "danger" : "default"} />
+        <Stat label={t("admin.mutedUsers")} value={data.mutedUsers} tone={data.mutedUsers > 0 ? "warning" : "default"} />
       </div>
+      <Section title={t("admin.last7Days")}>
+        <DailyBars daily={data.daily} />
+      </Section>
       <div className="grid lg:grid-cols-2 gap-4">
         <Section title={t("admin.matchesToday")}>
           <ul className="grid gap-1.5 text-sm">
@@ -302,6 +322,7 @@ interface AdminUserRow {
   created_at: number;
   last_seen_at: number;
   suspended_until: number | null;
+  chat_muted_until: number | null;
   roles: string[];
 }
 
@@ -312,6 +333,9 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
   const [search, setSearch] = useState("");
   const { data, error, reload, setError } = useLoad<{ items: AdminUserRow[] }>(guard, `/api/admin/users${search ? `?q=${encodeURIComponent(search)}` : ""}`);
   const [suspend, setSuspend] = useState<{ id: string; days: number; reason: string } | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  // Taken once per visit: render stays pure (the list reloads after every action anyway).
+  const [now] = useState(() => Date.now());
   const act = (p: Promise<unknown>) => guard(p).then(reload).catch(setError);
   return (
     <div className="grid gap-3">
@@ -348,7 +372,10 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                 return (
                   <tr key={u.id} className="table-row hover:bg-surface-hover/50">
                     <td className="p-3 font-semibold text-white">
-                      {u.username ?? <span className="text-muted">({u.id})</span>} {target && <AdminBadge />}
+                      <button className="text-left hover:text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(u.id)}>
+                        {u.username ?? <span className="text-muted">({u.id})</span>}
+                      </button>{" "}
+                      {target && <AdminBadge />}
                       {u.roles.includes("moderator") && <span className="chip bg-accent/15 text-accent border border-accent/35 ml-1">{t("common.moderator")}</span>}
                     </td>
                     {isAdmin && <td className="p-3 hidden md:table-cell text-xs text-muted">{u.email ?? "—"}</td>}
@@ -357,11 +384,16 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                         {u.status}
                         {u.suspended_until ? ` → ${new Date(u.suspended_until).toLocaleDateString()}` : ""}
                       </span>
+                      {u.chat_muted_until && u.chat_muted_until > now && <span className="chip bg-warning/15 text-warning ml-1">{t("admin.muted")}</span>}
                     </td>
                     <td className="p-3 text-xs text-muted hidden sm:table-cell tabular-nums">{new Date(u.last_seen_at).toLocaleString()}</td>
                     <td className="p-3">
+                      <div className="flex flex-wrap gap-1 justify-end">
+                        <button className="btn-secondary btn-sm" onClick={() => setProfileId(u.id)}>
+                          {t("admin.profile")}
+                        </button>
                       {!target && u.id !== myId && (
-                        <div className="flex flex-wrap gap-1 justify-end">
+                        <>
                           {u.status === "suspended" ? (
                             <button className="btn-secondary btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/unsuspend`))}>
                               {t("admin.unsuspend")}
@@ -382,8 +414,9 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                               {u.roles.includes("moderator") ? t("admin.revokeMod") : t("admin.grantMod")}
                             </button>
                           )}
-                        </div>
+                        </>
                       )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -392,6 +425,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
           </table>
         )}
       </div>
+      {profileId && <PlayerModal id={profileId} guard={guard} isAdmin={isAdmin} onClose={() => setProfileId(null)} onChanged={reload} />}
       {suspend && (
         <form
           className="card p-4 border-danger/40 grid sm:grid-cols-[6rem_1fr_auto_auto] gap-2.5 items-end"
@@ -650,6 +684,10 @@ function SettingsTab({ guard }: { guard: Guard }) {
         <input className="input" maxLength={200} value={draft.maintenanceMessage} onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })} />
       </label>
       <label>
+        <span className="label">{t("admin.announcement")}</span>
+        <textarea className="input min-h-20" maxLength={300} value={draft.announcement ?? ""} onChange={(e) => setDraft({ ...draft, announcement: e.target.value })} placeholder={t("admin.announcementHint")} />
+      </label>
+      <label>
         <span className="label">{t("admin.maxRooms")}</span>
         <input className="input w-28" type="number" min={1} max={5} value={draft.maxRoomsPerUser} onChange={(e) => setDraft({ ...draft, maxRoomsPerUser: Number(e.target.value) })} />
       </label>
@@ -659,5 +697,361 @@ function SettingsTab({ guard }: { guard: Guard }) {
         {saved && <span className="chip bg-primary/15 text-primary">{t("admin.saved")}</span>}
       </div>
     </form>
+  );
+}
+
+/** Seven days of sign-ups and finished matches as simple bars (no chart library). */
+function DailyBars({ daily }: { daily: Array<{ day: string; signups: number; matches: number }> }) {
+  const t = useT();
+  const max = Math.max(1, ...daily.flatMap((d) => [d.signups, d.matches]));
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-end gap-2 h-36" role="img" aria-label={t("admin.last7Days")}>
+        {daily.map((d) => (
+          <div key={d.day} className="flex-1 min-w-0 flex flex-col items-center gap-1 h-full justify-end">
+            <div className="w-full flex items-end justify-center gap-0.5 h-full">
+              <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.signups / max) * 100}%` }} title={`${t("admin.signups")}: ${d.signups}`} />
+              <div className="w-1/2 rounded-t bg-gold/80" style={{ height: `${(d.matches / max) * 100}%` }} title={`${t("admin.matches")}: ${d.matches}`} />
+            </div>
+            <span className="text-[10px] text-muted tabular-nums">{d.day.slice(5)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-4 text-xs text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <i className="size-2.5 rounded-sm bg-primary/80 inline-block" /> {t("admin.signups")} ({daily.reduce((a, d) => a + d.signups, 0)})
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <i className="size-2.5 rounded-sm bg-gold/80 inline-block" /> {t("admin.matches")} ({daily.reduce((a, d) => a + d.matches, 0)})
+        </span>
+      </div>
+    </div>
+  );
+}
+
+interface PlayerDetail {
+  user: {
+    id: string;
+    username: string | null;
+    avatar: string | null;
+    email: string | null;
+    sign_in_provider: string;
+    status: string;
+    suspended_until: number | null;
+    suspension_reason: string | null;
+    chat_muted_until: number | null;
+    chat_mute_reason: string | null;
+    created_at: number;
+    last_seen_at: number;
+    roles: string[];
+  };
+  roomId: string | null;
+  ratings: Array<{ game_type: string; rating: number; matches: number; wins: number; draws: number; losses: number }>;
+  matches: Array<{ match_id: string; game_type: string; placement: number; score: number; rating_delta: number | null; forfeited: number; finished_at: number; players: number; status: string }>;
+  reports: { against: number; filed: number; recent: Array<{ id: string; reason: string; status: string; message_snapshot: string | null; created_at: number }> };
+  sessions: Array<{ provider: string; device: string; country: string | null; created_at: number; last_seen_at: number; revoked_at: number | null }>;
+  friends: number;
+}
+
+/** One player's full picture with the moderation actions staff need. */
+function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; guard: Guard; isAdmin: boolean; onClose(): void; onChanged(): void }) {
+  const t = useT();
+  const myId = useSession((s) => s.me?.profile?.id);
+  const { data, error, reload, setError } = useLoad<PlayerDetail>(guard, `/api/admin/users/${id}`);
+  const [muteHours, setMuteHours] = useState(24);
+  const [muteReason, setMuteReason] = useState("");
+  const [newName, setNewName] = useState("");
+  const [ratingGame, setRatingGame] = useState<string>(GAME_TYPES[0]);
+  const [ratingValue, setRatingValue] = useState(1500);
+  const [done, setDone] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+  const act = (p: Promise<unknown>, message: string) =>
+    guard(p)
+      .then(() => {
+        setDone(message);
+        reload();
+        onChanged();
+      })
+      .catch(setError);
+  const u = data?.user;
+  const protectedTarget = Boolean(u && (u.roles.includes("admin") || u.id === myId));
+  const muted = Boolean(u?.chat_muted_until && u.chat_muted_until > now);
+
+  return (
+    <Modal open onClose={onClose} title={u?.username ?? t("admin.player")} wide>
+      {!data || !u ? (
+        error ? <ErrorText error={error} /> : <Spinner />
+      ) : (
+        <div className="grid gap-4 text-sm">
+          <div className="grid sm:grid-cols-2 gap-2">
+            <Info label={t("admin.status")} value={`${u.status}${u.suspended_until ? ` → ${new Date(u.suspended_until).toLocaleString()}` : ""}`} />
+            <Info label={t("admin.chat")} value={muted ? `${t("admin.mutedUntil")} ${new Date(u.chat_muted_until!).toLocaleString()}` : t("admin.notMuted")} />
+            {isAdmin && <Info label={t("admin.email")} value={u.email ?? "—"} />}
+            <Info label={t("admin.provider")} value={u.sign_in_provider} />
+            <Info label={t("admin.joined")} value={new Date(u.created_at).toLocaleDateString()} />
+            <Info label={t("common.lastSeen")} value={new Date(u.last_seen_at).toLocaleString()} />
+            <Info label={t("admin.reportsAgainst")} value={`${data.reports.against} · ${t("admin.reportsFiled")} ${data.reports.filed}`} />
+            <Info label={t("admin.friendsCount")} value={String(data.friends)} />
+            {data.roomId && <Info label={t("admin.atTable")} value={data.roomId} />}
+            {u.suspension_reason && <Info label={t("admin.reason")} value={u.suspension_reason} />}
+            {u.chat_mute_reason && muted && <Info label={t("admin.muteReason")} value={u.chat_mute_reason} />}
+          </div>
+
+          {done && <p className="chip bg-primary/15 text-primary border border-primary/35 justify-self-start">{done}</p>}
+          <ErrorText error={error} />
+
+          {!protectedTarget && (
+            <section className="grid gap-2.5 rounded-2xl border border-line p-3.5">
+              <h3 className="label">{t("admin.moderation")}</h3>
+              {muted ? (
+                <button className="btn-secondary btn-sm justify-self-start" onClick={() => act(post(`/api/admin/users/${u.id}/unmute`), t("admin.unmuted"))}>
+                  {t("admin.unmute")}
+                </button>
+              ) : (
+                <form
+                  className="grid sm:grid-cols-[7rem_1fr_auto] gap-2 items-end"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(post(`/api/admin/users/${u.id}/mute`, { hours: muteHours, reason: muteReason }), t("admin.mutedDone"));
+                  }}
+                >
+                  <label>
+                    <span className="label">{t("admin.hours")}</span>
+                    <select className="input" value={muteHours} onChange={(e) => setMuteHours(Number(e.target.value))}>
+                      {[1, 6, 24, 72, ...(isAdmin ? [168, 720, 8760] : [])].map((h) => (
+                        <option key={h} value={h}>
+                          {h < 24 ? `${h} ${t("admin.hoursShort")}` : `${h / 24} ${t("admin.daysShort")}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="label">{t("admin.reason")}</span>
+                    <input className="input" minLength={3} maxLength={300} required value={muteReason} onChange={(e) => setMuteReason(e.target.value)} />
+                  </label>
+                  <button className="btn-danger">{t("admin.mute")}</button>
+                </form>
+              )}
+              <form
+                className="grid sm:grid-cols-[1fr_auto] gap-2 items-end"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act(post(`/api/admin/users/${u.id}/rename`, { username: newName.trim() }), t("admin.renamed"));
+                }}
+              >
+                <label>
+                  <span className="label">{t("admin.rename")}</span>
+                  <input className="input" minLength={3} maxLength={20} required placeholder={u.username ?? ""} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                </label>
+                <button className="btn-secondary">{t("admin.renameSave")}</button>
+              </form>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`), t("admin.sessionsRevoked"))}>
+                  {t("admin.revokeSessions")}
+                </button>
+                {data.roomId && (
+                  <button className="btn-ghost btn-sm text-danger" onClick={() => act(post(`/api/admin/rooms/${data.roomId}/kick`, { userId: u.id, reason: "Removed by staff" }), t("admin.kicked"))}>
+                    {t("admin.kick")}
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
+          {isAdmin && (
+            <form
+              className="grid sm:grid-cols-[1fr_7rem_auto] gap-2 items-end rounded-2xl border border-line p-3.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act(post(`/api/admin/users/${u.id}/rating`, { gameType: ratingGame, rating: ratingValue }), t("admin.ratingSaved"));
+              }}
+            >
+              <label>
+                <span className="label">{t("admin.setRating")}</span>
+                <select className="input" value={ratingGame} onChange={(e) => setRatingGame(e.target.value)}>
+                  {GAME_TYPES.map((g) => (
+                    <option key={g} value={g}>
+                      {t(`games.${g}.name`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="label">{t("game.rating")}</span>
+                <input className="input" type="number" min={0} max={4000} value={ratingValue} onChange={(e) => setRatingValue(Number(e.target.value))} />
+              </label>
+              <button className="btn-secondary">{t("common.save")}</button>
+            </form>
+          )}
+
+          <section>
+            <h3 className="label">{t("admin.ratings")}</h3>
+            {data.ratings.length === 0 ? (
+              <p className="text-xs text-muted">—</p>
+            ) : (
+              <ul className="grid sm:grid-cols-2 gap-1.5">
+                {data.ratings.map((r) => (
+                  <li key={r.game_type} className="flex justify-between rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                    <span className="text-text-2">{t(`games.${r.game_type}.name`)}</span>
+                    <span className="tabular-nums font-bold text-white">
+                      {r.rating} · {r.wins}/{r.draws}/{r.losses}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h3 className="label">{t("admin.recentMatches")}</h3>
+            {data.matches.length === 0 ? (
+              <p className="text-xs text-muted">—</p>
+            ) : (
+              <ul className="grid gap-1 max-h-48 overflow-y-auto">
+                {data.matches.map((m) => (
+                  <li key={m.match_id} className="flex justify-between gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs">
+                    <span className="text-text-2">
+                      {t(`games.${m.game_type}.name`)} · #{m.placement}/{m.players} · {m.score}
+                      {m.forfeited ? ` · ${t("admin.forfeited")}` : ""}
+                    </span>
+                    <span className="tabular-nums text-muted">
+                      {m.rating_delta === null ? "" : m.rating_delta > 0 ? `+${m.rating_delta} · ` : `${m.rating_delta} · `}
+                      {new Date(m.finished_at).toLocaleDateString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {data.reports.recent.length > 0 && (
+            <section>
+              <h3 className="label">{t("admin.reportsAgainst")}</h3>
+              <ul className="grid gap-1.5">
+                {data.reports.recent.map((r) => (
+                  <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                    <span className="chip bg-danger/20 text-danger border border-danger/35 mr-2">{r.reason}</span>
+                    <span className="text-muted">
+                      {r.status} · {new Date(r.created_at).toLocaleDateString()}
+                    </span>
+                    {r.message_snapshot && <p className="mt-1 text-text-2 break-words">“{r.message_snapshot}”</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <h3 className="label">{t("settings.sessions")}</h3>
+            <ul className="grid gap-1">
+              {data.sessions.map((s, i) => (
+                <li key={i} className="text-xs text-muted">
+                  {s.device} · {s.provider} · {s.country ?? "—"} · {new Date(s.last_seen_at).toLocaleString()}
+                  {s.revoked_at ? ` · ${t("admin.revoked")}` : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-surface-2 border border-line/70 px-3 py-2">
+      <div className="text-[11px] uppercase tracking-wider text-muted font-bold">{label}</div>
+      <div className="text-white break-words">{value}</div>
+    </div>
+  );
+}
+
+interface AdminMatch {
+  id: string;
+  game_type: string;
+  status: string;
+  rated: number;
+  players: number;
+  humans: number;
+  started_at: number;
+  finished_at: number | null;
+  participants: Array<{ seat: number; isBot: boolean; placement: number; score: number; ratingDelta: number | null; user: PublicUser | null }>;
+}
+
+/** Recent matches with every player's place, score and rating change; filter by game. */
+function Matches({ guard }: { guard: Guard }) {
+  const t = useT();
+  const [game, setGame] = useState("");
+  const { data, error } = useLoad<{ items: AdminMatch[] }>(guard, `/api/admin/matches${game ? `?game=${game}` : ""}`);
+  return (
+    <div className="grid gap-3">
+      <select className="input max-w-xs" value={game} onChange={(e) => setGame(e.target.value)} aria-label={t("admin.filterGame")}>
+        <option value="">{t("admin.allGames")}</option>
+        {GAME_TYPES.map((g) => (
+          <option key={g} value={g}>
+            {t(`games.${g}.name`)}
+          </option>
+        ))}
+      </select>
+      <ErrorText error={error} />
+      {!data ? (
+        <Spinner />
+      ) : data.items.length === 0 ? (
+        <EmptyState>—</EmptyState>
+      ) : (
+        data.items.map((m) => (
+          <div key={m.id} className="card p-3.5 grid gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-white text-sm">{t(`games.${m.game_type}.name`)}</span>
+              <span className={`chip ${m.status === "finished" ? "bg-primary/15 text-primary" : m.status === "void" ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning"}`}>{m.status}</span>
+              {m.rated === 1 && <span className="chip bg-gold/15 text-gold">{t("room.rated")}</span>}
+              <span className="text-muted ml-auto tabular-nums">{new Date(m.finished_at ?? m.started_at).toLocaleString()}</span>
+            </div>
+            <ul className="flex flex-wrap gap-1.5">
+              {m.participants.map((p) => (
+                <li key={p.seat} className="rounded-lg bg-surface-2 px-2.5 py-1 text-xs">
+                  <span className={p.placement === 1 ? "text-gold font-bold" : "text-muted"}>#{p.placement}</span>{" "}
+                  <span className="text-white">{p.isBot ? t("common.bot") : (p.user?.username ?? "—")}</span> <span className="tabular-nums text-text-2">{p.score}</span>
+                  {p.ratingDelta !== null && <span className={`tabular-nums ${p.ratingDelta >= 0 ? "text-primary" : "text-danger"}`}> {p.ratingDelta > 0 ? `+${p.ratingDelta}` : p.ratingDelta}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+/** Switch games on or off for new tables (admins); everyone on staff sees what is running. */
+function Games({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
+  const t = useT();
+  const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; family: string; enabled: boolean; activeRooms: number }> }>(guard, "/api/admin/games");
+  return (
+    <div className="grid gap-3">
+      <p className="text-xs text-muted">{t("admin.gamesHint")}</p>
+      <ErrorText error={error} />
+      {!data ? (
+        <Spinner />
+      ) : (
+        <ul className="grid sm:grid-cols-2 gap-2">
+          {data.items.map((g) => (
+            <li key={g.id} className="card p-3.5 flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-white">{t(`games.${g.id}.name`)}</div>
+                <div className="text-xs text-muted">{t("admin.activeTables", { n: g.activeRooms })}</div>
+              </div>
+              <span className={`chip ${g.enabled ? "bg-primary/15 text-primary" : "bg-danger/15 text-danger"}`}>{g.enabled ? t("admin.on") : t("admin.off")}</span>
+              {isAdmin && (
+                <button className={g.enabled ? "btn-danger btn-sm" : "btn-primary btn-sm"} onClick={() => guard(api("PUT", `/api/admin/games/${g.id}`, { enabled: !g.enabled })).then(reload).catch(setError)}>
+                  {g.enabled ? t("admin.turnOff") : t("admin.turnOn")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

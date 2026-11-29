@@ -68,6 +68,8 @@ export const createProfileSchema = z.strictObject({
 
 export const updateProfileSchema = z
   .strictObject({
+    /** A new username (same rules as when the profile was created). */
+    username: usernameSchema.optional(),
     avatar: avatarSchema.optional(),
     locale: localeSchema.optional(),
     showOnline: z.boolean().optional(),
@@ -164,12 +166,24 @@ export const adminResolveSchema = z.strictObject({
   resolution: z.enum(["dismissed", "actioned"]),
   note: z.string().transform(sanitizeText).pipe(z.string().max(500)),
 });
-export const PLATFORM_SETTING_KEYS = ["registrationOpen", "roomCreationOpen", "maintenanceMessage", "maxRoomsPerUser"] as const;
+export const adminMuteSchema = z.strictObject({
+  hours: z.number().int().min(1).max(24 * 365),
+  reason: z.string().transform(sanitizeText).pipe(z.string().min(3).max(300)),
+});
+export const adminRenameSchema = z.strictObject({ username: usernameSchema });
+export const adminRatingSchema = z.strictObject({
+  gameType: gameTypeSchema,
+  rating: z.number().int().min(0).max(4000),
+});
+export const adminGameToggleSchema = z.strictObject({ enabled: z.boolean() });
+export const PLATFORM_SETTING_KEYS = ["registrationOpen", "roomCreationOpen", "maintenanceMessage", "maxRoomsPerUser", "announcement"] as const;
 export const adminSettingsSchema = z.strictObject({
   registrationOpen: z.boolean(),
   roomCreationOpen: z.boolean(),
   maintenanceMessage: z.string().transform(sanitizeText).pipe(z.string().max(200)),
   maxRoomsPerUser: z.number().int().min(1).max(5),
+  /** Info banner for everyone (news, events); optional so older clients keep working. */
+  announcement: z.string().transform(sanitizeText).pipe(z.string().max(300)).default(""),
 });
 export type PlatformSettings = z.infer<typeof adminSettingsSchema>;
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
@@ -177,6 +191,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   roomCreationOpen: true,
   maintenanceMessage: "",
   maxRoomsPerUser: 1,
+  announcement: "",
 };
 
 /** Only allow navigation to internal hash routes — protects against open redirects. */

@@ -57,6 +57,8 @@ export const LIMITS = {
     mfaFailuresPer15Min: 5,
     recoveryCodes: 10,
     moderatorMaxSuspendDays: 7,
+    /** Moderators can mute chat for up to three days; admins for up to a year. */
+    moderatorMaxMuteHours: 72,
   },
   rating: {
     initial: 1500,

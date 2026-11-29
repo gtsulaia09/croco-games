@@ -12,7 +12,7 @@ export interface GameFrame {
 export interface RoomConnection {
   status: SocketStatus;
   closeCode: number | null;
-  you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; muted: boolean } | null;
+  you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; canManage: boolean; muted: boolean } | null;
   room: RoomSnapshot | null;
   chat: ChatMessage[];
   game: GameFrame | null;
@@ -53,7 +53,9 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             setYou((y) => {
               if (!y) return y;
               const seat = msg.room.seats.find((s) => s.user?.id === y.userId)?.seat ?? null;
-              return { ...y, seat, isHost: msg.room.hostId === y.userId };
+              const isHost = msg.room.hostId === y.userId;
+              // A site admin keeps table management; a host loses it when hosting moves on.
+              return { ...y, seat, isHost, canManage: isHost || (y.canManage && !y.isHost) };
             });
             if (msg.room.phase !== "playing") setGame(null);
             break;

@@ -142,7 +142,7 @@ export type ServerRoomMessage =
   | {
       type: "hello";
       seq: number;
-      you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; muted: boolean };
+      you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; canManage: boolean; muted: boolean };
       room: RoomSnapshot;
       chat: ChatMessage[];
       game: { rev: number; view: unknown; deadline: number | null } | null;

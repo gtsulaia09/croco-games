@@ -104,6 +104,15 @@ meRoutes.patch("/me/profile", authenticate, requireProfile, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "profile_update", user.id);
   const input = await readJson(c, updateProfileSchema);
+  if (input.username !== undefined) {
+    try {
+      await run(c.env.DB, "UPDATE profiles SET username = ?, username_key = ? WHERE user_id = ?", input.username, usernameSkeleton(input.username), user.id);
+    } catch (e) {
+      if (/UNIQUE/i.test(String(e))) throw new ApiError("username_taken");
+      throw e;
+    }
+    await securityEvent(c.env, "profile.renamed", { userId: user.id, ipHash: c.get("ipHash") });
+  }
   await run(
     c.env.DB,
     "UPDATE profiles SET avatar = COALESCE(?, avatar), locale = COALESCE(?, locale), show_online = COALESCE(?, show_online) WHERE user_id = ?",

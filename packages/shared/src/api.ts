@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   "request_pending",
   "registration_closed",
   "room_creation_closed",
+  "game_disabled",
   "turnstile_failed",
   "service_unavailable",
   "internal_error",
@@ -175,4 +176,6 @@ export interface PlatformSettingsDto {
   roomCreationOpen: boolean;
   maintenanceMessage: string;
   maxRoomsPerUser: number;
+  /** Info banner shown to everyone (empty = none). */
+  announcement: string;
 }

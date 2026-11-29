@@ -16,6 +16,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   blocked: 403,
   registration_closed: 403,
   room_creation_closed: 403,
+  game_disabled: 403,
   room_password_invalid: 403,
   turnstile_failed: 403,
   not_found: 404,

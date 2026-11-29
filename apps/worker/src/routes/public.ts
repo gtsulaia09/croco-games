@@ -18,6 +18,7 @@ publicRoutes.get("/config/public", async (c) => {
     turnstileSiteKey: c.get("config").turnstile?.siteKey ?? null,
     registrationOpen: settings.registrationOpen,
     maintenanceMessage: settings.maintenanceMessage || null,
+    announcement: settings.announcement || null,
     // Public by design (it ships in the site); null until both values are configured.
     firebaseWeb:
       apiKey && appId && /^[A-Za-z0-9_-]{20,80}$/.test(apiKey)

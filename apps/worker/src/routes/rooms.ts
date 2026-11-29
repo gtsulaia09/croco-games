@@ -137,6 +137,9 @@ roomRoutes.post("/rooms", requireVerified, async (c) => {
   const input = await readJson(c, createRoomSchema);
   const settings = await getSettings(c.env);
   if (!settings.roomCreationOpen) throw new ApiError("room_creation_closed");
+  // Games can be switched off from the admin panel (existing tables keep playing).
+  const gameRow = await one<{ enabled: number }>(c.env.DB, "SELECT enabled FROM game_types WHERE id = ?", input.gameType);
+  if (gameRow && gameRow.enabled === 0) throw new ApiError("game_disabled");
   const info = GAME_CATALOG[input.gameType];
   if (input.maxPlayers < info.minPlayers || input.maxPlayers > info.maxPlayers) throw new ApiError("validation_failed", { maxPlayers: "out_of_range" });
   if (input.bots >= input.maxPlayers) throw new ApiError("validation_failed", { bots: "too_many" });

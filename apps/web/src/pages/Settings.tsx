@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Award, Monitor, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
-import { AVATAR_IDS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@croco/shared/client";
+import { AVATAR_IDS, LIMITS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@croco/shared/client";
 import { api, ApiError, get, post } from "../lib/api";
 import { deleteFirebaseUser, reauthenticate } from "../lib/firebase";
 import { useSession } from "../store/session";
@@ -19,6 +19,8 @@ export default function Settings() {
   const [error, setError] = useState<unknown>(null);
   const [confirmText, setConfirmText] = useState("");
   const [password, setPassword] = useState("");
+  const [newName, setNewName] = useState<string | null>(null);
+  const [nameSaved, setNameSaved] = useState(false);
 
   useEffect(() => {
     void Promise.all([
@@ -44,6 +46,22 @@ export default function Settings() {
       await refresh();
     } catch (e) {
       setError(e);
+    }
+  }
+
+  async function saveName(e: FormEvent) {
+    e.preventDefault();
+    const username = (newName ?? "").trim();
+    if (!username || username === profile.username) return;
+    setError(null);
+    setNameSaved(false);
+    try {
+      await api("PATCH", "/api/me/profile", { username });
+      await refresh();
+      setNewName(null);
+      setNameSaved(true);
+    } catch (err) {
+      setError(err);
     }
   }
 
@@ -149,6 +167,29 @@ export default function Settings() {
       {/* Profile Customization */}
       <Section title={t("settings.profile")} icon={<SlidersHorizontal size={15} />}>
         <div className="grid gap-4">
+          <form className="grid gap-1.5" onSubmit={(e) => void saveName(e)}>
+            <label className="label" htmlFor="settings-username">
+              {t("settings.username")}
+            </label>
+            <div className="flex gap-2 max-w-md">
+              <input
+                id="settings-username"
+                className="input"
+                value={newName ?? profile.username}
+                minLength={LIMITS.username.min}
+                maxLength={LIMITS.username.max}
+                autoComplete="nickname"
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  setNameSaved(false);
+                }}
+              />
+              <button className="btn-primary shrink-0" disabled={newName === null || newName.trim() === profile.username || newName.trim().length < LIMITS.username.min}>
+                {t("common.save")}
+              </button>
+            </div>
+            <p className={`text-xs ${nameSaved ? "text-primary font-semibold" : "text-muted"}`}>{nameSaved ? t("settings.usernameSaved") : t("settings.usernameHint")}</p>
+          </form>
           <div>
             <span className="label">{t("settings.avatar")}</span>
             <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 panel-inset p-3">

@@ -90,8 +90,8 @@ describe("invitations", () => {
     expect((await stranger.json("GET", "/api/rooms?gameType=holdem&filter=invite")).body.items.some((r: { id: string }) => r.id === roomId)).toBe(false);
     expect((await stranger.json("GET", `/api/rooms/${roomId}`)).status).toBe(404);
     expect((await stranger.json("POST", `/api/rooms/${roomId}/join`, {})).status).toBe(403);
-    // Non-friends cannot be invited; non-members cannot invite.
-    expect((await host.json("POST", "/api/invitations", { roomId, toUserId: stranger.userId })).status).toBe(403);
+    // The table's creator may invite any player, friend or not; non-members cannot invite.
+    expect((await host.json("POST", "/api/invitations", { roomId, toUserId: stranger.userId })).status).toBe(201);
     expect((await stranger.json("POST", "/api/invitations", { roomId, toUserId: friend.userId })).status).toBe(403);
     const inv = await host.json("POST", "/api/invitations", { roomId, toUserId: friend.userId });
     expect(inv.status).toBe(201);

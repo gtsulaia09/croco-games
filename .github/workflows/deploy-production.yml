@@ -72,6 +72,23 @@ jobs:
         working-directory: apps/worker
         run: pnpm exec wrangler deploy --env production
 
+      # Site owner for the admin panel, from the ADMIN_FIREBASE_UID and ADMIN_BOOTSTRAP_EMAIL secrets.
+      # The owner gets the admin role on their next sign-in (verified email only) and must then set
+      # up two-factor login in the panel. Without both secrets the admin panel stays closed.
+      - name: Admin owner
+        working-directory: apps/worker
+        env:
+          ADMIN_FIREBASE_UID: ${{ secrets.ADMIN_FIREBASE_UID }}
+          ADMIN_BOOTSTRAP_EMAIL: ${{ secrets.ADMIN_BOOTSTRAP_EMAIL }}
+        run: |
+          if [ -z "$ADMIN_FIREBASE_UID" ] || [ -z "$ADMIN_BOOTSTRAP_EMAIL" ]; then
+            echo "::notice::No ADMIN_FIREBASE_UID / ADMIN_BOOTSTRAP_EMAIL secrets: the admin panel stays closed."
+            exit 0
+          fi
+          node -e 'const e = process.env; process.stdout.write(JSON.stringify({ ADMIN_FIREBASE_UID: e.ADMIN_FIREBASE_UID.trim(), ADMIN_BOOTSTRAP_EMAIL: e.ADMIN_BOOTSTRAP_EMAIL.trim().toLowerCase() }))' > "$RUNNER_TEMP/admin-secrets.json"
+          pnpm exec wrangler secret bulk "$RUNNER_TEMP/admin-secrets.json" --env production
+          rm -f "$RUNNER_TEMP/admin-secrets.json"
+
       - name: Public Firebase web API key
         env:
           FROM_VARIABLE: ${{ vars.VITE_FIREBASE_API_KEY }}

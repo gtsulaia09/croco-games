@@ -311,10 +311,13 @@ socialRoutes.post("/invitations", requireVerified, async (c) => {
   await rateLimit(c, "write", "invite", user.id);
   const { roomId, toUserId } = await readJson(c, invitationCreateSchema);
   if (toUserId === user.id) throw new ApiError("bad_request");
-  if (!(await areFriends(c.env.DB, user.id, toUserId)) || (await isBlockedEitherWay(c.env.DB, user.id, toUserId))) throw new ApiError("forbidden");
+  if (await isBlockedEitherWay(c.env.DB, user.id, toUserId)) throw new ApiError("forbidden");
+  const stub = c.env.ROOM.get(c.env.ROOM.idFromName(roomId));
+  // Friends can be invited by any member (if the table allows invites). Other players only by the
+  // table's creator or a site admin sitting at the table.
+  if (!(await areFriends(c.env.DB, user.id, toUserId)) && !(await stub.inviteCheck(user.id, true)).ok) throw new ApiError("forbidden");
   const member = await one(c.env.DB, "SELECT 1 AS ok FROM room_members WHERE room_id = ? AND user_id = ? AND left_at IS NULL", roomId, user.id);
   if (!member) throw new ApiError("not_in_room");
-  const stub = c.env.ROOM.get(c.env.ROOM.idFromName(roomId));
   const check = await stub.inviteCheck(user.id);
   if (!check.ok) throw new ApiError(check.error);
   const id = randomId("inv");

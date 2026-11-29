@@ -48,6 +48,7 @@ import { run, stmt } from "../db";
 import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";
 import { finalizeMatch } from "../ratings";
+import { chatMutedUntil } from "../users";
 
 interface SeatData {
   seat: number;
@@ -216,7 +217,8 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room;
     if (!room || room.closed) return { ok: false, error: "room_closed" };
     if (!room.members[userId]) return { ok: false, error: "not_in_room" };
-    if (requireHost && room.hostId !== userId) return { ok: false, error: "forbidden" };
+    // "Host" rights: the table's creator, or a site admin sitting at the table.
+    if (requireHost && room.hostId !== userId && !room.members[userId]!.user.badges.admin) return { ok: false, error: "forbidden" };
     if (!room.settings.allowInvites && room.hostId !== userId) return { ok: false, error: "forbidden" };
     return { ok: true, name: room.name, gameType: room.gameType };
   }
@@ -461,6 +463,8 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room!;
     const member = room.members[userId]!;
     const isHost = room.hostId === userId;
+    // The table's creator (host) and site admins sitting at the table manage players and bots.
+    const canManage = isHost || member.user.badges.admin;
     switch (msg.type) {
       case "ping": {
         for (const ws of this.ctx.getWebSockets(userId)) this.send(ws, { type: "pong", seq: ++this.seq, id: msg.id, serverTime: Date.now() });
@@ -473,6 +477,8 @@ export class RoomDO extends DurableObject<Env> {
       case "chat.send": {
         if (!room.settings.chatEnabled) return "chat_disabled";
         if (member.muted) return "muted";
+        // Platform-wide mute set by staff in the admin panel.
+        if ((await chatMutedUntil(this.env.DB, userId)) > Date.now()) return "muted";
         if (this.chatLimiter.isLimited(userId)) return "rate_limited";
         this.chatLimiter.hit(userId);
         const message: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user: member.user, text: msg.text };
@@ -493,7 +499,7 @@ export class RoomDO extends DurableObject<Env> {
         return this.startMatch();
       }
       case "room.addBot": {
-        if (!isHost) return "forbidden";
+        if (!canManage) return "forbidden";
         if (room.phase !== "waiting") return "invalid_state";
         if (!this.addBot(msg.difficulty)) return "room_full";
         await this.save({ room: true });
@@ -503,7 +509,7 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.removeBot": {
-        if (!isHost) return "forbidden";
+        if (!canManage) return "forbidden";
         if (room.phase !== "waiting") return "invalid_state";
         const seat = room.seats[msg.seat];
         if (!seat || seat.kind !== "bot") return "invalid_target";
@@ -514,7 +520,7 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.kick": {
-        if (!isHost || msg.userId === userId) return "forbidden";
+        if (!canManage || msg.userId === userId) return "forbidden";
         const target = room.members[msg.userId];
         if (!target) return "invalid_target";
         if (target.user.badges.admin) return "forbidden";
@@ -523,7 +529,7 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.mute": {
-        if (!isHost || msg.userId === userId) return "forbidden";
+        if (!canManage || msg.userId === userId) return "forbidden";
         const target = room.members[msg.userId];
         if (!target || target.user.badges.admin) return "invalid_target";
         target.muted = msg.muted;
@@ -765,27 +771,16 @@ export class RoomDO extends DurableObject<Env> {
       })),
     };
     room.lastResult = result;
-    room.phase = "waiting";
-    // Free forfeited seats; keep connected humans and bots for a rematch.
-    room.seats = room.seats.map((s) => (s.forfeited ? emptySeat(s.seat) : { ...s, ready: false, botControlled: s.kind === "human" ? false : s.botControlled }));
-    while (room.seats.length < room.maxPlayers) room.seats.push(emptySeat(room.seats.length));
     this.game = null;
-    this.systemChat("match_finished", { number: room.matchNumber });
-    await this.save({ room: true, game: true, chat: true, events: true });
+    await this.save({ room: true, game: true });
+    // Everyone at the table (players and spectators) gets the final scores first …
     for (const ws of this.ctx.getWebSockets()) this.send(ws, { type: "match.end", seq: ++this.seq, result });
-    this.broadcastRoom();
-    await this.syncRoomRow();
     for (const p of participants) {
       if (!p.userId) continue;
-      this.ctx.waitUntil(this.setActivity(p.userId, false));
       this.ctx.waitUntil(notify(this.env, p.userId, "match_completed", null, { roomId: room.id, gameType: room.gameType, placement: p.placement }));
     }
-    // Members who left during the match are removed now that the match is final.
-    for (const [uid, m] of Object.entries(room.members)) {
-      if (m.seat === null && !m.spectator) delete room.members[uid];
-    }
-    await this.save({ room: true });
-    await this.scheduleAlarm();
+    // … then the table closes: a finished game ends the table (the close frame follows the result).
+    await this.closeRoom("match_finished");
   }
 
   private async removeMember(userId: string, reason: string): Promise<void> {
@@ -974,7 +969,7 @@ export class RoomDO extends DurableObject<Env> {
     this.send(ws, {
       type: "hello",
       seq: ++this.seq,
-      you: { userId, seat: member.seat, spectator: member.spectator, isHost: room.hostId === userId, muted: member.muted },
+      you: { userId, seat: member.seat, spectator: member.spectator, isHost: room.hostId === userId, canManage: room.hostId === userId || member.user.badges.admin, muted: member.muted },
       room: this.buildSnapshot(),
       chat: this.chat.slice(-LIMITS.chat.restoreOnReconnect),
       game: this.gameFrame(userId),

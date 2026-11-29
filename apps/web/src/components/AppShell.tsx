@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Bell, Dumbbell, Globe, Home, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
+import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Globe, Home, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured } from "../lib/config";
 import { get } from "../lib/api";
@@ -56,13 +56,19 @@ export function AppShell() {
   const atTable = /^\/(practice\/[^/]+|room\/)/.test(pathname);
   const { me, unread, status, signOut } = useSession();
   const [maintenance, setMaintenance] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [hiddenAnnouncement, setHiddenAnnouncement] = useState(() => sessionStorage.getItem("croco:hidden-announcement"));
   const isStaff = Boolean(me?.roles.length);
 
   useEffect(() => {
     if (!backendConfigured) return;
     let cancelled = false;
-    void get<{ maintenanceMessage: string | null }>("/api/config/public")
-      .then((r) => !cancelled && setMaintenance(r.maintenanceMessage || null))
+    void get<{ maintenanceMessage: string | null; announcement?: string | null }>("/api/config/public")
+      .then((r) => {
+        if (cancelled) return;
+        setMaintenance(r.maintenanceMessage || null);
+        setAnnouncement(r.announcement || null);
+      })
       .catch(() => undefined);
     return () => {
       cancelled = true;
@@ -160,6 +166,22 @@ export function AppShell() {
           <div role="status" className="card p-3.5 mb-4 border-warning/45 bg-warning/10 text-sm text-text-2 flex items-center gap-2.5">
             <AlertTriangle size={16} className="text-warning shrink-0" />
             <span>{maintenance}</span>
+          </div>
+        )}
+        {announcement && announcement !== hiddenAnnouncement && (
+          <div role="status" className="card p-3.5 mb-4 border-primary/40 bg-primary/8 text-sm text-text-2 flex items-center gap-2.5">
+            <Megaphone size={16} className="text-primary shrink-0" />
+            <span className="flex-1 whitespace-pre-line">{announcement}</span>
+            <button
+              className="btn-ghost btn-sm size-7 px-0 shrink-0"
+              aria-label={t("common.close")}
+              onClick={() => {
+                sessionStorage.setItem("croco:hidden-announcement", announcement);
+                setHiddenAnnouncement(announcement);
+              }}
+            >
+              <X size={14} />
+            </button>
           </div>
         )}
         <Outlet />

@@ -12,11 +12,16 @@ import {
   verifyTotp,
 } from "@croco/security";
 import {
+  adminGameToggleSchema,
   adminKickSchema,
+  adminMuteSchema,
+  adminRatingSchema,
+  adminRenameSchema,
   adminResolveSchema,
   adminRoleChangeSchema,
   adminSettingsSchema,
   adminSuspendSchema,
+  isGameType,
   LIMITS,
   PLATFORM_SETTING_KEYS,
   recoveryCodeSchema,
@@ -207,13 +212,22 @@ adminRoutes.post("/admin/mfa/recovery-codes/regenerate", staff, async (c) => {
 adminRoutes.get("/admin/overview", staff, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
   const now = Date.now();
-  const [users, active, rooms, matches, reports, flags] = await c.env.DB.batch([
+  const DAY = 86_400_000;
+  const since = Math.floor(now / DAY) * DAY - 6 * DAY;
+  const [users, active, rooms, matches, reports, flags, signups, finished, moderation] = await c.env.DB.batch([
     stmt(c.env.DB, "SELECT COUNT(*) AS n FROM users WHERE status <> 'deleted'"),
     stmt(c.env.DB, "SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?", now - 86_400_000),
     stmt(c.env.DB, "SELECT phase, COUNT(*) AS n FROM rooms WHERE phase IN ('waiting', 'playing') GROUP BY phase"),
     stmt(c.env.DB, "SELECT game_type, COUNT(*) AS n FROM game_sessions WHERE finished_at > ? AND status = 'finished' GROUP BY game_type", now - 86_400_000),
     stmt(c.env.DB, "SELECT COUNT(*) AS n FROM reports WHERE status = 'open'"),
     stmt(c.env.DB, "SELECT COUNT(*) AS n FROM integrity_flags WHERE status = 'open'"),
+    stmt(c.env.DB, "SELECT created_at / 86400000 AS d, COUNT(*) AS n FROM users WHERE created_at >= ? GROUP BY d", since),
+    stmt(c.env.DB, "SELECT finished_at / 86400000 AS d, COUNT(*) AS n FROM game_sessions WHERE status = 'finished' AND finished_at >= ? GROUP BY d", since),
+    stmt(
+      c.env.DB,
+      "SELECT (SELECT COUNT(*) FROM users WHERE status = 'suspended') AS suspended, (SELECT COUNT(*) FROM users WHERE chat_muted_until > ?) AS muted, (SELECT COUNT(*) FROM game_sessions WHERE status = 'finished') AS total_matches",
+      now,
+    ),
   ]);
   let online: number;
   try {
@@ -222,6 +236,14 @@ adminRoutes.get("/admin/overview", staff, async (c) => {
     online = 0;
   }
   const n = (r: D1Result | undefined) => (r?.results[0] as { n: number } | undefined)?.n ?? 0;
+  const perDay = (r: D1Result | undefined) => new Map((r?.results as Array<{ d: number; n: number }> | undefined)?.map((x) => [x.d, x.n]) ?? []);
+  const signupsByDay = perDay(signups);
+  const matchesByDay = perDay(finished);
+  const daily = Array.from({ length: 7 }, (_, i) => {
+    const d = Math.floor(since / DAY) + i;
+    return { day: new Date(d * DAY).toISOString().slice(0, 10), signups: signupsByDay.get(d) ?? 0, matches: matchesByDay.get(d) ?? 0 };
+  });
+  const mod = (moderation?.results[0] as { suspended: number; muted: number; total_matches: number } | undefined) ?? { suspended: 0, muted: 0, total_matches: 0 };
   return c.json({
     users: n(users),
     activeToday: n(active),
@@ -230,6 +252,10 @@ adminRoutes.get("/admin/overview", staff, async (c) => {
     matchesToday: Object.fromEntries((matches!.results as Array<{ game_type: string; n: number }>).map((r) => [r.game_type, r.n])),
     openReports: n(reports),
     openIntegrityFlags: n(flags),
+    suspendedUsers: mod.suspended,
+    mutedUsers: mod.muted,
+    totalMatches: mod.total_matches,
+    daily,
   });
 });
 
@@ -241,9 +267,9 @@ adminRoutes.get("/admin/users", staff, async (c) => {
   const q = query(c);
   const offset = decodeOffsetCursor(q["cursor"]);
   const search = q["q"] ? usernameSkeleton(sanitizeText(q["q"]).slice(0, 40)) : null;
-  const rows = await all<{ id: string; username: string | null; email: string | null; status: string; created_at: number; last_seen_at: number; suspended_until: number | null; roles: string | null }>(
+  const rows = await all<{ id: string; username: string | null; email: string | null; status: string; created_at: number; last_seen_at: number; suspended_until: number | null; chat_muted_until: number | null; roles: string | null }>(
     c.env.DB,
-    `SELECT u.id, p.username, u.email, u.status, u.created_at, u.last_seen_at, u.suspended_until,
+    `SELECT u.id, p.username, u.email, u.status, u.created_at, u.last_seen_at, u.suspended_until, u.chat_muted_until,
        (SELECT group_concat(role) FROM roles r WHERE r.user_id = u.id) AS roles
      FROM users u LEFT JOIN profiles p ON p.user_id = u.id
      WHERE u.status <> 'deleted' AND (? IS NULL OR instr(p.username_key, ?) > 0)
@@ -333,6 +359,167 @@ adminRoutes.post("/admin/users/:id/roles", adminOnly, async (c) => {
   ]);
   await audit(c, `role.${input.action}`, "user", target.id, { role: input.role });
   await securityEvent(c.env, "privilege.changed", { userId: target.id, details: { role: input.role, action: input.action, by: user.id } });
+  return c.json({ ok: true });
+});
+
+// ───────────────────────────── player profile & moderation ─────────────────────────────
+
+/** Everything staff need about one player: account, ratings, recent matches, reports, sessions. */
+adminRoutes.get("/admin/users/:id", staff, async (c) => {
+  const { user, roles } = c.get("auth");
+  await rateLimit(c, "read", "admin", user.id);
+  const target = await targetInfo(c, c.req.param("id"));
+  const id = target.id;
+  const [profile, roleRows, ratings, matches, reports, reportCounts, sessions, friends] = await c.env.DB.batch([
+    stmt(
+      c.env.DB,
+      "SELECT u.id, u.email, u.sign_in_provider, u.status, u.suspended_until, u.suspension_reason, u.chat_muted_until, u.chat_mute_reason, u.created_at, u.last_seen_at, p.username, p.avatar, p.locale FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?",
+      id,
+    ),
+    stmt(c.env.DB, "SELECT role FROM roles WHERE user_id = ?", id),
+    stmt(c.env.DB, "SELECT game_type, rating, matches, wins, draws, losses FROM game_ratings WHERE user_id = ? ORDER BY matches DESC", id),
+    stmt(
+      c.env.DB,
+      "SELECT mp.match_id, mp.game_type, mp.placement, mp.score, mp.rating_delta, mp.forfeited, mp.finished_at, s.players, s.status FROM match_participants mp JOIN game_sessions s ON s.id = mp.match_id WHERE mp.user_id = ? ORDER BY mp.finished_at DESC LIMIT 20",
+      id,
+    ),
+    stmt(c.env.DB, "SELECT id, reason, status, message_snapshot, created_at FROM reports WHERE target_id = ? ORDER BY created_at DESC LIMIT 10", id),
+    stmt(c.env.DB, "SELECT (SELECT COUNT(*) FROM reports WHERE target_id = ?) AS against, (SELECT COUNT(*) FROM reports WHERE reporter_id = ?) AS filed", id, id),
+    stmt(c.env.DB, "SELECT provider, device, country, created_at, last_seen_at, revoked_at FROM user_sessions WHERE user_id = ? ORDER BY last_seen_at DESC LIMIT 5", id),
+    stmt(c.env.DB, "SELECT COUNT(*) AS n FROM friends WHERE user_a = ? OR user_b = ?", id, id),
+  ]);
+  const p = profile!.results[0] as Record<string, unknown> & { email: string | null };
+  const counts = reportCounts!.results[0] as { against: number; filed: number };
+  return c.json({
+    // Least privilege: moderators do not see email addresses.
+    user: { ...p, email: roles.has("admin") ? p.email : null, roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role) },
+    roomId: target.roomId,
+    ratings: ratings!.results,
+    matches: matches!.results,
+    reports: { against: counts.against, filed: counts.filed, recent: reports!.results },
+    sessions: sessions!.results,
+    friends: (friends!.results[0] as { n: number }).n,
+  });
+});
+
+adminRoutes.post("/admin/users/:id/mute", staff, async (c) => {
+  const { user, roles } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const target = await targetInfo(c, c.req.param("id"));
+  const input = await readJson(c, adminMuteSchema);
+  if (target.id === user.id || target.isAdmin) throw new ApiError("forbidden");
+  if (!roles.has("admin") && input.hours > LIMITS.admin.moderatorMaxMuteHours) throw new ApiError("forbidden");
+  const until = Date.now() + input.hours * 3_600_000;
+  await run(c.env.DB, "UPDATE users SET chat_muted_until = ?, chat_mute_reason = ? WHERE id = ?", until, input.reason, target.id);
+  await audit(c, "user.chat_muted", "user", target.id, { hours: input.hours, reason: input.reason });
+  return c.json({ ok: true, until });
+});
+
+adminRoutes.post("/admin/users/:id/unmute", staff, async (c) => {
+  const { user } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const target = await targetInfo(c, c.req.param("id"));
+  await run(c.env.DB, "UPDATE users SET chat_muted_until = NULL, chat_mute_reason = NULL WHERE id = ?", target.id);
+  await audit(c, "user.chat_unmuted", "user", target.id);
+  return c.json({ ok: true });
+});
+
+/** Replace an offensive or impersonating username (same rules as choosing one). */
+adminRoutes.post("/admin/users/:id/rename", staff, async (c) => {
+  const { user, roles } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const target = await targetInfo(c, c.req.param("id"));
+  if (target.isAdmin && !roles.has("admin")) throw new ApiError("forbidden");
+  const input = await readJson(c, adminRenameSchema);
+  const before = await one<{ username: string }>(c.env.DB, "SELECT username FROM profiles WHERE user_id = ?", target.id);
+  if (!before) throw new ApiError("not_found");
+  try {
+    await run(c.env.DB, "UPDATE profiles SET username = ?, username_key = ? WHERE user_id = ?", input.username, usernameSkeleton(input.username), target.id);
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e))) throw new ApiError("username_taken");
+    throw e;
+  }
+  await audit(c, "user.renamed", "user", target.id, { from: before.username, to: input.username });
+  return c.json({ ok: true, username: input.username });
+});
+
+/** Set (or reset) a player's rating in one game, e.g. after cheating or a broken match. */
+adminRoutes.post("/admin/users/:id/rating", adminOnly, async (c) => {
+  const { user } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const target = await targetInfo(c, c.req.param("id"));
+  const input = await readJson(c, adminRatingSchema);
+  const before = await one<{ rating: number }>(c.env.DB, "SELECT rating FROM game_ratings WHERE user_id = ? AND game_type = ?", target.id, input.gameType);
+  await run(
+    c.env.DB,
+    "INSERT INTO game_ratings (user_id, game_type, rating, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, game_type) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at",
+    target.id,
+    input.gameType,
+    input.rating,
+    Date.now(),
+  );
+  await audit(c, "rating.set", "user", target.id, { gameType: input.gameType, from: before?.rating ?? null, to: input.rating });
+  return c.json({ ok: true });
+});
+
+// ───────────────────────────── matches & games ─────────────────────────────
+
+adminRoutes.get("/admin/matches", staff, async (c) => {
+  await rateLimit(c, "read", "admin", c.get("auth").user.id);
+  const q = query(c);
+  const offset = decodeOffsetCursor(q["cursor"]);
+  const game = q["game"] && isGameType(q["game"]) ? q["game"] : null;
+  const player = q["user"] && /^u_[A-Za-z0-9]{16,32}$/.test(q["user"]) ? q["user"] : null;
+  const rows = await all<{ id: string; room_id: string; game_type: string; status: string; rated: number; players: number; humans: number; started_at: number; finished_at: number | null }>(
+    c.env.DB,
+    "SELECT s.id, s.room_id, s.game_type, s.status, s.rated, s.players, s.humans, s.started_at, s.finished_at FROM game_sessions s WHERE (? IS NULL OR s.game_type = ?) AND (? IS NULL OR EXISTS (SELECT 1 FROM match_participants mp WHERE mp.match_id = s.id AND mp.user_id = ?)) ORDER BY s.started_at DESC LIMIT 50 OFFSET ?",
+    game,
+    game,
+    player,
+    player,
+    offset,
+  );
+  const parts = rows.length
+    ? await all<{ match_id: string; seat: number; user_id: string | null; is_bot: number; placement: number; score: number; rating_delta: number | null }>(
+        c.env.DB,
+        "SELECT match_id, seat, user_id, is_bot, placement, score, rating_delta FROM match_participants WHERE match_id IN (SELECT value FROM json_each(?)) ORDER BY placement, seat",
+        JSON.stringify(rows.map((r) => r.id)),
+      )
+    : [];
+  const users = await publicUsers(c.env.DB, parts.map((p) => p.user_id).filter((x): x is string => Boolean(x)));
+  return c.json({
+    items: rows.map((r) => ({
+      ...r,
+      participants: parts
+        .filter((p) => p.match_id === r.id)
+        .map((p) => ({ seat: p.seat, isBot: p.is_bot === 1, placement: p.placement, score: p.score, ratingDelta: p.rating_delta, user: p.user_id ? (users.get(p.user_id) ?? null) : null })),
+    })),
+    nextCursor: nextOffsetCursor(offset, 50, rows.length),
+  });
+});
+
+adminRoutes.get("/admin/games", staff, async (c) => {
+  await rateLimit(c, "read", "admin", c.get("auth").user.id);
+  const [games, active] = await c.env.DB.batch([
+    stmt(c.env.DB, "SELECT id, family, enabled FROM game_types ORDER BY rowid"),
+    stmt(c.env.DB, "SELECT game_type, COUNT(*) AS n FROM rooms WHERE phase IN ('waiting', 'playing') GROUP BY game_type"),
+  ]);
+  const activeRooms = new Map((active!.results as Array<{ game_type: string; n: number }>).map((r) => [r.game_type, r.n]));
+  return c.json({
+    items: (games!.results as Array<{ id: string; family: string; enabled: number }>).map((g) => ({ id: g.id, family: g.family, enabled: g.enabled === 1, activeRooms: activeRooms.get(g.id) ?? 0 })),
+  });
+});
+
+/** Switch a game off (no new tables; running tables finish normally) or back on. */
+adminRoutes.put("/admin/games/:id", adminOnly, async (c) => {
+  const { user } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const id = c.req.param("id");
+  if (!isGameType(id)) throw new ApiError("not_found");
+  const input = await readJson(c, adminGameToggleSchema);
+  const res = await run(c.env.DB, "UPDATE game_types SET enabled = ? WHERE id = ?", input.enabled ? 1 : 0, id);
+  if (res.meta.changes !== 1) throw new ApiError("not_found");
+  await audit(c, input.enabled ? "game.enabled" : "game.disabled", "game", id);
   return c.json({ ok: true });
 });
 
