@@ -1,5 +1,6 @@
 import { SELF, env } from "cloudflare:test";
 import { importJWK, SignJWT, type JWK } from "jose";
+import { isReservedUsername } from "@croco/shared";
 
 export const ORIGIN = "https://app.croco.test";
 const PROJECT = "croco-test";
@@ -89,7 +90,10 @@ let nameCounter = 0;
 /** Creates a client with a completed profile. */
 export async function player(prefix = "player", tokenOpts: TokenOptions = {}): Promise<Client & { userId: string; username: string }> {
   nameCounter++;
-  const username = `${prefix.replace(/[^A-Za-z0-9_]/g, "_")}_${nameCounter}_${Math.floor(Math.random() * 1e6)}`.slice(0, 20);
+  // Random digits can read as letters (8→b, 0→o, 7→t: "…807" ends in "bot"), so draw again on a reserved name.
+  let username: string;
+  do username = `${prefix.replace(/[^A-Za-z0-9_]/g, "_")}_${nameCounter}_${Math.floor(Math.random() * 1e6)}`.slice(0, 20);
+  while (isReservedUsername(username));
   const c = await client(`${prefix}-uid-${nameCounter}-${Math.random().toString(36).slice(2, 8)}`, tokenOpts);
   const res = await c.json("POST", "/api/me/profile", { username, avatar: "a01", locale: "en" });
   if (res.status !== 201) throw new Error(`profile creation failed: ${res.status} ${JSON.stringify(res.body)}`);
