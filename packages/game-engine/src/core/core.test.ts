@@ -37,7 +37,10 @@ describe("cryptographic RNG", () => {
     const expected = n / 5;
     let chi = 0;
     for (const row of counts) for (const c of row) chi += (c - expected) ** 2 / expected;
-    // 16 degrees of freedom, p≈0.001 critical value ≈ 39.3
+    // Every shuffle fills each row and column exactly once, so the counts are not independent: for
+    // k = 5 the Pearson sum is k/(k-1) × chi-square with (k-1)² = 16 degrees of freedom. Scaled back,
+    // the p≈0.001 critical value ≈ 39.3 applies (unscaled, a fair shuffle failed ~1 run in 80).
+    chi *= (deck.length - 1) / deck.length;
     expect(chi).toBeLessThan(39.3);
   });
 
