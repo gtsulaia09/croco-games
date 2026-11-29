@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { computeRatingChanges, expectedScore, finalizeMatch } from "../src/ratings";
+import { GAME_TYPES } from "@croco/shared";
 import { player } from "./helpers";
 
 describe("rating math", () => {
@@ -93,7 +94,7 @@ describe("match finalisation and leaderboards", () => {
     expect(history.body.nextCursor).toBeTruthy();
 
     const leaders = await a.json("GET", "/api/leaders");
-    expect(leaders.body.items).toHaveLength(10);
+    expect(leaders.body.items).toHaveLength(GAME_TYPES.length);
     const monthly = await a.json("GET", "/api/leaderboards/dominoes?period=month");
     expect(monthly.status).toBe(200);
     const global = await a.json("GET", "/api/leaderboards/global");
