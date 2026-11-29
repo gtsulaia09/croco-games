@@ -3,10 +3,12 @@ import { useNavigate } from "react-router";
 import { Bell, CheckCheck, MailOpen } from "lucide-react";
 import type { GameType, InvitationDto, NotificationDto } from "@croco/shared/client";
 import { get, post } from "../lib/api";
-import { useSession } from "../store/session";
+import { onLiveNotification, useSession } from "../store/session";
 import { useT } from "../i18n";
 import { EmptyState, ErrorText, Section } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
+import { kindMeta, notificationTarget, notificationText } from "../components/notify/meta";
+import { NotificationPrefs } from "../components/notify/NotificationPrefs";
 
 export default function Notifications() {
   const t = useT();
@@ -30,6 +32,13 @@ export default function Notifications() {
   useEffect(() => {
     void load();
   }, [load]);
+  // New stored notifications (an invitation, an announcement…) appear in the list right away.
+  useEffect(() => 
+    onLiveNotification((n) => {
+      if (n.kind !== "friend_online") void load();
+    }),
+    [load],
+  );
 
   async function markAll() {
     await post("/api/notifications/read", { all: true }).catch(setError);
@@ -50,6 +59,8 @@ export default function Notifications() {
           <CheckCheck size={14} /> {t("notifications.markAll")}
         </button>
       </section>
+
+      <NotificationPrefs />
 
       <ErrorText error={error} />
 
@@ -88,15 +99,43 @@ export default function Notifications() {
         {items.length === 0 ? (
           <EmptyState icon={<Bell size={20} />}>{t("notifications.empty")}</EmptyState>
         ) : (
-          items.map((n) => (
-            <div key={n.id} className={`p-3.5 text-sm flex items-start gap-3 ${n.read ? "text-muted" : "bg-primary/6 text-white"}`}>
-              <span className={`size-2 mt-1.5 rounded-full shrink-0 ${n.read ? "bg-line-strong" : "bg-primary"}`} />
-              <span className="flex-1 leading-snug">
-                {t(`notifications.kinds.${n.kind}`, { name: n.actor?.username ?? "", room: String(n.data["roomName"] ?? ""), placement: String(n.data["placement"] ?? "") })}
-              </span>
-              <time className="text-[11px] text-muted whitespace-nowrap tabular-nums">{new Date(n.createdAt).toLocaleString()}</time>
-            </div>
-          ))
+          items.map((n) => {
+            const meta = kindMeta(n.kind);
+            const Icon = meta.icon;
+            const text = notificationText(n, t);
+            const target = notificationTarget(n);
+            return (
+              <button
+                key={n.id}
+                type="button"
+                className={`w-full text-left p-3.5 text-sm flex items-start gap-3 transition-colors hover:bg-surface-hover/50 ${n.read ? "text-muted" : "bg-primary/6 text-white"}`}
+                onClick={() => {
+                  if (!n.read) {
+                    bump(-1);
+                    setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+                    void post("/api/notifications/read", { ids: [n.id] }).catch(() => undefined);
+                  }
+                  if (target && target !== "/notifications") navigate(target);
+                }}
+              >
+                <span className={`relative size-8 rounded-xl flex items-center justify-center shrink-0 border ${n.kind === "announcement" ? "bg-warning/12 border-warning/40 text-warning" : n.kind === "game_invitation" ? "bg-primary/15 border-primary/45 text-primary" : "bg-surface-2 border-line text-text-2"}`}>
+                  <Icon size={15} />
+                  {!n.read && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger" />}
+                </span>
+                <span className="flex-1 min-w-0 leading-snug">
+                  {n.kind === "announcement" ? (
+                    <>
+                      <span className="block font-bold">{text.title}</span>
+                      <span className="block text-text-2 whitespace-pre-line break-words mt-0.5">{text.body}</span>
+                    </>
+                  ) : (
+                    text.body
+                  )}
+                </span>
+                <time className="text-[11px] text-muted whitespace-nowrap tabular-nums">{new Date(n.createdAt).toLocaleString()}</time>
+              </button>
+            );
+          })
         )}
       </div>
 

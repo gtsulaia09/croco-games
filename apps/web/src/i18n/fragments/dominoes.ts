@@ -1,0 +1,141 @@
+import type { FragmentPair } from "../merge";
+
+/**
+ * Text owned by: dominoes. Keys are merged over the base dictionaries (en.ts / ka.ts) — add new keys
+ * here (any namespace, e.g. "opt.x", "errors.y", "gx.dominoes.z") or override base texts of this area.
+ * Both languages must have exactly the same keys and {placeholders}.
+ */
+export const dominoes: FragmentPair = {
+  en: {
+    games: {
+      dominoes: {
+        desc: "Georgian dominoes for two: the stavka opens four ways, fives score during play, domino, pusta-pusta and riba. Play to 75–355 points.",
+      },
+    },
+    dominoes: {
+      blocked: "Riba (blocked hand)",
+      draw: "Draw from the bazaar",
+    },
+    gx: {
+      dominoes: {
+        opt: { target: "Match target", hands: "Number of hands", gameType: "Game type" },
+        values: { normal: "Normal game", partyDavi: "Party Davi" },
+        hints: {
+          normal: "No stake offers: every hand is worth its own points.",
+          partyDavi: "Players may offer davi, se, chari, fanji, shashi (×2 … ×6) in turn. Refusing an offer loses the match.",
+        },
+        handOf: "Hand {n} of {total}",
+        extraHand: "Hand {n} (extra)",
+        target: "Target {n}",
+        handPoints: "Hand",
+        level: { "1": "Normal", "2": "Davi", "3": "Se", "4": "Chari", "5": "Fanji", "6": "Shashi" },
+        value: "Value: {level} ×{n}",
+        pot: "Riba pot: {n}",
+        offer: "Offer {level} (×{n})",
+        offerFrom: "{name} offers {level} (×{n})",
+        offerWait: "Waiting for {name} to answer {level}",
+        accept: "Accept",
+        refuse: "Refuse (lose the match)",
+        refuseNote: "Refusing loses the whole match.",
+        domino: "Domino! {name} +{n}",
+        pusta: "Pusta-pusta! The opponent kept only 0-0: {name} +{n}",
+        ribaWin: "{name} has fewer pips: +{n}",
+        ribaTie: "Equal pips: nobody scores now",
+        potAwarded: "+{n} from the riba pot",
+        multiplied: "(×{n})",
+        stavkiori: "Stavkiori: {name} starts the next hand",
+        scenario: {
+          "1": "Scenario 1: nobody can move",
+          "2": "Scenario 2: equal points, {n} go to the next hand's winner",
+          "3": "Scenario 3: only doubles in the bazaar could continue, closed without drawing",
+          "4": "Scenario 4: the blocker held the required double and played it",
+          "5": "Scenario 5: the other player played the required double, the blocker stays the same",
+        },
+        ribaDoubles: "Riba: only the required double can be played, nobody draws from the bazaar",
+        blockedNote: "A blocked hand never ends the match.",
+        refused: "{name} refused {level}: {winner} wins the match",
+        targetReached: "{name} reached the target",
+        matchWon: "{name} wins the match",
+        pips: "Pips: {a} : {b}",
+      },
+    },
+    errors: {
+      tile_does_not_fit: "That tile does not fit this end.",
+      tile_not_in_hand: "You do not hold that tile.",
+      cannot_draw: "You cannot draw now.",
+      cannot_pass: "You cannot pass while you can play or draw.",
+      match_over: "The match is over.",
+      offer_pending: "Answer the offer first.",
+      no_offer: "There is no offer to answer.",
+      davi_not_enabled: "Offers are only allowed in Party Davi.",
+      cannot_offer: "You cannot make an offer now.",
+      riba_double_required: "Only the required double can be played now.",
+    },
+  },
+  ka: {
+    games: {
+      dominoes: {
+        desc: "ქართული დომინო ორისთვის: სტავკა ოთხ მიმართულებას ხსნის, თამაშისას 5-ის ჯერადი ქულაა, დომინო, პუსტა-პუსტა და რიბა. პარტია 75–355 ქულამდე.",
+      },
+    },
+    dominoes: {
+      blocked: "რიბა (ჩაკეტილი ხელი)",
+      draw: "ბაზრიდან აღება",
+    },
+    gx: {
+      dominoes: {
+        opt: { target: "პარტიის ქულა", hands: "ხელების რაოდენობა", gameType: "თამაშის ტიპი" },
+        values: { normal: "ჩვეულებრივი თამაში", partyDavi: "პარტია დავი" },
+        hints: {
+          normal: "შეთავაზებები არ არის: ყოველი ხელი თავის ქულას იძლევა.",
+          partyDavi: "მოთამაშეებს რიგრიგობით შეუძლიათ შესთავაზონ დავი, სე, ჩარი, ფანჯი, შაში (×2 … ×6). უარის თქმა მთელ პარტიას აგებინებს.",
+        },
+        handOf: "ხელი {n} / {total}",
+        extraHand: "ხელი {n} (დამატებითი)",
+        target: "მიზანი {n}",
+        handPoints: "ხელი",
+        level: { "1": "ჩვეულებრივი", "2": "დავი", "3": "სე", "4": "ჩარი", "5": "ფანჯი", "6": "შაში" },
+        value: "ღირებულება: {level} ×{n}",
+        pot: "რიბის ქულები: {n}",
+        offer: "შეთავაზება: {level} (×{n})",
+        offerFrom: "{name} გთავაზობს: {level} (×{n})",
+        offerWait: "ველოდებით პასუხს ({name}): {level}",
+        accept: "თანხმობა",
+        refuse: "უარი (პარტიის წაგება)",
+        refuseNote: "უარის თქმა მთელ პარტიას აგებინებს.",
+        domino: "დომინო! {name} +{n}",
+        pusta: "პუსტა-პუსტა! მეტოქეს მხოლოდ 0-0 დარჩა: {name} +{n}",
+        ribaWin: "ნაკლები ქულა აქვს მოთამაშეს {name}: +{n}",
+        ribaTie: "ქულები თანაბარია: ახლა არავინ იღებს ქულას",
+        potAwarded: "+{n} რიბის ქულებიდან",
+        multiplied: "(×{n} ღირებულებით)",
+        stavkiori: "სტავკიორი: {name} — შემდეგ ხელს ის იწყებს",
+        scenario: {
+          "1": "სცენარი 1: სვლა არავის შეუძლია",
+          "2": "სცენარი 2: ქულები თანაბარია, {n} ქულა შემდეგი ხელის მოგებულს ერგება",
+          "3": "სცენარი 3: გაგრძელება მხოლოდ ბაზრის დუბლით შეიძლებოდა, დაიკეტა ბაზრიდან აღების გარეშე",
+          "4": "სცენარი 4: საჭირო დუბლი სტავკიორს ჰქონდა და მან დადო",
+          "5": "სცენარი 5: საჭირო დუბლი მეტოქემ დადო, სტავკიორი იგივე რჩება",
+        },
+        ribaDoubles: "რიბა: ახლა მხოლოდ საჭირო დუბლის დადება შეიძლება, ბაზრიდან არავინ იღებს",
+        blockedNote: "ჩაკეტილი ხელით პარტია არ მთავრდება.",
+        refused: "{name}: უარი ({level}) — პარტიას იგებს {winner}",
+        targetReached: "მიზნის ქულას მიაღწია: {name}",
+        matchWon: "პარტიას იგებს {name}",
+        pips: "ქულები ხელში: {a} : {b}",
+      },
+    },
+    errors: {
+      tile_does_not_fit: "ეს ქვა ამ ბოლოს არ ერგება.",
+      tile_not_in_hand: "ეს ქვა შენ არ გაქვს.",
+      cannot_draw: "ახლა ბაზრიდან ვერ აიღებ.",
+      cannot_pass: "პასი არ შეიძლება, სანამ დადება ან აღება შეგიძლია.",
+      match_over: "პარტია დასრულდა.",
+      offer_pending: "ჯერ შეთავაზებას უპასუხე.",
+      no_offer: "საპასუხო შეთავაზება არ არის.",
+      davi_not_enabled: "შეთავაზება მხოლოდ პარტია დავის რეჟიმში შეიძლება.",
+      cannot_offer: "ახლა შეთავაზებას ვერ გააკეთებ.",
+      riba_double_required: "ახლა მხოლოდ საჭირო დუბლის დადება შეიძლება.",
+    },
+  },
+};

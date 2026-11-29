@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Award, Crown, Flame, Swords, Trophy } from "lucide-react";
+import { Award, Crown, EyeOff, Flame, Handshake, Swords, Timer, Trophy, X } from "lucide-react";
 import type { Bura3View } from "@croco/game-engine/games/bura3";
 import { useT } from "../i18n";
+import { PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";
 import { BuraTrick, CapturedPile, Meter, OpponentHand, owedCards, rememberSelection, Stock } from "./buraParts";
 import { useSeatName, type BoardProps } from "./common";
@@ -15,11 +16,10 @@ import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
 
 type Play = NonNullable<Bura3View["trick"]>["plays"][number];
 
-const MAX_VALUE = 6;
-
 /**
- * Three-card Bura, one against one: deck with the turned trump, open answers, var at 31, raises
- * davi … shashi and the three-card malutka of any suit.
+ * Three-card Bura, one against one: colour call for the first move, the turned trump under the
+ * stock, face-down surrender, var on your own turn, bura (any time), royal bura, malutka modes
+ * and Party Davi offers.
  */
 export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura3View>) {
   const t = useT();
@@ -31,20 +31,21 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
 
   const me = mySeat ?? 0;
   const opp = 1 - me;
+  const you = view.you;
   const myTurn = view.toAct !== null && view.toAct === mySeat;
   const responding = view.phase === "respond";
-  const hand = sortHand(view.you?.hand ?? [], { order: "bura", trump: view.trump });
+  const hand = sortHand(you?.hand ?? [], { order: "bura", trump: view.trump ?? undefined });
   // Against a malutka the leader tops up to three: only the missing cards are chosen.
   const need = responding ? owedCards(view.trick, me, hand.length) : 0;
   const toppingUp = responding && (view.trick?.plays.some((p) => p.seat === me) ?? false);
   const value = view.value ?? 1;
-  const raiseName = (v: number) => t(`bura.raises.${v}`);
-  const raise = view.raise ?? null;
+  const level = (v: number) => t(`gx.bura3.levels.${v}`);
+  const offer = view.offer ?? null;
+  const partyDavi = view.gameType === "partyDavi";
   const selection = selected.filter((c) => hand.includes(c));
   const sameSuit = selection.length > 0 && selection.every((c) => c[1] === selection[0]![1]);
   const maxLead = Math.min(3, view.players[opp]?.handCount ?? 3);
 
-  // Bura tricks: plays carry the cards on the felt; a "card" key lets the shared trick logic track them.
   const livePlays = (view.trick?.plays ?? []).map((p) => ({ ...p, card: `${p.seat}:${p.faceUp?.join("") ?? p.count}` }));
   const last = view.lastTrick ? { winner: view.lastTrick.winner, plays: view.lastTrick.plays.map((p) => ({ ...p, card: `${p.seat}:${p.faceUp?.join("") ?? p.count}` })) } : null;
   const { stage, plays, winner } = useTrickStage(livePlays, last);
@@ -72,28 +73,46 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
     setSelected([]);
   };
 
+  // --- Hand and match results -------------------------------------------------------------
   const lh = view.lastHand;
-  const won = lh && lh.winner !== null && (lh.value ?? 1) > 1 ? ` · ${t("bura.teamWins", { team: name(lh.winner), n: lh.value ?? 1 })}` : "";
-  const lastMessage = !lh
-    ? null
-    : lh.reason === "fold"
-      ? t("bura.folded", { name: name(lh.by ?? 1 - lh.winner!), team: name(lh.winner!), n: lh.value ?? 1 })
-      : lh.reason === "bura"
-        ? t("bura.bura", { name: name(lh.winner!) }) + won
-        : lh.reason === "var"
-          ? t("bura.claimTrue", { name: name(lh.claimer!), points: lh.claimedPoints ?? 0 }) + won
-          : lh.reason === "false_var"
-            ? t("bura.claimFalse", { name: name(lh.claimer!), points: lh.claimedPoints ?? 0 }) + won
-            : lh.reason === "points" && lh.winner !== null
-              ? t("bura.wonOnPoints", { name: name(lh.winner), points: lh.points[lh.winner] ?? 0 }) + won
-              : t("bura.draw");
+  const handMessage = (() => {
+    if (!lh) return null;
+    const who = lh.winner !== null ? name(lh.winner) : "";
+    const claimer = lh.claimer !== null ? name(lh.claimer) : who;
+    const base =
+      lh.reason === "var" || lh.reason === "false_var"
+        ? t(`gx.bura3.result.${lh.reason}`, { name: claimer, points: lh.claimedPoints ?? 0 })
+        : lh.reason === "points"
+          ? t("gx.bura3.result.points", { name: who, points: lh.winner !== null ? (lh.points[lh.winner] ?? 0) : 0 })
+          : lh.reason === "draw"
+            ? t("gx.bura3.result.draw", { a: lh.points[0] ?? 0, b: lh.points[1] ?? 0 })
+            : t(`gx.bura3.result.${lh.reason}`, { name: who });
+    return lh.winner !== null && (lh.value ?? 0) > 0 ? `${base} · ${t("gx.bura3.result.value", { name: who, n: lh.value ?? 1 })}` : base;
+  })();
+  const hiddenReveal = lh?.hidden ? [0, 1].filter((s) => (lh.hidden![s] ?? []).length > 0) : [];
+
+  const matchMessage = (() => {
+    const m = view.matchEnd;
+    if (!m) return null;
+    const loser = m.by ?? 1 - m.winner;
+    return t(`gx.bura3.match.${m.reason}`, { name: name(loser), winner: name(m.winner) });
+  })();
+
+  const pick = view.colorPick;
+  const colorMessage = pick
+    ? pick.correct === null
+      ? t("gx.bura3.colorTimeout", { starter: name(pick.starter) })
+      : t(pick.correct ? "gx.bura3.colorRight" : "gx.bura3.colorWrong", { name: name(pick.seat), color: t(`gx.bura3.colors.${pick.color}`), starter: name(pick.starter) })
+    : null;
+
   const freshDeal = view.players.every((p) => p.capturedCount === 0) && !view.trick;
-  const handNotice: TableNotice | null = lh && lastMessage ? { id: `hand-${lh.handNumber}`, tone: "gold", icon: <Award size={15} />, text: lastMessage } : null;
+  const handNotice: TableNotice | null = lh && handMessage ? { id: `hand-${lh.handNumber}`, tone: "gold", icon: <Award size={15} />, text: handMessage } : null;
+  const colorNotice: TableNotice | null = colorMessage && freshDeal && view.phase === "lead" ? { id: `color-${view.handNumber}`, tone: "info", icon: <Crown size={15} />, text: colorMessage } : null;
   const trickNotice: TableNotice | null =
     stage === "won" && winner !== null ? { id: `trick-${plays.map((p) => p.card).join("|")}`, tone: winner === mySeat ? "win" : "info", icon: <Crown size={15} />, text: t("table.takesTrick", { name: name(winner) }) } : null;
-  const notice = freshDeal || view.phase === "over" ? (handNotice ?? trickNotice) : (trickNotice ?? null);
+  const notice = trickNotice ?? colorNotice ?? (view.phase === "color" || view.phase === "over" ? handNotice : null);
 
-  const knownPts = view.you?.knownPoints ?? null;
+  const knownPts = you?.knownPoints ?? null;
 
   function seat(s: number) {
     const p = view.players[s]!;
@@ -101,39 +120,66 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
       <PlayerSeat seat={s} seats={seats} active={view.toAct === s} deadline={deadline} you={s === mySeat} cards={s !== mySeat ? p.handCount : undefined}>
         <SeatNumber value={`${view.scores[s]}/${view.targetPoints}`} tone="gold" />
         <CapturedPile count={p.capturedCount} label={t("bura.pile", { n: p.capturedCount })} />
+        {p.hiddenCount > 0 && (
+          <span className="pbura-hidden" title={t("gx.bura3.hiddenHint")} aria-label={`${t("gx.bura3.hidden", { n: p.hiddenCount })} — ${t("gx.bura3.hiddenHint")}`}>
+            <EyeOff size={12} aria-hidden="true" />
+            <b>{p.hiddenCount}</b>
+          </span>
+        )}
       </PlayerSeat>
     );
   }
 
   let centre;
   if (view.phase === "over") {
-    const champ = view.scores[0]! > view.scores[1]! ? 0 : 1;
     centre = (
       <div className="pstage-wait" data-tone="gold">
-        <Trophy size={16} /> {t("table.wins", { name: name(champ) })}
+        <Trophy size={16} /> {matchMessage ?? t("table.wins", { name: name(view.scores[0]! > view.scores[1]! ? 0 : 1) })}
       </div>
     );
-  } else if (raise) {
+  } else if (offer) {
     centre = (
       <div className="pstage-wait" data-tone="gold">
-        <Swords size={15} /> {t("bura.raiseOffered", { name: name(raise.by), raise: raiseName(raise.to), n: raise.to })}
+        <Handshake size={15} /> {t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })}
       </div>
     );
-  } else if (freshDeal && lastMessage) {
+  } else if (view.phase === "color") {
     centre = (
-      <div className="pstage-wait" data-tone="gold">
-        <Award size={15} /> {lastMessage}
+      <div className="pbura-colorcall">
+        {handMessage && (
+          <div className="pstage-wait" data-tone="gold">
+            <Award size={15} /> {handMessage}
+          </div>
+        )}
+        {hiddenReveal.length > 0 && (
+          <div className="pbura-reveal" aria-label={t("gx.bura3.revealed")}>
+            <span className="pj-plaque-label">{t("gx.bura3.revealed")}</span>
+            {hiddenReveal.map((s) => (
+              <span key={s} className="pbura-reveal-row">
+                <span>{name(s)}</span>
+                {lh!.hidden![s]!.map((c) => (
+                  <PlayingCard key={c} card={c} size="pile" />
+                ))}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="pstage-wait" data-tone={view.chooser === mySeat ? "teal" : undefined}>
+          {view.chooser === mySeat ? t("gx.bura3.colorTitle") : t("gx.bura3.colorWait", { name: name(view.chooser ?? 0) })}
+        </div>
       </div>
     );
   } else if (view.toAct !== null) {
     centre = myTurn ? (
       <div className="pstage-wait" data-tone="teal">
-        {view.phase === "var" ? t("bura.varHint") : t("table.yourMove")}
+        {t("table.yourMove")}
       </div>
     ) : (
       <div className="pstage-wait">{t("table.isPlaying", { name: name(view.toAct) })}</div>
     );
   }
+
+  const clock = view.clock ? t("gx.bura3.clock", { turn: Math.round(view.clock.turnMs / 1000), bank: Math.round(view.clock.bankMs / 1000) }) : null;
 
   return (
     <div className="pboard" data-game="bura3" ref={boardRef}>
@@ -145,8 +191,11 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
           <>
             <HudFact value={t("game.hand", { n: view.handNumber })} optional />
             <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[me]} : ${view.scores[opp]}`} tone="gold" />
-            <HudFact label={t("bura.value")} value={`×${value} · ${raiseName(value)}`} tone={value > 1 ? "warn" : undefined} optional={value === 1} />
-            <TrumpFact suit={view.trump} />
+            {partyDavi && <HudFact label={t("gx.bura3.value")} value={`×${value} · ${level(value)}`} tone={value > 1 ? "warn" : undefined} />}
+            <TrumpFact suit={view.trump} pending={view.trump === null} />
+            {clock && <HudFact value={<><Timer size={12} aria-hidden="true" /> {clock}</>} optional />}
+            <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />
+            {view.royalBura && <HudFact value={t("gx.bura3.royal")} tone="gold" optional />}
           </>
         }
       />
@@ -179,6 +228,7 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
               <span className="pj-plaque-label">{t("bura.points")}</span>
               <span className="pbura-values">{t("bura.cardValues")}</span>
               {knownPts !== null && <Meter value={knownPts} max={31} tone={knownPts >= 31 ? "gold" : "brand"} label={`${t("ui.toward31")} · ${t("bura.knownPoints", { n: knownPts })}`} />}
+              {you && you.hiddenInPile > 0 && <span className="pbura-values">{t("gx.bura3.hidden", { n: you.hiddenInPile })}</span>}
             </div>
           </div>
           <div className="pbura-seat" data-pos="s">
@@ -187,26 +237,45 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
         </div>
       </GameTable>
 
-      {mySeat !== null && view.you && (
+      {mySeat !== null && you && (
         <div className="pdock">
-          {myTurn && view.phase === "raise" && raise && (
-            <div className="pactions" role="group" aria-label={t("bura.raiseOffered", { name: name(raise.by), raise: raiseName(raise.to), n: raise.to })}>
-              <span className="pactions-hint">{t("bura.raiseOffered", { name: name(raise.by), raise: raiseName(raise.to), n: raise.to })}</span>
-              <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
-                {t("bura.accept")}
-              </button>
-              {raise.to < MAX_VALUE && (
-                <button className="btn-gold btn-lg px-6" onClick={() => onAction({ type: "raise" })}>
-                  {t("bura.reraise", { raise: raiseName(raise.to + 1), n: raise.to + 1 })}
-                </button>
-              )}
-              <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "fold" })}>
-                {t("bura.fold")}
+          {/* A bura may be shown at any time, also out of turn. */}
+          {you.canBura && (
+            <div className="pactions" role="group" aria-label={t("gx.bura3.buraHint")}>
+              <span className="pactions-hint">{t("gx.bura3.buraHint")}</span>
+              <button className="btn-gold btn-lg px-7" onClick={() => onAction({ type: "bura" })}>
+                <Flame size={16} /> {t("gx.bura3.bura")}
               </button>
             </div>
           )}
 
-          {myTurn && view.phase !== "raise" && (
+          {myTurn && view.phase === "color" && (
+            <div className="pactions" role="group" aria-label={t("gx.bura3.colorTitle")}>
+              <span className="pactions-hint">{t("gx.bura3.colorTitle")}</span>
+              <button className="btn-danger btn-lg px-8" onClick={() => onAction({ type: "color", color: "red" })}>
+                {t("gx.bura3.red")}
+              </button>
+              <button className="btn-secondary btn-lg px-8" onClick={() => onAction({ type: "color", color: "black" })}>
+                {t("gx.bura3.black")}
+              </button>
+            </div>
+          )}
+
+          {myTurn && view.phase === "offer" && offer && (
+            <div className="pactions" role="group" aria-label={t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })}>
+              <span className="pactions-hint">
+                {t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })} · {t("gx.bura3.refuseWarn")}
+              </span>
+              <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
+                <Handshake size={16} /> {t("gx.bura3.accept")}
+              </button>
+              <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "refuse" })}>
+                <X size={16} /> {t("gx.bura3.refuse")}
+              </button>
+            </div>
+          )}
+
+          {myTurn && (view.phase === "lead" || view.phase === "respond") && (
             <div className="pactions" role="group" aria-label={t("table.selectHint")}>
               {view.phase === "lead" && (
                 <>
@@ -228,15 +297,15 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
                     {t("bura.beat")}
                   </button>
                   <button className="btn-secondary btn-lg px-6" disabled={selection.length !== need} onClick={() => submit("discard")}>
-                    {t("bura.discard")}
+                    <EyeOff size={15} /> {t("bura.discard")}
                   </button>
-                  {view.you.malutka && (
+                  {you.malutka && (
                     <button
                       className="btn-gold btn-lg px-6"
                       title={t("bura.malutkaHint3")}
                       onClick={() => {
-                        rememberSelection(boardRef.current, view.you!.malutka!);
-                        onAction({ type: "malutka", cards: view.you!.malutka });
+                        rememberSelection(boardRef.current, you.malutka!);
+                        onAction({ type: "malutka", cards: you.malutka });
                       }}
                     >
                       {t("bura.malutka")}
@@ -244,21 +313,15 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
                   )}
                 </>
               )}
-              {view.you.canRaise && view.phase !== "var" && (
-                <button className="btn-secondary btn-lg px-6" onClick={() => onAction({ type: "raise" })}>
-                  {t("bura.raiseTo", { raise: raiseName(value + 1), n: value + 1 })}
+              {you.canOffer && (
+                <button className="btn-secondary btn-lg px-6" onClick={() => onAction({ type: "offer" })}>
+                  <Handshake size={15} /> {t("gx.bura3.offer", { level: level(value + 1), n: value + 1 })}
                 </button>
               )}
-              {view.phase === "var" && (
-                <>
-                  <span className="pactions-hint">{t("bura.varHint")}</span>
-                  <button className="btn-gold btn-lg px-7" onClick={() => onAction({ type: "claim" })}>
-                    <Flame size={16} /> {t("bura.claim")}
-                  </button>
-                  <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "continue" })}>
-                    {t("bura.continue")}
-                  </button>
-                </>
+              {you.canVar && (
+                <button className="btn-gold btn-lg px-6" title={t("gx.bura3.varHint")} onClick={() => onAction({ type: "var" })}>
+                  <Trophy size={15} /> {t("gx.bura3.var")}
+                </button>
               )}
             </div>
           )}
@@ -267,7 +330,7 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             label={t("game.yourHand")}
             mode="select"
             dealKey={view.handNumber}
-            active={myTurn && view.phase !== "var" && view.phase !== "raise"}
+            active={myTurn && (view.phase === "lead" || view.phase === "respond")}
             onPick={toggle}
             cards={hand.map((c) => ({ card: c, selected: selection.includes(c) }))}
           />

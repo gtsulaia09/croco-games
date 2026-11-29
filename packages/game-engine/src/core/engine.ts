@@ -61,6 +61,37 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
   bot(input: BotInput<V, A>): A;
   /** Short public description of the stage, e.g. "hand 3/24" or "flop". */
   stage(state: S): string;
+  /**
+   * Rule-defined chess clock. When present, the room gives every turn `turnMs`; time used beyond
+   * that drains the seat's own `bankMs`, which is kept across turns (never reset per move). When
+   * the turn time and the bank are both used up the room calls `forfeit` (or plays
+   * `timeoutAction` if the game has no forfeit rule). Without `clock` the room's own turn timer
+   * applies and a timeout plays `timeoutAction`.
+   */
+  clock?(config: C): GameClock | null;
+  /**
+   * Result of a seat running out of time (turn + bank), when the rules say that loses: e.g. the
+   * player loses the match. Must end the match or otherwise move the game on; never a no-op.
+   */
+  forfeit?(state: S, seat: number, ctx: EngineContext): ApplyResult<S>;
+  /**
+   * Team of every seat for team games (partners share a team index, e.g. [0, 1, 0, 1]), or null
+   * for an individual game. Used by the room to show teams and let players pick a team seat.
+   */
+  teams?(config: C, players: number): number[] | null;
+}
+
+/** Per-seat clock defined by a game's rules (see `GameEngine.clock`). */
+export interface GameClock {
+  /** Time every turn gets before the bank starts to drain. */
+  turnMs: number;
+  /** Extra time per seat for the whole match (or game), shared by all of that seat's turns. */
+  bankMs: number;
+}
+
+/** Standard team layout: partners sit opposite (seats 0+2 against 1+3). */
+export function oppositeTeams(players: number): number[] {
+  return Array.from({ length: players }, (_, s) => s % 2);
 }
 
 export function deepClone<T>(value: T): T {

@@ -6,20 +6,18 @@ Built as a TypeScript monorepo targeting **OWASP ASVS 5.0.0 Level 2** (with Leve
 
 ---
 
-## Games Implemented (10 Independent Engines)
+## Games Implemented (9 Independent Engines)
 
-Every game runs as a pure, server-authoritative engine in `packages/game-engine` with cryptographically secure randomness (`crypto.getRandomValues` + rejection sampling), per-seat private card redaction, 3 bot difficulty levels (`easy`, `medium`, `hard`), individual statistics, match history, and dedicated leaderboards:
+Every game runs as a pure, server-authoritative engine in `packages/game-engine` with cryptographically secure randomness, per-seat private card redaction, 3 bot levels, statistics, match history and leaderboards. Current rules: [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) and the per-game documents in [`docs/games/rules/`](docs/games/rules/).
 
-1. **Joker (`joker`)** — Georgian 4-player classic (24 deals in four sets, dealer bid restriction, high/low jokers; პრემია "ბოლო იშლება / არ იშლება" and ხიშტი (standard −100 × cards or fixed −100/−200/−300/−500) chosen before the game; paper score sheet counting in hundreds)
-2. **Japanese Joker (`japanese_joker`)** — 2-player Georgian game (open/covered table cards, first card from the hand, suit-demanding joker, trick-difference scoring to 1/3/7/11/21)
-3. **Bura — Three-Card (`bura3`)** — 1 v 1 with 20 cards (10–A): 61 points wins the deal, "var" (31+) right after a won trick, bura of three trumps, three-card malutka of any suit, raises davi … shashi
-4. **Bura — Five-Card (`bura5`)** — 2 v 2 team game with malutka (host option: malutka with any suit), bura of five trumps and raises davi … shashi (×2…×6)
-5. **Texas Hold'em (`holdem`)** — 2–10 players, virtual chips only, blinds/antes, No/Pot/Fixed Limit, side pots, full showdown evaluation
-6. **Short Deck / 6+ Hold'em (`shortdeck`)** — 36-card deck (`6`–`A`), Ante + Button Blind, Flush > Full House, `A-6-7-8-9` wheel
-7. **Omaha (`omaha`)** — 4 hole cards; strict **exact-2 hole + exact-3 board** evaluation; Pot-Limit by default
-8. **Omaha Hi-Lo (`omaha_hilo`)** — Split-pot High + qualifying 8-or-better Ace-to-Five Low
-9. **Dominoes (`dominoes`)** — Georgian online model for 2: stavka (spinner) opening four ways, scoring in fives, protected bazaar, domino / riba rounding
-10. **Long Nardi (`backgammon`)** — გრძელი ნარდი: all stones on the head, no hitting, head rule, six-point block rule, mars = 2 (game id kept for compatibility)
+1. **Joker (`joker`)** — Georgian 4-player classic; optional **2 v 2 pairs** mode (partners opposite, team totals)
+2. **Japanese Joker (`japanese_joker`)** — 2 players; a played open table card puts the covered card into the player’s hand; optional party doubling
+3. **3-Card Bura (`bura3`)** — 1 v 1, colour call for the lead, var at 31, bura, royal bura, malutka modes, Party Davi, 30 s + 60 s time bank
+4. **5-Card Bura (`bura5`)** — 1 v 1 or 2 v 2, colour call, var at 61, 60:60 draw, malutka modes, Party Davi with the mandatory Crawford rule
+5. **Texas Hold’em (`holdem`)** and 6. **Omaha (`omaha`)** — one shared poker engine, side pots, No/Pot/Fixed Limit, 20 × BB minimum buy-in
+7. **Dominoes (`dominoes`)** — 28 tiles, stavka, pusta-pusta, five riba scenarios, targets 75–355, up to 3 hands, Party Davi, 30 s + 2 min time bank
+8. **Nardi (`backgammon`)** — Georgian Nardi (default), International Backgammon (cube, Crawford) and Long Nardi
+9. **Phurti (`phurti`)** — new: 2 players or 2 v 2, captures to 11, the jack sweeps, scoring to 11 or 21
 
 ---
 

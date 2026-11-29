@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
-import { Crown, Eye, EyeOff, Hand, Sparkles, Trophy } from "lucide-react";
+import { Crown, Eye, EyeOff, Hand, Sparkles, TrendingUp, Trophy } from "lucide-react";
 import type { JapaneseJokerView } from "@croco/game-engine/games/japanese_joker";
 import { useT } from "../i18n";
 import { SuitIcon, suitSymbol } from "../components/ui";
@@ -20,8 +20,9 @@ type Pile = JapaneseJokerView["table"][number][number];
 
 /**
  * One player's five table stacks. Each stack is a face-down card under an open card; when the
- * open card is played the card beneath is turned up ("revealed"). Playable open cards are lifted
- * with a teal edge and can be played directly from the table.
+ * open card is played the card beneath goes to that player's hand (the opponent only sees the
+ * hand count grow). Playable open cards are lifted with a teal edge and can be played directly
+ * from the table.
  */
 function TableStacks({ piles, label, playable, onPlay, mine }: { piles: Pile[]; label: string; playable: Set<string>; onPlay?: (card: string, e: MouseEvent<HTMLButtonElement>) => void; mine: boolean }) {
   const t = useT();
@@ -29,7 +30,6 @@ function TableStacks({ piles, label, playable, onPlay, mine }: { piles: Pile[]; 
     <div className="pjj-stacks" role="group" aria-label={label} data-mine={mine ? "true" : "false"}>
       {piles.map((p, i) => {
         const live = Boolean(onPlay && p.up && playable.has(p.up));
-        const revealed = Boolean(p.up && !p.hasDown);
         return (
           <div key={i} className="pjj-stack" data-state={p.up ? (live ? "live" : "open") : p.hasDown ? "hidden" : "empty"}>
             {p.hasDown && <PlayingCard back size="pile" className="pjj-under" />}
@@ -40,12 +40,11 @@ function TableStacks({ piles, label, playable, onPlay, mine }: { piles: Pile[]; 
                 className="pjj-top"
                 playable={!onPlay || live}
                 onClick={live ? (e) => onPlay!(p.up!, e) : undefined}
-                title={revealed ? `${t("table.open")} · ${t("table.revealed")}` : undefined}
+                title={t("table.open")}
               />
             ) : p.hasDown ? null : (
               <CardSlot size="pile" />
             )}
-            {revealed && <span className="pjj-flag" title={t("table.revealed")} aria-hidden="true" />}
           </div>
         );
       })}
@@ -181,14 +180,24 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
         id: `round-${view.lastRound.round}`,
         tone: "gold",
         icon: <Trophy size={15} />,
-        text: `${t("game.round", { n: view.lastRound.round })} · ${view.lastRound.won[me]} : ${view.lastRound.won[opp]}${view.lastRound.points[me] ? ` · +${view.lastRound.points[me]}` : ""}`,
+        text: `${t("game.round", { n: view.lastRound.round })} · ${view.lastRound.won[me]} : ${view.lastRound.won[opp]}${(view.lastRound.multiplier ?? 1) > 1 ? ` · ${t("gx.japanese_joker.roundStake", { n: view.lastRound.multiplier ?? 1 })}` : ""}${view.lastRound.points[me] ? ` · +${view.lastRound.points[me]}` : ""}`,
       }
     : null;
   const trickNotice: TableNotice | null =
     stage !== "live" && stage !== "idle" && winner !== null
       ? { id: `trick-${plays.map((p) => p.card).join("")}`, tone: winner === mySeat ? "win" : "info", icon: <Crown size={15} />, text: t("table.takesTrick", { name: name(winner) }) }
       : null;
-  const notice = view.phase === "trump" || view.phase === "over" ? (roundNotice ?? trickNotice) : (trickNotice ?? null);
+  // Party Doubling: the current stake, the pending offer and whether I may offer the next step.
+  const doubling = view.doubling;
+  const offer = doubling?.offer ?? null;
+  const nextStake = doubling ? doubling.multiplier + 1 : null;
+  const canDouble = Boolean(view.you?.canDouble && nextStake);
+  const mustAnswer = Boolean(view.you?.mustAnswer && offer);
+  const stakeNotice: TableNotice | null =
+    doubling && doubling.multiplier > 1 && !offer && view.phase === "play"
+      ? { id: `stake-${view.round}-${doubling.multiplier}`, tone: "gold", icon: <TrendingUp size={15} />, text: t("gx.japanese_joker.accepted", { n: doubling.multiplier }) }
+      : null;
+  const notice = view.phase === "trump" || view.phase === "over" ? (roundNotice ?? trickNotice) : (trickNotice ?? stakeNotice ?? null);
 
   const tagsFor = (p: Play) => {
     const tags: string[] = [];
@@ -239,6 +248,8 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
         <Trophy size={16} /> {t("table.wins", { name: name(champ) })}
       </div>
     );
+  } else if (offer && offer.by === mySeat) {
+    centre = <div className="pstage-wait">{t("gx.japanese_joker.youOffered", { n: offer.multiplier })}</div>;
   } else if (view.toAct !== null) {
     centre = myTurn ? (
       <div className="pstage-wait" data-tone="teal">
@@ -265,7 +276,15 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
             <HudFact value={t("game.round", { n: view.round })} />
             <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[me]} : ${view.scores[opp]}`} tone="gold" />
             {view.trumpChosen && <TrumpFact suit={view.trump} />}
+            {doubling && <HudFact label={t("gx.japanese_joker.stake")} value={`×${doubling.multiplier}`} tone={doubling.multiplier > 1 ? "warn" : undefined} title={t(`gx.japanese_joker.values.x${doubling.max}`)} />}
           </>
+        }
+        actions={
+          canDouble && nextStake ? (
+            <button type="button" className="phud-btn" onClick={() => onAction({ type: "double" })} title={t("gx.japanese_joker.offerHint", { n: nextStake })}>
+              <TrendingUp size={15} /> <span>{t("gx.japanese_joker.offer", { n: nextStake })}</span>
+            </button>
+          ) : undefined
         }
       />
 
@@ -293,7 +312,19 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
             </div>
 
             <div className="pj-stage pjj-stage">
-              {stage !== "idle" ? (
+              {mustAnswer && offer ? (
+                <div className="pdecide" role="group" aria-label={t("gx.japanese_joker.offered", { name: name(offer.by), n: offer.multiplier })}>
+                  <div className="pdecide-title">{t("gx.japanese_joker.offered", { name: name(offer.by), n: offer.multiplier })}</div>
+                  <div className="pdecide-row">
+                    <button type="button" className="psuit psuit-wide" onClick={() => onAction({ type: "doubleAnswer", accept: true })}>
+                      {t("gx.japanese_joker.accept", { n: offer.multiplier })}
+                    </button>
+                    <button type="button" className="psuit psuit-wide" onClick={() => onAction({ type: "doubleAnswer", accept: false })}>
+                      {t("gx.japanese_joker.decline")}
+                    </button>
+                  </div>
+                </div>
+              ) : stage !== "idle" ? (
                 <div className="ptrick-duel" data-stage={stage}>
                   {plays.map((p, i) => (
                     <TrickCard
@@ -327,9 +358,6 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
               </li>
               <li data-tone="teal">
                 <Hand size={12} /> {t("table.playableNow")}
-              </li>
-              <li data-tone="gold">
-                <i className="pjj-flag-dot" /> {t("table.revealed")}
               </li>
             </ul>
           </div>

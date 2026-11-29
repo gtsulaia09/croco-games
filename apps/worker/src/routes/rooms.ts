@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { isAllowedOrigin, randomId, sha256Hex } from "@croco/security";
 import {
+  allowedSeatCounts,
   createRoomSchema,
-  GAME_CATALOG,
   joinRoomSchema,
   LIMITS,
   reportCreateSchema,
@@ -140,8 +140,7 @@ roomRoutes.post("/rooms", requireVerified, async (c) => {
   // Games can be switched off from the admin panel (existing tables keep playing).
   const gameRow = await one<{ enabled: number }>(c.env.DB, "SELECT enabled FROM game_types WHERE id = ?", input.gameType);
   if (gameRow && gameRow.enabled === 0) throw new ApiError("game_disabled");
-  const info = GAME_CATALOG[input.gameType];
-  if (input.maxPlayers < info.minPlayers || input.maxPlayers > info.maxPlayers) throw new ApiError("validation_failed", { maxPlayers: "out_of_range" });
+  if (!allowedSeatCounts(input.gameType).includes(input.maxPlayers)) throw new ApiError("validation_failed", { maxPlayers: "out_of_range" });
   if (input.bots >= input.maxPlayers) throw new ApiError("validation_failed", { bots: "too_many" });
   if (input.visibility === "private" && !input.password) throw new ApiError("validation_failed", { password: "required" });
   const configCheck = allEngines[input.gameType].configSchema.safeParse(input.gameConfig);

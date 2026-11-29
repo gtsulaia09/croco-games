@@ -239,6 +239,12 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
     );
   }
 
+  // Pairs (2 v 2): team per seat and team totals from the engine (null when everyone plays alone).
+  const teams = view.teams ?? null;
+  const teamTotals = view.teamTotals ?? null;
+  const myTeam = teams && mySeat !== null ? teams[mySeat]! : null;
+  const teamName = (team: number) => t(`gx.joker.teams.${team}`);
+
   function renderSeat(s: number, layout: "row" | "column") {
     const bid = view.bids[s];
     const won = view.tricks[s] ?? 0;
@@ -254,7 +260,13 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
         layout={layout}
         badge={seatBadge(s)}
         cards={s !== mySeat ? (view.handCounts[s] ?? 0) : undefined}
+        className={teams ? "jseat" : ""}
       >
+        {teams && (
+          <span className="pseat-flag jseat-team" data-team={teams[s]} title={teamName(teams[s]!)}>
+            {s !== mySeat && myTeam !== null && teams[s] === myTeam ? t("gx.joker.partner") : teamName(teams[s]!)}
+          </span>
+        )}
         <SeatNumber label={t("joker.tricks")} value={`${won}/${bid === null || bid === undefined ? "—" : bidLabel(t, bid)}`} tone={tone} />
         <TrickPips bid={bid} won={won} />
         <SeatNumber value={sheetTotal(view.totals[s] ?? 0)} tone="gold" />
@@ -331,9 +343,11 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
       centre = <div className="pstage-wait">{t(key, { name: name(view.toAct) })}</div>;
     }
   } else if (view.phase === "over") {
+    const winningTeam = teamTotals ? (teamTotals[0] === teamTotals[1] ? null : teamTotals[0]! > teamTotals[1]! ? 0 : 1) : undefined;
     centre = (
       <div className="pstage-wait" data-tone="gold">
-        <Trophy size={16} /> {t("game.finished")}
+        <Trophy size={16} />{" "}
+        {winningTeam === undefined ? t("game.finished") : winningTeam === null ? t("gx.joker.teamsDraw") : t("gx.joker.teamWins", { team: teamName(winningTeam) })}
       </div>
     );
   }
@@ -349,6 +363,14 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
         chips={
           <>
             {view.ruleset === "nines" && <HudFact value={t("joker.ninesShort")} tone="teal" optional />}
+            {teams && teamTotals && (
+              <HudFact
+                label={t("gx.joker.teamScore")}
+                value={myTeam !== null ? `${sheetTotal(teamTotals[myTeam]!)} : ${sheetTotal(teamTotals[1 - myTeam]!)}` : `${sheetTotal(teamTotals[0]!)} : ${sheetTotal(teamTotals[1]!)}`}
+                tone="gold"
+                title={myTeam !== null ? `${teamName(myTeam)} : ${teamName(1 - myTeam)}` : `${teamName(0)} : ${teamName(1)}`}
+              />
+            )}
             <HudFact label={t("joker.set", { n: view.set })} value={t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })} />
             <HudFact label={t("table.cardsLabel")} value={view.cards} optional />
             <TrumpFact suit={view.trump} joker={Boolean(view.trumpCard?.startsWith("X"))} pending={declaringTrump} />

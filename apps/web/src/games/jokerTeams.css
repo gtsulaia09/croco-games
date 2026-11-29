@@ -1,0 +1,91 @@
+/* Joker pairs (2 v 2): team colours, the team totals on the score panel and the seat team tag. */
+
+[data-team="0"] {
+  --jteam-color: #f2c14e;
+}
+
+[data-team="1"] {
+  --jteam-color: #74c0fc;
+}
+
+.jteams {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 112px;
+}
+
+.jteam {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--pp-rule-strong, rgba(255, 255, 255, 0.14));
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--pp-ink-soft, rgba(255, 255, 255, 0.7));
+}
+
+.jteam[data-mine="true"] {
+  color: var(--pp-ink, #fff);
+  background: rgba(34, 229, 155, 0.08);
+  border-color: rgba(34, 229, 155, 0.45);
+}
+
+.jteam b {
+  font: 800 16px/1 var(--font-display, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-ink, #fff);
+}
+
+.jteam b[data-sign="minus"] {
+  color: var(--pp-red, #ff6b6b);
+}
+
+.jteam-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--jteam-color);
+  flex-shrink: 0;
+}
+
+.scc-player[data-team] {
+  box-shadow: inset 0 -3px 0 var(--jteam-color);
+}
+
+.ok-player[data-team] .ok-player-in {
+  box-shadow: inset 0 -3px 0 var(--jteam-color);
+}
+
+.ok-team-row td,
+.ok-team-row th {
+  font-weight: 800;
+}
+
+.ok-team-row td[data-team] {
+  box-shadow: inset 0 3px 0 var(--jteam-color);
+}
+
+.jseat-team {
+  color: var(--jteam-color) !important;
+  border-color: var(--jteam-color) !important;
+}
+
+@media (max-width: 640px) {
+  .scc:has(.jteams) {
+    flex-wrap: wrap;
+  }
+
+  .jteams {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .jteams .jteam {
+    flex: 1;
+  }
+}

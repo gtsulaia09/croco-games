@@ -98,7 +98,7 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
       `SELECT x.user_id AS a, y.user_id AS b, COUNT(*) AS n
        FROM match_participants x JOIN match_participants y ON y.match_id = x.match_id AND y.user_id > x.user_id
        JOIN game_sessions g ON g.id = x.match_id
-       WHERE g.rated = 1 AND g.game_type = ? AND g.finished_at >= ?
+       WHERE g.rated = 1 AND g.status = 'finished' AND g.game_type = ? AND g.finished_at >= ?
          AND x.user_id IN (SELECT value FROM json_each(?)) AND y.user_id IN (SELECT value FROM json_each(?))
        GROUP BY x.user_id, y.user_id`,
       input.gameType,

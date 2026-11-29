@@ -25,6 +25,8 @@ export const clientRoomMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("room.start"), id: msgId }),
   z.strictObject({ type: z.literal("room.addBot"), id: msgId, difficulty: botDifficultySchema }),
   z.strictObject({ type: z.literal("room.removeBot"), id: msgId, seat: z.number().int().min(0).max(8) }),
+  /** Waiting room only: move to another empty seat (e.g. to sit with a partner in a team game). */
+  z.strictObject({ type: z.literal("room.seat"), id: msgId, seat: z.number().int().min(0).max(9) }),
   z.strictObject({ type: z.literal("room.kick"), id: msgId, userId: userIdSchema }),
   z.strictObject({ type: z.literal("room.mute"), id: msgId, userId: userIdSchema, muted: z.boolean() }),
   z.strictObject({ type: z.literal("room.transferHost"), id: msgId, userId: userIdSchema }),
@@ -90,6 +92,28 @@ export interface RoomSettings {
   gameConfig: Record<string, unknown>;
 }
 
+/**
+ * Rule-defined chess clock of the running game (games whose rules give every turn a fixed time
+ * plus a per-player time bank). The acting seat's bank drains once `turnEndsAt` has passed; the
+ * frame's `deadline` is when the acting seat's turn time AND bank are both used up.
+ */
+export interface GameClockInfo {
+  turnMs: number;
+  /** Remaining bank per seat at the start of the current turn (ms). */
+  banks: number[];
+  /** Seat whose clock runs, or null (a bot's turn / nobody). */
+  actor: number | null;
+  /** When the acting seat's normal turn time ends and its bank starts to drain. */
+  turnEndsAt: number | null;
+}
+
+export interface GameFrame {
+  rev: number;
+  view: unknown;
+  deadline: number | null;
+  clock?: GameClockInfo | null;
+}
+
 export interface RoomSnapshot {
   id: string;
   gameType: GameType;
@@ -103,6 +127,8 @@ export interface RoomSnapshot {
   spectators: number;
   settings: RoomSettings;
   matchNumber: number;
+  /** Team index per seat for team tables (partners share an index: seats 0+2 vs 1+3), or null. */
+  teams?: number[] | null;
   createdAt: number;
 }
 
@@ -145,11 +171,11 @@ export type ServerRoomMessage =
       you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; canManage: boolean; muted: boolean };
       room: RoomSnapshot;
       chat: ChatMessage[];
-      game: { rev: number; view: unknown; deadline: number | null } | null;
+      game: GameFrame | null;
     }
   | { type: "room"; seq: number; room: RoomSnapshot }
   | { type: "chat"; seq: number; message: ChatMessage }
-  | { type: "game"; seq: number; rev: number; view: unknown; deadline: number | null; events: unknown[] }
+  | { type: "game"; seq: number; rev: number; view: unknown; deadline: number | null; clock?: GameClockInfo | null; events: unknown[] }
   | { type: "match.end"; seq: number; result: MatchResult }
   | { type: "ack"; seq: number; id: string }
   | { type: "pong"; seq: number; id: string; serverTime: number }
@@ -165,7 +191,9 @@ export interface NotificationDto {
     | "invitation_accepted"
     | "room_joined"
     | "match_started"
-    | "match_completed";
+    | "match_completed"
+    /** From the platform staff; data: { title, text, scope: "all" | "user" }. */
+    | "announcement";
   createdAt: number;
   read: boolean;
   actor?: PublicUser;

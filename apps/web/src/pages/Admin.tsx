@@ -6,9 +6,11 @@ import { useSession } from "../store/session";
 import { encodeQr, qrSvgPath } from "../lib/qr";
 import { useT } from "../i18n";
 import { AdminBadge, EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../components/ui";
+import { useLoad, type Guard } from "./admin/shared";
+import { AnnouncementsTab, ExportButton, GameStats, MatchesTab, PlayerExtras, VoidLiveButton } from "./admin/AdminTools";
 
-type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "audit" | "security" | "settings";
-const STAFF_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity"];
+type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "announcements" | "audit" | "security" | "settings";
+const STAFF_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity", "announcements"];
 const ADMIN_TABS: Tab[] = ["audit", "security", "settings"];
 
 export default function Admin() {
@@ -120,19 +122,17 @@ export default function Admin() {
       {tab === "overview" && <Overview guard={guard} />}
       {tab === "users" && <Users guard={guard} isAdmin={isAdmin} />}
       {tab === "rooms" && <Rooms guard={guard} />}
-      {tab === "matches" && <Matches guard={guard} />}
+      {tab === "matches" && <MatchesTab guard={guard} isAdmin={isAdmin} />}
       {tab === "games" && <Games guard={guard} isAdmin={isAdmin} />}
       {tab === "reports" && <Reports guard={guard} />}
       {tab === "integrity" && <Integrity guard={guard} />}
+      {tab === "announcements" && <AnnouncementsTab guard={guard} isAdmin={isAdmin} />}
       {tab === "audit" && isAdmin && <Audit guard={guard} />}
       {tab === "security" && isAdmin && <SecurityEvents guard={guard} />}
       {tab === "settings" && isAdmin && <SettingsTab guard={guard} />}
     </div>
   );
 }
-
-/** Runs an admin request; pass a function (not a promise) when the action may need a fresh authenticator code. */
-type Guard = <T>(task: Promise<T> | (() => Promise<T>)) => Promise<T>;
 
 /** Asks for a fresh authenticator code before a sensitive action (granting roles, platform settings). */
 function ConfirmCode({ onDone }: { onDone(ok: boolean): void }) {
@@ -312,17 +312,6 @@ function QrImage({ text, label }: { text: string; label: string }) {
   );
 }
 
-function useLoad<T>(guard: Guard, path: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const reload = useCallback(() => {
-    setError(null);
-    guard(get<T>(path)).then(setData).catch(setError);
-  }, [guard, path]);
-  useEffect(reload, [reload]);
-  return { data, error, reload, setError };
-}
-
 function Stat({ label, value, tone = "default", icon }: { label: string; value: ReactNode; tone?: "default" | "primary" | "danger" | "warning"; icon?: ReactNode }) {
   const accent = tone === "primary" ? "text-primary" : tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-white";
   return (
@@ -370,6 +359,7 @@ function Overview({ guard }: { guard: Guard }) {
       <Section title={t("admin.last7Days")}>
         <DailyBars daily={data.daily} />
       </Section>
+      <GameStats guard={guard} />
       <div className="grid lg:grid-cols-2 gap-4">
         <Section title={t("admin.matchesToday")}>
           <ul className="grid gap-1.5 text-sm">
@@ -454,6 +444,11 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} aria-label={t("common.search")} placeholder={t("common.search")} />
         <button className="btn-secondary">{t("common.search")}</button>
       </form>
+      {isAdmin && (
+        <div>
+          <ExportButton guard={guard} path="/api/admin/export/users" onError={setError} />
+        </div>
+      )}
       <ErrorText error={error} />
       <div className="card overflow-x-auto">
         {!data ? (
@@ -578,9 +573,12 @@ function Rooms({ guard }: { guard: Guard }) {
                   {r.players}/{r.max_players} · {r.phase} {r.stage ?? ""} · {r.visibility}
                 </td>
                 <td className="p-3 text-right">
-                  <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
-                    {t("admin.closeRoom")}
-                  </button>
+                  <div className="flex flex-wrap gap-1 justify-end">
+                    {r.phase === "playing" && <VoidLiveButton guard={guard} roomId={r.id} onDone={reload} />}
+                    <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
+                      {t("admin.closeRoom")}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -989,6 +987,8 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
             </form>
           )}
 
+          <PlayerExtras guard={guard} userId={u.id} />
+
           <section>
             <h3 className="label">{t("admin.ratings")}</h3>
             {data.ratings.length === 0 ? (
@@ -1068,63 +1068,6 @@ function Info({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl bg-surface-2 border border-line/70 px-3 py-2">
       <div className="text-[11px] uppercase tracking-wider text-muted font-bold">{label}</div>
       <div className="text-white break-words">{value}</div>
-    </div>
-  );
-}
-
-interface AdminMatch {
-  id: string;
-  game_type: string;
-  status: string;
-  rated: number;
-  players: number;
-  humans: number;
-  started_at: number;
-  finished_at: number | null;
-  participants: Array<{ seat: number; isBot: boolean; placement: number; score: number; ratingDelta: number | null; user: PublicUser | null }>;
-}
-
-/** Recent matches with every player's place, score and rating change; filter by game. */
-function Matches({ guard }: { guard: Guard }) {
-  const t = useT();
-  const [game, setGame] = useState("");
-  const { data, error } = useLoad<{ items: AdminMatch[] }>(guard, `/api/admin/matches${game ? `?game=${game}` : ""}`);
-  return (
-    <div className="grid gap-3">
-      <select className="input max-w-xs" value={game} onChange={(e) => setGame(e.target.value)} aria-label={t("admin.filterGame")}>
-        <option value="">{t("admin.allGames")}</option>
-        {GAME_TYPES.map((g) => (
-          <option key={g} value={g}>
-            {t(`games.${g}.name`)}
-          </option>
-        ))}
-      </select>
-      <ErrorText error={error} />
-      {!data ? (
-        <Spinner />
-      ) : data.items.length === 0 ? (
-        <EmptyState>—</EmptyState>
-      ) : (
-        data.items.map((m) => (
-          <div key={m.id} className="card p-3.5 grid gap-2 text-sm">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-white text-sm">{t(`games.${m.game_type}.name`)}</span>
-              <span className={`chip ${m.status === "finished" ? "bg-primary/15 text-primary" : m.status === "void" ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning"}`}>{m.status}</span>
-              {m.rated === 1 && <span className="chip bg-gold/15 text-gold">{t("room.rated")}</span>}
-              <span className="text-muted ml-auto tabular-nums">{new Date(m.finished_at ?? m.started_at).toLocaleString()}</span>
-            </div>
-            <ul className="flex flex-wrap gap-1.5">
-              {m.participants.map((p) => (
-                <li key={p.seat} className="rounded-lg bg-surface-2 px-2.5 py-1 text-xs">
-                  <span className={p.placement === 1 ? "text-gold font-bold" : "text-muted"}>#{p.placement}</span>{" "}
-                  <span className="text-white">{p.isBot ? t("common.bot") : (p.user?.username ?? "—")}</span> <span className="tabular-nums text-text-2">{p.score}</span>
-                  {p.ratingDelta !== null && <span className={`tabular-nums ${p.ratingDelta >= 0 ? "text-primary" : "text-danger"}`}> {p.ratingDelta > 0 ? `+${p.ratingDelta}` : p.ratingDelta}</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      )}
     </div>
   );
 }

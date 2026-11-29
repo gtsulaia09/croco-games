@@ -43,21 +43,9 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
     headerBg: "bg-surface",
     category: "poker",
   },
-  shortdeck: {
-    accentClass: "text-danger",
-    badgeClass: "bg-danger/14 text-danger border border-danger/30",
-    headerBg: "bg-surface",
-    category: "poker",
-  },
   omaha: {
     accentClass: "text-accent",
     badgeClass: "bg-accent/14 text-accent border border-accent/30",
-    headerBg: "bg-surface",
-    category: "poker",
-  },
-  omaha_hilo: {
-    accentClass: "text-gold",
-    badgeClass: "bg-gold/14 text-gold border border-gold/30",
     headerBg: "bg-surface",
     category: "poker",
   },
@@ -72,6 +60,12 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
     badgeClass: "bg-gold/14 text-gold border border-gold/30",
     headerBg: "bg-surface",
     category: "board",
+  },
+  phurti: {
+    accentClass: "text-lime",
+    badgeClass: "bg-lime/14 text-lime border border-lime/30",
+    headerBg: "bg-surface",
+    category: "cards",
   },
 };
 
@@ -203,25 +197,29 @@ export function GameArtwork({ game, className = "w-full h-24" }: { game: GameTyp
         </svg>
       );
 
-    case "shortdeck":
+    case "phurti":
       return (
         <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
-          <circle cx="175" cy="48" r="48" fill="rgba(255,92,114,0.16)" />
-          <g transform="translate(120 18) rotate(-8)">
-            <rect width="38" height="54" rx="5" fill="#ffffff" stroke="#d8dee9" />
-            <text x="6" y="14" fontSize="10" fontWeight="800" fill="#e11d48">6</text>
-            <text x="19" y="37" textAnchor="middle" fontSize="19" fill="#e11d48">♦</text>
+          <circle cx="172" cy="48" r="46" fill="rgba(82,183,136,0.16)" />
+          <g transform="translate(118 20) rotate(-12)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">J</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#0f172a">♣</text>
           </g>
-          <g transform="translate(152 14) rotate(6)">
-            <rect width="38" height="54" rx="5" fill="#ffffff" stroke="#d8dee9" />
-            <text x="6" y="14" fontSize="10" fontWeight="800" fill="#e11d48">A</text>
-            <text x="19" y="37" textAnchor="middle" fontSize="19" fill="#e11d48">♦</text>
+          <g transform="translate(150 14) rotate(2)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#e11d48">10</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#e11d48">♦</text>
           </g>
-          <rect x="178" y="48" width="44" height="28" rx="8" fill="#ff5c72" stroke="#fda4af" strokeWidth="1.2" />
-          <text x="200" y="67" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff">6+</text>
+          <g transform="translate(182 20) rotate(14)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">2</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#0f172a">♣</text>
+          </g>
+          <rect x="128" y="72" width="34" height="20" rx="6" fill="#52b788" />
+          <text x="145" y="86" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff">11</text>
         </svg>
       );
-
     case "omaha":
       return (
         <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
@@ -238,28 +236,6 @@ export function GameArtwork({ game, className = "w-full h-24" }: { game: GameTyp
               <text x="17" y="34" textAnchor="middle" fontSize="17" fill={k.c}>{k.s}</text>
             </g>
           ))}
-        </svg>
-      );
-
-    case "omaha_hilo":
-      return (
-        <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
-          <circle cx="145" cy="48" r="36" fill="rgba(244,197,102,0.16)" />
-          <circle cx="195" cy="48" r="36" fill="rgba(92,200,255,0.16)" />
-          <g transform="translate(114 16) rotate(-10)">
-            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#f4c566" strokeWidth="1.5" />
-            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">A</text>
-            <text x="18" y="35" textAnchor="middle" fontSize="18" fill="#0f172a">♠</text>
-          </g>
-          <g transform="translate(148 20) rotate(4)">
-            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#5cc8ff" strokeWidth="1.5" />
-            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#e11d48">2</text>
-            <text x="18" y="35" textAnchor="middle" fontSize="18" fill="#e11d48">♥</text>
-          </g>
-          <rect x="186" y="20" width="38" height="22" rx="6" fill="#f4c566" />
-          <text x="205" y="35" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1d1404">HI</text>
-          <rect x="186" y="50" width="38" height="22" rx="6" fill="#5cc8ff" />
-          <text x="205" y="65" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#041922">LO 8</text>
         </svg>
       );
 
@@ -368,11 +344,12 @@ export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: numb
           <circle cx="12" cy="12" r="4.5" fill="#14261f" />
         </svg>
       );
-    case "shortdeck":
+    case "phurti":
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="16" rx="4" fill="#ff5c72" />
-          <text x="12" y="15.5" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#fff">6+</text>
+          <rect x="4" y="3" width="13" height="18" rx="2.5" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" />
+          <text x="10.5" y="15.5" textAnchor="middle" fontSize="10" fontWeight="900" fill="#0f172a">J</text>
+          <circle cx="18.5" cy="17.5" r="4" fill="#52b788" />
         </svg>
       );
     case "omaha":
@@ -380,13 +357,6 @@ export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: numb
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 3.5L19.5 12L12 20.5L4.5 12L12 3.5Z" fill="#5cc8ff" />
           <circle cx="12" cy="12" r="3" fill="#08121e" />
-        </svg>
-      );
-    case "omaha_hilo":
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 3.5L19.5 12H4.5L12 3.5Z" fill="#f4c566" />
-          <path d="M12 20.5L19.5 12H4.5L12 20.5Z" fill="#5cc8ff" />
         </svg>
       );
     case "dominoes":

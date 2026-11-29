@@ -1,6 +1,5 @@
 import { z } from "zod";
-import type { GameType } from "@croco/shared";
-import { DECK_36, DECK_52, type Card } from "../../core/cards";
+import { DECK_52, type Card } from "../../core/cards";
 import {
   deepClone,
   fail,
@@ -11,42 +10,56 @@ import {
   type PublicEvent,
 } from "../../core/engine";
 import { shuffle } from "../../core/rng";
-import {
-  bestHoldemHand,
-  bestOmahaHand,
-  bestOmahaLow,
-  type HandCategory,
-  type RankingRules,
-} from "./evaluator";
+import { bestHand, type HandCategory, type PokerGame } from "./evaluator";
+import { buildPots, splitPot, uncalledExcess, type Pot } from "./pots";
+import { buyInRange, POKER_TABLE_STAKES } from "./table";
 import { pokerBot } from "./bot";
 
-export type PokerVariant = "holdem" | "shortdeck" | "omaha" | "omaha_hilo";
+/**
+ * One shared poker engine for Texas Hold'em (2 hole cards) and Omaha (4 hole cards, exactly 2 + 3).
+ * Betting, blinds, pots and showdown are common; only the deal size and the hand selection differ.
+ */
+export type PokerVariant = PokerGame;
 export type BettingStructure = "no_limit" | "pot_limit" | "fixed_limit";
 export type Street = "preflop" | "flop" | "turn" | "river";
 
-export const pokerConfigSchema = z.strictObject({
-  startingChips: z.number().int().min(100).max(100_000).default(1000),
-  smallBlind: z.number().int().min(0).max(10_000).default(5),
-  bigBlind: z.number().int().min(1).max(20_000).default(10),
-  ante: z.number().int().min(0).max(10_000).default(0),
-  bettingStructure: z.enum(["no_limit", "pot_limit", "fixed_limit"]).optional(),
-  maxHands: z.number().int().min(5).max(500).default(100),
-  /** 0 = blinds never increase; otherwise blinds and ante double every N hands. */
-  blindLevelHands: z.number().int().min(0).max(100).default(0),
-  /** Short Deck only: the rules handbook keeps a straight above three of a kind. */
-  tripsBeatStraight: z.boolean().default(false),
-  /**
-   * Short Deck only. "button": every player pays the ante (the small-blind amount when no ante is
-   * set) and the button pays the button blind (the big-blind amount); "blinds": classic SB/BB.
-   */
-  shortDeckBlinds: z.enum(["button", "blinds"]).default("button"),
-});
+/** Hole cards per player. */
+export const HOLE_CARDS: Record<PokerVariant, number> = { holdem: 2, omaha: 4 };
+/** Default betting structure when a table does not choose one. */
+export const DEFAULT_STRUCTURE: Record<PokerVariant, BettingStructure> = { holdem: "no_limit", omaha: "pot_limit" };
+/** Fixed-Limit: at most this many bets per street (bet + 3 raises; the big blind is the first preflop). */
+export const FIXED_LIMIT_MAX_BETS = 4;
+/** The first player to sit (seat 0, the table creator) takes the dealer button for the first hand. */
+export const FIRST_BUTTON_SEAT = 0;
+
+export const pokerConfigSchema = z
+  .strictObject({
+    /** The buy-in: every player starts the match with this stack (see `table.ts`). */
+    startingChips: z.number().int().min(POKER_TABLE_STAKES.minStack).max(POKER_TABLE_STAKES.maxStack).default(1000),
+    smallBlind: z.number().int().min(0).max(10_000).default(5),
+    bigBlind: z.number().int().min(1).max(20_000).default(10),
+    ante: z.number().int().min(0).max(10_000).default(0),
+    bettingStructure: z.enum(["no_limit", "pot_limit", "fixed_limit"]).optional(),
+    maxHands: z.number().int().min(5).max(500).default(100),
+    /** 0 = blinds never increase; otherwise blinds and ante double every N hands. */
+    blindLevelHands: z.number().int().min(0).max(100).default(0),
+    /** Legacy keys of the removed Short Deck variant: accepted in old saved rooms and ignored. */
+    tripsBeatStraight: z.boolean().optional(),
+    shortDeckBlinds: z.enum(["button", "blinds"]).optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (c.smallBlind > c.bigBlind) ctx.addIssue({ code: "custom", path: ["smallBlind"], message: "small_blind_above_big_blind" });
+    const range = buyInRange(c.bigBlind);
+    if (c.startingChips < range.min) ctx.addIssue({ code: "custom", path: ["startingChips"], message: "buy_in_too_small" });
+    if (c.startingChips > range.max) ctx.addIssue({ code: "custom", path: ["startingChips"], message: "buy_in_too_large" });
+  });
 export type PokerConfig = z.infer<typeof pokerConfigSchema>;
 
 export const pokerActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("fold") }),
   z.strictObject({ type: z.literal("check") }),
   z.strictObject({ type: z.literal("call") }),
+  /** Bet (no bet yet on the street) or raise; `to` is the player's TOTAL bet on this street. */
   z.strictObject({ type: z.literal("raise"), to: z.number().int().min(1).max(100_000_000) }),
   z.strictObject({ type: z.literal("allin") }),
 ]);
@@ -64,7 +77,7 @@ export interface PokerPlayer {
   total: number;
   /** Needs no further action until someone bets/raises (reset by any raise). */
   acted: boolean;
-  /** Has voluntarily acted at least once on this street (NOT reset by raises). */
+  /** Has voluntarily acted at least once on this street (NOT reset by raises; blinds do not count). */
   hasActed: boolean;
   /** Current bet level when this player last acted (for re-raise rights after short all-ins). */
   lastActedBet: number;
@@ -74,9 +87,18 @@ export interface PokerPlayer {
 export interface HandSummary {
   handNumber: number;
   board: Card[];
-  awards: Array<{ seat: number; amount: number; pot: number; side: "high" | "low" | "all"; category?: HandCategory }>;
+  /** Main pot (index 0) and side pots, after uncalled chips were returned. */
+  pots?: Array<{ amount: number; eligible: number[] }>;
+  awards: Array<{ seat: number; amount: number; pot: number; category?: HandCategory }>;
+  /** Hole cards shown at showdown (players who folded are never listed). */
   revealed: Record<number, Card[]>;
+  /** Best five-card hand of every player at showdown. */
+  hands?: Record<number, { category: HandCategory; cards: Card[] }>;
+  /** Order in which the hands were shown: last aggressor of the final round first, else the first player left of the button. */
+  showOrder?: number[];
   refunded: Array<{ seat: number; amount: number }>;
+  /** Won without showdown (everybody else folded). */
+  uncontested?: boolean;
 }
 
 export interface PokerState {
@@ -84,15 +106,22 @@ export interface PokerState {
   config: PokerConfig & { bettingStructure: BettingStructure };
   players: PokerPlayer[];
   dealer: number;
+  sbSeat?: number | null;
+  bbSeat?: number | null;
   handNumber: number;
   deck: Card[];
   board: Card[];
   phase: Street | "over";
   toAct: number | null;
   currentBet: number;
-  /** Size of the last full bet/raise on this street (minimum raise increment). */
+  /** Size of the last full bet/raise on this street (minimum raise increment, No-/Pot-Limit). */
   minRaise: number;
+  /** Bet level reached by the last FULL bet/raise on this street (Fixed-Limit raise base). */
+  lastFullBet?: number;
+  /** Full bets/raises on this street (Fixed-Limit cap). */
   raisesThisStreet: number;
+  /** Seat that made the last bet/raise on the current street. */
+  lastAggressor?: number | null;
   blinds: { small: number; big: number; ante: number };
   lastHand: HandSummary | null;
   bustOrder: number[];
@@ -105,13 +134,17 @@ export interface PokerView {
   phase: PokerState["phase"];
   board: Card[];
   dealer: number;
+  sb: number | null;
+  bb: number | null;
   toAct: number | null;
   currentBet: number;
+  /** Everything in the middle, including this street's bets. */
   pot: number;
+  /** Pots already collected from previous streets: main pot first, then side pots. */
+  pots: Pot[];
   blinds: PokerState["blinds"];
-  /** "button": ante + button blind (6+); "blinds": small and big blind. */
-  blindMode: "blinds" | "button";
   structure: BettingStructure;
+  holeCards: number;
   players: Array<{
     seat: number;
     chips: number;
@@ -123,31 +156,17 @@ export interface PokerView {
     holeCount: number;
     hole: Card[] | null;
   }>;
-  you: { seat: number; hole: Card[]; toCall: number; raise: { min: number; max: number } | null; canCheck: boolean } | null;
+  you: {
+    seat: number;
+    hole: Card[];
+    toCall: number;
+    /** Legal "bet/raise to" range, or null when the seat may not bet or raise. */
+    raise: { min: number; max: number } | null;
+    canCheck: boolean;
+    /** Total street bet of an all-in, when going all-in is legal right now. */
+    allInTo: number | null;
+  } | null;
   lastHand: HandSummary | null;
-}
-
-const HOLE_CARDS: Record<PokerVariant, number> = { holdem: 2, shortdeck: 2, omaha: 4, omaha_hilo: 4 };
-const DEFAULT_STRUCTURE: Record<PokerVariant, BettingStructure> = {
-  holdem: "no_limit",
-  shortdeck: "no_limit",
-  omaha: "pot_limit",
-  omaha_hilo: "pot_limit",
-};
-const FIXED_LIMIT_CAP = 4;
-
-function buttonBlinds(state: PokerState): boolean {
-  return state.variant === "shortdeck" && state.config.shortDeckBlinds === "button";
-}
-
-/** Ante actually charged per player this hand. */
-function anteAmount(state: PokerState): number {
-  if (buttonBlinds(state)) return state.blinds.ante > 0 ? state.blinds.ante : state.blinds.small;
-  return state.blinds.ante;
-}
-
-function rules(state: PokerState): RankingRules {
-  return { shortDeck: state.variant === "shortdeck", tripsBeatStraight: state.config.tripsBeatStraight };
 }
 
 function activeSeats(state: PokerState): number[] {
@@ -171,7 +190,7 @@ function potTotal(state: PokerState): number {
 }
 
 function commit(p: PokerPlayer, amount: number): number {
-  const a = Math.min(amount, p.chips);
+  const a = Math.max(0, Math.min(amount, p.chips));
   p.chips -= a;
   p.street += a;
   p.total += a;
@@ -183,48 +202,75 @@ function fixedBetSize(state: PokerState): number {
   return state.phase === "turn" || state.phase === "river" ? state.blinds.big * 2 : state.blinds.big;
 }
 
-/** Range of legal "raise to" amounts for a seat, or null if raising is not allowed. */
+function othersCanAct(state: PokerState, seat: number): boolean {
+  return state.players.some((o, i) => i !== seat && canAct(o));
+}
+
+/**
+ * The street total this seat must reach to call. Normally the current bet; when nobody else can
+ * act any more (everyone else folded or is all-in), only what an opponent actually put in counts —
+ * e.g. a big blind all-in for less than the small blind leaves the small blind nothing to call.
+ */
+function callTarget(state: PokerState, seat: number): number {
+  const p = state.players[seat]!;
+  if (othersCanAct(state, seat)) return state.currentBet;
+  const maxOther = Math.max(0, ...state.players.filter((o, i) => i !== seat && inHand(o)).map((o) => o.street));
+  return Math.max(p.street, Math.min(state.currentBet, maxOther));
+}
+
+function toCallOf(state: PokerState, seat: number): number {
+  const p = state.players[seat]!;
+  return Math.max(0, Math.min(callTarget(state, seat) - p.street, p.chips));
+}
+
+/** Range of legal "bet/raise to" amounts for a seat, or null if betting/raising is not allowed. */
 export function raiseRange(state: PokerState, seat: number): { min: number; max: number } | null {
   const p = state.players[seat]!;
-  if (!canAct(p) || state.toAct !== seat) return null;
+  if (!canAct(p) || state.toAct !== seat || state.phase === "over") return null;
   const allInTo = p.street + p.chips;
-  if (allInTo <= state.currentBet) return null; // can only call (possibly all-in)
-  // Re-raise rights: a player who already acted may raise again only if facing a full raise.
-  if (p.hasActed && state.currentBet - p.lastActedBet < state.minRaise) return null;
-  // Someone must remain who could respond; if everyone else is all-in, no raise.
-  const others = state.players.filter((o, i) => i !== seat && canAct(o));
-  if (others.length === 0 && state.currentBet <= p.street) return null;
-  if (others.length === 0) return null;
+  if (allInTo <= state.currentBet) return null; // can only call (possibly all-in for less)
+  // Nobody left who could respond to a raise.
+  if (!othersCanAct(state, seat)) return null;
 
   const structure = state.config.bettingStructure;
   if (structure === "fixed_limit") {
-    if (state.raisesThisStreet >= FIXED_LIMIT_CAP) return null;
-    const to = state.currentBet + fixedBetSize(state);
-    const target = Math.min(to, allInTo);
+    const lastFull = state.lastFullBet ?? state.currentBet;
+    // A player who already acted may raise again only after a full bet/raise since then.
+    if (p.hasActed && lastFull <= p.lastActedBet) return null;
+    if (state.raisesThisStreet >= FIXED_LIMIT_MAX_BETS) return null;
+    const target = Math.min(lastFull + fixedBetSize(state), allInTo);
     return { min: target, max: target };
   }
+  // No-/Pot-Limit: an incomplete (short all-in) raise does not reopen the betting for players who
+  // already acted, unless the raises since they acted add up to a full raise.
+  if (p.hasActed && state.currentBet - p.lastActedBet < state.minRaise) return null;
   const minTo = Math.min(state.currentBet + Math.max(state.minRaise, state.blinds.big), allInTo);
   let maxTo = allInTo;
   if (structure === "pot_limit") {
+    // Pot-Limit: call first, then raise by at most the pot as it stands after the call
+    // (every chip in the middle including all bets on this street, plus the call amount).
     const toCall = state.currentBet - p.street;
-    const potAfterCall = potTotal(state) + toCall;
-    maxTo = Math.min(allInTo, state.currentBet + potAfterCall);
+    maxTo = Math.min(allInTo, state.currentBet + potTotal(state) + toCall);
   }
   return { min: Math.min(minTo, maxTo), max: maxTo };
 }
 
+/** Street total of an all-in when going all-in is legal for the seat now, else null. */
+function allInTarget(state: PokerState, seat: number): number | null {
+  const p = state.players[seat]!;
+  if (!canAct(p) || state.toAct !== seat || state.phase === "over" || p.chips <= 0) return null;
+  const allInTo = p.street + p.chips;
+  if (allInTo <= callTarget(state, seat)) return allInTo; // calling with everything
+  const range = raiseRange(state, seat);
+  return range && allInTo <= range.max && allInTo >= range.min ? allInTo : null;
+}
+
 function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[]): void {
-  const active = activeSeats(state);
   state.handNumber += 1;
-  // Blind levels.
   if (state.config.blindLevelHands > 0) {
     const level = Math.floor((state.handNumber - 1) / state.config.blindLevelHands);
     const mult = 2 ** level;
-    state.blinds = {
-      small: state.config.smallBlind * mult,
-      big: state.config.bigBlind * mult,
-      ante: state.config.ante * mult,
-    };
+    state.blinds = { small: state.config.smallBlind * mult, big: state.config.bigBlind * mult, ante: state.config.ante * mult };
   }
   for (const p of state.players) {
     p.hole = [];
@@ -237,19 +283,18 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
     p.lastActedBet = 0;
   }
   state.board = [];
-  state.deck = shuffle(state.variant === "shortdeck" ? DECK_36 : DECK_52, ctx.rng);
-  if (state.handNumber > 1) {
-    state.dealer = nextActive(state, state.dealer, (p) => !p.busted) ?? state.dealer;
-  } else if (state.players[state.dealer]!.busted) {
+  state.deck = shuffle(DECK_52, ctx.rng);
+  // The button moves one seat clockwise after every hand (busted seats are skipped).
+  if (state.handNumber > 1 || state.players[state.dealer]!.busted) {
     state.dealer = nextActive(state, state.dealer, (p) => !p.busted) ?? state.dealer;
   }
+  const active = activeSeats(state);
 
   // Antes (dead money, not part of the street bet).
-  const ante = anteAmount(state);
-  if (ante > 0) {
+  if (state.blinds.ante > 0) {
     for (const i of active) {
       const p = state.players[i]!;
-      const a = Math.min(ante, p.chips);
+      const a = Math.min(state.blinds.ante, p.chips);
       p.chips -= a;
       p.total += a;
       if (p.chips === 0) p.allIn = true;
@@ -257,25 +302,21 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
   }
 
   state.phase = "preflop";
-  state.currentBet = 0;
-  state.raisesThisStreet = 0;
-  let sb: number | null = null;
-  let bb: number;
-  if (buttonBlinds(state)) {
-    // 6+ Hold'em: only the button posts a blind; action starts on the button's left.
-    bb = state.dealer;
-    const paid = commit(state.players[bb]!, state.blinds.big);
-    state.currentBet = Math.max(paid, state.blinds.big);
-  } else {
-    const headsUp = active.length === 2;
-    sb = headsUp ? state.dealer : nextActive(state, state.dealer, (p) => !p.busted)!;
-    bb = nextActive(state, sb, (p) => !p.busted)!;
-    const sbPaid = commit(state.players[sb]!, state.blinds.small);
-    const bbPaid = commit(state.players[bb]!, state.blinds.big);
-    state.currentBet = Math.max(sbPaid, bbPaid, state.blinds.big);
-  }
+  // Heads-up: the button posts the small blind (and acts first preflop, last after the flop).
+  const headsUp = active.length === 2;
+  const sb = headsUp ? state.dealer : nextActive(state, state.dealer, (p) => !p.busted)!;
+  const bb = nextActive(state, sb, (p) => !p.busted)!;
+  // A player who cannot cover a blind posts what he has and is all-in.
+  commit(state.players[sb]!, state.blinds.small);
+  commit(state.players[bb]!, state.blinds.big);
+  state.sbSeat = sb;
+  state.bbSeat = bb;
+  // The amount to call is the full big blind even if the big blind is short.
+  state.currentBet = state.blinds.big;
   state.minRaise = state.blinds.big;
-  if (state.config.bettingStructure === "fixed_limit") state.raisesThisStreet = 1;
+  state.lastFullBet = state.blinds.big;
+  state.raisesThisStreet = 1; // the big blind is the first bet
+  state.lastAggressor = null;
 
   const holeCount = HOLE_CARDS[state.variant];
   for (let r = 0; r < holeCount; r++) {
@@ -285,6 +326,7 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
     }
   }
   events.push({ type: "hand_start", handNumber: state.handNumber, dealer: state.dealer, sb, bb });
+  // Preflop the player left of the big blind acts first (heads-up: the button / small blind).
   state.toAct = nextActive(state, bb, canAct);
   if (state.toAct === null || bettingDone(state)) advance(state, events);
 }
@@ -292,16 +334,17 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
 function bettingDone(state: PokerState): boolean {
   const live = state.players.filter(inHand);
   if (live.length <= 1) return true;
-  const actors = state.players.filter(canAct);
+  const actors = state.players.map((p, i) => (canAct(p) ? i : -1)).filter((i) => i >= 0);
   if (actors.length === 0) return true;
   if (actors.length === 1) {
-    const p = actors[0]!;
-    // Last player with chips only needs to act if facing a bet.
-    if (p.street >= state.currentBet) return true;
-    return p.acted && p.street >= state.currentBet;
+    // The last player with chips only acts when facing more than he has put in.
+    const seat = actors[0]!;
+    return state.players[seat]!.street >= callTarget(state, seat);
   }
-  return actors.every((p) => p.acted && p.street === state.currentBet);
+  return actors.every((i) => state.players[i]!.acted && state.players[i]!.street === state.currentBet);
 }
+
+const needsAction = (state: PokerState) => (p: PokerPlayer) => canAct(p) && (!p.acted || p.street < state.currentBet);
 
 function dealStreet(state: PokerState, street: Street, events: PublicEvent[]): void {
   state.deck.pop(); // burn
@@ -313,12 +356,16 @@ function dealStreet(state: PokerState, street: Street, events: PublicEvent[]): v
 
 function advance(state: PokerState, events: PublicEvent[]): void {
   for (;;) {
-    const live = state.players.filter(inHand);
-    if (live.length <= 1) {
+    if (state.players.filter(inHand).length <= 1) {
       finishHand(state, events);
       return;
     }
-    // Reset street.
+    const next: Record<Street, Street | null> = { preflop: "flop", flop: "turn", turn: "river", river: null };
+    const street = next[state.phase as Street];
+    if (!street) {
+      finishHand(state, events);
+      return;
+    }
     for (const p of state.players) {
       p.street = 0;
       p.acted = false;
@@ -327,16 +374,12 @@ function advance(state: PokerState, events: PublicEvent[]): void {
     }
     state.currentBet = 0;
     state.minRaise = state.blinds.big;
+    state.lastFullBet = 0;
     state.raisesThisStreet = 0;
-    const next: Record<Street, Street | null> = { preflop: "flop", flop: "turn", turn: "river", river: null };
-    const street = next[state.phase as Street];
-    if (!street) {
-      finishHand(state, events);
-      return;
-    }
+    state.lastAggressor = null;
     dealStreet(state, street, events);
-    const actors = state.players.filter(canAct);
-    if (actors.length >= 2) {
+    if (state.players.filter(canAct).length >= 2) {
+      // After the flop the first active player left of the button acts first (heads-up: the big blind).
       state.toAct = nextActive(state, state.dealer, canAct);
       return;
     }
@@ -344,112 +387,77 @@ function advance(state: PokerState, events: PublicEvent[]): void {
   }
 }
 
-function refundUncalled(state: PokerState): Array<{ seat: number; amount: number }> {
-  const totals = state.players.map((p) => p.total);
-  const maxTotal = Math.max(...totals);
-  const holders = totals.filter((t) => t === maxTotal).length;
-  if (holders !== 1) return [];
-  const seat = totals.indexOf(maxTotal);
-  const second = Math.max(0, ...totals.filter((_, i) => i !== seat));
-  const excess = maxTotal - second;
-  if (excess <= 0) return [];
-  const p = state.players[seat]!;
-  p.total -= excess;
-  p.chips += excess;
-  if (p.chips > 0) p.allIn = false;
-  return [{ seat, amount: excess }];
-}
-
-interface Pot {
-  amount: number;
-  eligible: number[];
-}
-
-export function buildPots(totals: readonly number[], live: readonly boolean[]): Pot[] {
-  const levels = [...new Set(totals.filter((t, i) => live[i] && t > 0))].sort((a, b) => a - b);
-  const pots: Pot[] = [];
-  let prev = 0;
-  for (const level of levels) {
-    let amount = 0;
-    for (const t of totals) amount += Math.max(0, Math.min(t, level) - prev);
-    const eligible = totals.map((t, i) => (live[i] && t >= level ? i : -1)).filter((i) => i >= 0);
-    if (amount > 0) pots.push({ amount, eligible });
-    prev = level;
-  }
-  // Dead money above the highest live level (only possible from folded players) goes to the last pot.
-  const leftover = totals.reduce((s, t) => s + Math.max(0, t - prev), 0);
-  if (leftover > 0 && pots.length > 0) pots[pots.length - 1]!.amount += leftover;
-  return pots;
-}
-
-/** Order seats starting left of the dealer (odd chips go to the first winner in this order). */
-function seatOrder(state: PokerState, seats: number[]): number[] {
+/** Seats ordered clockwise starting from the first seat left of the button. */
+function fromButton(state: PokerState, seats: readonly number[]): number[] {
   const n = state.players.length;
   return seats.slice().sort((a, b) => ((a - state.dealer - 1 + n) % n) - ((b - state.dealer - 1 + n) % n));
 }
 
-function splitAmount(state: PokerState, amount: number, winners: number[]): Array<[number, number]> {
-  const ordered = seatOrder(state, winners);
-  const share = Math.floor(amount / ordered.length);
-  let odd = amount - share * ordered.length;
-  return ordered.map((s) => {
-    const extra = odd > 0 ? 1 : 0;
-    odd -= extra;
-    return [s, share + extra];
-  });
+/** Showdown order: the last aggressor of the final betting round first, else the first player left of the button. */
+function showdownOrder(state: PokerState, liveSeats: readonly number[]): number[] {
+  const ordered = fromButton(state, liveSeats);
+  const aggressor = state.lastAggressor ?? null;
+  const start = aggressor !== null ? ordered.indexOf(aggressor) : -1;
+  return start > 0 ? [...ordered.slice(start), ...ordered.slice(0, start)] : ordered;
 }
 
 function finishHand(state: PokerState, events: PublicEvent[]): void {
-  const refunded = refundUncalled(state);
+  // Uncalled chips go back before the pots are built.
+  const refunded: HandSummary["refunded"] = [];
+  const excess = uncalledExcess(state.players.map((p) => p.total));
+  if (excess) {
+    const p = state.players[excess.seat]!;
+    p.total -= excess.amount;
+    p.chips += excess.amount;
+    if (p.chips > 0) p.allIn = false;
+    refunded.push(excess);
+  }
   const live = state.players.map(inHand);
   const liveSeats = live.map((l, i) => (l ? i : -1)).filter((i) => i >= 0);
-  const summary: HandSummary = { handNumber: state.handNumber, board: [...state.board], awards: [], revealed: {}, refunded };
-  const totals = state.players.map((p) => p.total);
-  const pots = buildPots(totals, live);
+  const pots = buildPots(
+    state.players.map((p) => p.total),
+    live,
+  );
+  const summary: HandSummary = {
+    handNumber: state.handNumber,
+    board: [...state.board],
+    pots: pots.map((p) => ({ amount: p.amount, eligible: [...p.eligible] })),
+    awards: [],
+    revealed: {},
+    hands: {},
+    showOrder: [],
+    refunded,
+    uncontested: liveSeats.length === 1,
+  };
 
   if (liveSeats.length === 1) {
+    // Everybody else folded: the hand is not shown.
     const winner = liveSeats[0]!;
     const amount = pots.reduce((s, p) => s + p.amount, 0);
     state.players[winner]!.chips += amount;
-    summary.awards.push({ seat: winner, amount, pot: 0, side: "all" });
+    summary.awards.push({ seat: winner, amount, pot: 0 });
   } else {
-    const hiLo = state.variant === "omaha_hilo";
-    const omaha = state.variant === "omaha" || hiLo;
-    const high = new Map<number, ReturnType<typeof bestHoldemHand>>();
-    const low = new Map<number, ReturnType<typeof bestOmahaLow>>();
-    for (const s of liveSeats) {
-      const hole = state.players[s]!.hole;
-      summary.revealed[s] = [...hole];
-      high.set(s, omaha ? bestOmahaHand(hole, state.board) : bestHoldemHand(hole, state.board, rules(state)));
-      if (hiLo) low.set(s, bestOmahaLow(hole, state.board));
+    const hands = new Map(liveSeats.map((s) => [s, bestHand(state.variant, state.players[s]!.hole, state.board)] as const));
+    summary.showOrder = showdownOrder(state, liveSeats);
+    for (const s of summary.showOrder) {
+      summary.revealed[s] = [...state.players[s]!.hole];
+      const h = hands.get(s)!;
+      summary.hands![s] = { category: h.category, cards: [...h.cards] };
     }
+    // Every pot is awarded on its own, only among the players eligible for it.
     pots.forEach((pot, potIndex) => {
-      const bestHigh = Math.max(...pot.eligible.map((s) => high.get(s)!.value));
-      const highWinners = pot.eligible.filter((s) => high.get(s)!.value === bestHigh);
-      const lows = pot.eligible.map((s) => [s, low.get(s)] as const).filter(([, v]) => v);
-      if (hiLo && lows.length > 0) {
-        const bestLow = Math.min(...lows.map(([, v]) => v!.value));
-        const lowWinners = lows.filter(([, v]) => v!.value === bestLow).map(([s]) => s);
-        const highHalf = Math.ceil(pot.amount / 2); // odd chip goes to the high half
-        const lowHalf = pot.amount - highHalf;
-        for (const [s, a] of splitAmount(state, highHalf, highWinners)) {
-          state.players[s]!.chips += a;
-          summary.awards.push({ seat: s, amount: a, pot: potIndex, side: "high", category: high.get(s)!.category });
-        }
-        for (const [s, a] of splitAmount(state, lowHalf, lowWinners)) {
-          state.players[s]!.chips += a;
-          summary.awards.push({ seat: s, amount: a, pot: potIndex, side: "low" });
-        }
-      } else {
-        for (const [s, a] of splitAmount(state, pot.amount, highWinners)) {
-          state.players[s]!.chips += a;
-          summary.awards.push({ seat: s, amount: a, pot: potIndex, side: hiLo ? "high" : "all", category: high.get(s)!.category });
-        }
+      const best = Math.max(...pot.eligible.map((s) => hands.get(s)!.value));
+      const winners = fromButton(
+        state,
+        pot.eligible.filter((s) => hands.get(s)!.value === best),
+      );
+      for (const [s, a] of splitPot(pot.amount, winners)) {
+        state.players[s]!.chips += a;
+        summary.awards.push({ seat: s, amount: a, pot: potIndex, category: hands.get(s)!.category });
       }
     });
   }
 
-  // Busts.
   for (let i = 0; i < state.players.length; i++) {
     const p = state.players[i]!;
     if (!p.busted && p.chips === 0) {
@@ -463,14 +471,12 @@ function finishHand(state: PokerState, events: PublicEvent[]): void {
   state.lastHand = summary;
   events.push({ type: "hand_end", summary });
   state.toAct = null;
-  if (activeSeats(state).length <= 1 || state.handNumber >= state.config.maxHands) {
-    state.phase = "over";
-  }
+  if (activeSeats(state).length <= 1 || state.handNumber >= state.config.maxHands) state.phase = "over";
 }
 
 function applyAction(state: PokerState, seat: number, action: PokerAction): string | null {
   const p = state.players[seat]!;
-  const toCall = state.currentBet - p.street;
+  const toCall = callTarget(state, seat) - p.street;
   switch (action.type) {
     case "fold":
       p.folded = true;
@@ -485,25 +491,37 @@ function applyAction(state: PokerState, seat: number, action: PokerAction): stri
     case "allin":
     case "raise": {
       const allInTo = p.street + p.chips;
-      const to = action.type === "allin" ? allInTo : action.to;
-      if (to <= state.currentBet) {
-        // All-in for less than (or equal to) the current bet is a call.
-        if (action.type === "allin" && toCall > 0) {
-          commit(p, toCall);
+      if (action.type === "allin") {
+        if (allInTarget(state, seat) === null) return "allin_not_allowed";
+        if (allInTo <= callTarget(state, seat)) {
+          // All-in for no more than the call: a call with every remaining chip.
+          commit(p, p.chips);
           break;
         }
-        return "raise_too_small";
       }
+      const to = action.type === "allin" ? allInTo : action.to;
+      if (to <= state.currentBet) return "raise_too_small";
       const range = raiseRange(state, seat);
       if (!range) return "raise_not_allowed";
-      if (to > range.max) return "raise_too_large";
-      if (to < range.min && to !== allInTo) return "raise_too_small";
+      if (to > range.max) return to > allInTo ? "not_enough_chips" : "raise_too_large";
+      if (to < range.min) return "raise_too_small";
       const raiseSize = to - state.currentBet;
       commit(p, to - p.street);
-      const full = raiseSize >= state.minRaise;
-      if (full) state.minRaise = raiseSize;
+      let full: boolean;
+      if (state.config.bettingStructure === "fixed_limit") {
+        const lastFull = state.lastFullBet ?? state.currentBet;
+        // A completed bet, or an all-in of at least half a bet, counts as a full raise.
+        full = to === lastFull + fixedBetSize(state) || raiseSize * 2 >= fixedBetSize(state);
+      } else {
+        full = raiseSize >= state.minRaise;
+        if (full) state.minRaise = raiseSize;
+      }
+      if (full) {
+        state.lastFullBet = to;
+        state.raisesThisStreet += 1;
+      }
       state.currentBet = to;
-      state.raisesThisStreet += 1;
+      state.lastAggressor = seat;
       for (const [i, o] of state.players.entries()) if (i !== seat && canAct(o)) o.acted = false;
       break;
     }
@@ -514,12 +532,12 @@ function applyAction(state: PokerState, seat: number, action: PokerAction): stri
   return null;
 }
 
-function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, PokerAction, PokerConfig, PokerView> {
+function makeEngine(type: PokerVariant): GameEngine<PokerState, PokerAction, PokerConfig, PokerView> {
   return {
     type,
     configSchema: pokerConfigSchema as unknown as z.ZodType<PokerConfig>,
     actionSchema: pokerActionSchema,
-    seatLimits: () => (type === "shortdeck" ? { min: 2, max: 6 } : { min: 2, max: 10 }),
+    seatLimits: () => ({ min: 2, max: 10 }),
 
     create(config, players, ctx) {
       if (config.smallBlind > config.bigBlind) throw new Error("small blind must not exceed big blind");
@@ -539,7 +557,9 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
           lastActedBet: 0,
           bustedAtHand: null,
         })),
-        dealer: ctx.rng.int(players),
+        dealer: FIRST_BUTTON_SEAT % players,
+        sbSeat: null,
+        bbSeat: null,
         handNumber: 0,
         deck: [],
         board: [],
@@ -547,7 +567,9 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
         toAct: null,
         currentBet: 0,
         minRaise: config.bigBlind,
+        lastFullBet: 0,
         raisesThisStreet: 0,
+        lastAggressor: null,
         blinds: { small: config.smallBlind, big: config.bigBlind, ante: config.ante },
         lastHand: null,
         bustOrder: [],
@@ -561,45 +583,38 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
 
     legalActions(state, seat) {
       if (state.toAct !== seat || state.phase === "over") return [];
-      const p = state.players[seat]!;
-      const toCall = state.currentBet - p.street;
       const out: PokerAction[] = [{ type: "fold" }];
-      if (toCall <= 0) out.push({ type: "check" });
-      else out.push({ type: "call" });
+      out.push(toCallOf(state, seat) > 0 ? { type: "call" } : { type: "check" });
       const range = raiseRange(state, seat);
       if (range) {
         out.push({ type: "raise", to: range.min });
         if (range.max !== range.min) out.push({ type: "raise", to: range.max });
       }
-      if (state.config.bettingStructure === "no_limit" && p.chips > 0) out.push({ type: "allin" });
+      if (allInTarget(state, seat) !== null) out.push({ type: "allin" });
       return out;
     },
 
     apply(state, seat, action, ctx): ApplyResult<PokerState> {
       if (state.phase === "over") return fail("match_over");
       if (state.toAct !== seat) return fail("not_your_turn");
-      if (action.type === "allin" && state.config.bettingStructure !== "no_limit") {
-        // Limit structures: use "call" or "raise" up to the allowed maximum instead.
-        return fail("allin_not_allowed");
-      }
       const next = deepClone(state);
       const err = applyAction(next, seat, action);
       if (err) return fail(err);
       const events: PublicEvent[] = [{ type: "action", seat, action: action.type, ...(action.type === "raise" ? { to: action.to } : {}) }];
-      if (bettingDone(next)) {
-        advance(next, events);
-      } else {
-        next.toAct = nextActive(next, seat, canAct);
-      }
+      if (bettingDone(next)) advance(next, events);
+      else next.toAct = nextActive(next, seat, needsAction(next)) ?? nextActive(next, seat, canAct);
       // Start the next hand automatically; the previous hand stays visible in `lastHand`.
-      while (next.toAct === null && next.phase !== "over") {
-        startHand(next, ctx, events);
-      }
+      while (next.toAct === null && next.phase !== "over") startHand(next, ctx, events);
       return { ok: true, state: next, events };
     },
 
     view(state, seat) {
-      const showdown = state.lastHand?.revealed ?? {};
+      const live = state.players.map(inHand);
+      const collected = buildPots(
+        state.players.map((p) => p.total - p.street),
+        live,
+      );
+      const me = seat === null ? null : state.players[seat]!;
       return {
         variant: state.variant,
         handNumber: state.handNumber,
@@ -607,12 +622,15 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
         phase: state.phase,
         board: [...state.board],
         dealer: state.dealer,
+        sb: state.phase === "over" ? null : (state.sbSeat ?? null),
+        bb: state.phase === "over" ? null : (state.bbSeat ?? null),
         toAct: state.toAct,
         currentBet: state.currentBet,
         pot: potTotal(state),
-        blinds: buttonBlinds(state) ? { small: 0, big: state.blinds.big, ante: anteAmount(state) } : { ...state.blinds },
-        blindMode: buttonBlinds(state) ? "button" : "blinds",
+        pots: state.phase === "over" ? [] : collected,
+        blinds: { ...state.blinds },
         structure: state.config.bettingStructure,
+        holeCards: HOLE_CARDS[state.variant],
         players: state.players.map((p, i) => ({
           seat: i,
           chips: p.chips,
@@ -625,17 +643,18 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
           hole: i === seat ? [...p.hole] : null,
         })),
         you:
-          seat === null
+          seat === null || !me
             ? null
             : {
                 seat,
-                hole: [...state.players[seat]!.hole],
-                toCall: Math.max(0, Math.min(state.currentBet - state.players[seat]!.street, state.players[seat]!.chips)),
+                hole: [...me.hole],
+                toCall: toCallOf(state, seat),
                 raise: raiseRange(state, seat),
-                canCheck: state.currentBet - state.players[seat]!.street <= 0,
+                canCheck: toCallOf(state, seat) <= 0,
+                allInTo: allInTarget(state, seat),
               },
         // Only cards that were actually shown down are public.
-        lastHand: state.lastHand ? { ...state.lastHand, revealed: { ...showdown } } : null,
+        lastHand: state.lastHand ? structuredClone(state.lastHand) : null,
       };
     },
 
@@ -668,8 +687,7 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
     },
 
     timeoutAction(state, seat) {
-      const p = state.players[seat]!;
-      return state.currentBet - p.street <= 0 ? { type: "check" } : { type: "fold" };
+      return toCallOf(state, seat) <= 0 ? { type: "check" } : { type: "fold" };
     },
 
     bot: (input) => pokerBot(input),
@@ -679,6 +697,4 @@ function makeEngine(type: GameType & PokerVariant): GameEngine<PokerState, Poker
 }
 
 export const holdemEngine = makeEngine("holdem");
-export const shortDeckEngine = makeEngine("shortdeck");
 export const omahaEngine = makeEngine("omaha");
-export const omahaHiLoEngine = makeEngine("omaha_hilo");

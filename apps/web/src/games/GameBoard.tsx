@@ -14,6 +14,7 @@ const Bura5Board = lazy(() => import("./Bura5Board"));
 const PokerBoard = lazy(() => import("./PokerBoard"));
 const DominoesBoard = lazy(() => import("./DominoesBoard"));
 const BackgammonBoard = lazy(() => import("./BackgammonBoard"));
+const PhurtiBoard = lazy(() => import("./PhurtiBoard"));
 
 /**
  * The server (or the local practice engine) is the source of truth for the view shape of each
@@ -32,6 +33,7 @@ export function GameBoard(input: BoardProps) {
   else if (props.gameType === "bura5") board = <Bura5Board {...props} />;
   else if (family === "poker") board = <PokerBoard {...props} />;
   else if (family === "dominoes") board = <DominoesBoard {...props} />;
+  else if (family === "phurti") board = <PhurtiBoard {...props} />;
   else board = <BackgammonBoard {...props} />;
   return <Suspense fallback={<Spinner />}>{board}</Suspense>;
 }

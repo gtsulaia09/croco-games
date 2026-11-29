@@ -187,6 +187,10 @@ export function ErrorText({ error }: { error: unknown }) {
   let key = "errors.generic";
   if (error instanceof ApiError) key = error.code === "network" ? "errors.network" : `errors.${error.code}`;
   else if (typeof error === "string") key = error.startsWith("errors.") ? error : `errors.${error}`;
+  else if (typeof error === "object" && "key" in error && typeof (error as { key: unknown }).key === "string") {
+    const e = error as { key: string; params?: Record<string, string | number> };
+    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-2xl px-4 py-2.5">{t(e.key, e.params)}</p>;
+  }
   const text = t(key);
   return (
     <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-2xl px-4 py-2.5">

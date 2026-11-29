@@ -18,20 +18,35 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   joker: 4,
   japanese_joker: 2,
   bura3: 2,
-  bura5: 4,
+  bura5: 2,
   holdem: 4,
-  shortdeck: 4,
   omaha: 4,
-  omaha_hilo: 4,
   dominoes: 2,
   backgammon: 2,
+  phurti: 2,
 };
 
 /** Bots think for a moment, and wait longer after a trick so the table can show and collect it. */
 const BOT_DELAY_MS = 700;
 const TRICK_PAUSE_MS = 1700;
 
-function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTableRules | null) {
+/** Shorter matches for practice; the rules themselves are the defaults. */
+const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
+  bura3: { targetPoints: 3 },
+  bura5: { targetPoints: 6, gameType: "partyDavi", malutkaMode: "outOfTurn" },
+  japanese_joker: { targetPoints: 7 },
+  backgammon: { matchLength: 1 },
+  dominoes: { target: 75, hands: 1 },
+};
+
+/** Practice tables that may also be played two against two (`?players=4`). */
+const PRACTICE_TEAM_GAMES: readonly GameType[] = ["bura5", "phurti"];
+
+function practicePlayers(gameType: GameType, requested: string | null): number {
+  return requested === "4" && PRACTICE_TEAM_GAMES.includes(gameType) ? 4 : PRACTICE_PLAYERS[gameType];
+}
+
+function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTableRules | null, players: number) {
   const [engine, setEngine] = useState<GameEngine | null>(null);
   const [state, setState] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +55,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
   const pauseUntil = useRef(0);
 
   // A stable key, so the game restarts only when a rule really changes.
-  const rulesKey = jokerRules ? `${jokerRules.ruleset}|${jokerRules.setBonus}|${jokerRules.hist}|${jokerRules.nineTrump}` : "";
+  const rulesKey = jokerRules ? `${jokerRules.ruleset}|${jokerRules.setBonus}|${jokerRules.hist}|${jokerRules.nineTrump}|${jokerRules.pairs ? 1 : 0}` : "";
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +63,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
     setState(null);
     // Joker waits on the setup screen until the player has chosen the table rules.
     if (gameType === "joker" && !rulesKey) return;
-    const [ruleset, setBonus, hist, nineTrump] = rulesKey.split("|");
+    const [ruleset, setBonus, hist, nineTrump, pairsFlag] = rulesKey.split("|");
     void (async () => {
       const [{ loadEngine }, { cryptoRng }] = await Promise.all([import("@croco/game-engine/registry"), import("@croco/game-engine/rng")]);
       const e = await loadEngine(gameType);
@@ -56,24 +71,16 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
       rngRef.current = cryptoRng();
       // Shorter matches for practice; the rules themselves are the defaults.
       const config = e.configSchema.parse(
-        gameType === "joker"
-          ? { ruleset, setBonus, hist, nineTrump }
-          : gameType === "bura3" || gameType === "bura5"
-            ? { targetPoints: 6 }
-            : gameType === "japanese_joker"
-              ? { targetPoints: 7 }
-              : gameType === "backgammon"
-                ? { matchLength: 1 }
-                : {},
+        gameType === "joker" ? { ruleset, setBonus, hist, nineTrump, pairs: pairsFlag === "1" } : (PRACTICE_CONFIG[gameType] ?? {}),
       );
       setEngine(e);
-      setState(e.create(config, PRACTICE_PLAYERS[gameType], { rng: rngRef.current, now: Date.now() }));
+      setState(e.create(config, players, { rng: rngRef.current, now: Date.now() }));
       setError(null);
     })();
     return () => {
       cancelled = true;
     };
-  }, [gameType, version, rulesKey]);
+  }, [gameType, version, rulesKey, players]);
 
   const humanOut = Boolean(engine && state !== null && (engine.view(state, 0) as { players?: Array<{ busted?: boolean }> }).players?.[0]?.busted);
 
@@ -206,13 +213,13 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   }, [isJoker, jokerRules, setParams]);
   /** Joker practice opens on the table-rules screen; "New game" returns to it. */
   const [started, setStarted] = useState(!isJoker);
-  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, isJoker && started ? jokerRules : null);
+  const players = practicePlayers(gameType, params.get("players"));
+  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, isJoker && started ? jokerRules : null, players);
   const newGame = () => (isJoker ? setStarted(false) : setVersion((v) => v + 1));
   const startJoker = () => {
     setVersion((v) => v + 1);
     setStarted(true);
   };
-  const players = PRACTICE_PLAYERS[gameType];
   const running = Boolean(engine && state !== null && !engine.isOver(state));
   const chat = usePracticeChat(players, running, version);
   const [chatOpen, setChatOpen] = useState(false);

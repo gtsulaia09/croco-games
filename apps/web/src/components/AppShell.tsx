@@ -7,6 +7,7 @@ import { get } from "../lib/api";
 import { useLocale, useT } from "../i18n";
 import { Avatar, StatusDot } from "./ui";
 import { BrandMark } from "./GameArt";
+import { NotificationToasts } from "./notify/NotificationToasts";
 
 function LanguageToggle() {
   const { locale, setLocale } = useLocale();
@@ -19,32 +20,6 @@ function LanguageToggle() {
       <Globe size={13} className="text-primary" />
       {locale === "ka" ? "EN" : "ქარ"}
     </button>
-  );
-}
-
-function LiveToasts() {
-  const { liveNotifications, dismissLive } = useSession();
-  const t = useT();
-  useEffect(() => {
-    if (!liveNotifications.length) return;
-    const id = setTimeout(() => dismissLive(liveNotifications[liveNotifications.length - 1]!.id), 6000);
-    return () => clearTimeout(id);
-  }, [liveNotifications, dismissLive]);
-  return (
-    <div className="fixed bottom-20 sm:bottom-4 right-4 z-40 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]" aria-live="polite">
-      {liveNotifications.map((n) => (
-        <button
-          key={n.id}
-          className="card p-3.5 text-left text-sm fade-in border-primary/45 hover:border-primary flex items-start gap-2.5"
-          onClick={() => dismissLive(n.id)}
-        >
-          <span className="size-2 mt-1.5 rounded-full bg-primary shrink-0" />
-          <span className="flex-1 text-text-2">
-            {t(`notifications.kinds.${n.kind}`, { name: n.actor?.username ?? "", room: String(n.data["roomName"] ?? ""), placement: String(n.data["placement"] ?? "") })}
-          </span>
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -120,15 +95,12 @@ export function AppShell() {
               <>
                 <NavLink
                   to="/notifications"
-                  className="relative inline-flex items-center justify-center size-9 rounded-[9px] bg-surface-3 border border-line text-text-2 hover:text-text hover:border-line-strong transition-colors"
-                  aria-label={t("nav.notifications")}
+                  className="notify-bell relative inline-flex items-center justify-center size-9 rounded-[9px] bg-surface-3 border border-line text-text-2 hover:text-text hover:border-line-strong transition-colors"
+                  data-unread={unread > 0}
+                  aria-label={unread > 0 ? `${t("nav.notifications")} (${unread})` : t("nav.notifications")}
                 >
                   <Bell size={16} />
-                  {unread > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 rounded-full bg-primary text-[#141008] text-[10px] font-bold leading-[1.125rem] text-center">
-                      {unread > 99 ? "99+" : unread}
-                    </span>
-                  )}
+                  {unread > 0 && <span className="notify-badge">{unread > 99 ? "99+" : unread}</span>}
                 </NavLink>
                 <NavLink
                   to="/settings"
@@ -210,7 +182,7 @@ export function AppShell() {
           </NavLink>
         ))}
       </nav>
-      {status === "ready" && <LiveToasts />}
+      {status === "ready" && <NotificationToasts />}
     </div>
   );
 }

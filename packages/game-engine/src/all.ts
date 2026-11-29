@@ -7,7 +7,8 @@ import { bura5Engine } from "./games/bura5";
 import { dominoesEngine } from "./games/dominoes";
 import { japaneseJokerEngine } from "./games/japanese_joker";
 import { jokerEngine } from "./games/joker";
-import { holdemEngine, omahaEngine, omahaHiLoEngine, shortDeckEngine } from "./games/poker";
+import { phurtiEngine } from "./games/phurti";
+import { holdemEngine, omahaEngine } from "./games/poker";
 
 export const allEngines: Record<GameType, GameEngine> = {
   joker: jokerEngine as unknown as GameEngine,
@@ -15,9 +16,8 @@ export const allEngines: Record<GameType, GameEngine> = {
   bura3: bura3Engine as unknown as GameEngine,
   bura5: bura5Engine as unknown as GameEngine,
   holdem: holdemEngine as unknown as GameEngine,
-  shortdeck: shortDeckEngine as unknown as GameEngine,
   omaha: omahaEngine as unknown as GameEngine,
-  omaha_hilo: omahaHiLoEngine as unknown as GameEngine,
   dominoes: dominoesEngine as unknown as GameEngine,
   backgammon: backgammonEngine as unknown as GameEngine,
+  phurti: phurtiEngine as unknown as GameEngine,
 };

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, MatchResult, RoomSnapshot, ServerRoomMessage } from "@croco/shared/client";
+import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage } from "@croco/shared/client";
 import { TicketSocket, type SocketStatus } from "../lib/socket";
 
 export interface GameFrame {
   rev: number;
   view: unknown;
   deadline: number | null;
+  clock?: GameClockInfo | null;
   events: unknown[];
 }
 
@@ -64,7 +65,7 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             break;
           case "game":
             revRef.current = msg.rev;
-            setGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, events: msg.events });
+            setGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, clock: msg.clock ?? null, events: msg.events });
             break;
           case "match.end":
             setResult(msg.result);

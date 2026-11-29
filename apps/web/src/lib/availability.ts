@@ -1,21 +1,21 @@
-import type { GameType } from "@croco/shared/client";
+import { GAME_TYPES, type GameType } from "@croco/shared/client";
 
 /**
- * Games offered in the public interface during this development phase.
- *
- * The other games stay fully implemented — engines, API, rooms, ratings, routes and history
- * all keep working — they are only left out of navigation, the lobby, the practice list and the
- * leaderboard tabs. Restore a game by adding it back to this list.
+ * Games offered in the public interface: every game in the catalog (owner's decision,
+ * 2026-11-29 — the games hidden during development are shown again).
  */
-export const VISIBLE_GAMES: readonly GameType[] = ["joker", "japanese_joker", "bura3", "bura5"];
+export const VISIBLE_GAMES: readonly GameType[] = GAME_TYPES;
 
 export function isVisibleGame(game: GameType): boolean {
   return VISIBLE_GAMES.includes(game);
 }
 
-/** Lobby entries: Bura shows its two variants (three-card and five-card) as modes of one game. */
+/**
+ * Lobby entries. Bura shows its two variants (three-card and five-card) and Poker its two games
+ * (Texas Hold'em and Omaha) as modes of one entry.
+ */
 export interface LobbyEntry {
-  id: "joker" | "japanese_joker" | "bura";
+  id: "joker" | "japanese_joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti";
   games: readonly GameType[];
 }
 
@@ -23,4 +23,8 @@ export const LOBBY_ENTRIES: readonly LobbyEntry[] = [
   { id: "joker", games: ["joker"] },
   { id: "japanese_joker", games: ["japanese_joker"] },
   { id: "bura", games: ["bura3", "bura5"] },
+  { id: "phurti", games: ["phurti"] },
+  { id: "poker", games: ["holdem", "omaha"] },
+  { id: "dominoes", games: ["dominoes"] },
+  { id: "backgammon", games: ["backgammon"] },
 ];

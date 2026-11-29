@@ -32,6 +32,8 @@ import {
   type ChatMessage,
   type ClientRoomMessage,
   type ErrorCode,
+  type GameClockInfo,
+  type GameFrame,
   type GameType,
   type MatchResult,
   type PublicUser,
@@ -105,6 +107,19 @@ interface GameData {
   botChatAt?: number | null;
   startedAt: number;
   processed: string[];
+  /** Rule-defined chess clock (games with `engine.clock`); missing in games saved before it existed. */
+  clock?: ClockState | null;
+}
+
+/**
+ * Per-seat chess clock. A "turn" is the run of consecutive actions by the same seat: it gets
+ * `turnMs`, and whatever it uses beyond that is taken from that seat's bank when the turn ends.
+ */
+interface ClockState {
+  turnMs: number;
+  banks: number[];
+  actor: number | null;
+  turnStartedAt: number | null;
 }
 
 export interface CreateRoomInput {
@@ -329,6 +344,25 @@ export class RoomDO extends DurableObject<Env> {
     return { ok: true };
   }
 
+  /**
+   * Verified technical failure (staff decision, audited by the caller): the running match is
+   * cancelled — no result, no ratings or statistics — and the table closes. There is no wallet:
+   * nothing else was at stake. Idempotent: a second call finds no running match.
+   */
+  async adminVoidMatch(actorId: string, reason: string): Promise<RoomResult<{ matchId: string }>> {
+    const room = this.room;
+    if (!room || room.closed) return { ok: false, error: "room_closed" };
+    const game = this.game;
+    if (!game || room.phase !== "playing") return { ok: false, error: "conflict" };
+    const matchId = game.matchId;
+    this.systemChat("match_voided", { reason: reason.slice(0, 120) });
+    await this.save({ chat: true });
+    this.ctx.waitUntil(securityEvent(this.env, "room.match_voided", { userId: actorId, details: { roomId: room.id, matchId } }));
+    // closeRoom marks the active game session 'void' (never finalised, never rated).
+    await this.closeRoom("match_voided");
+    return { ok: true, matchId };
+  }
+
   async adminClose(): Promise<RoomResult> {
     if (!this.room) return { ok: false, error: "not_found" };
     await this.closeRoom("closed_by_admin");
@@ -519,6 +553,21 @@ export class RoomDO extends DurableObject<Env> {
         await this.syncRoomRow();
         return null;
       }
+      case "room.seat": {
+        // Before the match: sit down at another empty seat (choosing a partner in team games).
+        if (room.phase !== "waiting" || member.seat === null || member.spectator) return "invalid_state";
+        const target = room.seats[msg.seat];
+        if (!target || target.kind !== "empty") return "invalid_target";
+        const from = member.seat;
+        room.seats[msg.seat] = { ...room.seats[from]!, seat: msg.seat, ready: false };
+        room.seats[from] = emptySeat(from);
+        member.seat = msg.seat;
+        await run(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", msg.seat, room.id, userId);
+        await this.save({ room: true });
+        for (const ws of this.ctx.getWebSockets(userId)) this.sendHello(ws, userId);
+        this.broadcastRoom();
+        return null;
+      }
       case "room.kick": {
         if (!canManage || msg.userId === userId) return "forbidden";
         const target = room.members[msg.userId];
@@ -604,17 +653,30 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room!;
     if (room.phase !== "waiting") return "invalid_state";
     const engine = this.engine();
-    const config = engine.configSchema.parse(room.settings.gameConfig);
+    const parsedConfig = engine.configSchema.safeParse(room.settings.gameConfig);
+    if (!parsedConfig.success) return "validation_failed";
+    const config = parsedConfig.data;
     const occupied = room.seats.filter((s) => s.kind !== "empty");
     const limits = engine.seatLimits(config);
     if (occupied.length < limits.min || occupied.length > limits.max) return "not_enough_players";
-    // Compact occupied seats to 0..n-1 so that engine seats equal room seats.
-    room.seats = occupied.map((s, i) => ({ ...s, seat: i, ready: false }));
+    // Compact occupied seats to 0..n-1 so that engine seats equal room seats, then rotate the
+    // table (keeping its circular order, so partners stay opposite) until the table creator sits
+    // at seat 0: several games' rules name the creator (e.g. 5-Card Bura's colour choice).
+    const hostAt = occupied.findIndex((s) => s.userId === room.hostId);
+    const rotated = hostAt > 0 ? [...occupied.slice(hostAt), ...occupied.slice(0, hostAt)] : occupied;
+    room.seats = rotated.map((s, i) => ({ ...s, seat: i, ready: false }));
     for (const m of Object.values(room.members)) {
       if (m.seat !== null) m.seat = room.seats.findIndex((s) => s.userId === m.user.id);
     }
     const now = Date.now();
-    const state = engine.create(config, occupied.length, { rng: cryptoRng(), now });
+    let state: unknown;
+    try {
+      state = engine.create(config, occupied.length, { rng: cryptoRng(), now });
+    } catch {
+      // e.g. a 3-player table of a game played only by 2 or 4 (5-Card Bura, Phurti).
+      return "not_enough_players";
+    }
+    const clockRule = engine.clock?.(config) ?? null;
     room.phase = "playing";
     room.matchNumber += 1;
     const rng = cryptoRng();
@@ -628,6 +690,9 @@ export class RoomDO extends DurableObject<Env> {
       botChatAt: room.seats.some((s) => s.kind === "bot") ? now + botChatDelay((n) => rng.int(n)) : null,
       startedAt: now,
       processed: [],
+      clock: clockRule
+        ? { turnMs: clockRule.turnMs, banks: Array.from({ length: occupied.length }, () => clockRule.bankMs), actor: null, turnStartedAt: null }
+        : null,
     };
     this.events = [];
     this.rescheduleTurn(false);
@@ -667,7 +732,10 @@ export class RoomDO extends DurableObject<Env> {
     if (!game || room.phase !== "playing") return;
     const engine = this.engine();
     const actor = engine.actors(game.state)[0];
+    const now = Date.now();
+    const clock = game.clock ?? null;
     if (actor === undefined) {
+      if (clock) this.endClockTurn(clock, now);
       game.deadline = null;
       game.botActAt = null;
       return;
@@ -676,15 +744,49 @@ export class RoomDO extends DurableObject<Env> {
     if (!force && key === game.turnKey) return;
     game.turnKey = key;
     const seat = room.seats[actor]!;
-    const now = Date.now();
-    if (seat.kind === "bot" || seat.botControlled) {
+    const botTurn = seat.kind === "bot" || seat.botControlled;
+    if (clock) {
+      // A new turn starts when another seat (or a bot) has to act; the same human seat acting
+      // again (e.g. one nardi move after another) continues its running turn.
+      const sameTurn = clock.actor === actor && clock.turnStartedAt !== null && !botTurn;
+      if (!sameTurn) {
+        this.endClockTurn(clock, now);
+        clock.actor = botTurn ? null : actor;
+        clock.turnStartedAt = botTurn ? null : now;
+      }
+    }
+    if (botTurn) {
       const humansOnline = room.seats.some((s) => s.kind === "human" && s.connected && !s.botControlled);
       game.botActAt = now + (humansOnline ? BOT_DELAY_MS : IDLE_BOT_DELAY_MS);
       game.deadline = null;
     } else {
       game.botActAt = null;
-      game.deadline = now + room.settings.turnSeconds * 1000;
+      game.deadline =
+        clock && clock.turnStartedAt !== null
+          ? clock.turnStartedAt + clock.turnMs + (clock.banks[actor] ?? 0)
+          : now + room.settings.turnSeconds * 1000;
     }
+  }
+
+  /** Charges the time the finished turn used beyond its normal turn time to that seat's bank. */
+  private endClockTurn(clock: ClockState, now: number): void {
+    if (clock.actor !== null && clock.turnStartedAt !== null) {
+      const over = Math.max(0, now - clock.turnStartedAt - clock.turnMs);
+      clock.banks[clock.actor] = Math.max(0, (clock.banks[clock.actor] ?? 0) - over);
+    }
+    clock.actor = null;
+    clock.turnStartedAt = null;
+  }
+
+  private clockInfo(): GameClockInfo | null {
+    const clock = this.game?.clock;
+    if (!clock) return null;
+    return {
+      turnMs: clock.turnMs,
+      banks: [...clock.banks],
+      actor: clock.actor,
+      turnEndsAt: clock.turnStartedAt !== null ? clock.turnStartedAt + clock.turnMs : null,
+    };
   }
 
   private async applyAction(seat: number, rawAction: unknown, actionId: string | null, source: "human" | "bot" | "timeout"): Promise<string | null> {
@@ -699,6 +801,30 @@ export class RoomDO extends DurableObject<Env> {
       if (source === "human") this.ctx.waitUntil(securityEvent(this.env, "game.illegal_action", { userId: room.seats[seat]?.userId ?? null, details: { room: room.id, error: result.error } }));
       return result.error;
     }
+    return this.commitResult(result, actionId, source);
+  }
+
+  /**
+   * A seat used up its turn time and its whole time bank: the game's rule decides (e.g. the
+   * player loses the match). Games without a forfeit rule play their conservative timeout action.
+   */
+  private async clockExpired(seat: number): Promise<void> {
+    const game = this.game!;
+    const engine = this.engine();
+    if (game.clock) game.clock.banks[seat] = 0;
+    if (engine.forfeit) {
+      const result = engine.forfeit(game.state, seat, { rng: cryptoRng(), now: Date.now() });
+      if (result.ok) {
+        await this.commitResult(result, null, "timeout");
+        return;
+      }
+    }
+    await this.applyAction(seat, engine.timeoutAction(game.state, seat, { rng: cryptoRng(), now: Date.now() }), null, "timeout");
+  }
+
+  private async commitResult(result: { state: unknown; events: PublicEvent[] }, actionId: string | null, source: "human" | "bot" | "timeout"): Promise<string | null> {
+    const game = this.game!;
+    const engine = this.engine();
     game.state = result.state;
     game.rev += 1;
     if (actionId) {
@@ -930,8 +1056,15 @@ export class RoomDO extends DurableObject<Env> {
           return;
         }
         if (!botTurn && game.deadline !== null && game.deadline <= now) {
+          const name = (seat.userId && room.members[seat.userId]?.user.username) || "";
+          if (game.clock) {
+            this.systemChat(engine.forfeit ? "clock_forfeit" : "clock_expired", { name });
+            await this.save({ chat: true });
+            await this.clockExpired(actor);
+            return;
+          }
           const action = engine.timeoutAction(game.state, actor, { rng: cryptoRng(), now });
-          this.systemChat("turn_timeout", { name: (seat.userId && room.members[seat.userId]?.user.username) || "" });
+          this.systemChat("turn_timeout", { name });
           await this.save({ chat: true });
           await this.applyAction(actor, action, null, "timeout");
           return;
@@ -955,11 +1088,11 @@ export class RoomDO extends DurableObject<Env> {
     return this.room?.members[userId]?.seat ?? null;
   }
 
-  private gameFrame(userId: string): { rev: number; view: unknown; deadline: number | null } | null {
+  private gameFrame(userId: string): GameFrame | null {
     const game = this.game;
     if (!game) return null;
     // Spectators and seatless members receive the public view only.
-    return { rev: game.rev, view: this.engine().view(game.state, this.seatOf(userId)), deadline: game.deadline };
+    return { rev: game.rev, view: this.engine().view(game.state, this.seatOf(userId)), deadline: game.deadline, clock: this.clockInfo() };
   }
 
   private sendHello(ws: WebSocket, userId: string): void {
@@ -979,18 +1112,19 @@ export class RoomDO extends DurableObject<Env> {
   private sendGame(ws: WebSocket, userId: string, events: PublicEvent[]): void {
     const frame = this.gameFrame(userId);
     if (!frame) return;
-    this.send(ws, { type: "game", seq: ++this.seq, rev: frame.rev, view: frame.view, deadline: frame.deadline, events });
+    this.send(ws, { type: "game", seq: ++this.seq, rev: frame.rev, view: frame.view, deadline: frame.deadline, clock: frame.clock ?? null, events });
   }
 
   private broadcastGame(events: PublicEvent[]): void {
     const game = this.game;
     if (!game) return;
     const cache = new Map<number | null, unknown>();
+    const clock = this.clockInfo();
     for (const ws of this.ctx.getWebSockets()) {
       const { userId } = ws.deserializeAttachment() as { userId: string };
       const seat = this.seatOf(userId);
       if (!cache.has(seat)) cache.set(seat, this.engine().view(game.state, seat));
-      this.send(ws, { type: "game", seq: ++this.seq, rev: game.rev, view: cache.get(seat), deadline: game.deadline, events });
+      this.send(ws, { type: "game", seq: ++this.seq, rev: game.rev, view: cache.get(seat), deadline: game.deadline, clock, events });
     }
   }
 
@@ -1057,8 +1191,17 @@ export class RoomDO extends DurableObject<Env> {
       spectators: Object.values(room.members).filter((m) => m.spectator).length,
       settings: room.settings,
       matchNumber: room.matchNumber,
+      teams: this.teamsFor(room.maxPlayers),
       createdAt: room.createdAt,
     };
+  }
+
+  /** Team of every seat when this table is played in teams of two (see `engine.teams`). */
+  private teamsFor(players: number): number[] | null {
+    const engine = this.engine();
+    if (!engine.teams) return null;
+    const parsed = engine.configSchema.safeParse(this.room!.settings.gameConfig);
+    return parsed.success ? (engine.teams(parsed.data, players) ?? null) : null;
   }
 
   private async syncRoomRow(): Promise<void> {

@@ -170,6 +170,51 @@ export interface SessionDto {
   revoked: boolean;
 }
 
+/** GET /admin/stats/games — per-game activity over the last `days` UTC days. */
+export interface AdminGameStatsDto {
+  days: string[];
+  games: Array<{
+    gameType: GameType;
+    /** Finished matches per day, aligned with `days`. */
+    perDay: number[];
+    finished: number;
+    voided: number;
+    /** Mean finished-match duration in the window (null when none finished). */
+    avgDurationMs: number | null;
+    waitingRooms: number;
+    playingRooms: number;
+  }>;
+}
+
+/** One staff announcement (broadcast or direct message), from the audit log. */
+export interface AdminAnnouncementDto {
+  id: number;
+  ts: number;
+  actor: PublicUser | null;
+  audience: "all" | "user";
+  target: PublicUser | null;
+  title: string;
+  text: string;
+  stored: number;
+}
+
+/** One entry of a player's moderation history (audit log rows that target the player). */
+export interface AdminModerationEntryDto {
+  id: number;
+  ts: number;
+  action: string;
+  actor: PublicUser | null;
+  details: Record<string, unknown>;
+}
+
+/** CSV exports are returned as text inside JSON so the authenticated API client can save them. */
+export interface AdminExportDto {
+  filename: string;
+  csv: string;
+  rows: number;
+  truncated: boolean;
+}
+
 /** Same shape as `PlatformSettings` (validation.ts), declared without zod for the browser bundle. */
 export interface PlatformSettingsDto {
   registrationOpen: boolean;
