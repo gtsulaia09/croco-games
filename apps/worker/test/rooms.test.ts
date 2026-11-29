@@ -139,8 +139,15 @@ describe("authoritative game play", () => {
     const A = await connect(a, roomId);
     const B = await connect(b, roomId);
     A.h.send({ type: "room.start", id: msgId() });
-    const ga = await A.h.next((m) => m.type === "game");
-    const gb = await B.h.next((m) => m.type === "game");
+    const ca = await A.h.next((m) => m.type === "game");
+    await B.h.next((m) => m.type === "game");
+    // 3-Card Bura opens every hand with the colour call that decides who leads (rev 0); the
+    // cards are dealt once the chosen player has called (rev 1).
+    expect(ca.view.phase).toBe("color");
+    const chooser = ca.view.chooser === A.hello.you.seat ? A : B;
+    chooser.h.send({ type: "game.action", id: msgId(), rev: 0, action: { type: "color", color: "red" } });
+    const ga = await A.h.next((m) => m.type === "game" && m.rev === 1);
+    const gb = await B.h.next((m) => m.type === "game" && m.rev === 1);
     return { a, b, roomId, A, B, ga, gb };
   }
 
@@ -168,19 +175,19 @@ describe("authoritative game play", () => {
     const aLeads = A.hello.you.seat === ga.view.toAct;
     const [leader, follower] = aLeads ? [A, B] : [B, A];
     const hand: string[] = (aLeads ? ga : gb).view.you.hand;
-    follower.h.send({ type: "game.action", id: msgId(), rev: 0, action: { type: "lead", cards: [hand[0]] } });
+    follower.h.send({ type: "game.action", id: msgId(), rev: 1, action: { type: "lead", cards: [hand[0]] } });
     expect((await follower.h.next((m) => m.type === "error")).code).toBe("not_your_turn");
     leader.h.send({ type: "game.action", id: msgId(), rev: 99, action: { type: "lead", cards: [hand[0]] } });
     expect((await leader.h.next((m) => m.type === "error")).code).toBe("stale_revision");
     const id = msgId();
-    leader.h.send({ type: "game.action", id, rev: 0, action: { type: "lead", cards: [hand[0]] } });
-    expect((await leader.h.next((m) => m.type === "game" && m.rev === 1)).rev).toBe(1);
+    leader.h.send({ type: "game.action", id, rev: 1, action: { type: "lead", cards: [hand[0]] } });
+    expect((await leader.h.next((m) => m.type === "game" && m.rev === 2)).rev).toBe(2);
     await leader.h.next((m) => m.type === "ack" && m.id === id);
     // Exact replay: acknowledged again, but not applied a second time.
-    leader.h.send({ type: "game.action", id, rev: 0, action: { type: "lead", cards: [hand[0]] } });
+    leader.h.send({ type: "game.action", id, rev: 1, action: { type: "lead", cards: [hand[0]] } });
     await leader.h.next((m) => m.type === "ack" && m.id === id);
     await new Promise((r) => setTimeout(r, 200));
-    expect(leader.h.messages.some((m) => m.type === "game" && m.rev === 2)).toBe(false);
+    expect(leader.h.messages.some((m) => m.type === "game" && m.rev === 3)).toBe(false);
   });
 
   it("rejects illegal moves (cards not in hand)", async () => {
@@ -189,7 +196,7 @@ describe("authoritative game play", () => {
     const leader = aLeads ? A : B;
     const hand: string[] = (aLeads ? ga : gb).view.you.hand;
     const notMine = ["AS", "AH", "AD", "AC", "TS", "TH"].find((c) => !hand.includes(c))!;
-    leader.h.send({ type: "game.action", id: msgId(), rev: 0, action: { type: "lead", cards: [notMine] } });
+    leader.h.send({ type: "game.action", id: msgId(), rev: 1, action: { type: "lead", cards: [notMine] } });
     expect((await leader.h.next((m) => m.type === "error")).code).toBe("card_not_in_hand");
   });
 
@@ -202,8 +209,8 @@ describe("authoritative game play", () => {
     const seatA = A.hello.you.seat as number;
     // Make sure it is player A's turn so the bot must act for A.
     if (ga.view.toAct !== seatA) {
-      B.h.send({ type: "game.action", id: msgId(), rev: 0, action: { type: "lead", cards: [gb.view.you.hand[0]] } });
-      await B.h.next((m) => m.type === "game" && m.rev === 1);
+      B.h.send({ type: "game.action", id: msgId(), rev: 1, action: { type: "lead", cards: [gb.view.you.hand[0]] } });
+      await B.h.next((m) => m.type === "game" && m.rev === 2);
     }
     A.h.ws.close(1000, "bye");
     // The bot takes over and plays for seat A; B observes the revision advancing.
