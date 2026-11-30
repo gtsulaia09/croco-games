@@ -41,4 +41,6 @@ Rules as implemented in `packages/game-engine/src/games/joker` (source: owner's 
 ## Ambiguities and interpretations
 - **Pairs scoring**: team score = the partners' sum, and no rule changes (owner's decision). Partners do not see each other's cards, and premia and erasures are not shared.
 - **Pairs tie**: both teams share 1st place.
-- The other interpretations are listed in `docs/games/GAME_RULES.md` §1.
+- **Last trick**: any player or spectator can open the last trick taken (the four cards in play order, how a joker was played and who took it). Presentation only, from the public view.
+- **Score sheet (ოქმი)**: a deal's cell shows the points as written (300, 30, −500) with the bid in its corner; sums are shown in hundreds (300 → 3.0). Erased deals are struck through and a premia deal carries a star. Presentation only: the engine keeps whole points.
+- **House rules vs pagat.com**: pagat's base game has no ხიშტი (a failed bid with no trick scores 0, `hist: "none"`), and its premia only adds the best deal without erasing others (`setBonus: "simple"`); its nine-card trump is the dealer's last card (`nineTrump: "lastCard"`). The defaults here (−100 × cards, erase-last, declared trump) are the owner's table rules. See `docs/games/RULES_AUDIT.md`.
