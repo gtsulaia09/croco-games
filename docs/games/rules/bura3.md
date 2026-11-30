@@ -10,16 +10,19 @@ board: `apps/web/src/games/Bura3Board.tsx` · source: `game-rulesPrompt.md`, "3-
 - Card strength (separate from points): inside a suit A > T > K > Q > J. Any trump beats any
   non-trump. A card of another non-trump suit never beats.
 
-## Start of every hand: colour call
-1. The engine draws (secure RNG) which player calls the colour.
-2. That player calls RED or BLACK.
-3. The pack is shuffled; three cards each are dealt one at a time, alternating (the caller's
-   opponent first). The next card is turned face up: its suit is trump. It lies at the bottom of
-   the stock and is the last card drawn.
-4. The call is checked against the colour of that trump card (hearts/diamonds red,
-   spades/clubs black). Correct → the caller leads. Wrong → the opponent leads.
-5. No call in time → the engine draws the first player at random (it is not a loss).
-All of this is decided by the server; the client only sends the colour.
+## Who starts: one colour call per match
+1. The table creator calls RED or BLACK once, when creating the room (`firstColor`). Nobody is
+   asked again during the match.
+2. Every hand: the pack is shuffled; three cards each are dealt one at a time, alternating (the
+   opponent of the hand's starter first; in the first hand the creator's opponent first). The next
+   card is turned face up: its suit is trump. It lies at the bottom of the stock and is the last
+   card drawn.
+3. First hand: the creator's colour is checked against the colour of that trump card
+   (hearts/diamonds red, spades/clubs black). Correct → the creator makes the first move.
+   Wrong → the opponent does.
+4. Every later hand is started by the winner of the previous hand. After a drawn hand the same
+   player starts again.
+All of this is decided by the server from the room's configuration.
 
 ## Playing a trick
 - The leader plays 1, 2 or 3 cards of one suit, in any order (never more cards than the
@@ -77,20 +80,21 @@ All of this is decided by the server; the client only sends the colour.
 ## Clock
 - 30 s per turn (15 s with "fast game") plus one 60 s time bank per player for the whole match;
   time beyond the turn allowance drains the bank, which is never reset.
-- When turn time and bank are both used up the player loses the match (`forfeit`). During the
-  colour call the timeout is the random starter draw instead.
+- When turn time and bank are both used up the player loses the match (`forfeit`). (Games saved
+  during the old per-hand colour call still finish it: its timeout is the random starter draw.)
 - Without the rule clock (current room timer) a timeout plays a conservative move: random
   starter, accept an offer, show a bura, cheapest face-down answer, or the cheapest single lead.
 
 ## Table options
-`targetPoints` (1/3/5/7/9/11), `malutkaMode` (outOfTurn / byTurn),
+`targetPoints` (1/3/5/7/9/11), `firstColor` (red / black, the creator's colour call), `malutkaMode` (outOfTurn / byTurn),
 `royalBura`, `fast`, `memoryAid` (shows the points of the face-up cards in your own pile; hidden
 cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `gameType` and `raises` are ignored (calls are always on);
 `deck` and `closedDiscards` are ignored (20-card pack and face-down surrender are the rule).
 
 ## Ambiguities and interpretations
-- **Colour call target**: the guess is checked against the colour of the turned trump card.
-- **Deal order**: the caller's opponent receives the first card.
+- **Colour call target**: the creator's colour is checked against the first hand's turned trump card.
+- **Deal order**: the opponent of the hand's starter receives the first card (first hand: the creator's opponent).
+- **Drawn hand**: the player who started it starts the next one.
 - **Hidden cards and the thrower**: hidden from all views, the thrower's included (strictest reading).
 - **Var timing**: allowed whenever it is your turn (leading or answering), not only after a won trick.
 - **No var before the cards run out**: more points win, equal is a draw (previous behaviour kept).

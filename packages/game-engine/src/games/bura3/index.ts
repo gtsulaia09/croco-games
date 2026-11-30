@@ -3,10 +3,11 @@
  * implemented in docs/games/rules/bura3.md):
  *  - 20-card pack (T, J, Q, K, A in four suits), A 11 · T 10 · K 4 · Q 3 · J 2 = 120 card points;
  *    strength inside a suit A > T > K > Q > J, any trump beats any non-trump (strength ≠ points);
- *  - every hand starts with a colour call: a randomly selected player calls RED or BLACK; three
+ *  - the table creator calls RED or BLACK once, when the room is created (`firstColor`); three
  *    cards each are dealt one at a time, alternating, and the next card is turned for trump (it
- *    lies at the bottom of the stock). A correct call (colour of the trump card) leads, a wrong one
- *    gives the lead to the opponent; no call in time → the engine draws the starter at random;
+ *    lies at the bottom of the stock). In the first hand a correct call (colour of the trump card)
+ *    gives the creator the first move, a wrong one gives it to the opponent. Every later hand is
+ *    started by the winner of the previous hand (after a drawn hand, by the same starter);
  *  - lead 1–3 cards of one suit; the opponent answers with the same number. The answer takes the
  *    trick only if every led card is beaten one-for-one by a distinct higher card of its suit or a
  *    trump; otherwise the leader takes it. Cards that do not beat are surrendered FACE DOWN: nobody
@@ -90,6 +91,11 @@ const configObject = z.strictObject({
   fast: z.boolean().default(false),
   /** Show players the known points in their own pile (hidden cards are never counted). */
   memoryAid: z.boolean().default(false),
+  /**
+   * The table creator's colour call, made once when the room is created: if the first hand's trump
+   * card has this colour the creator (seat 0) moves first, otherwise the opponent does.
+   */
+  firstColor: z.enum(["red", "black"]).default("red"),
 });
 
 export const bura3ConfigSchema = z.preprocess((raw) => {
@@ -185,8 +191,11 @@ export interface Bura3State {
   hidden: Card[][];
   tricksWon: number[];
   leader: number;
-  /** Player calling the colour this hand. */
+  /** Who made the first move of the current hand (the previous hand's winner starts the next). */
+  starter?: number;
+  /** Player calling the colour this hand (only games saved before the colour became a room option). */
   chooser: number | null;
+  /** The first hand's colour call (null in later hands). */
   colorPick: Bura3ColorPick | null;
   phase: Bura3Phase;
   trick: Trick | null;
@@ -242,6 +251,8 @@ export interface Bura3View {
 }
 
 const other = (s: number) => 1 - s;
+/** The table creator always sits at engine seat 0 (the room rotates the table at match start). */
+const CREATOR_SEAT = 0;
 
 function clockFor(config: Pick<Bura3Config, "fast">): GameClock {
   return { turnMs: config.fast ? FAST_TURN_MS : TURN_MS, bankMs: BANK_MS };
@@ -251,7 +262,10 @@ function clockFor(config: Pick<Bura3Config, "fast">): GameClock {
 // Hand flow
 // ---------------------------------------------------------------------------------------------
 
-/** A new hand: nothing is dealt until the selected player has called a colour. */
+/**
+ * A new hand. The first hand's starter comes from the creator's colour call (a room option); every
+ * later hand is started by the winner of the previous one (a drawn hand: the same starter again).
+ */
 function startHand(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
   state.handNumber += 1;
   state.hands = [[], []];
@@ -268,35 +282,59 @@ function startHand(state: Bura3State, ctx: EngineContext, events: PublicEvent[])
   state.offer = null;
   state.offerRight = null;
   state.colorPick = null;
-  state.chooser = ctx.rng.int(PLAYERS);
-  state.leader = state.chooser;
-  state.phase = "color";
-  events.push({ type: "hand_start", handNumber: state.handNumber, chooser: state.chooser });
+  state.chooser = null;
+  events.push({ type: "hand_start", handNumber: state.handNumber, chooser: null });
+  if (state.handNumber === 1) {
+    deal(state, CREATOR_SEAT, ctx, events, (trumpColor) => {
+      const color = state.config.firstColor;
+      const correct = color === trumpColor;
+      const starter = correct ? CREATOR_SEAT : other(CREATOR_SEAT);
+      state.colorPick = { seat: CREATOR_SEAT, color, trumpColor, correct, starter };
+      return starter;
+    });
+    return;
+  }
+  const previous = state.lastHand?.winner ?? null;
+  const starter = previous ?? state.starter ?? state.leader;
+  deal(state, starter, ctx, events, () => starter);
 }
 
 /**
- * Deal (one card at a time, alternating, the chooser's opponent first), turn the trump and decide
- * the starter from the call. `color` null = no call: the starter is drawn with the engine's RNG.
+ * Deal three cards each (one at a time, alternating, the opponent of `receivesLast` first), turn
+ * the next card for trump (it lies face up at the bottom of the stock and is drawn last) and give
+ * the first move to `pickStarter(trump colour)`.
  */
-function resolveColor(state: Bura3State, color: Bura3Color | null, ctx: EngineContext, events: PublicEvent[]): void {
-  const chooser = state.chooser!;
+function deal(state: Bura3State, receivesLast: number, ctx: EngineContext, events: PublicEvent[], pickStarter: (trumpColor: Bura3Color) => number): void {
   const deck = shuffle(BURA_DECK_20, ctx.rng);
-  const first = other(chooser);
-  for (let r = 0; r < HAND; r++) for (const s of [first, chooser]) state.hands[s]!.push(deck.pop()!);
+  const first = other(receivesLast);
+  for (let r = 0; r < HAND; r++) for (const s of [first, receivesLast]) state.hands[s]!.push(deck.pop()!);
   const trumpCard = deck.pop()!;
   state.trumpCard = trumpCard;
   state.trump = suitOf(trumpCard);
-  // The trump card lies face up at the bottom of the stock and is drawn last.
   state.stock = [trumpCard, ...deck];
-  const trumpColor = colorOfSuit(state.trump);
-  const correct = color === null ? null : color === trumpColor;
-  const starter = correct === null ? ctx.rng.int(PLAYERS) : correct ? chooser : other(chooser);
-  state.colorPick = { seat: chooser, color, trumpColor, correct, starter };
+  const starter = pickStarter(colorOfSuit(state.trump));
   state.leader = starter;
+  state.starter = starter;
   state.phase = "lead";
-  events.push({ type: "color", seat: chooser, color, correct, starter, trumpCard });
+  const pick = state.colorPick;
+  if (pick) events.push({ type: "color", seat: pick.seat, color: pick.color, correct: pick.correct, starter, trumpCard });
   events.push({ type: "deal", handNumber: state.handNumber, trumpCard, starter });
   checkRoyalBura(state, events);
+}
+
+/**
+ * Games saved while a per-hand colour call was pending: the chooser's call (or, with no call in
+ * time, a random draw) still decides that hand's starter.
+ */
+function resolveColor(state: Bura3State, color: Bura3Color | null, ctx: EngineContext, events: PublicEvent[]): void {
+  const chooser = state.chooser ?? CREATOR_SEAT;
+  deal(state, chooser, ctx, events, (trumpColor) => {
+    const correct = color === null ? null : color === trumpColor;
+    const starter = correct === null ? ctx.rng.int(PLAYERS) : correct ? chooser : other(chooser);
+    state.colorPick = { seat: chooser, color, trumpColor, correct, starter };
+    return starter;
+  });
+  state.chooser = null;
 }
 
 const hasBura = (state: Bura3State, seat: number) =>
