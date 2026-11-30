@@ -99,13 +99,13 @@ ratelimits = [
   { name = "RL_IP", namespace_id = "3005", simple = { limit = 900, period = 60 } },
 ]
 
-# Production: only the production site origins (workers.dev and croco.run.place). Never the GitHub Pages demo origin.
-# The API is served on workers.dev (no custom domain yet); the site is the static-assets Worker
-# in apps/web (wrangler.jsonc), https://croco-games.giowulaia76.workers.dev.
+# Production: custom domains are attached via Cloudflare Worker Custom Domains.
+# corpo-games.org + www.corpo-games.org → croco-games worker
+# api.corpo-games.org → croco-games-api worker
 [env.production]
 name = "croco-games-api"
 workers_dev = true
-vars = { ENVIRONMENT = "production", FIREBASE_PROJECT_ID = "croco-games", FIREBASE_AUTH_DOMAIN = "croco-games.firebaseapp.com", FIREBASE_APP_ID = "1:448596738408:web:97d236dd816620570f56dd", ALLOWED_ORIGINS = "https://croco-games.giowulaia76.workers.dev,https://www.croco.run.place,https://croco.run.place" }
+vars = { ENVIRONMENT = "production", FIREBASE_PROJECT_ID = "croco-games", FIREBASE_AUTH_DOMAIN = "croco-games.firebaseapp.com", FIREBASE_APP_ID = "1:448596738408:web:97d236dd816620570f56dd", ALLOWED_ORIGINS = "https://croco-games.giowulaia76.workers.dev,https://corpo-games.org,https://www.corpo-games.org" }
 d1_databases = [{ binding = "DB", database_name = "croco-games-prod", database_id = "593eecc2-6963-4c1c-b7c0-0d16f5f8e2da", migrations_dir = "../../database/migrations" }]
 durable_objects.bindings = [{ name = "ROOM", class_name = "RoomDO" }, { name = "LOBBY", class_name = "LobbyDO" }, { name = "GAME_CHAT", class_name = "GameChatDO" }]
 ratelimits = [

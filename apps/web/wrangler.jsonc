@@ -1,6 +1,7 @@
-// The web app as a static-assets Worker (Cloudflare's successor to Pages):
-// https://croco-games.giowulaia76.workers.dev. Build first (`vite build` with the VITE_* values),
-// then `wrangler deploy` from this folder. `dist/_headers` (CSP, HSTS, …) is applied by Cloudflare.
+// The web app as a static-assets Worker (Cloudflare's successor to Pages).
+// Custom domains corpo-games.org and www.corpo-games.org are attached via
+// Cloudflare Worker Custom Domains (not routes) — no routes block needed here.
+// Build first (`vite build` with the VITE_* values), then `wrangler deploy`.
 {
   "name": "croco-games",
   "compatibility_date": "2026-11-01",
