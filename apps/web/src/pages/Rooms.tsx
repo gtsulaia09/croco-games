@@ -61,7 +61,7 @@ function RoomBrowser({ game }: { game: GameType }) {
   }
 
   return (
-    <div className="grid gap-4 fade-in">
+    <div className="grid grid-cols-1 gap-4 fade-in">
       {/* Game Server Browser Banner */}
       <section className="card hero-surface relative overflow-hidden p-4 sm:p-5">
         <div className="absolute right-0 top-0 bottom-0 w-72 opacity-55 pointer-events-none hidden sm:block">
@@ -79,7 +79,7 @@ function RoomBrowser({ game }: { game: GameType }) {
           <Link to="/" className="btn-secondary btn-sm px-3">
             <ArrowLeft size={14} /> {t("rooms.backToGames")}
           </Link>
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-56">
             <span className="size-10 rounded-xl bg-surface-3/85 border border-line flex items-center justify-center shrink-0">
               <GameBadgeIcon game={game} size={22} />
             </span>
@@ -89,10 +89,10 @@ function RoomBrowser({ game }: { game: GameType }) {
             </div>
           </div>
           <div className="ml-auto flex gap-2 flex-wrap">
-            <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)}>
+            <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("rooms.joinWithCode")} title={t("rooms.joinWithCode")}>
               <KeyRound size={14} /> <span className="hidden sm:inline">{t("rooms.joinWithCode")}</span>
             </button>
-            <button className="btn-secondary btn-sm" onClick={() => void load()}>
+            <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
               <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
             </button>
             <button className="btn-primary btn-sm" onClick={() => setCreating(true)}>
@@ -102,21 +102,21 @@ function RoomBrowser({ game }: { game: GameType }) {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-        <div className="grid gap-4 min-w-0">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] items-start">
+        <div className="grid grid-cols-1 gap-4 min-w-0">
           {/* Search & Capsule Filter Strip */}
           <div className="card p-3 flex flex-wrap gap-2.5 items-center">
             <div className="relative w-full sm:w-64">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
               <input className="input pl-9 h-9 text-xs" placeholder={t("rooms.searchPlaceholder")} value={q} maxLength={40} onChange={(e) => setQ(e.target.value)} aria-label={t("common.search")} />
             </div>
-            <div className="flex flex-wrap gap-1 p-1 rounded-2xl bg-surface-3/90 border border-line/80" role="tablist">
+            <div className="flex gap-1 p-1 rounded-2xl bg-surface-3/90 border border-line/80 min-w-0 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] sm:flex-wrap" role="tablist">
               {FILTERS.map((f) => (
                 <button
                   key={f}
                   role="tab"
                   aria-selected={filter === f}
-                  className="seg-pill !h-7.5 !px-3"
+                  className="seg-pill !h-8 !px-3 shrink-0"
                   onClick={() => setFilter(f)}
                 >
                   {t(`rooms.filters.${f}`)}
@@ -134,7 +134,44 @@ function RoomBrowser({ game }: { game: GameType }) {
             ) : rooms.length === 0 ? (
               <EmptyState icon={<Users size={20} />}>{t("rooms.empty")}</EmptyState>
             ) : (
-              <table className="w-full text-sm">
+              <>
+              {/* One compact row per room; the full table needs the width of an xl screen next to the chat. */}
+              <ul className="xl:hidden divide-y divide-line/70">
+                {rooms.map((r) => {
+                  const full = r.players >= r.maxPlayers;
+                  return (
+                    <li key={r.id} className="flex items-center gap-3 px-3.5 py-3">
+                      <RoomAccessIcon room={r} />
+                      <button type="button" className="min-w-0 flex-1 text-left rounded-lg" onClick={() => setDetailsFor(r)} aria-label={`${r.name} · ${t("rooms.details")}`}>
+                        <span className="block font-bold text-white truncate">{r.name}</span>
+                        <span className="flex items-center gap-1.5 text-[11.5px] text-muted mt-0.5 min-w-0">
+                          <span className="truncate">{r.host.username}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className={`tabular-nums font-semibold shrink-0 ${full ? "text-danger" : "text-text-2"}`}>
+                            {r.players}/{r.maxPlayers}
+                          </span>
+                          {r.phase === "playing" && <span className="text-gold font-semibold shrink-0">· {t("rooms.status.playing")}</span>}
+                          {r.spectators > 0 && (
+                            <span className="inline-flex items-center gap-0.5 shrink-0">
+                              · <Eye size={11} /> {r.spectators}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      {!full && r.phase === "waiting" ? (
+                        <button className="btn-primary btn-sm shrink-0" onClick={() => (r.hasPassword ? setPasswordFor(r) : void join(r).catch(setError))}>
+                          {t("rooms.join")}
+                        </button>
+                      ) : r.allowSpectators ? (
+                        <button className="btn-secondary btn-sm shrink-0" onClick={() => void join(r, { asSpectator: true }).catch(setError)}>
+                          <Eye size={14} /> {t("rooms.spectate")}
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+              <table className="hidden xl:table w-full text-sm">
                 <thead className="bg-surface-2/75 text-muted text-[11px] uppercase tracking-wider border-b border-line">
                   <tr>
                     <th className="text-left px-3.5 py-3 w-10" aria-label={t("rooms.cols.access")} />
@@ -142,7 +179,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                     <th className="text-left px-3 py-3 hidden md:table-cell">{t("rooms.cols.host")}</th>
                     <th className="text-left px-3 py-3">{t("rooms.cols.players")}</th>
                     <th className="text-left px-3 py-3 hidden sm:table-cell">{t("rooms.cols.status")}</th>
-                    <th className="text-left px-3 py-3 hidden lg:table-cell">{t("rooms.cols.stage")}</th>
+                    <th className="text-left px-3 py-3 hidden 2xl:table-cell">{t("rooms.cols.stage")}</th>
                     <th className="px-3.5 py-3" />
                   </tr>
                 </thead>
@@ -153,26 +190,16 @@ function RoomBrowser({ game }: { game: GameType }) {
                     return (
                       <tr key={r.id} className="table-row hover:bg-surface-hover/60">
                         <td className="px-3.5 py-3">
-                          {r.visibility === "invite" ? (
-                            <span className="inline-flex size-7.5 rounded-xl bg-accent/14 border border-accent/30 text-accent items-center justify-center" title={t("create.invite")}>
-                              <Mail size={13} />
-                            </span>
-                          ) : r.hasPassword ? (
-                            <span className="inline-flex size-7.5 rounded-xl bg-warning/14 border border-warning/35 text-warning items-center justify-center" title={t("rooms.filters.password")}>
-                              <Lock size={13} />
-                            </span>
-                          ) : (
-                            <span className="inline-flex size-7.5 rounded-xl bg-primary/12 border border-primary/25 text-primary items-center justify-center" title={t("create.public")}>
-                              <Globe size={13} />
-                            </span>
-                          )}
+                          <RoomAccessIcon room={r} />
                         </td>
-                        <td className="px-3 py-3">
-                          <div className="font-bold text-white max-w-[14rem] truncate">{r.name}</div>
+                        <td className="px-3 py-3 max-w-0 w-full">
+                          <div className="font-bold text-white truncate" title={r.name}>
+                            {r.name}
+                          </div>
                           <div className="text-[11px] text-muted md:hidden truncate">{r.host.username}</div>
                         </td>
                         <td className="px-3 py-3 hidden md:table-cell">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 max-w-44 min-w-0">
                             <Avatar id={r.host.avatar} size={24} />
                             <UserName user={r.host} className="text-xs font-semibold text-text-2" />
                           </div>
@@ -194,7 +221,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                         </td>
                         <td className="px-3 py-3 hidden sm:table-cell">
                           <span
-                            className={`chip border ${
+                            className={`chip border whitespace-nowrap ${
                               r.phase === "playing"
                                 ? "bg-gold/14 text-gold border-gold/35"
                                 : full
@@ -205,7 +232,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                             {r.phase === "playing" ? t("rooms.status.playing") : full ? t("rooms.status.full") : t("rooms.status.waiting")}
                           </span>
                         </td>
-                        <td className="px-3 py-3 hidden lg:table-cell text-muted text-xs">{r.stage ?? "—"}</td>
+                        <td className="px-3 py-3 hidden 2xl:table-cell text-muted text-xs whitespace-nowrap">{r.stage ?? "—"}</td>
                         <td className="px-3.5 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <button className="btn-ghost btn-sm size-8.5 px-0" onClick={() => setDetailsFor(r)} title={t("rooms.details")} aria-label={t("rooms.details")}>
@@ -228,6 +255,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                   })}
                 </tbody>
               </table>
+              </>
             )}
           </div>
         </div>
@@ -249,6 +277,22 @@ function RoomBrowser({ game }: { game: GameType }) {
       <InviteCodeDialog open={inviteOpen} onClose={() => setInviteOpen(false)} onCode={(code) => navigate(`/invite/${encodeURIComponent(code)}`)} />
       <CreateRoomDialog game={game} open={creating} onClose={() => setCreating(false)} onCreated={(id) => navigate(`/room/${id}`)} />
     </div>
+  );
+}
+
+/** Public / password / invite-only marker of a room (list rows and table). */
+function RoomAccessIcon({ room }: { room: RoomSummary }) {
+  const t = useT();
+  const [cls, label, Icon] =
+    room.visibility === "invite"
+      ? (["bg-accent/14 border-accent/30 text-accent", t("create.invite"), Mail] as const)
+      : room.hasPassword
+        ? (["bg-warning/14 border-warning/35 text-warning", t("rooms.filters.password"), Lock] as const)
+        : (["bg-primary/12 border-primary/25 text-primary", t("create.public"), Globe] as const);
+  return (
+    <span className={`inline-flex size-8 shrink-0 rounded-xl border items-center justify-center ${cls}`} title={label} role="img" aria-label={label}>
+      <Icon size={14} />
+    </span>
   );
 }
 
@@ -285,9 +329,9 @@ function RoomDetailsDialog({ room, onClose, onJoin }: { room: RoomSummary | null
   const full = room.players >= room.maxPlayers;
   return (
     <Modal open onClose={onClose} title={t("rooms.details")}>
-      <dl className="grid grid-cols-2 gap-y-2.5 text-sm mb-5 panel-inset p-4">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm mb-5 panel-inset p-4">
         <dt className="text-muted text-xs">{t("rooms.cols.name")}</dt>
-        <dd className="font-bold text-white truncate">{room.name}</dd>
+        <dd className="font-bold text-white break-words">{room.name}</dd>
         <dt className="text-muted text-xs">{t("rooms.cols.host")}</dt>
         <dd><UserName user={room.host} /></dd>
         <dt className="text-muted text-xs">{t("rooms.cols.players")}</dt>
@@ -299,7 +343,7 @@ function RoomDetailsDialog({ room, onClose, onJoin }: { room: RoomSummary | null
         <dt className="text-muted text-xs">{t("rooms.cols.stage")}</dt>
         <dd>{room.stage ?? "—"}</dd>
       </dl>
-      <div className="flex gap-2 justify-end">
+      <div className="flex flex-wrap gap-2 justify-end">
         {room.allowSpectators && (
           <button className="btn-secondary" onClick={() => onJoin(room, true)}>
             <Eye size={14} /> {t("rooms.spectate")}
@@ -322,7 +366,7 @@ function InviteCodeDialog({ open, onClose, onCode }: { open: boolean; onClose():
   return (
     <Modal open={open} onClose={onClose} title={t("rooms.joinWithCode")}>
       <form
-        className="grid gap-3.5"
+        className="grid grid-cols-1 gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (extracted.length >= 22) {
@@ -348,7 +392,7 @@ function PasswordDialog({ room, onClose, onJoin }: { room: RoomSummary | null; o
   return (
     <Modal open={Boolean(room)} onClose={onClose} title={t("rooms.passwordPrompt")}>
       <form
-        className="grid gap-3.5"
+        className="grid grid-cols-1 gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           onJoin(password).catch(setError);
@@ -411,8 +455,21 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
 
   const players = allowedSeatCounts(game);
   return (
-    <Modal open={open} onClose={onClose} title={t("create.title", { game: t(`games.${game}.name`) })} wide>
-      <form onSubmit={(e) => void submit(e)} className="grid gap-4">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("create.title", { game: t(`games.${game}.name`) })}
+      wide
+      footer={
+        <div className="grid grid-cols-1 gap-2.5">
+          <ErrorText error={error} />
+          <button type="submit" form="create-room-form" className="btn-primary btn-lg w-full" disabled={busy}>
+            {t("create.submit")}
+          </button>
+        </div>
+      }
+    >
+      <form id="create-room-form" onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-4">
         {/* Group 1: Room Basics */}
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2 text-xs font-extrabold uppercase tracking-wider text-primary">{t("ui.roomBasics")}</div>
@@ -483,7 +540,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         {/* Group 4: Game-Specific Options */}
-        <fieldset className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
+        <fieldset className="panel-inset p-4 grid sm:grid-cols-2 gap-3 min-w-0">
           <legend className="text-xs font-extrabold uppercase tracking-wider text-gold px-1">{t("create.gameOptions")}</legend>
           {GAME_OPTIONS[game].map((opt) => (
             <div key={opt.key}>
@@ -526,11 +583,6 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
             </div>
           ))}
         </fieldset>
-
-        <ErrorText error={error} />
-        <button className="btn-primary btn-lg w-full" disabled={busy}>
-          {t("create.submit")}
-        </button>
       </form>
     </Modal>
   );

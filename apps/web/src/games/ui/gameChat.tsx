@@ -4,7 +4,7 @@ import { useT } from "../../i18n";
 
 /**
  * The in-game chat launcher. The page around a board (a room or practice) provides it and shows
- * a large floating "ჩატი" button with the unread count that opens the chat window.
+ * a "ჩატი" button with the unread count in its own top bar, which opens the chat window.
  */
 export interface GameChatLauncher {
   open: boolean;
@@ -24,17 +24,28 @@ export function UnreadBadge({ n }: { n: number }) {
 }
 
 /**
- * The floating chat button over the game: always in the bottom-right corner, with the unread
- * count. Hidden while the chat window is open (the window has its own close button).
+ * The chat button of a game's top bar (practice bar / room header). It lives in the bar — never
+ * floating over the table — so it can not cover cards or controls at any screen size. The label
+ * hides on narrow bars; the unread count stays as a badge on the icon.
  */
-export function ChatFab() {
+export function GameChatButton({ className = "" }: { className?: string }) {
   const t = useT();
   const chat = useGameChatLauncher();
-  if (!chat || chat.open) return null;
+  if (!chat) return null;
+  const label = chat.unread > 0 ? `${t("chat.open")} (${chat.unread})` : t("chat.open");
   return (
-    <button type="button" className="pchat-fab" data-unread={chat.unread > 0 ? "true" : "false"} onClick={chat.toggle} aria-expanded={false} aria-label={t("chat.open")}>
-      <MessageSquare size={20} />
-      <span className="pchat-fab-label">{t("chat.title")}</span>
+    <button
+      type="button"
+      className={`gchat-btn ${className}`}
+      data-unread={chat.unread > 0 ? "true" : "false"}
+      data-open={chat.open ? "true" : "false"}
+      onClick={chat.toggle}
+      aria-expanded={chat.open}
+      aria-label={label}
+      title={t("chat.title")}
+    >
+      <MessageSquare size={16} aria-hidden="true" />
+      <span className="gchat-btn-label">{t("chat.title")}</span>
       <UnreadBadge n={chat.unread} />
     </button>
   );

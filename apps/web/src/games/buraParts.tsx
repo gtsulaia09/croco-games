@@ -148,10 +148,10 @@ export function CapturedPile({ count, label }: { count: number; label: string })
   );
 }
 
-export function Meter({ value, max, tone = "brand", label }: { value: number; max: number; tone?: "brand" | "gold" | "warn" | "danger"; label: ReactNode }) {
+export function Meter({ value, max, tone = "brand", label, title }: { value: number; max: number; tone?: "brand" | "gold" | "warn" | "danger"; label: ReactNode; title?: string }) {
   const pct = Math.max(0, Math.min(100, Math.round((value / Math.max(1, max)) * 100)));
   return (
-    <span className="pmeter">
+    <span className="pmeter" title={title}>
       <span className="pmeter-label">{label}</span>
       <span className="pmeter-bar" data-tone={tone} aria-hidden="true">
         <i style={{ width: `${pct}%` }} />

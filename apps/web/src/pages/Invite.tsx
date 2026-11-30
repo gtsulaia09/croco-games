@@ -36,8 +36,8 @@ export default function Invite() {
         <span className={`chip absolute top-3.5 left-3.5 ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
       </div>
       <div className="p-6 grid gap-4 text-center">
-        <h1 className="text-xl font-black text-white">{room.name}</h1>
-        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-full px-3.5 py-1.5 mx-auto">
+        <h1 className="text-xl font-black text-white break-words">{room.name}</h1>
+        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-full px-3.5 py-1.5 mx-auto max-w-full min-w-0">
           <Avatar id={room.host.avatar} size={24} />
           <UserName user={room.host} />
         </div>

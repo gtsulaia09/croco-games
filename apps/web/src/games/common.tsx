@@ -158,7 +158,7 @@ export function SeatTag({
           </span>
         )}
         {dealer && (
-          <span className="seat-badge !bg-[#f3efe4] !text-[#111] text-[9px] font-black" title={t("ui.dealer")}>
+          <span className="seat-badge !bg-[#f3efe4] !text-[#111] text-[11px] font-black" title={t("ui.dealer")}>
             D
           </span>
         )}

@@ -143,6 +143,41 @@ button.hud-chip:hover {
   background: var(--gold);
 }
 
+/* Narrow boards: one HUD row; the turn pill is never cut, the facts scroll sideways */
+@container (max-width: 640px) {
+  .hud {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .turn-pill {
+    flex: none;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    font-size: 12.5px;
+  }
+
+  .hud-info {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: safe flex-end;
+    min-width: 0;
+    margin-left: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .hud-info::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-info > * {
+    flex: none;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * Table frame: rail (wood / leather / lacquer) around a felt surface
  * ------------------------------------------------------------------------- */
@@ -1073,10 +1108,108 @@ button.hud-chip:hover {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.bet-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bet-presets > .hud-chip {
+  height: 36px;
+  min-width: 52px;
+  justify-content: center;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.bet-amount {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 420px;
+}
+
+/* The bet slider: a full-height touch target with a large thumb (the track stays slim) */
 .bet-range {
-  width: min(220px, 60vw);
+  flex: 1 1 auto;
+  min-width: 120px;
+  height: 40px;
+  margin: 0;
+  background: transparent;
   accent-color: var(--brand-hi);
   cursor: pointer;
+  touch-action: pan-y;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.bet-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.bet-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.bet-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: #f3efe6;
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.bet-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f3efe6;
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.bet-range:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+.bet-input {
+  flex: none;
+  width: 104px;
+  height: 40px;
+  font-size: 15px;
+}
+
+@media (pointer: coarse) {
+  .bet-range {
+    height: 44px;
+  }
+
+  .bet-range::-webkit-slider-thumb {
+    width: 30px;
+    height: 30px;
+    margin-top: -12px;
+  }
+
+  .bet-presets > .hud-chip {
+    height: 40px;
+  }
+
+  .bet-input {
+    height: 44px;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1333,7 +1466,8 @@ button.chain-end {
  * Backgammon wrapper (the board itself is an SVG)
  * ------------------------------------------------------------------------- */
 .bg-layout {
-  --bg-w: min(100%, max(460px, calc((100dvh - 300px) * 1.59)));
+  /* The board fits the stage height: HUD and the dice bar take ~150px (board ratio 1.59) */
+  --bg-w: min(100%, max(420px, calc((var(--stage-h, 100dvh) - 162px) * 1.59)));
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--bg-w) minmax(0, 1fr);
   grid-template-areas:
@@ -1500,7 +1634,30 @@ button.chain-end {
   }
 
   .bg-board {
-    max-width: 760px;
+    max-width: min(760px, max(300px, calc((var(--stage-h, 100dvh) - 240px) * 1.59)));
+  }
+}
+
+/* Short, wide screens (landscape phones): the seats beside the board, the board fits the height */
+@media (max-height: 560px) {
+  @container (min-width: 640px) {
+    .bg-layout {
+      --bg-w: min(100% - 200px, max(320px, calc((var(--stage-h, 100dvh) - 110px) * 1.59)));
+      grid-template-columns: minmax(0, 1fr) var(--bg-w) minmax(0, 1fr);
+      grid-template-areas:
+        "opp board ."
+        "me board .";
+      justify-items: stretch;
+    }
+
+    .bg-opp,
+    .bg-me {
+      justify-self: end;
+    }
+
+    .bg-board {
+      max-width: none;
+    }
   }
 }
 
@@ -1768,11 +1925,22 @@ button.chain-end {
 }
 
 /* Rule-defined chess clock (turn time + personal time bank), shown above the table. */
+/* One row; on narrow screens it scrolls sideways instead of wrapping (the room grid spaces it) */
 .game-clock {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.game-clock::-webkit-scrollbar {
+  display: none;
+}
+
+.game-clock-seat {
+  flex: none;
 }
 
 .game-clock-seat {
@@ -1821,4 +1989,498 @@ button.chain-end {
 .game-clock-bank[data-draining] {
   opacity: 1;
   color: var(--gold);
+}
+
+/* Short screens: slimmer HUD and gaps so the table and the hand keep the height */
+@media (max-height: 820px) {
+  .board {
+    gap: 6px;
+  }
+
+  .hud {
+    padding: 4px 6px;
+  }
+
+  .turn-pill {
+    height: 30px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Poker: the table, the hole cards and the action bar fit the stage height
+ * (--stage-h from GameStage: the viewport below the page bars). Placed last on purpose.
+ * ------------------------------------------------------------------------- */
+.board {
+  --sh: var(--stage-h, 100dvh);
+}
+
+.poker-dock .pcard,
+.poker-dock .pc-slot {
+  --cw: clamp(60px, min(6vw + 32px, calc(var(--sh) * 0.15)), 124px);
+}
+
+/* Stacked layout: the table gets what the HUD and the dock leave */
+.poker-table {
+  width: min(100%, 1180px, max(520px, calc((var(--sh) - 290px) * 2.5)));
+}
+
+/* Wide, short screens (laptops, landscape phones): the dock moves beside the table */
+@media (min-aspect-ratio: 3/2) and (min-width: 700px) {
+  .board:has(> .poker-table) {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+    align-items: center;
+  }
+
+  .board:has(> .poker-table) > * {
+    grid-column: 1 / -1;
+  }
+
+  .board:has(> .poker-table) > .poker-table {
+    grid-column: 1;
+    width: min(100%, 1180px, max(420px, calc((var(--sh) - 90px) * 2.5)));
+  }
+
+  .board:has(> .poker-table) > .poker-dock {
+    grid-column: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .poker-dock > .action-bar {
+    flex: none;
+    width: 100%;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+
+  /* The column is narrow: hole cards overlap instead of spreading out */
+  .poker-dock .hand {
+    --hand-step: calc(var(--cw) * 0.6);
+  }
+
+  .poker-dock .action-bar > .btn-lg {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  .poker-dock .bet-amount {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-aspect-ratio: 3/2) and (min-width: 700px) and (max-height: 560px) {
+  .poker-dock .pcard,
+  .poker-dock .pc-slot {
+    --cw: 52px;
+  }
+
+  .poker-dock .hand {
+    padding-top: 6px;
+    padding-bottom: 0;
+  }
+
+  .poker-dock .felt-label,
+  .poker-rule {
+    display: none;
+  }
+
+  .poker-dock .action-bar > .btn-lg {
+    height: 38px;
+  }
+
+  .poker-dock .action-bar > .action-hint {
+    font-size: 11.5px;
+  }
+
+  /* No room for the presets here: the slider and the amount field stay */
+  .bet-presets {
+    display: none;
+  }
+
+  .bet-row {
+    padding-top: 4px;
+  }
+
+  .bet-range,
+  .bet-input {
+    height: 36px;
+  }
+}
+
+/* Phones: a squarer table whose height follows the screen, and a compact action bar */
+@container (max-width: 620px) {
+  .poker-table {
+    width: 100%;
+    aspect-ratio: auto;
+    height: clamp(230px, calc(var(--sh) - 340px), 420px);
+  }
+
+  /* The rule reminder: one line (the full text is in its tooltip) */
+  .poker-rule {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .poker-rule > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The action bar sits beside the hole cards when there is room */
+  .poker-dock {
+    gap: 8px;
+  }
+
+  .poker-dock > .action-bar {
+    flex: 1 1 170px;
+  }
+
+  .poker-dock .pcard,
+  .poker-dock .pc-slot {
+    --cw: clamp(56px, calc(var(--sh) * 0.1), 70px);
+  }
+
+  /* Hole cards overlap a little so the action bar fits beside them */
+  .poker-dock .hand {
+    --hand-step: calc(var(--cw) * 0.62);
+    padding: 10px 0 2px;
+  }
+
+  .poker-dock > .action-bar {
+    gap: 6px;
+    padding: 7px 6px;
+  }
+
+  .poker-dock .action-bar > .btn-lg {
+    flex: 1 1 40%;
+    min-width: 0;
+    height: 42px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  .bet-row {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  /* Presets: one row that scrolls sideways when it does not fit */
+  .bet-presets {
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    width: 100%;
+    /* its width never widens the action bar (it scrolls instead) */
+    contain: inline-size;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .bet-presets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bet-presets > .hud-chip {
+    flex: none;
+    min-width: 44px;
+    padding: 0 10px;
+  }
+
+  .bet-amount {
+    flex-basis: 100%;
+    max-width: none;
+    gap: 8px;
+  }
+
+  .bet-range {
+    min-width: 90px;
+  }
+
+  .bet-input {
+    width: 82px;
+  }
+}
+
+/* The narrowest phones (and Omaha four hole cards): the action bar wraps under the hole cards,
+ * so the table gives way */
+@container (max-width: 359px) {
+  .poker-table {
+    height: clamp(240px, calc(var(--sh) - 470px), 420px);
+  }
+}
+
+@container (max-width: 620px) {
+  .board:has(.poker-dock .hand > .pcard:nth-child(4)) > .poker-table {
+    height: clamp(240px, calc(var(--sh) - 470px), 420px);
+  }
+}
+
+/*
+ * Poker on phones: the four action buttons share one row, the Omaha reminder under the hole cards
+ * steps aside (the rule line above the table says it), and on the narrowest phones the bet presets
+ * give way to the slider and the amount field, and the table may be a little lower.
+ */
+@container (max-width: 620px) {
+  .poker-dock .action-bar > .btn-lg {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 40px;
+    padding-inline: 4px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .poker-dock .action-bar > .btn-lg > svg {
+    display: none;
+  }
+
+  .poker-dock .action-hint {
+    font-size: 12px;
+  }
+
+  .poker-dock .felt-label {
+    display: none;
+  }
+
+  .poker-dock .hand {
+    padding-top: 6px;
+  }
+}
+
+@container (max-width: 399px) {
+  .bet-presets {
+    display: none;
+  }
+
+  .bet-row {
+    padding-top: 4px;
+  }
+
+  /* The action bar beside the hole cards: two buttons per row, labels may take two lines */
+  .poker-dock {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .poker-dock > :first-child {
+    flex: none;
+    align-self: center;
+  }
+
+  .poker-dock > .action-bar {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .poker-dock .action-bar > .btn-lg {
+    flex: 1 1 40%;
+    height: 40px;
+    font-size: 12px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .poker-dock .action-hint {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .poker-dock .bet-amount {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .poker-dock .bet-range {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .poker-dock .bet-input {
+    flex: none;
+    width: 60px;
+  }
+
+  /* Omaha's four hole cards overlap more so the bar keeps its room */
+  .poker-dock .hand:has(> .pcard:nth-child(4)) {
+    --hand-step: calc(var(--cw) * 0.42);
+  }
+
+  .board:has(> .poker-table) > .poker-table {
+    height: clamp(196px, calc(var(--sh) - 300px), 420px);
+  }
+
+  .board:has(.poker-dock .hand > .pcard:nth-child(4)) > .poker-table {
+    height: clamp(196px, calc(var(--sh) - 330px), 420px);
+  }
+}
+
+/*
+ * Dominoes on phones: bigger hand tiles (easier to tap, one row for a full hand), a tighter table
+ * (less padding around the chain, a lower minimum for the chain area).
+ */
+@container (max-width: 620px) {
+  .domino-rack {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 14px 8px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .domino-rack .domino {
+    --dh: clamp(30px, calc((100cqi - 40px) / 8.2), 38px);
+  }
+
+  .board:has(.domino-rack) .table-col {
+    gap: 6px;
+    padding: 8px 6px;
+  }
+
+  .board:has(.domino-rack) .table-col > :nth-child(2) {
+    min-height: 110px;
+    gap: 4px;
+  }
+
+  .board:has(.domino-rack) .domino-scroll {
+    padding: 16px 30px;
+  }
+
+  .board:has(.domino-rack) .opp-row {
+    gap: 6px 10px;
+  }
+
+  .board:has(.domino-rack) .dock {
+    gap: 6px;
+  }
+}
+
+/*
+ * Dominoes on landscape phones: the seats and the boneyard on the left, the chain beside them;
+ * the hint / action bar beside the rack instead of above it.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .board:has(.domino-rack) .table-col {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "opp chain"
+      "me chain";
+    align-items: center;
+    justify-items: stretch;
+    gap: 6px 12px;
+    padding: 6px 12px;
+  }
+
+  .board:has(.domino-rack) .table-col > .opp-row {
+    grid-area: opp;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .board:has(.domino-rack) .table-col > :nth-child(2) {
+    grid-area: chain;
+    min-height: 120px;
+    gap: 4px;
+  }
+
+  .board:has(.domino-rack) .table-col > :nth-child(3) {
+    grid-area: me;
+    justify-self: start;
+  }
+
+  .board:has(.domino-rack) .domino-scroll {
+    padding: 14px 30px;
+  }
+
+  .board:has(.domino-rack) .dock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .board:has(.domino-rack) .dock > * {
+    grid-column: 2;
+  }
+
+  .board:has(.domino-rack) .dock > .domino-rack {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    flex-wrap: nowrap;
+    padding: 12px 10px 8px;
+  }
+
+  .board:has(.domino-rack) .dock > .action-bar {
+    max-width: min(360px, 44vw);
+    padding: 6px 8px;
+  }
+
+  .board:has(.domino-rack) .dock .btn-lg {
+    height: 38px;
+  }
+}
+
+/*
+ * Backgammon on landscape phones: the seats on the left, the board in the middle and the dice /
+ * move bar in a column on the right, so the board gets the whole height under the HUD.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .board:has(> .bg-layout) {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 200px);
+    align-items: center;
+    column-gap: 10px;
+  }
+
+  .board:has(> .bg-layout) > * {
+    grid-column: 1 / -1;
+  }
+
+  .board:has(> .bg-layout) > .bg-layout {
+    grid-column: 1;
+    --bg-w: min(100% - 186px, max(320px, calc((var(--stage-h, 100dvh) - 56px) * 1.59)));
+    grid-template-columns: minmax(0, 1fr) var(--bg-w);
+    grid-template-areas:
+      "opp board"
+      "me board";
+  }
+
+  /* A notice above the board (opening roll, offers) takes its own line: the board gives way */
+  .board:has(> .bg-layout):has(> .notice) > .bg-layout {
+    --bg-w: min(100% - 186px, max(300px, calc((var(--stage-h, 100dvh) - 96px) * 1.59)));
+  }
+
+  .board:has(> .bg-layout) > .notice {
+    padding-block: 4px;
+    font-size: 12.5px;
+  }
+
+  .board:has(> .bg-layout) > .bg-layout > .bg-opp,
+  .board:has(> .bg-layout) > .bg-layout > .bg-me {
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .board:has(> .bg-layout) > .action-bar {
+    grid-column: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .board:has(> .bg-layout) > .action-bar > * {
+    width: 100%;
+  }
+
+  .board:has(> .bg-layout) > .action-bar .btn-lg {
+    height: 40px;
+    padding-inline: 10px;
+  }
 }

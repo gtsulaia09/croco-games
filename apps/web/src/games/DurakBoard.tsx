@@ -167,8 +167,8 @@ export default function DurakBoard({ view, mySeat, seats, deadline, onAction }: 
       className="dk-seat"
     >
       {roleFlags(s).map((f) => (
-        <span key={f.key} className="pseat-flag" data-tone={f.tone}>
-          {f.icon} {f.text}
+        <span key={f.key} className="pseat-flag" data-tone={f.tone} data-icon={f.icon ? "true" : undefined} title={f.text}>
+          {f.icon} <span className="dk-flag-text">{f.text}</span>
         </span>
       ))}
     </PlayerSeat>
@@ -318,7 +318,7 @@ export default function DurakBoard({ view, mySeat, seats, deadline, onAction }: 
           <div className="dk-opps" data-count={opponents.length}>
             {opponents.map((s) => (
               <div key={s} className="dk-opp" data-out={view.out[s] ? "true" : "false"}>
-                {renderSeat(s, opponents.length > 2 ? "column" : "row")}
+                {renderSeat(s, "row")}
               </div>
             ))}
           </div>

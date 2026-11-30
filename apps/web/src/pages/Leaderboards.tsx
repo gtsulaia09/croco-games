@@ -35,9 +35,9 @@ export default function Leaderboards() {
   const top3 = gameRows.slice(0, 3);
 
   return (
-    <div className="grid gap-4 fade-in">
+    <div className="grid grid-cols-1 gap-4 fade-in">
       <section className="card hero-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <span className="size-11 rounded-2xl bg-gold/14 border border-gold/35 text-gold flex items-center justify-center shrink-0">
             <Trophy size={21} />
           </span>
@@ -47,7 +47,7 @@ export default function Leaderboards() {
           </div>
         </div>
         {selected !== "global" && (
-          <div className="seg-bar">
+          <div className="seg-bar max-w-full overflow-x-auto [scrollbar-width:none]">
             {(["all", "month", "week"] as const).map((p) => (
               <button key={p} className="seg-pill !h-7.5 !px-3" data-active={period === p ? "true" : "false"} onClick={() => setPeriod(p)}>
                 {t(`leaderboard.periods.${p}`)}
@@ -85,7 +85,7 @@ export default function Leaderboards() {
 
       {/* Top-3 Podium Cards for Game Leaderboards */}
       {selected !== "global" && top3.length > 0 && (
-        <div className="grid sm:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {top3.map((r, idx) => {
             const podium =
               idx === 0
@@ -94,17 +94,17 @@ export default function Leaderboards() {
                   ? { border: "border-silver/35 bg-surface", badge: "bg-silver text-[#0f172a]", ring: "none" as const }
                   : { border: "border-bronze/40 bg-surface", badge: "bg-bronze text-[#1f1005]", ring: "none" as const };
             return (
-              <div key={r.user.id} className={`card p-4.5 border ${podium.border} flex flex-col gap-3.5`}>
+              <div key={r.user.id} className={`card p-4.5 border ${podium.border} flex flex-col gap-3.5 min-w-0`}>
                 <div className="flex items-center justify-between">
                   <span className={`chip ${podium.badge} font-black`}>
                     {idx === 0 ? <Crown size={12} /> : <Medal size={12} />} #{r.rank}
                   </span>
                   {r.leadOverNext !== null && <span className="text-xs font-extrabold text-primary tabular-nums">+{r.leadOverNext}</span>}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <Avatar id={r.user.avatar} size={46} ring={podium.ring} />
-                  <div className="min-w-0">
-                    <UserName user={r.user} you={r.user.id === myId} className="font-extrabold text-white text-sm" />
+                  <div className="min-w-0 flex-1">
+                    <UserName user={r.user} you={r.user.id === myId} className="font-extrabold text-white text-sm max-w-full" />
                     <div className="text-xs text-muted mt-0.5 tabular-nums">
                       {r.wins}/{r.matches} · {r.winRate}%
                     </div>
@@ -130,26 +130,26 @@ export default function Leaderboards() {
           <table className="w-full text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-muted bg-surface-2/75 border-b border-line">
               <tr>
-                <th className="p-3.5 text-left">{t("leaderboard.rank")}</th>
-                <th className="p-3.5 text-left">{t("leaderboard.player")}</th>
-                <th className="p-3.5 text-right">{t("leaderboard.gamesLed")}</th>
-                <th className="p-3.5 text-right">{t("leaderboard.percentile")}</th>
+                <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.rank")}</th>
+                <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.player")}</th>
+                <th className="p-3 sm:p-3.5 text-right">{t("leaderboard.gamesLed")}</th>
+                <th className="p-3 sm:p-3.5 text-right hidden min-[420px]:table-cell">{t("leaderboard.percentile")}</th>
                 <th className="p-3.5 text-left hidden sm:table-cell">{t("leaderboard.strongest")}</th>
               </tr>
             </thead>
             <tbody>
               {(rows as GlobalLeaderboardEntry[]).map((r) => (
                 <tr key={r.user.id} className={`table-row hover:bg-surface-hover/60 ${r.user.id === myId ? "bg-primary/10" : ""}`}>
-                  <td className={`p-3.5 font-black tabular-nums ${r.rank === 1 ? "text-gold" : r.rank === 2 ? "text-silver" : r.rank === 3 ? "text-bronze" : "text-muted"}`}>#{r.rank}</td>
-                  <td className="p-3.5">
-                    <span className="flex items-center gap-2.5">
+                  <td className={`p-3 sm:p-3.5 w-12 font-black tabular-nums ${r.rank === 1 ? "text-gold" : r.rank === 2 ? "text-silver" : r.rank === 3 ? "text-bronze" : "text-muted"}`}>#{r.rank}</td>
+                  <td className="p-3 sm:p-3.5 max-w-0 w-full">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <Avatar id={r.user.avatar} size={28} ring={r.rank === 1 ? "gold" : "none"} />
                       <UserName user={r.user} you={r.user.id === myId} className="font-semibold text-white" />
                     </span>
                   </td>
-                  <td className="p-3.5 text-right font-bold text-gold tabular-nums">{r.gamesLed}</td>
-                  <td className="p-3.5 text-right tabular-nums text-text-2">{r.averagePercentile}</td>
-                  <td className="p-3.5 hidden sm:table-cell text-text-2">{r.strongestGame ? t(`games.${r.strongestGame}.name`) : "—"}</td>
+                  <td className="p-3 sm:p-3.5 text-right font-bold text-gold tabular-nums">{r.gamesLed}</td>
+                  <td className="p-3 sm:p-3.5 text-right tabular-nums text-text-2 hidden min-[420px]:table-cell">{r.averagePercentile}</td>
+                  <td className="p-3.5 hidden sm:table-cell text-text-2 whitespace-nowrap">{r.strongestGame ? t(`games.${r.strongestGame}.name`) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -158,11 +158,11 @@ export default function Leaderboards() {
           <table className="w-full text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-muted bg-surface-2/75 border-b border-line">
               <tr>
-                <th className="p-3.5 text-left">{t("leaderboard.rank")}</th>
-                <th className="p-3.5 text-left">{t("leaderboard.player")}</th>
-                <th className="p-3.5 text-right">{period === "all" ? t("leaderboard.rating") : t("leaderboard.points")}</th>
+                <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.rank")}</th>
+                <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.player")}</th>
+                <th className="p-3 sm:p-3.5 text-right">{period === "all" ? t("leaderboard.rating") : t("leaderboard.points")}</th>
                 <th className="p-3.5 text-right hidden sm:table-cell">{t("leaderboard.lead")}</th>
-                <th className="p-3.5 text-right">{t("leaderboard.matches")}</th>
+                <th className="p-3.5 text-right hidden min-[480px]:table-cell">{t("leaderboard.matches")}</th>
                 <th className="p-3.5 text-right hidden md:table-cell">
                   {t("leaderboard.wins")}/{t("leaderboard.losses")}
                 </th>
@@ -173,17 +173,17 @@ export default function Leaderboards() {
             <tbody>
               {gameRows.map((r) => (
                 <tr key={r.user.id} className={`table-row hover:bg-surface-hover/60 ${r.user.id === myId ? "bg-primary/10" : ""}`}>
-                  <td className={`p-3.5 font-black tabular-nums ${r.rank === 1 ? "text-gold" : r.rank === 2 ? "text-silver" : r.rank === 3 ? "text-bronze" : "text-muted"}`}>#{r.rank}</td>
-                  <td className="p-3.5">
-                    <span className="flex items-center gap-2.5">
+                  <td className={`p-3 sm:p-3.5 w-12 font-black tabular-nums ${r.rank === 1 ? "text-gold" : r.rank === 2 ? "text-silver" : r.rank === 3 ? "text-bronze" : "text-muted"}`}>#{r.rank}</td>
+                  <td className="p-3 sm:p-3.5 max-w-0 w-full">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <Avatar id={r.user.avatar} size={28} ring={r.rank === 1 ? "gold" : "none"} />
                       <UserName user={r.user} you={r.user.id === myId} className="font-semibold text-white" />
-                      {!r.established && <span className="chip bg-surface-3 border border-line text-muted">{t("leaderboard.provisional")}</span>}
+                      {!r.established && <span className="chip bg-surface-3 border border-line text-muted shrink-0 hidden md:inline-flex">{t("leaderboard.provisional")}</span>}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right font-extrabold text-white tabular-nums">{r.rating.toLocaleString()}</td>
+                  <td className="p-3 sm:p-3.5 text-right font-extrabold text-white tabular-nums">{r.rating.toLocaleString()}</td>
                   <td className="p-3.5 text-right hidden sm:table-cell text-primary font-semibold tabular-nums">{r.leadOverNext !== null ? `+${r.leadOverNext}` : "—"}</td>
-                  <td className="p-3.5 text-right tabular-nums text-text-2">{r.matches}</td>
+                  <td className="p-3.5 text-right tabular-nums text-text-2 hidden min-[480px]:table-cell">{r.matches}</td>
                   <td className="p-3.5 text-right hidden md:table-cell tabular-nums text-text-2">
                     {r.wins}/{r.losses}
                   </td>
@@ -193,7 +193,7 @@ export default function Leaderboards() {
                       {r.recent.map((x, i) => (
                         <span
                           key={i}
-                          className={`inline-flex items-center justify-center size-5.5 rounded-lg text-[10px] font-black ${
+                          className={`inline-flex items-center justify-center size-6 rounded-lg text-[11px] font-black ${
                             x === "W" ? "bg-primary/18 text-primary" : x === "D" ? "bg-surface-3 text-muted" : "bg-danger/18 text-danger"
                           }`}
                         >

@@ -85,18 +85,223 @@
   padding: 6px 0;
 }
 
-@media (max-width: 640px) {
-  .pb5-center {
+/* Hand points: the side's name on the left, "points / 61" on the right, on one line */
+.pb5-info .pmeter-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pmeter-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pb5-info .pmeter-label b {
+  flex: none;
+  color: var(--gold-hi);
+}
+
+/* The action bars: side by side above the hand when there is room */
+.pb5-bars {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin-top: calc(var(--cw-hand) * 0.24);
+  margin-bottom: -22px;
+}
+
+.pb5-bars:empty {
+  display: none;
+}
+
+.pb5-bars > .pactions {
+  margin: 0;
+}
+
+.pb5-bars > .pb5-wait {
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background-color: #151519;
+}
+
+/* Short screens: a tighter hand-points panel (the fan and the padding: bura.css) */
+@media (max-height: 900px) {
+  .pb5-info {
+    gap: 4px;
+  }
+}
+
+/* Phones: stock and hand points side by side, the trick under them (full width) */
+@container (max-width: 640px) {
+  .pboard[data-game="bura5"] .pb5-center {
     grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "stock info"
+      "stage stage";
+    gap: 4px 8px;
   }
 
-  .pb5-info {
-    grid-column: 1 / -1;
+  .pboard[data-game="bura5"] .pb5-center > .pstock {
+    grid-area: stock;
+  }
+
+  .pboard[data-game="bura5"] .pb5-center > .pbura-stage {
+    grid-area: stage;
+    min-width: 0;
+    min-height: calc(var(--cw-trick) * 2.25);
+  }
+
+  .pboard[data-game="bura5"] .pb5-center > .pb5-info {
+    grid-area: info;
     justify-self: stretch;
     max-width: none;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  .pb5-info .pmeter {
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .pb5-info .pj-plaque-label {
+    font-size: 11px;
+  }
+
+  .pboard[data-game="bura5"] .pbura-stage .pstage-wait {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
   }
 
   .pboard[data-game="bura5"] .pbtrick[data-layout="duel"] {
     width: min(100%, calc(var(--tw) * 4.2));
+  }
+
+  .pboard[data-game="bura5"] .pbura-grid {
+    padding: 6px 6px 8px;
+  }
+
+  .pboard[data-game="bura5"] .popp-hand .pcard {
+    --cw: 30px;
+  }
+
+  .pboard[data-game="bura5"] .popp-hand > span + span {
+    margin-left: -20px;
+  }
+
+  .pb5-bars {
+    margin-top: calc(var(--cw-hand) * 0.18);
+    margin-bottom: -18px;
+    gap: 6px;
+  }
+
+  .pb5-bars > .pactions {
+    flex: 1 1 100%;
+    padding: 6px 8px;
+  }
+
+  /* The hint beside its button; the special moves share one compact row */
+  .pb5-bars > .pactions > .pactions-hint {
+    flex: 1 1 130px;
+    width: auto;
+    text-align: start;
+    font-size: 12px;
+  }
+
+  .pb5-bars > .pb5-specials {
+    flex: 1 1 auto;
+  }
+
+  /* Two answers (beat / give): the hint on its own line, the buttons side by side under it */
+  .pb5-bars > .pactions:has(> .btn-lg + .btn-lg) > .pactions-hint {
+    flex-basis: 100%;
+  }
+
+  .pb5-bars > .pactions:has(> .btn-lg + .btn-lg) > .btn-lg {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .pb5-bars .btn-lg {
+    height: 40px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+
+  .pb5-info > .pj-plaque-label {
+    display: none;
+  }
+}
+
+/* The hand points on a duel seat: only on narrow phones (wider boards have the meters panel) */
+.pb5-seat-pts {
+  display: none;
+}
+
+/*
+ * Narrow phones (duel): the hand points move onto the seats and the stock stands beside the
+ * trick, so the table loses a whole row.
+ */
+@container (max-width: 399px) {
+  .pboard[data-game="bura5"][data-players="2"] .pb5-seat-pts {
+    display: inline-flex;
+  }
+
+  .pboard[data-game="bura5"][data-players="2"] .pb5-center > .pb5-info {
+    display: none;
+  }
+
+  .pboard[data-game="bura5"][data-players="2"] .pb5-center {
+    grid-template-areas: "stock stage";
+    gap: 6px;
+  }
+
+  .pboard[data-game="bura5"][data-players="2"] .pb5-center > .pstock {
+    grid-auto-flow: row;
+    gap: 8px;
+  }
+
+  .pboard[data-game="bura5"] .popp-hand .pcard {
+    --cw: 26px;
+  }
+
+  .pboard[data-game="bura5"] .popp-hand > span + span {
+    margin-left: -17px;
+  }
+
+  /* Slimmer bars and hand band; a picked card rises a little less */
+  .pb5-bars {
+    margin-bottom: -14px;
+  }
+
+  .pb5-bars > .pactions {
+    padding: 4px 6px;
+  }
+
+  .pb5-bars .btn-lg {
+    height: 36px;
+  }
+
+  .pboard[data-game="bura5"] .phand-wrap {
+    padding-top: 18px;
+    padding-bottom: 4px;
+  }
+
+  .pboard[data-game="bura5"] .phand > .pcard[data-selected="true"] {
+    translate: 0 calc(var(--fan-y, 0px) - 16px);
   }
 }

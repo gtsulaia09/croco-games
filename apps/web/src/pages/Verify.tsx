@@ -19,7 +19,7 @@ export default function Verify() {
         <h1 className="text-xl font-black text-white">{t("auth.verifyTitle")}</h1>
       </div>
       <div className="p-6 grid gap-4">
-        <p className="text-sm text-text-2 leading-relaxed">{t("auth.verifyBody", { email: email ?? "" })}</p>
+        <p className="text-sm text-text-2 leading-relaxed break-words [overflow-wrap:anywhere]">{t("auth.verifyBody", { email: email ?? "" })}</p>
         {note && (
           <p className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl px-3 py-2" role="status">
             {note}
@@ -27,7 +27,7 @@ export default function Verify() {
         )}
         <div className="flex flex-wrap gap-2">
           <button
-            className="btn-primary flex-1"
+            className="btn-primary flex-1 basis-full sm:basis-auto"
             onClick={async () => {
               const user = await reloadUser();
               if (user?.emailVerified) await refresh();

@@ -7,6 +7,9 @@ import type { FragmentPair } from "../merge";
  */
 export const platform: FragmentPair = {
   en: {
+    nav: {
+      short: { dashboard: "Home", leaderboards: "Leaders", friends: "Friends", practice: "Practice", settings: "Profile", admin: "Admin" },
+    },
     notifications: {
       kinds: { announcement: "Announcement: {title}" },
     },
@@ -38,6 +41,8 @@ export const platform: FragmentPair = {
       desktopHint: "A system notification while Croco Games is in a background tab.",
       desktopDenied: "Blocked in the browser settings.",
       desktopUnsupported: "Not available in this browser.",
+      more: "+{n} more",
+      openAll: "Open notifications",
     },
     admin: {
       tabs: { announcements: "Announcements" },
@@ -89,6 +94,9 @@ export const platform: FragmentPair = {
     },
   },
   ka: {
+    nav: {
+      short: { dashboard: "მთავარი", leaderboards: "ლიდერები", friends: "მეგობრები", practice: "ვარჯიში", settings: "პროფილი", admin: "ადმინი" },
+    },
     notifications: {
       kinds: { announcement: "განცხადება: {title}" },
     },
@@ -120,6 +128,8 @@ export const platform: FragmentPair = {
       desktopHint: "სისტემური შეტყობინება, როცა Croco Games ფონურ ჩანართშია.",
       desktopDenied: "დაბლოკილია ბრაუზერის პარამეტრებში.",
       desktopUnsupported: "ამ ბრაუზერში მიუწვდომელია.",
+      more: "კიდევ {n}",
+      openAll: "შეტყობინებების ნახვა",
     },
     admin: {
       tabs: { announcements: "განცხადებები" },

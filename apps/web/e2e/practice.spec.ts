@@ -52,8 +52,10 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
         await lead.click();
         return;
       }
-      const respond = page.getByText(/Select (\d+) card\(s\) to answer/);
-      const need = Number((await respond.textContent())?.match(/\d+/)?.[0] ?? 1);
+      // The answer hint names the number of cards: "Select N card(s) to answer", or against a
+      // malutka "Answer the malutka: add N cards (up to M)".
+      const respond = page.getByText(/Select (\d+) card\(s\) to answer|Answer the malutka: add (\d+) cards/).first();
+      const need = Number((await respond.textContent({ timeout: 5000 }).catch(() => null))?.match(/\d+/)?.[0] ?? 1);
       const cards = await hand(page).locator("button.pcard").all();
       for (const c of cards.slice(0, need)) await c.click();
       // Giving the cards up (face down in 3-Card Bura, face up in 5-Card Bura) is always legal; beating may not be.

@@ -495,3 +495,149 @@
   gap: 4px;
   font-size: 12px;
 }
+
+/*
+ * Narrow phones: the stock stands beside the trick (one row less), the action buttons share rows
+ * (a long label may take two lines), the hand's top band is slimmer and a picked card rises less.
+ */
+@container (max-width: 399px) {
+  .pboard[data-game="bura3"] .pbura-center {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "stock stage"
+      "info info";
+    gap: 6px;
+  }
+
+  .pboard[data-game="bura3"] .pbura-center > .pbura-info {
+    justify-self: stretch;
+    max-width: none;
+  }
+
+  .pboard[data-game="bura3"] .pbura-center > .pstock {
+    grid-auto-flow: row;
+    gap: 8px;
+  }
+
+  .pboard[data-game="bura3"] .pbura-grid {
+    padding: 6px 6px 8px;
+  }
+
+  .pboard[data-game="bura3"] .pactions {
+    margin-bottom: -14px;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .pboard[data-game="bura3"] .pactions .btn-lg {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    padding-inline: 8px;
+    font-size: 12.5px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .pboard[data-game="bura3"] .pactions-hint {
+    font-size: 12px;
+  }
+
+  .pboard[data-game="bura3"] .phand-wrap {
+    padding-top: 18px;
+    padding-bottom: 4px;
+  }
+
+  .pboard[data-game="bura3"] .phand > .pcard[data-selected="true"] {
+    translate: 0 calc(var(--fan-y, 0px) - 16px);
+  }
+}
+
+/* Short screens (laptops): a lower opponent fan and slimmer table padding */
+@media (max-height: 900px) {
+  .popp-hand .pcard {
+    --cw: calc(var(--cw-pile) * 0.62);
+  }
+
+  .popp-hand > span + span {
+    margin-left: calc(var(--cw-pile) * -0.46);
+  }
+
+  .pbura-grid {
+    gap: 2px;
+    padding-block: clamp(6px, 1cqi, 12px);
+  }
+
+  .pbura-stage {
+    min-height: calc(var(--cw-trick) * 2.25);
+  }
+}
+
+/*
+ * Landscape phones: the two seats (with the opponent's fan) on the left, the stock, the trick and
+ * the plaques in one row beside them — the table is as tall as the centre row only.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .pbura-grid[data-players="2"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "n c"
+      "s c";
+    align-items: center;
+    gap: 4px 12px;
+    padding: 6px 14px;
+  }
+
+  .pbura-grid[data-players="2"] > .pbura-seat[data-pos="n"] {
+    grid-area: n;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .pbura-grid[data-players="2"] > .pbura-seat[data-pos="s"] {
+    grid-area: s;
+    justify-content: flex-start;
+  }
+
+  .pbura-grid[data-players="2"] > .pbura-center {
+    grid-area: c;
+  }
+
+  .pbura-grid[data-players="2"] .pbura-stage {
+    min-height: calc(var(--cw-trick) * 2.2);
+  }
+
+  .pbura-grid[data-players="2"] .popp-hand .pcard {
+    --cw: 28px;
+  }
+
+  .pbura-grid[data-players="2"] .popp-hand > span + span {
+    margin-left: -18px;
+  }
+
+  .pbura-info,
+  .pbura-teams {
+    padding: 6px 9px;
+    gap: 3px;
+  }
+
+  .pbura-values {
+    display: none;
+  }
+
+  .pbura-stage .pstage-wait {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* 5-card Bura: the meters keep their rows, the heading and the taken-cards list step aside */
+  .pb5-info > .pj-plaque-label,
+  .pb5-info > .pb5-taken {
+    display: none;
+  }
+
+  .pboard[data-game="bura5"][data-players="2"] .pbura-stage {
+    min-width: calc(var(--cw-trick) * 3.4);
+  }
+}

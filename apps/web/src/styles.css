@@ -919,7 +919,7 @@ html[lang="ka"] .lobby-hero-title {
   padding: 0 5px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -972,66 +972,6 @@ html[lang="ka"] .lobby-hero-title {
 @media (prefers-reduced-motion: reduce) {
   .pchat-window {
     animation: none;
-  }
-}
-
-/* Floating chat launcher button during a game: flat warm ivory CTA */
-.pchat-fab {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 54;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 18px 0 15px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #0c0c0e;
-  background-color: #f3efe6;
-  border: 1px solid #f3efe6;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
-  transition:
-    background-color 0.14s ease,
-    translate 0.14s ease;
-}
-
-.pchat-fab:hover {
-  background-color: #ffffff;
-  border-color: #ffffff;
-  translate: 0 -2px;
-}
-
-.pchat-fab:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
-}
-
-.pchat-fab[data-unread="true"] {
-  border-color: var(--color-gold);
-}
-
-@media (max-width: 640px) {
-  .pchat-fab {
-    right: 12px;
-    bottom: 12px;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border-radius: 12px;
-    justify-content: center;
-  }
-
-  .pchat-fab-label {
-    display: none;
-  }
-
-  .pchat-fab .pchat-badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
   }
 }
 

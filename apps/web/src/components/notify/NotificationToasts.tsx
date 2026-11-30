@@ -74,20 +74,54 @@ function useNotificationEffects(): void {
   }, [unread]);
 }
 
-export function NotificationToasts() {
+/**
+ * How many toasts fit on this screen at once: one on a landscape phone, two on a phone, four on
+ * larger screens. The rest wait (their timers do not run) and appear as the shown ones go.
+ */
+const TOAST_LIMITS: Array<[string, number]> = [
+  ["(max-height: 520px)", 1],
+  ["(max-width: 639px)", 2],
+];
+function readToastLimit(): number {
+  if (typeof window === "undefined" || !window.matchMedia) return 4;
+  for (const [query, n] of TOAST_LIMITS) if (window.matchMedia(query).matches) return n;
+  return 4;
+}
+function useToastLimit(): number {
+  const [limit, setLimit] = useState(readToastLimit);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const lists = TOAST_LIMITS.map(([q]) => window.matchMedia(q));
+    const update = () => setLimit(readToastLimit());
+    lists.forEach((l) => l.addEventListener("change", update));
+    return () => lists.forEach((l) => l.removeEventListener("change", update));
+  }, []);
+  return limit;
+}
+
+export function NotificationToasts({ atTable = false }: { atTable?: boolean }) {
   useNotificationEffects();
   const t = useT();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const live = useSession((s) => s.liveNotifications);
   const dismissLive = useSession((s) => s.dismissLive);
-  const visible = live.filter((n) => !redundantHere(n, pathname)).slice(0, 4);
-  // Oldest at the bottom; invitations always first.
-  const ordered = [...visible].sort((a, b) => Number(b.kind === "game_invitation") - Number(a.kind === "game_invitation"));
+  const limit = useToastLimit();
+  const pending = live.filter((n) => !redundantHere(n, pathname));
+  // Invitations always first (they wait for an answer), then newest first.
+  const ordered = [...pending].sort((a, b) => Number(b.kind === "game_invitation") - Number(a.kind === "game_invitation"));
+  const shown = ordered.slice(0, limit);
+  const waiting = ordered.length - shown.length;
   return (
-    <section className="notify-stack" aria-label={t("notify.region")} aria-live="polite">
-      {ordered.map((n) => (
+    <section className="notify-stack" data-at-table={atTable} aria-label={t("notify.region")} aria-live="polite">
+      {shown.map((n) => (
         <Toast key={n.id} n={n} onGone={() => dismissLive(n.id)} />
       ))}
+      {waiting > 0 && (
+        <button type="button" className="notify-more" onClick={() => navigate("/notifications")} title={t("notify.openAll")}>
+          {t("notify.more", { n: waiting })}
+        </button>
+      )}
     </section>
   );
 }

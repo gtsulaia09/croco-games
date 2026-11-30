@@ -22,10 +22,15 @@
   --glass: #151519;
   --glass-line: #282832;
 
-  /* Card sizes: follow the board width (cqi), capped by the viewport height (dvh) */
-  --cw-hand: clamp(64px, min(5.2cqi + 52px, 14.5dvh), 120px);
-  --cw-trick: clamp(54px, min(5cqi + 40px, 11dvh), 104px);
-  --cw-pile: clamp(44px, min(3.6cqi + 32px, 10dvh), 86px);
+  /*
+   * Card sizes: follow the board width (cqi), capped by the height of the stage the board is
+   * drawn in (--stage-h: the viewport below the page bars, set by GameStage; the whole viewport
+   * elsewhere), so the table, the hand and the current action fit without page scrolling.
+   */
+  --sh: var(--stage-h, 100dvh);
+  --cw-hand: max(56px, calc(clamp(60px, min(5.2cqi + 52px, calc(var(--sh) * 0.17)), 132px) * var(--fit, 1)));
+  --cw-trick: max(46px, calc(clamp(50px, min(5cqi + 40px, calc(var(--sh) * 0.13)), 116px) * var(--fit, 1)));
+  --cw-pile: max(38px, calc(clamp(40px, min(3.6cqi + 32px, calc(var(--sh) * 0.115)), 96px) * var(--fit, 1)));
   --cw-mini: 30px;
 
   container-type: inline-size;
@@ -48,9 +53,9 @@
  * term grows the cards faster, up to the viewport-height cap.
  */
 .pboard[data-game="joker"] {
-  --cw-hand: clamp(64px, min(max(5.2cqi + 52px, 9cqi + 20px), 14.5dvh), 128px);
-  --cw-trick: clamp(54px, min(max(5cqi + 40px, 17cqi - 48px), 15dvh), 140px);
-  --cw-pile: clamp(44px, min(max(3.6cqi + 32px, 8cqi - 6px), 11dvh), 96px);
+  --cw-hand: max(56px, calc(clamp(60px, min(max(5.2cqi + 52px, 9cqi + 20px), calc(var(--sh) * 0.17)), 136px) * var(--fit, 1)));
+  --cw-trick: max(46px, calc(clamp(50px, min(max(5cqi + 40px, 17cqi - 48px), calc(var(--sh) * 0.14)), 140px) * var(--fit, 1)));
+  --cw-pile: max(38px, calc(clamp(40px, min(max(3.6cqi + 32px, 8cqi - 6px), calc(var(--sh) * 0.115)), 104px) * var(--fit, 1)));
 }
 
 /* Joker on tablets and up: a wider centre column (and a slimmer rail gap) for the bigger trick */
@@ -127,6 +132,8 @@
 }
 
 .phud-chips {
+  /* positioned: screen-reader text inside a chip stays inside the (scrolling) row */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -150,6 +157,9 @@
 }
 
 .phud-chip b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 700;
 }
 
@@ -534,10 +544,10 @@
   bottom: -3px;
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
-  font: 800 10px/1 var(--font-sans, system-ui), sans-serif;
+  font: 800 11px/1 var(--font-sans, system-ui), sans-serif;
   color: #141008;
   background-color: #dfb86b;
   box-shadow: 0 0 0 2px #151519;
@@ -554,7 +564,7 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  font: 700 10.5px/1 var(--font-mono, monospace);
+  font: 700 11px/1 var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
   color: #0c0c0e;
   background-color: #f3efe6;
@@ -650,7 +660,7 @@
   height: 19px;
   padding: 0 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -819,6 +829,7 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
@@ -897,7 +908,7 @@
   max-width: 104px;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -1336,9 +1347,16 @@
   top: 2px;
   z-index: 3;
   translate: -50% 0;
-  white-space: nowrap;
+  /* Never wider than the board: a long hint wraps (and is cut with an ellipsis after 2 lines) */
+  width: max-content;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-align: center;
   padding: 2px 12px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--muted);
@@ -1358,7 +1376,8 @@
   position: relative;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 30px 0 8px;
+  /* the bottom band keeps the fanned outer cards' lowered corners inside (it scales with them) */
+  padding: 30px 0 max(8px, calc(var(--cw-hand) * 0.1));
   scrollbar-width: thin;
   scrollbar-color: #2d3f5c transparent;
 }
@@ -1368,7 +1387,8 @@
   display: flex;
   justify-content: safe center;
   width: 100%;
-  padding-inline: 10px;
+  /* room for the outer cards of the fan, which lean outwards */
+  padding-inline: max(10px, calc(var(--cw) * 0.2));
 }
 
 .phand > .pcard {
@@ -1618,7 +1638,7 @@
   left: 6px;
   padding: 2px 5px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   color: var(--pp-ink-2);
@@ -1854,10 +1874,14 @@
   border: 1px solid #32323d;
 }
 
-/* Wide boards: the compact sheet becomes a notepad beside the table with the current pulka */
-@container (min-width: 1100px) {
+/*
+ * Wide boards (tablets in landscape and up): the compact sheet becomes a notepad beside the table
+ * with the current pulka. The side column never makes the board taller than the table and the
+ * hand: it takes their height (size containment) and scrolls inside.
+ */
+@container (min-width: 900px) {
   .pj-layout {
-    grid-template-columns: minmax(0, 1fr) 288px;
+    grid-template-columns: minmax(0, 1fr) clamp(256px, 22cqi, 320px);
     align-items: start;
   }
 
@@ -1865,6 +1889,13 @@
   .pj-side {
     order: 2;
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-self: stretch;
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #33333d transparent;
   }
 
   .pj-side > .plt {
@@ -1971,7 +2002,7 @@
 
   .scc-set thead th {
     padding: 4px 3px 5px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     text-align: right;
     color: var(--pp-ink-soft);
@@ -2005,10 +2036,10 @@
   }
 
   .scc-set .ok-bid {
-    top: 3px;
-    left: 3px;
-    padding: 1px 4px;
-    font-size: 9px;
+    top: 2px;
+    left: 2px;
+    padding: 1px 3px;
+    font-size: 11px;
   }
 
   .scc-set .ok-pts {
@@ -2424,7 +2455,7 @@
 
   .ok-adj-row th,
   .ok-sub-row th {
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.25;
   }
 
@@ -2443,7 +2474,7 @@
   .ok-hand span {
     display: block;
     margin-left: 0;
-    font-size: 9.5px;
+    font-size: 11px;
   }
 
   .ok-cell {
@@ -2451,10 +2482,10 @@
   }
 
   .ok-bid {
-    top: 3px;
-    left: 3px;
-    padding: 1px 4px;
-    font-size: 9px;
+    top: 2px;
+    left: 2px;
+    padding: 1px 3px;
+    font-size: 11px;
   }
 
   .ok-pts {
@@ -2509,22 +2540,32 @@
     gap: 5px;
   }
 
+  /* The turn pill is never cut; the facts beside it scroll sideways instead of wrapping */
   .phud-turn {
-    min-width: 0;
+    flex: none;
     height: 32px;
     padding: 0 10px;
     font-size: 12px;
   }
 
-  .phud-turn > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .phud-chips {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: safe flex-end;
+    min-width: 0;
+    margin-left: 0;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
 
-  .phud-chips {
-    flex-wrap: nowrap;
-    margin-left: auto;
-    gap: 4px;
+  .phud-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .phud-chip {
+    flex: none;
   }
 
   .phud-chip[data-optional="true"],
@@ -2580,14 +2621,14 @@
 
   .plt-name {
     justify-content: center;
-    max-width: calc(var(--cw-mini) + 8px);
-    font-size: 9.5px;
+    max-width: calc(var(--cw-mini) + 14px);
+    font-size: 11px;
   }
 
   .plt-tag {
-    max-width: calc(var(--cw-mini) + 10px);
+    max-width: calc(var(--cw-mini) + 14px);
     padding: 0 4px;
-    font-size: 8.5px;
+    font-size: 11px;
   }
 
   .plt-winner {
@@ -2706,9 +2747,9 @@
   }
 
   .pseat-dealer {
-    width: 16px;
-    height: 16px;
-    font-size: 9px;
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
   }
 
   .pseat[data-layout="row"] {
@@ -2741,7 +2782,7 @@
 
   .pseat-meta {
     gap: 2px 6px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .pstat b,
@@ -2754,7 +2795,7 @@
   }
 
   .ptrick-tag {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .pstage-wait {
@@ -2777,7 +2818,7 @@
   }
 
   .pseat-bubble[data-pass="true"] {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   /* On phones a decision panel may extend over the side seats (bids stay visible in the score strip) */
@@ -3096,7 +3137,7 @@
   justify-content: space-between;
   gap: 6px;
   padding-bottom: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--pp-ink-soft);
   border-bottom: 1px solid var(--pp-rule-strong);
@@ -3293,7 +3334,7 @@
   }
 
   .pjj-plaque .pj-plaque-label {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .pjj-trump {
@@ -3323,7 +3364,7 @@
   .pjj-score-head {
     justify-content: center;
     padding-bottom: 3px;
-    font-size: 9.5px;
+    font-size: 11px;
   }
 
   .pjj-score-row {
@@ -3331,7 +3372,7 @@
   }
 
   .pjj-score-name {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .pjj-score-pts {
@@ -3354,5 +3395,1217 @@
 
   .pjj-stage {
     min-width: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Game shell: the table bar above a board (practice), the chat button that lives in that bar
+ * (never floating over the table), result banners and the stage the board is drawn in.
+ * ------------------------------------------------------------------------- */
+.gstage {
+  min-width: 0;
+}
+
+.gbar {
+  container: gbar / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  min-width: 0;
+  padding: 4px 5px;
+  border-radius: 14px;
+  background-color: #151519;
+  border: 1px solid var(--color-line, #25252d);
+}
+
+.gbar-btn,
+.gchat-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-text, #f5f2eb);
+  background-color: #1c1c22;
+  border: 1px solid #2e2e38;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.gbar-btn:hover,
+.gchat-btn:hover {
+  background-color: #25252e;
+  border-color: #464655;
+}
+
+.gbar-btn:focus-visible,
+.gchat-btn:focus-visible {
+  outline: 2px solid var(--color-gold, #dfb86b);
+  outline-offset: 2px;
+}
+
+.gbar > a.gbar-btn {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-2, #c9c5bc);
+}
+
+.gbar > a.gbar-btn:hover {
+  background-color: #1c1c22;
+  color: #fff;
+}
+
+/* Chat: unread messages turn the button gold */
+.gchat-btn[data-unread="true"] {
+  border-color: var(--color-gold, #dfb86b);
+  color: #fff;
+}
+
+.gchat-btn[data-open="true"] {
+  color: #0c0c0e;
+  background-color: #f3efe6;
+  border-color: #f3efe6;
+}
+
+.gchat-btn .pchat-badge {
+  min-width: 19px;
+  height: 19px;
+  font-size: 11px;
+}
+
+.gbar-title {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 40cqi;
+}
+
+.gbar-title > :first-child {
+  flex: none;
+}
+
+.gbar-title h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.gbar-rules {
+  display: inline-flex;
+  flex: 0 1 auto;
+  max-width: min(380px, 34cqi);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-2, #c9c5bc);
+  background-color: #1d1912;
+  border: 1px solid rgba(223, 184, 107, 0.28);
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.gbar-rules:hover {
+  background-color: #262015;
+  border-color: rgba(223, 184, 107, 0.45);
+}
+
+.gbar-rules-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The practice notice: one line under the row on narrow bars, inline on wide ones */
+.gbar-note {
+  order: 10;
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--color-muted, #87837b);
+}
+
+.gbar-note > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+@container gbar (min-width: 700px) {
+  .gbar-note {
+    order: 0;
+    flex: 1 1 0;
+    justify-content: flex-end;
+    max-width: 520px;
+    margin-left: auto;
+    padding: 0 4px;
+  }
+
+  .gbar-actions {
+    margin-left: 0;
+  }
+}
+
+@container gbar (max-width: 1099px) {
+  .gbar-wide {
+    display: none;
+  }
+
+  .gbar > a.gbar-btn {
+    padding: 0;
+  }
+}
+
+@container gbar (max-width: 759px) {
+  .gbar-btn-label,
+  .gchat-btn-label {
+    display: none;
+  }
+
+  .gbar-btn,
+  .gchat-btn {
+    padding: 0;
+    width: 38px;
+  }
+
+  .gchat-btn .pchat-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+  }
+}
+
+@container gbar (max-width: 479px) {
+  .gbar-rules {
+    padding: 0;
+  }
+
+  .gbar-rules-text {
+    display: none;
+  }
+
+  .gbar-title h1 {
+    font-size: 14px;
+  }
+}
+
+/* The room header's chat button on phones: icon and badge only */
+@media (max-width: 639px) {
+  .room-bar-playing .gchat-btn {
+    width: 38px;
+    padding: 0;
+  }
+
+  .room-bar-playing .gchat-btn-label {
+    display: none;
+  }
+
+  .room-bar-playing .gchat-btn .pchat-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+  }
+}
+
+/* Short screens (landscape phones, small laptops): slimmer bars so the table keeps the height */
+@media (max-height: 560px) {
+  .gbar {
+    padding: 3px 4px;
+  }
+
+  .gbar-btn,
+  .gchat-btn {
+    height: 32px;
+    min-width: 34px;
+  }
+
+  .gbar-title h1 {
+    font-size: 14px;
+  }
+}
+
+/* Practice: final result / out-of-chips banner above the board */
+.gbanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  background-color: #151519;
+  border: 1px solid var(--color-line, #25252d);
+}
+
+.gbanner[data-tone="danger"] {
+  background-color: rgba(220, 83, 83, 0.1);
+  border-color: rgba(220, 83, 83, 0.45);
+}
+
+.gbanner[data-tone="gold"] {
+  background-color: rgba(223, 184, 107, 0.1);
+  border-color: rgba(223, 184, 107, 0.5);
+}
+
+/*
+ * Short screens (small laptops, landscape tablets and phones): the board's own chrome gets
+ * slimmer — tighter gaps, a lower HUD — so the height goes to the table and the hand.
+ */
+/*
+ * Laptop heights (720–900px): the cards take a slightly smaller share of the stage height, so
+ * the table, the action bar and the hand fit at their natural size (phones are bound by the
+ * width terms and do not change).
+ */
+@media (max-height: 900px) {
+  .pboard,
+  .pboard[data-game="joker"] {
+    --cw-hand: max(56px, calc(clamp(60px, min(5.2cqi + 52px, calc(var(--sh) * 0.152)), 132px) * var(--fit, 1)));
+    --cw-trick: max(46px, calc(clamp(50px, min(5cqi + 40px, calc(var(--sh) * 0.112)), 116px) * var(--fit, 1)));
+    --cw-pile: max(38px, calc(clamp(40px, min(3.6cqi + 32px, calc(var(--sh) * 0.1)), 96px) * var(--fit, 1)));
+  }
+}
+
+@media (max-height: 820px) {
+  .pboard {
+    gap: 6px;
+  }
+
+  .phud {
+    padding: 4px 6px;
+    gap: 5px 8px;
+  }
+
+  .phud-turn,
+  .phud-btn {
+    height: 30px;
+  }
+
+  .phud-chip {
+    height: 28px;
+  }
+
+  /* Japanese Joker: a slimmer duel table */
+  .pjj-grid {
+    gap: 4px;
+    padding-block: clamp(8px, 1cqi, 12px);
+  }
+
+  .pjj-stage {
+    min-height: calc(var(--cw-trick) * 1.72);
+  }
+
+  .pjj-side {
+    row-gap: 4px;
+  }
+
+  .pjj-stacks {
+    padding-top: 2px;
+  }
+
+  .ptrick-duel {
+    height: calc(var(--cw-trick) * 1.7);
+  }
+}
+
+@media (max-height: 560px) {
+  .phud {
+    padding: 3px 4px;
+  }
+
+  .phand-wrap {
+    padding-top: 24px;
+    padding-bottom: 4px;
+  }
+}
+
+/*
+ * Landscape phones (wide and short): the height goes to the table and the hand. The action bars
+ * of the card games (Bura, Phurti, Duraka) move beside the hand instead of stacking above it;
+ * the hand keeps the full height of the dock and overlaps the table's bottom rail.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .pboard {
+    gap: 4px;
+  }
+
+  .phud-turn,
+  .phud-btn {
+    height: 28px;
+  }
+
+  .phud-chip {
+    height: 26px;
+  }
+
+  /* Seats: a smaller avatar, the name and the numbers on one line */
+  .pseat {
+    gap: 7px;
+  }
+
+  .pseat[data-layout="row"] {
+    padding: 3px 12px 3px 3px;
+  }
+
+  .pseat[data-layout="row"] .pseat-body {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pseat[data-layout="row"] .pseat-meta {
+    margin-top: 0;
+    flex-wrap: nowrap;
+  }
+
+  .pseat-avatar,
+  .pseat-bot {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pseat-avatar > [role="img"] {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .pseat-bot svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .pseat-name {
+    font-size: 13.5px;
+  }
+
+  /* One HUD row: the facts scroll sideways instead of wrapping into a second row */
+  .phud {
+    flex-wrap: nowrap;
+  }
+
+  .phud-turn {
+    flex: none;
+  }
+
+  .phud-chips {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: safe flex-end;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .phud-chip {
+    flex: none;
+  }
+
+  .pdock:has(> .pactions, > .dk-actions, > .phu-actions, > .pactions-hint, > .dk-out-note, > .pb5-bars:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    align-items: end;
+    column-gap: 10px;
+  }
+
+  .pdock:has(> .pactions, > .dk-actions, > .phu-actions, > .pactions-hint, > .dk-out-note, > .pb5-bars:not(:empty)) > * {
+    grid-column: 2;
+  }
+
+  .pdock:has(> .pactions, > .dk-actions, > .phu-actions, > .pactions-hint, > .dk-out-note, > .pb5-bars:not(:empty)) > :is(.phand-wrap, .dk-hand) {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: end;
+  }
+
+  .pdock > .pb5-bars {
+    flex-direction: column;
+    align-items: stretch;
+    justify-self: end;
+    gap: 4px;
+    max-width: min(440px, 52vw);
+    margin: 0 0 6px;
+  }
+
+  .pdock > .pb5-bars > .pactions {
+    padding: 6px 8px;
+    gap: 5px 6px;
+    animation: none;
+  }
+
+  .pdock > .pb5-bars .pactions-hint {
+    flex: 1 1 130px;
+    width: auto;
+    max-width: none;
+    font-size: 11.5px;
+    line-height: 1.3;
+    text-align: start;
+  }
+
+  .pdock > .pb5-bars .btn-lg {
+    height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+
+  .pdock > :is(.pactions, .dk-actions, .phu-actions) {
+    justify-self: end;
+    max-width: min(440px, 52vw);
+    margin: 0 0 6px;
+    padding: 6px 8px;
+    gap: 5px 6px;
+    animation: none;
+  }
+
+  .pdock > :is(.pactions, .dk-actions, .phu-actions) > :is(.pactions-hint, .dk-actions-hint, .phu-actions-hint) {
+    flex: 1 1 130px;
+    width: auto;
+    max-width: none;
+    font-size: 11.5px;
+    line-height: 1.3;
+    text-align: start;
+  }
+
+  .pdock > :is(.pactions, .dk-actions, .phu-actions) .btn-lg {
+    height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}
+
+/*
+ * Joker on landscape phones: two seats down each side of the felt (west and you on the left,
+ * north and east on the right — still clockwise), the trump and the declared total stacked beside
+ * the trick, and the last trick in a slim column on the right (it scrolls inside, never adds
+ * height). The scores are on the seats; the full sheet is the HUD button.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .pboard[data-game="joker"] .pj-layout {
+    grid-template-columns: minmax(0, 1fr) 150px;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .pboard[data-game="joker"] .pj-side {
+    order: 2;
+    align-self: stretch;
+    align-content: start;
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .pboard[data-game="joker"] .pj-side > .scc {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .plt {
+    --cw-mini: 30px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "cards"
+      "win";
+    gap: 6px;
+    padding: 6px 8px 8px;
+  }
+
+  .pboard[data-game="joker"] .plt-head {
+    min-height: 32px;
+    font-size: 12.5px;
+  }
+
+  .pboard[data-game="joker"] .plt-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .pboard[data-game="joker"] .plt-play {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pboard[data-game="joker"] .plt-who {
+    justify-items: center;
+  }
+
+  .pboard[data-game="joker"] .plt-name {
+    justify-content: center;
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .pboard[data-game="joker"] .plt-tag {
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .pboard[data-game="joker"] .plt-winner {
+    margin-left: 0;
+    font-size: 11.5px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid {
+    grid-template-columns: minmax(0, 150px) minmax(0, 1fr) minmax(0, 150px);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "w c n"
+      "s c e";
+    gap: 6px 8px;
+    padding: 6px 8px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area] {
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="w"],
+  .pboard[data-game="joker"] .pj-grid > [data-area="s"] {
+    align-self: start;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="s"] {
+    align-self: end;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"] {
+    align-self: start;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="e"] {
+    align-self: end;
+  }
+
+  /* Every seat as a compact plate: avatar, then the name over the numbers */
+  .pboard[data-game="joker"] .pj-grid .pseat {
+    flex-direction: row;
+    gap: 6px;
+    width: 100%;
+    padding: 3px 8px 3px 3px;
+    border-radius: 14px;
+    text-align: start;
+  }
+
+  .pboard[data-game="joker"] .pj-grid .pseat .pseat-body {
+    display: grid;
+    justify-items: start;
+    gap: 1px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .pboard[data-game="joker"] .pj-grid .pseat .pseat-name {
+    justify-content: flex-start;
+    max-width: 100%;
+    font-size: 12.5px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid .pseat .pseat-meta {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 2px 6px;
+    margin-top: 0;
+    font-size: 11px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid .pseat .pstat > span {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .pj-grid .pstat b,
+  .pboard[data-game="joker"] .pj-grid .pcount b {
+    font-size: 12.5px;
+  }
+
+  .pboard[data-game="joker"] .ppips {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .pseat-bubble {
+    top: -6px;
+    right: -9px;
+    left: auto;
+    height: 22px;
+    min-width: 24px;
+    font-size: 12px;
+  }
+
+  .pboard[data-game="joker"] .pj-center {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "trump stage"
+      "decl stage";
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .pboard[data-game="joker"] .pj-trump {
+    gap: 3px;
+  }
+
+  .pboard[data-game="joker"] .pj-trump .pj-plaque-label {
+    max-width: 64px;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
+  .pboard[data-game="joker"] .pj-declared {
+    justify-self: center;
+    min-width: 0;
+    padding: 4px 8px;
+    border-radius: 12px;
+  }
+
+  .pboard[data-game="joker"] .pj-declared .pj-plaque-label {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .pj-declared b {
+    font-size: 20px;
+  }
+
+  .pboard[data-game="joker"] .pj-declared small {
+    font-size: 13px;
+  }
+
+  .pboard[data-game="joker"] .pj-declared-state {
+    font-size: 11px;
+  }
+
+  .pboard[data-game="joker"] .pj-stage {
+    position: relative;
+    z-index: 4;
+    min-width: 0;
+    min-height: calc(var(--cw-trick) * 2.3);
+  }
+
+  /* A decision panel may reach over the side seats (they stay readable around it) */
+  .pboard[data-game="joker"] .pdecide {
+    width: max-content;
+    max-width: min(380px, 62cqi);
+    justify-self: center;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .pboard[data-game="joker"] .pdecide-title {
+    font-size: 14px;
+  }
+
+  .pboard[data-game="joker"] .pbid {
+    height: 40px;
+    min-width: 40px;
+  }
+
+  .pboard[data-game="joker"] .psuit {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+/*
+ * Japanese Joker on landscape phones: one band across the felt — the two seats on the left with
+ * their table stacks beside them (opponent above, you below), then the trump, the trick and a
+ * compact score. The legend steps aside; the hand hint stays on one or two short lines.
+ */
+@media (max-height: 560px) and (min-width: 640px) {
+  .pboard[data-game="japanese_joker"] > * {
+    --cw-pile: 34px;
+    --cw-trick: max(42px, calc(44px * var(--fit, 1)));
+  }
+
+  .pjj-grid {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "oseat ostacks plaque stage score"
+      "mseat mstacks plaque stage score";
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    padding: 6px 12px;
+  }
+
+  .pjj-side,
+  .pjj-center {
+    display: contents;
+  }
+
+  .pjj-side[data-side="top"] > .pjj-seat {
+    grid-area: oseat;
+  }
+
+  .pjj-side[data-side="top"] > .pjj-stacks {
+    grid-area: ostacks;
+  }
+
+  .pjj-side[data-side="bottom"] > .pjj-seat {
+    grid-area: mseat;
+  }
+
+  .pjj-side[data-side="bottom"] > .pjj-stacks {
+    grid-area: mstacks;
+  }
+
+  .pjj-seat {
+    justify-self: start;
+  }
+
+  /* Seats: the name over the numbers (narrow plates) */
+  .pjj-seat .pseat[data-layout="row"] .pseat-body {
+    display: grid;
+    gap: 1px;
+  }
+
+  .pjj-seat .pseat-meta {
+    gap: 2px 6px;
+    font-size: 11.5px;
+  }
+
+  .pjj-center > .pjj-stage .pstage-wait {
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .pjj-stacks {
+    padding-top: 4px;
+    gap: 6px;
+  }
+
+  .pjj-legend {
+    display: none;
+  }
+
+  .pjj-center > .pjj-plaque {
+    grid-area: plaque;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+
+  .pjj-plaque .pj-plaque-label {
+    font-size: 10.5px;
+  }
+
+  .pjj-trump {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pjj-center > .pjj-stage {
+    grid-area: stage;
+    min-width: calc(var(--cw-trick) * 2.5);
+    min-height: calc(var(--cw-trick) * 1.86);
+  }
+
+  /* The score never makes the table taller: it takes the band's height and scrolls inside */
+  .pjj-center > .pjj-score {
+    grid-area: score;
+    align-self: stretch;
+    width: 118px;
+    gap: 3px;
+    padding: 6px 8px;
+    rotate: none;
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .pjj-score-head span,
+  .pjj-meter,
+  .pjj-score-label {
+    display: none;
+  }
+
+  .pjj-score-head {
+    justify-content: center;
+    padding-bottom: 2px;
+    font-size: 11px;
+  }
+
+  .pjj-score-row {
+    padding-bottom: 2px;
+  }
+
+  .pjj-score-name {
+    font-size: 11px;
+  }
+
+  .pjj-score-pts {
+    font-size: 16px;
+  }
+
+  .pjj-score-deal {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .pjj-score-tricks {
+    font-size: 14px;
+  }
+
+  .pboard[data-game="japanese_joker"] .pdecide {
+    width: max-content;
+    max-width: min(360px, 60cqi);
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .pboard[data-game="japanese_joker"] .pdecide-title {
+    font-size: 14px;
+  }
+
+  /* The hand hint: short lines that never leave the board */
+  .pdock-hint {
+    max-width: calc(100% - 24px);
+    padding: 1px 10px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+}
+
+/*
+ * Joker on phones. The seats carry every bid (their bubbles), the tricks and the scores, so the
+ * score strip steps aside (the full sheet is the HUD button); the last-trick strip shows while
+ * playing and gives its room to the bid panel while bidding. The other three players sit in one
+ * row on top, the trump and the declared total in the felt's top corners.
+ */
+@container (max-width: 640px) {
+  .pboard[data-game="joker"] .pj-layout {
+    gap: 6px;
+  }
+
+  .pboard[data-game="joker"] .pj-side > .scc,
+  .pboard[data-game="joker"] .pj-layout:has(.pj-stage .pdecide) .pj-side {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .phand-wrap {
+    padding-top: 20px;
+  }
+
+  .pboard[data-game="joker"] .plt {
+    --cw-mini: 30px;
+    padding: 5px 8px;
+  }
+
+  .pboard[data-game="joker"] .plt-cards {
+    grid-template-columns: repeat(4, minmax(var(--cw-mini), auto));
+    gap: 4px;
+  }
+
+  /* Score strip cells: the bid badge and the total side by side without touching */
+  .pboard[data-game="joker"] .scc-player {
+    column-gap: 4px;
+    padding: 4px 5px;
+  }
+
+  .pboard[data-game="joker"] .scc-decl {
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .pboard[data-game="joker"] .scc-decl i {
+    padding: 1px 4px;
+  }
+
+  .pboard[data-game="joker"] .scc-decl em {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .scc-total {
+    justify-self: end;
+    font-size: 14px;
+  }
+
+  /* A compact bid panel */
+  .pboard[data-game="joker"] .pdecide {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .pboard[data-game="joker"] .pdecide-title {
+    font-size: 14px;
+  }
+
+  .pboard[data-game="joker"] .pbid {
+    height: 42px;
+  }
+}
+
+@container (max-width: 640px) {
+  /* The three other players in one row on top, the trick across the whole felt, you at the bottom */
+  .pboard[data-game="joker"] .pj-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "w n e"
+      "c c c"
+      "s s s";
+    gap: 4px;
+    padding: 6px 4px 8px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="w"],
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"],
+  .pboard[data-game="joker"] .pj-grid > [data-area="e"] {
+    justify-self: stretch;
+    align-self: stretch;
+    min-width: 0;
+  }
+
+  /* The trump in the felt's top-left corner, the declared total in the top-right one */
+  .pboard[data-game="joker"] .pj-center {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stage";
+    min-height: calc(var(--cw-trick) * 2.42);
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-trump {
+    position: absolute;
+    left: 2px;
+    top: 0;
+    z-index: 1;
+    grid-auto-flow: row;
+    justify-items: center;
+    gap: 2px;
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-trump .pj-plaque-label {
+    display: block;
+    max-width: 64px;
+    overflow: hidden;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-declared {
+    position: absolute;
+    right: 2px;
+    top: 0;
+    z-index: 1;
+    grid-auto-flow: row;
+    gap: 0;
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-declared .pj-declared-state {
+    font-size: 10.5px;
+  }
+
+  /* While playing, the corner plaque is just the total (its colour tells over / under) */
+  .pboard[data-game="joker"] .pj-center:not(:has(> .pj-stage .pdecide)) > .pj-declared .pj-declared-state {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-declared[data-tone="over"] b {
+    color: var(--warn);
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-declared[data-tone="under"] b {
+    color: var(--teal);
+  }
+
+  .pboard[data-game="joker"] .pj-center > .pj-stage {
+    grid-area: stage;
+  }
+
+  /* The top seats: compact plates whose name uses the whole column */
+  .pboard[data-game="joker"] .pj-grid > [data-area="w"] .pseat,
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"] .pseat,
+  .pboard[data-game="joker"] .pj-grid > [data-area="e"] .pseat {
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    padding: 5px 3px 4px;
+    border-radius: 16px;
+    text-align: center;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"] .pseat .pseat-body {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area] .pseat .pseat-avatar,
+  .pboard[data-game="joker"] .pj-grid > [data-area] .pseat .pseat-bot {
+    width: 30px;
+    height: 30px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area] .pseat .pseat-avatar > [role="img"] {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > :is([data-area="w"], [data-area="n"], [data-area="e"]) .pseat-name {
+    justify-content: center;
+    max-width: 100%;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > :is([data-area="w"], [data-area="n"], [data-area="e"]) .pseat-meta {
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 1px 4px;
+    margin-top: 1px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"] .pstat > span {
+    display: none;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > :is([data-area="w"], [data-area="n"], [data-area="e"]) .pcount {
+    gap: 2px;
+  }
+
+  .pboard[data-game="joker"] .pj-grid > :is([data-area="w"], [data-area="n"], [data-area="e"]) .pcount-backs {
+    width: 14px;
+  }
+
+  /* While a decision panel fills the felt, the trump and the declared total sit in a row above it */
+  .pboard[data-game="joker"] .pj-center:has(> .pj-stage .pdecide) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "trump decl"
+      "stage stage";
+    gap: 4px;
+  }
+
+  .pboard[data-game="joker"] .pj-center:has(> .pj-stage .pdecide) > :is(.pj-trump, .pj-declared) {
+    position: static;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pboard[data-game="joker"] .pj-center:has(> .pj-stage .pdecide) > .pj-trump {
+    justify-self: start;
+  }
+
+  .pboard[data-game="joker"] .pj-center:has(> .pj-stage .pdecide) > .pj-declared {
+    justify-self: end;
+    border-radius: 999px;
+  }
+
+  /* The trick keeps clear of the corner plaques */
+  .pboard[data-game="joker"] .pj-center > .pj-stage > :not(.pdecide) {
+    max-width: calc(100% - 128px);
+  }
+
+  .pboard[data-game="joker"] .pj-grid > [data-area="n"] .pseat-bubble {
+    right: -11px;
+    left: auto;
+  }
+}
+
+/*
+ * Japanese Joker on narrow phones: the trump and the match score are in the HUD, so the felt keeps
+ * only this deal's tricks beside the trick; the table stacks and the seats are a little tighter.
+ */
+@container (max-width: 399px) {
+  .pboard[data-game="japanese_joker"] > * {
+    --cw-pile: max(36px, calc(38px * var(--fit, 1)));
+  }
+
+  .pjj-grid {
+    gap: 4px;
+    padding: 6px 6px 8px;
+  }
+
+  .pjj-side {
+    row-gap: 2px;
+  }
+
+  .pjj-stacks {
+    padding-top: 2px;
+  }
+
+  .pjj-center > .pjj-plaque {
+    display: none;
+  }
+
+  .pjj-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pjj-center > .pjj-stage {
+    justify-self: center;
+  }
+
+  .pjj-score {
+    width: auto;
+    padding: 5px 8px;
+  }
+
+  .pjj-score-head,
+  .pjj-score-row {
+    display: none;
+  }
+
+  .pboard[data-game="japanese_joker"] .pdock-hint {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+}
+
+/*
+ * Joker on tablets / small laptops while bidding: the bid panel is wide, so the trump and the
+ * "declared" tally move to a row above it instead of being squeezed into the side seats.
+ */
+@media (min-width: 600px) and (max-width: 1279px) {
+  .pboard[data-game="joker"] .pj-center:has(> .pj-stage .pdecide) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "trump decl"
+      "stage stage";
+    row-gap: 8px;
   }
 }
