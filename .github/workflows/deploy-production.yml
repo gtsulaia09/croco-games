@@ -35,6 +35,7 @@ jobs:
   deploy:
     name: Verify and deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: production
       url: https://croco-games.giowulaia76.workers.dev

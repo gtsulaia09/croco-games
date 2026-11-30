@@ -91,9 +91,13 @@ let nameCounter = 0;
 export async function player(prefix = "player", tokenOpts: TokenOptions = {}): Promise<Client & { userId: string; username: string }> {
   nameCounter++;
   // Random digits can read as letters (8→b, 0→o, 7→t: "…807" ends in "bot"), so draw again on a reserved name.
+  // A reserved prefix ("owner", "admin", …) can never succeed: fail fast instead of spinning forever.
   let username: string;
-  do username = `${prefix.replace(/[^A-Za-z0-9_]/g, "_")}_${nameCounter}_${Math.floor(Math.random() * 1e6)}`.slice(0, 20);
-  while (isReservedUsername(username));
+  let attempts = 0;
+  do {
+    if (++attempts > 50) throw new Error(`test username prefix "${prefix}" contains a reserved word`);
+    username = `${prefix.replace(/[^A-Za-z0-9_]/g, "_")}_${nameCounter}_${Math.floor(Math.random() * 1e6)}`.slice(0, 20);
+  } while (isReservedUsername(username));
   const c = await client(`${prefix}-uid-${nameCounter}-${Math.random().toString(36).slice(2, 8)}`, tokenOpts);
   const res = await c.json("POST", "/api/me/profile", { username, avatar: "a01", locale: "en" });
   if (res.status !== 201) throw new Error(`profile creation failed: ${res.status} ${JSON.stringify(res.body)}`);

@@ -36,7 +36,7 @@ async function staff(prefix: string, roles: Array<{ roleId: string; games?: stri
 }
 
 let ownerP: Promise<Staff> | null = null;
-const owner = () => (ownerP ??= staff("rbac_owner", [{ roleId: "owner" }]));
+const owner = () => (ownerP ??= staff("rbac_top", [{ roleId: "owner" }]));
 
 async function seedRoom(gameType: string): Promise<string> {
   const host = await player(`host_${gameType}`);
@@ -120,7 +120,7 @@ describe("staff RBAC", () => {
 
   it("protects the Owner and stops self-escalation", async () => {
     const o = await owner();
-    const admin = await staff("rbac_admin", [{ roleId: "administrator" }]);
+    const admin = await staff("rbac_chief", [{ roleId: "administrator" }]);
     const target = await player("rbac_target");
     // Nobody acts on the Owner.
     expect((await admin.json("POST", `/api/admin/users/${o.userId}/suspend`, { days: 1, reason: "no" }, admin.h)).status).toBe(403);
