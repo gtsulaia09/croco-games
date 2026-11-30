@@ -40,13 +40,13 @@ async function verifyTurnstile(secret: string, token: string | undefined, ip: st
 }
 
 meRoutes.get("/me", authenticate, async (c) => {
-  const { user, roles, token, identityVerified } = c.get("auth");
+  const { user, roles, token, identityVerified, guest } = c.get("auth");
   await rateLimit(c, "read", "me", user.id);
   const staff = roles.has("admin") || roles.has("moderator");
   const mfa = staff ? await one<{ enrolled_at: number | null }>(c.env.DB, "SELECT enrolled_at FROM admin_mfa WHERE user_id = ?", user.id) : null;
   const active = await one<{ room_id: string }>(c.env.DB, "SELECT room_id FROM room_members WHERE user_id = ? AND left_at IS NULL", user.id);
   const body: MeResponse = {
-    account: { signInProvider: token.signInProvider, emailVerified: token.emailVerified, identityVerified },
+    account: { signInProvider: token.signInProvider, emailVerified: token.emailVerified, identityVerified, guest },
     profile: user.username
       ? {
           id: user.id,
@@ -130,9 +130,10 @@ meRoutes.patch("/me/profile", authenticate, requireProfile, async (c) => {
  * audit records keep referential integrity without personal data.
  */
 meRoutes.delete("/me", authenticate, async (c) => {
-  const { user, roles } = c.get("auth");
+  const { user, roles, guest } = c.get("auth");
   await rateLimit(c, "auth", "account_delete", user.id);
-  assertRecentAuth(c);
+  // Firebase cannot re-authenticate an anonymous user, so a guest deletes with its live token.
+  if (!guest) assertRecentAuth(c);
   if (roles.has("admin")) throw new ApiError("forbidden");
   const active = await one<{ room_id: string }>(c.env.DB, "SELECT room_id FROM room_members WHERE user_id = ? AND left_at IS NULL", user.id);
   if (active) {

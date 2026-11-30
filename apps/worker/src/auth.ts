@@ -1,12 +1,19 @@
 import type { MiddlewareHandler } from "hono";
-import { isIdentityVerified, randomId, sha256Hex, TokenVerificationError, verifyFirebaseIdToken } from "@croco/security";
+import { isGuestToken, isIdentityVerified, randomId, TokenVerificationError, verifyFirebaseIdToken } from "@croco/security";
 import { LIMITS } from "@croco/shared";
 import { appendAudit, securityEvent } from "./audit";
 import { one, run, stmt } from "./db";
 import type { AppEnv, AuthState, Ctx, Role, SessionRow, UserRow } from "./http/context";
 import { ApiError } from "./http/errors";
+import { getSettings } from "./settings";
+import { syncStaffTier } from "./staff/access";
 
-const USER_SELECT = `SELECT u.id, u.firebase_uid, u.email, u.sign_in_provider, u.status, u.suspended_until,
+/** D1 provider column value (its CHECK predates guests; see migration 0006). */
+function storedProvider(provider: string): string {
+  return provider === "anonymous" ? "password" : provider;
+}
+
+const USER_SELECT = `SELECT u.id, u.firebase_uid, u.email, u.sign_in_provider, u.is_guest, u.status, u.suspended_until,
   u.sessions_valid_after, u.created_at, u.last_seen_at, p.username, p.avatar, p.locale, p.show_online,
   p.created_at AS profile_created_at
   FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.firebase_uid = ?`;
@@ -28,20 +35,32 @@ function bearer(c: Ctx): string {
   return m[1]!;
 }
 
-async function maybeBootstrapAdmin(c: Ctx, state: AuthState): Promise<void> {
+/**
+ * Trusted Owner bootstrap: the configured Firebase UID with the configured, verified email becomes
+ * the Owner, once, and only while no Owner exists. Nothing else can create an Owner.
+ */
+async function maybeBootstrapOwner(c: Ctx, state: AuthState): Promise<void> {
   const admin = c.get("config").admin;
-  if (!admin.enabled || state.roles.has("admin")) return;
-  if (state.token.uid !== admin.firebaseUid) return;
-  // The bootstrap identity must match BOTH the configured UID and a verified email.
+  if (!admin.enabled || state.guest || state.token.uid !== admin.firebaseUid) return;
   if (!state.token.emailVerified || (state.token.email ?? "").toLowerCase() !== admin.bootstrapEmail) {
     await securityEvent(c.env, "admin.bootstrap_rejected", { userId: state.user.id, ipHash: c.get("ipHash"), details: { reason: "email_mismatch_or_unverified" } });
     return;
   }
-  const res = await run(c.env.DB, "INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', 'bootstrap', ?)", state.user.id, Date.now());
+  const owner = await one<{ user_id: string }>(c.env.DB, "SELECT user_id FROM staff_assignments WHERE role_id = 'owner' AND revoked_at IS NULL");
+  if (owner) {
+    if (owner.user_id !== state.user.id) {
+      await securityEvent(c.env, "admin.bootstrap_rejected", { userId: state.user.id, ipHash: c.get("ipHash"), details: { reason: "owner_exists" } });
+    }
+    return;
+  }
+  const now = Date.now();
+  // The partial unique index (one active owner) makes concurrent bootstraps safe.
+  const res = await run(c.env.DB, "INSERT OR IGNORE INTO staff_assignments (id, user_id, role_id, granted_by, granted_at) VALUES (?, ?, 'owner', 'bootstrap', ?)", randomId("sa"), state.user.id, now);
   if (res.meta.changes === 1) {
+    await run(c.env.DB, "INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', 'bootstrap', ?)", state.user.id, now);
     state.roles.add("admin");
-    await appendAudit(c.env, { actorId: state.user.id, action: "admin.bootstrap", targetType: "user", targetId: state.user.id, ipHash: c.get("ipHash") });
-    await securityEvent(c.env, "privilege.granted", { userId: state.user.id, details: { role: "admin", via: "bootstrap" } });
+    await appendAudit(c.env, { actorId: state.user.id, action: "admin.bootstrap", targetType: "user", targetId: state.user.id, details: { role: "owner" }, ipHash: c.get("ipHash") });
+    await securityEvent(c.env, "privilege.granted", { userId: state.user.id, details: { role: "owner", via: "bootstrap" } });
   }
 }
 
@@ -64,6 +83,8 @@ export const authenticate: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
 
   const now = Date.now();
+  const guest = isGuestToken(token);
+  if (guest && !(await getSettings(c.env)).guestAccess) throw new ApiError("guest_access_closed");
   const [userRes, sessionRes, rolesRes] = await c.env.DB.batch([
     stmt(c.env.DB, USER_SELECT, token.uid),
     stmt(c.env.DB, "SELECT s.id, s.user_id, s.auth_time, s.last_seen_at, s.revoked_at, s.country FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE u.firebase_uid = ? AND s.auth_time = ?", token.uid, token.authTime),
@@ -76,16 +97,24 @@ export const authenticate: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!user) {
     await run(
       c.env.DB,
-      "INSERT OR IGNORE INTO users (id, firebase_uid, email, sign_in_provider, status, created_at, last_seen_at) VALUES (?, ?, ?, ?, 'active', ?, ?)",
+      "INSERT OR IGNORE INTO users (id, firebase_uid, email, sign_in_provider, is_guest, status, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
       randomId("u"),
       token.uid,
-      token.email,
-      token.signInProvider,
+      guest ? null : token.email,
+      storedProvider(token.signInProvider),
+      guest ? 1 : 0,
       now,
       now,
     );
     user = await one<UserRow>(c.env.DB, USER_SELECT, token.uid);
     if (!user) throw new ApiError("internal_error");
+  } else if (user.is_guest === 1 && !guest) {
+    // The guest linked Google / Facebook / email to the same Firebase uid: it is a full account now.
+    await run(c.env.DB, "UPDATE users SET is_guest = 0, sign_in_provider = ?, email = ? WHERE id = ? AND is_guest = 1", token.signInProvider, token.email, user.id);
+    user.is_guest = 0;
+    user.sign_in_provider = token.signInProvider;
+    user.email = token.email;
+    c.executionCtx.waitUntil(securityEvent(c.env, "guest.upgraded", { userId: user.id, ipHash: c.get("ipHash"), details: { provider: token.signInProvider } }));
   }
 
   if (user.status === "deleted") throw new ApiError("unauthenticated");
@@ -141,8 +170,16 @@ export const authenticate: MiddlewareHandler<AppEnv> = async (c, next) => {
     );
   }
 
-  const state: AuthState = { token, user, session, roles, identityVerified: isIdentityVerified(token) };
-  await maybeBootstrapAdmin(c, state);
+  // A guest can never act as staff, even if a stale role row exists for this uid.
+  if (guest) roles.clear();
+  else if (roles.size > 0) {
+    // Staff tier is derived from live RBAC assignments: expired or revoked access drops it here.
+    const tier = await syncStaffTier(c.env.DB, user.id);
+    roles.clear();
+    if (tier) roles.add(tier);
+  }
+  const state: AuthState = { token, user, session, roles, identityVerified: isIdentityVerified(token), guest };
+  await maybeBootstrapOwner(c, state);
   c.set("auth", state);
   await next();
 };
@@ -152,44 +189,22 @@ export const requireProfile: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
-/** Social and multiplayer writes need a verified identity (provider-verified or verified email). */
+/** Social writes need a verified identity (provider-verified or verified email); guests are refused. */
 export const requireVerified: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (!c.get("auth").identityVerified) throw new ApiError("email_not_verified");
+  const auth = c.get("auth");
+  if (auth.guest) throw new ApiError("guest_restricted");
+  if (!auth.identityVerified) throw new ApiError("email_not_verified");
+  await next();
+};
+
+/** Playing (create / join a room): a verified identity, or a guest while guest access is on. */
+export const requirePlayer: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const auth = c.get("auth");
+  if (!auth.guest && !auth.identityVerified) throw new ApiError("email_not_verified");
   await next();
 };
 
 export function assertRecentAuth(c: Ctx): void {
   const auth = c.get("auth");
   if (Date.now() - auth.token.authTime * 1000 > LIMITS.admin.recentAuthMs) throw new ApiError("recent_auth_required");
-}
-
-/**
- * Privileged routes: role from D1 + enrolled MFA + a valid step-up token bound to this
- * user and this sign-in session. Fails closed when admin secrets are not configured.
- */
-export function requireStaff(allowed: Role[]): MiddlewareHandler<AppEnv> {
-  return async (c, next) => {
-    const auth = c.get("auth");
-    const config = c.get("config");
-    if (!allowed.some((r) => auth.roles.has(r))) {
-      c.executionCtx.waitUntil(securityEvent(c.env, "admin.denied", { userId: auth.user.id, ipHash: c.get("ipHash"), details: { path: new URL(c.req.url).pathname } }));
-      throw new ApiError("forbidden");
-    }
-    if (!config.admin.enabled) throw new ApiError("service_unavailable");
-    const mfa = await one<{ enrolled_at: number | null }>(c.env.DB, "SELECT enrolled_at FROM admin_mfa WHERE user_id = ?", auth.user.id);
-    if (!mfa?.enrolled_at) throw new ApiError("mfa_not_enrolled");
-    const stepUp = c.req.header("X-Admin-Step-Up");
-    if (!stepUp || !/^[A-Za-z0-9_-]{40,64}$/.test(stepUp)) throw new ApiError("step_up_required");
-    const row = await one<{ user_id: string; created_at: number }>(
-      c.env.DB,
-      "SELECT user_id, created_at FROM admin_step_up WHERE token_hash = ? AND user_id = ? AND auth_time = ? AND expires_at > ?",
-      await sha256Hex(stepUp),
-      auth.user.id,
-      auth.token.authTime,
-      Date.now(),
-    );
-    if (!row) throw new ApiError("step_up_required");
-    c.set("stepUpIssuedAt", row.created_at);
-    await next();
-  };
 }

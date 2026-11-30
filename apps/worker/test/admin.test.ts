@@ -95,7 +95,7 @@ describe("administrator bootstrap and MFA", () => {
     expect((await target.json("GET", "/api/me")).body.error.code).toBe("session_revoked");
     const audit = await admin.json("GET", "/api/admin/audit", undefined, stepUp);
     const actions = audit.body.items.map((i: { action: string }) => i.action);
-    expect(actions).toEqual(expect.arrayContaining(["admin.bootstrap", "mfa.enrolled", "mfa.step_up", "role.grant"]));
+    expect(actions).toEqual(expect.arrayContaining(["admin.bootstrap", "mfa.enrolled", "mfa.step_up", "staff.role_assigned"]));
     const chain = await admin.json("GET", "/api/admin/audit/verify", undefined, stepUp);
     expect(chain.body.brokenAt).toBeNull();
     expect(chain.body.checked).toBeGreaterThan(3);

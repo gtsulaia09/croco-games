@@ -4,7 +4,7 @@ import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminG
 import { get, post } from "../../lib/api";
 import { useT } from "../../i18n";
 import { EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../../components/ui";
-import { useLoad, type Guard } from "./shared";
+import { useLoad, useStaff, type Guard } from "./shared";
 
 // ───────────────────────── shared pieces ─────────────────────────
 
@@ -202,8 +202,9 @@ function filterQuery(f: MatchFilters): string {
   return s ? `?${s}` : "";
 }
 
-export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAdmin: boolean; initialUser?: string }) {
+export function MatchesTab({ guard, initialUser }: { guard: Guard; initialUser?: string }) {
   const t = useT();
+  const staff = useStaff();
   const [draft, setDraft] = useState<MatchFilters>({ ...NO_FILTERS, user: initialUser ?? "" });
   const [filters, setFilters] = useState<MatchFilters>(draft);
   const query = filterQuery(filters);
@@ -276,7 +277,7 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
           </button>
         </div>
       </form>
-      {isAdmin && (
+      {staff.can("data.export_csv") && (
         <div>
           <ExportButton guard={guard} path={`/api/admin/export/matches${query}`} onError={setError} />
         </div>
@@ -298,7 +299,7 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
               {m.rated === 1 && <span className="chip bg-gold/15 text-gold">{t("room.rated")}</span>}
               {m.finished_at && <span className="text-muted tabular-nums">{t("admin.minutesShort", { n: minutes(m.finished_at - m.started_at) })}</span>}
               <span className="text-muted ml-auto tabular-nums">{new Date(m.finished_at ?? m.started_at).toLocaleString()}</span>
-              {isAdmin && m.status === "finished" && (
+              {staff.can("matches.void_finished", m.game_type) && m.status === "finished" && (
                 <button className="btn-ghost btn-sm text-danger" onClick={() => setVoiding(m)}>
                   <Ban size={13} /> {t("admin.voidMatch")}
                 </button>
@@ -349,8 +350,9 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
 
 // ───────────────────────── announcements ─────────────────────────
 
-export function AnnouncementsTab({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
+export function AnnouncementsTab({ guard }: { guard: Guard }) {
   const t = useT();
+  const isAdmin = useStaff().can("messages.broadcast");
   const { data, error, reload, setError } = useLoad<{ items: AdminAnnouncementDto[] }>(guard, "/api/admin/announcements");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -428,17 +430,24 @@ export function AnnouncementsTab({ guard, isAdmin }: { guard: Guard; isAdmin: bo
 // ───────────────────────── player detail: message + moderation history ─────────────────────────
 
 export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }) {
+  const staff = useStaff();
+  if (!staff.can("messages.direct") && !staff.can("users.view_punishment_history")) return null;
+  return <PlayerExtrasInner guard={guard} userId={userId} canMessage={staff.can("messages.direct")} canHistory={staff.can("users.view_punishment_history")} />;
+}
+
+function PlayerExtrasInner({ guard, userId, canMessage, canHistory }: { guard: Guard; userId: string; canMessage: boolean; canHistory: boolean }) {
   const t = useT();
   const { data, error, reload } = useLoad<{
     history: AdminModerationEntryDto[];
     reportsFiled: Array<{ id: string; reason: string; status: string; created_at: number; target: PublicUser | null }>;
-  }>(guard, `/api/admin/users/${userId}/history`);
+  }>(guard, canHistory ? `/api/admin/users/${userId}/history` : "");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
   const [sendError, setSendError] = useState<unknown>(null);
   return (
     <>
+      {canMessage && (
       <form
         className="grid grid-cols-1 gap-2 rounded-2xl border border-line p-3.5"
         onSubmit={(e) => {
@@ -466,7 +475,9 @@ export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }
           {sent && <span className="chip bg-primary/15 text-primary">{t("admin.messageSent")}</span>}
         </div>
       </form>
+      )}
 
+      {canHistory && (
       <section>
         <h3 className="label">{t("admin.moderationHistory")}</h3>
         <ErrorText error={error} />
@@ -493,6 +504,7 @@ export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }
           </ul>
         )}
       </section>
+      )}
 
       {data && data.reportsFiled.length > 0 && (
         <section>

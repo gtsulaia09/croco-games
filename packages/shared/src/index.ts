@@ -4,3 +4,4 @@ export * from "./validation";
 export * from "./protocol";
 export * from "./api";
 export * from "./botChat";
+export * from "./permissions";

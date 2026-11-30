@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { api, client, player, token } from "./helpers";
 
+const GUEST = { provider: "anonymous", email: "", emailVerified: false } as const;
+
 async function status(tok: string, path = "/api/me") {
   return (await api("GET", path, { token: tok })).status;
 }
@@ -37,7 +39,8 @@ describe("token verification", () => {
   });
 
   it("rejects disallowed sign-in providers", async () => {
-    expect(await status(await token("auth-anon", { provider: "anonymous" }))).toBe(401);
+    expect(await status(await token("auth-custom", { provider: "custom" }))).toBe(401);
+    expect(await status(await token("auth-phone", { provider: "phone" }))).toBe(401);
   });
 
   it("derives identity from the token, never from client input", async () => {
@@ -129,5 +132,28 @@ describe("account deletion", () => {
     expect(after.body.profile).toBeNull();
     const search = await (await player("delete_obs")).json("GET", `/api/users/${p.userId}`);
     expect(search.status).toBe(404);
+  });
+});
+
+describe("guest players (Firebase anonymous sign-in)", () => {
+  const room = { name: "Guest table", gameType: "bura3", visibility: "public", maxPlayers: 2, bots: 1, turnSeconds: 30, autoStart: false, chatEnabled: true, allowSpectators: true, allowInvites: true, botDifficulty: "easy", gameConfig: {} };
+
+  it("lets a guest create a profile and play, flagged as a guest without staff roles", async () => {
+    const g = await player("guest", GUEST);
+    const me = await g.json("GET", "/api/me");
+    expect(me.body.account.guest).toBe(true);
+    expect(me.body.account.identityVerified).toBe(false);
+    expect(me.body.roles).toEqual([]);
+    const created = await g.json("POST", "/api/rooms", room);
+    expect(created.status).toBe(201);
+  });
+
+  it("refuses social writes and staff routes for guests", async () => {
+    const g = await player("guestsoc", GUEST);
+    const other = await player("guestfriend");
+    const fr = await g.json("POST", "/api/friend-requests", { toUserId: other.userId });
+    expect(fr.status).toBe(403);
+    expect(fr.body.error.code).toBe("guest_restricted");
+    expect((await g.json("GET", "/api/admin/overview")).status).toBe(403);
   });
 });

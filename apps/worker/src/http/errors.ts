@@ -8,6 +8,8 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   session_revoked: 401,
   forbidden: 403,
   email_not_verified: 403,
+  guest_restricted: 403,
+  guest_access_closed: 403,
   account_suspended: 403,
   recent_auth_required: 403,
   mfa_required: 403,

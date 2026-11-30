@@ -48,6 +48,7 @@ async function moderatorWithStepUp(): Promise<{ mod: Client & { userId: string }
   const raw = randomToken(32);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'moderator', NULL, ?)").bind(mod.userId, now),
+    env.DB.prepare("INSERT INTO staff_assignments (id, user_id, role_id, granted_by, granted_at) VALUES (?, ?, 'moderator', 'test', ?)").bind(randomId("sa"), mod.userId, now),
     env.DB.prepare("INSERT INTO admin_mfa (user_id, secret_enc, key_version, enrolled_at, last_used_step, created_at) VALUES (?, 'x', 1, ?, NULL, ?)").bind(mod.userId, now, now),
     env.DB.prepare("INSERT INTO admin_step_up (token_hash, user_id, auth_time, expires_at, created_at) VALUES (?, ?, ?, ?, ?)").bind(await sha256Hex(raw), mod.userId, authTime, now + 3_600_000, now),
   ]);

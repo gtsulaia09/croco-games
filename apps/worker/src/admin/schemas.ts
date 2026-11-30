@@ -1,6 +1,6 @@
 /** Strict input schemas for the admin tools (announcements, voids, filters, exports, statistics). */
 import { z } from "zod";
-import { gameTypeSchema, sanitizeText, userIdSchema } from "@croco/shared";
+import { avatarSchema, GAME_TYPES, gameTypeSchema, isPermission, PERMISSION_KEYS, sanitizeText, userIdSchema } from "@croco/shared";
 
 const cleanText = (min: number, max: number) => z.string().transform(sanitizeText).pipe(z.string().min(min).max(max));
 
@@ -37,3 +37,49 @@ export const adminStatsQuerySchema = z.strictObject({ days: z.enum(["7", "14", "
 
 /** Routes without query parameters reject any (strict). */
 export const adminEmptyQuerySchema = z.strictObject({});
+
+// ───────────── staff & permissions ─────────────
+
+export const adminAvatarSchema = z.strictObject({ avatar: avatarSchema });
+export const adminReportAssignSchema = z.strictObject({ userId: userIdSchema.nullable() });
+
+const gamesScope = z.array(gameTypeSchema).min(1).max(GAME_TYPES.length).nullable().default(null);
+/** Expiry in the future, at most one year ahead; null = permanent. */
+const expiry = z
+  .number()
+  .int()
+  .nullable()
+  .default(null)
+  .refine((v) => v === null || (v > Date.now() + 60_000 && v < Date.now() + 366 * 86_400_000), "invalid_expiry");
+const permissionKey = z.string().refine(isPermission, "unknown_permission");
+
+export const staffRoleSchema = z.strictObject({
+  name: cleanText(2, 40),
+  description: cleanText(0, 200).default(""),
+  permissions: z.array(permissionKey).max(PERMISSION_KEYS.length),
+  maxSuspendDays: z.number().int().min(0).max(3650).nullable(),
+  maxMuteHours: z.number().int().min(0).max(87_600).nullable(),
+});
+
+export const staffAssignSchema = z.strictObject({
+  roleId: z.string().regex(/^[a-z_]{2,40}$|^cr_[A-Za-z0-9]{16,32}$/),
+  games: gamesScope,
+  expiresAt: expiry,
+  note: cleanText(0, 300).default(""),
+});
+
+export const staffGrantSchema = z.strictObject({
+  permission: permissionKey,
+  effect: z.enum(["allow", "deny"]),
+  games: gamesScope,
+  expiresAt: expiry,
+  reason: cleanText(3, 300),
+});
+
+export const staffConfigSchema = z.strictObject({
+  twoPersonApproval: z.boolean(),
+  elevatedModeMinutes: z.number().int().min(5).max(60),
+});
+
+export const staffNoteSchema = z.strictObject({ body: cleanText(1, 1000) });
+export const staffDecisionSchema = z.strictObject({ note: cleanText(0, 300).default("") });

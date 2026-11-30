@@ -7,6 +7,7 @@ import {
   generateRecoveryCodes,
   hashRecoveryCode,
   isAllowedOrigin,
+  isGuestToken,
   isIdentityVerified,
   parseAllowedOrigins,
   pbkdf2Hash,
@@ -126,9 +127,16 @@ describe("Firebase ID token verification", () => {
     await expectCode(verify(await makeToken({ iat: NOW - 10, exp: NOW + 86_400 })), "invalid_claims");
   });
 
-  it("rejects disallowed sign-in providers (e.g. anonymous, custom)", async () => {
-    await expectCode(verify(await makeToken({ firebase: { sign_in_provider: "anonymous" } })), "unsupported_provider");
+  it("rejects disallowed sign-in providers (e.g. custom, phone)", async () => {
     await expectCode(verify(await makeToken({ firebase: { sign_in_provider: "custom" } })), "unsupported_provider");
+    await expectCode(verify(await makeToken({ firebase: { sign_in_provider: "phone" } })), "unsupported_provider");
+  });
+
+  it("accepts guest (anonymous) tokens but never treats them as identity-verified", async () => {
+    const v = await verify(await makeToken({ firebase: { sign_in_provider: "anonymous" } }));
+    expect(v.signInProvider).toBe("anonymous");
+    expect(isGuestToken(v)).toBe(true);
+    expect(isIdentityVerified({ signInProvider: "anonymous", emailVerified: true })).toBe(false);
   });
 
   it("treats unverified password accounts as unverified identities", () => {

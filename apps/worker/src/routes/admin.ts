@@ -18,7 +18,6 @@ import {
   adminRatingSchema,
   adminRenameSchema,
   adminResolveSchema,
-  adminRoleChangeSchema,
   adminSettingsSchema,
   adminSuspendSchema,
   isGameType,
@@ -28,11 +27,15 @@ import {
   sanitizeText,
   totpCodeSchema,
   usernameSkeleton,
+  type Permission,
 } from "@croco/shared";
 import { assertRecentAuth, authenticate, requireProfile } from "../auth";
 import { securityEvent, verifyAuditChain } from "../audit";
-import { adminOnly, assertRecentStaffProof, audit, staff, targetInfo } from "../admin/common";
+import { assertCan, assertCanActOn, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "../admin/common";
+import { adminAvatarSchema, adminReportAssignSchema } from "../admin/schemas";
 import { registerAdminTools } from "../admin/tools";
+import { registerStaffRoutes } from "../admin/staff";
+import { loadStaffAccess } from "../staff/access";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { query, readJson } from "../http/app";
@@ -205,7 +208,7 @@ adminRoutes.post("/admin/mfa/recover", async (c) => {
   return c.json(await issueStepUp(c));
 });
 
-adminRoutes.post("/admin/mfa/recovery-codes/regenerate", staff, async (c) => {
+adminRoutes.post("/admin/mfa/recovery-codes/regenerate", staffGuard, async (c) => {
   await rateLimit(c, "auth", "mfa_regenerate", c.get("auth").user.id);
   assertRecentStaffProof(c);
   const codes = generateRecoveryCodes(LIMITS.admin.recoveryCodes);
@@ -216,7 +219,7 @@ adminRoutes.post("/admin/mfa/recovery-codes/regenerate", staff, async (c) => {
 
 // ───────────────────────────── overview ─────────────────────────────
 
-adminRoutes.get("/admin/overview", staff, async (c) => {
+adminRoutes.get("/admin/overview", staffGuard, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
   const now = Date.now();
   const DAY = 86_400_000;
@@ -268,15 +271,15 @@ adminRoutes.get("/admin/overview", staff, async (c) => {
 
 // ───────────────────────────── users ─────────────────────────────
 
-adminRoutes.get("/admin/users", staff, async (c) => {
-  const { user, roles } = c.get("auth");
+adminRoutes.get("/admin/users", staffGuard, async (c) => {
+  const { user } = c.get("auth");
   await rateLimit(c, "read", "admin", user.id);
   const q = query(c);
   const offset = decodeOffsetCursor(q["cursor"]);
   const search = q["q"] ? usernameSkeleton(sanitizeText(q["q"]).slice(0, 40)) : null;
-  const rows = await all<{ id: string; username: string | null; email: string | null; status: string; created_at: number; last_seen_at: number; suspended_until: number | null; chat_muted_until: number | null; roles: string | null }>(
+  const rows = await all<{ id: string; username: string | null; email: string | null; status: string; created_at: number; last_seen_at: number; suspended_until: number | null; chat_muted_until: number | null; is_guest: number; roles: string | null }>(
     c.env.DB,
-    `SELECT u.id, p.username, u.email, u.status, u.created_at, u.last_seen_at, u.suspended_until, u.chat_muted_until,
+    `SELECT u.id, p.username, u.email, u.status, u.created_at, u.last_seen_at, u.suspended_until, u.chat_muted_until, u.is_guest,
        (SELECT group_concat(role) FROM roles r WHERE r.user_id = u.id) AS roles
      FROM users u LEFT JOIN profiles p ON p.user_id = u.id
      WHERE u.status <> 'deleted' AND (? IS NULL OR instr(p.username_key, ?) > 0)
@@ -285,22 +288,27 @@ adminRoutes.get("/admin/users", staff, async (c) => {
     search,
     offset,
   );
-  // Least privilege: moderators do not see email addresses.
-  const showEmail = roles.has("admin");
+  // Least privilege: emails only with users.view_email.
+  const showEmail = staffAccess(c).can("users.view_email");
   return c.json({
-    items: rows.map((r) => ({ ...r, email: showEmail ? r.email : null, roles: r.roles ? r.roles.split(",") : [] })),
+    items: rows.map((r) => ({ ...r, guest: r.is_guest === 1, email: showEmail ? r.email : null, roles: r.roles ? r.roles.split(",") : [] })),
     nextCursor: nextOffsetCursor(offset, 50, rows.length),
   });
 });
 
-adminRoutes.post("/admin/users/:id/suspend", staff, async (c) => {
-  const { user, roles } = c.get("auth");
+adminRoutes.post("/admin/users/:id/suspend", staffGuard, async (c) => {
+  const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const target = await loadTarget(c, c.req.param("id"));
   const input = await readJson(c, adminSuspendSchema);
-  if (target.id === user.id || target.isAdmin) throw new ApiError("forbidden");
-  if (!roles.has("admin") && input.days > LIMITS.admin.moderatorMaxSuspendDays) throw new ApiError("forbidden");
-  const until = Date.now() + input.days * 86_400_000;
+  if (input.permanent) {
+    assertCanActOn(c, target, "users.permanent_ban");
+  } else {
+    assertCanActOn(c, target, "users.temporary_ban");
+    const cap = staffAccess(c).limits.maxSuspendDays;
+    if (cap !== null && input.days > cap) throw new ApiError("forbidden", { days: `max_${cap}` });
+  }
+  const until = input.permanent ? null : Date.now() + input.days * 86_400_000;
   await run(
     c.env.DB,
     "UPDATE users SET status = 'suspended', suspended_until = ?, suspension_reason = ?, sessions_valid_after = ? WHERE id = ?",
@@ -310,24 +318,26 @@ adminRoutes.post("/admin/users/:id/suspend", staff, async (c) => {
     target.id,
   );
   if (target.roomId) await c.env.ROOM.get(c.env.ROOM.idFromName(target.roomId)).adminKick(target.id);
-  await audit(c, "user.suspended", "user", target.id, { days: input.days, reason: input.reason });
+  await audit(c, input.permanent ? "user.banned_permanently" : "user.suspended", "user", target.id, { days: input.permanent ? null : input.days, reason: input.reason });
   return c.json({ ok: true, until });
 });
 
-adminRoutes.post("/admin/users/:id/unsuspend", staff, async (c) => {
+adminRoutes.post("/admin/users/:id/unsuspend", perm("users.unban"), async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const target = await loadTarget(c, c.req.param("id"));
+  if (target.id === user.id) throw new ApiError("forbidden");
   await run(c.env.DB, "UPDATE users SET status = 'active', suspended_until = NULL, suspension_reason = NULL WHERE id = ? AND status = 'suspended'", target.id);
   await audit(c, "user.unsuspended", "user", target.id);
   return c.json({ ok: true });
 });
 
-adminRoutes.post("/admin/users/:id/revoke-sessions", staff, async (c) => {
+adminRoutes.post("/admin/users/:id/revoke-sessions", perm("users.revoke_sessions"), async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
-  if (target.isAdmin && target.id !== user.id) throw new ApiError("forbidden");
+  const target = await loadTarget(c, c.req.param("id"));
+  // Signing yourself out everywhere is always allowed; anyone else goes through the staff protections.
+  if (target.id !== user.id) assertCanActOn(c, target, "users.revoke_sessions");
   await c.env.DB.batch([
     stmt(c.env.DB, "UPDATE users SET sessions_valid_after = ? WHERE id = ?", Math.floor(Date.now() / 1000) + 1, target.id),
     stmt(c.env.DB, "DELETE FROM admin_step_up WHERE user_id = ?", target.id),
@@ -336,40 +346,32 @@ adminRoutes.post("/admin/users/:id/revoke-sessions", staff, async (c) => {
   return c.json({ ok: true });
 });
 
-adminRoutes.post("/admin/users/:id/roles", adminOnly, async (c) => {
+/** Disconnect a player from their current table (they may come back; a ban keeps them out). */
+adminRoutes.post("/admin/users/:id/disconnect", staffGuard, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  assertRecentStaffProof(c);
-  const target = await targetInfo(c, c.req.param("id"));
-  if (target.id === user.id) throw new ApiError("forbidden");
-  const input = await readJson(c, adminRoleChangeSchema);
-  if (input.action === "grant") {
-    await run(c.env.DB, "INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'moderator', ?, ?)", target.id, user.id, Date.now());
-  } else {
-    await run(c.env.DB, "DELETE FROM roles WHERE user_id = ? AND role = 'moderator'", target.id);
-  }
-  // Session rotation on privilege change: the target must sign in again.
-  await c.env.DB.batch([
-    stmt(c.env.DB, "UPDATE users SET sessions_valid_after = ? WHERE id = ?", Math.floor(Date.now() / 1000) + 1, target.id),
-    stmt(c.env.DB, "DELETE FROM admin_step_up WHERE user_id = ?", target.id),
-  ]);
-  await audit(c, `role.${input.action}`, "user", target.id, { role: input.role });
-  await securityEvent(c.env, "privilege.changed", { userId: target.id, details: { role: input.role, action: input.action, by: user.id } });
+  const target = await loadTarget(c, c.req.param("id"));
+  assertCanActOn(c, target, "users.force_disconnect");
+  if (!target.roomId) throw new ApiError("not_in_room");
+  const res = await c.env.ROOM.get(c.env.ROOM.idFromName(target.roomId)).adminKick(target.id);
+  if (!res.ok) throw new ApiError(res.error);
+  await audit(c, "user.force_disconnected", "user", target.id, { roomId: target.roomId });
   return c.json({ ok: true });
 });
 
 // ───────────────────────────── player profile & moderation ─────────────────────────────
 
-/** Everything staff need about one player: account, ratings, recent matches, reports, sessions. */
-adminRoutes.get("/admin/users/:id", staff, async (c) => {
-  const { user, roles } = c.get("auth");
+/** Everything staff may see about one player; each section needs its own permission. */
+adminRoutes.get("/admin/users/:id", staffGuard, async (c) => {
+  const { user } = c.get("auth");
   await rateLimit(c, "read", "admin", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const access = staffAccess(c);
+  const target = await loadTarget(c, c.req.param("id"));
   const id = target.id;
   const [profile, roleRows, ratings, matches, reports, reportCounts, sessions, friends] = await c.env.DB.batch([
     stmt(
       c.env.DB,
-      "SELECT u.id, u.email, u.sign_in_provider, u.status, u.suspended_until, u.suspension_reason, u.chat_muted_until, u.chat_mute_reason, u.created_at, u.last_seen_at, p.username, p.avatar, p.locale FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?",
+      "SELECT u.id, u.email, u.sign_in_provider, u.is_guest, u.status, u.suspended_until, u.suspension_reason, u.chat_muted_until, u.chat_mute_reason, u.created_at, u.last_seen_at, p.username, p.avatar, p.locale FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?",
       id,
     ),
     stmt(c.env.DB, "SELECT role FROM roles WHERE user_id = ?", id),
@@ -384,48 +386,52 @@ adminRoutes.get("/admin/users/:id", staff, async (c) => {
     stmt(c.env.DB, "SELECT provider, device, country, created_at, last_seen_at, revoked_at FROM user_sessions WHERE user_id = ? ORDER BY last_seen_at DESC LIMIT 5", id),
     stmt(c.env.DB, "SELECT COUNT(*) AS n FROM friends WHERE user_a = ? OR user_b = ?", id, id),
   ]);
-  const p = profile!.results[0] as Record<string, unknown> & { email: string | null };
+  const p = profile!.results[0] as Record<string, unknown> & { email: string | null; is_guest: number };
   const counts = reportCounts!.results[0] as { against: number; filed: number };
+  const seeReports = access.can("users.view_punishment_history") || access.hasAny("reports.view");
   return c.json({
-    // Least privilege: moderators do not see email addresses.
-    user: { ...p, email: roles.has("admin") ? p.email : null, roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role) },
+    user: { ...p, guest: p.is_guest === 1, email: access.can("users.view_email") ? p.email : null, roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role) },
     roomId: target.roomId,
+    isOwner: target.isOwner,
     ratings: ratings!.results,
-    matches: matches!.results,
-    reports: { against: counts.against, filed: counts.filed, recent: reports!.results },
-    sessions: sessions!.results,
+    matches: access.can("users.view_match_history") ? matches!.results : null,
+    reports: seeReports ? { against: counts.against, filed: counts.filed, recent: reports!.results } : null,
+    // Devices and countries are connection details.
+    sessions: access.can("users.view_connection_details") ? sessions!.results : null,
     friends: (friends!.results[0] as { n: number }).n,
   });
 });
 
-adminRoutes.post("/admin/users/:id/mute", staff, async (c) => {
-  const { user, roles } = c.get("auth");
+adminRoutes.post("/admin/users/:id/mute", staffGuard, async (c) => {
+  const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const target = await loadTarget(c, c.req.param("id"));
   const input = await readJson(c, adminMuteSchema);
-  if (target.id === user.id || target.isAdmin) throw new ApiError("forbidden");
-  if (!roles.has("admin") && input.hours > LIMITS.admin.moderatorMaxMuteHours) throw new ApiError("forbidden");
+  assertCanActOn(c, target, "users.mute");
+  const cap = staffAccess(c).limits.maxMuteHours;
+  if (cap !== null && input.hours > cap) throw new ApiError("forbidden", { hours: `max_${cap}` });
   const until = Date.now() + input.hours * 3_600_000;
   await run(c.env.DB, "UPDATE users SET chat_muted_until = ?, chat_mute_reason = ? WHERE id = ?", until, input.reason, target.id);
   await audit(c, "user.chat_muted", "user", target.id, { hours: input.hours, reason: input.reason });
   return c.json({ ok: true, until });
 });
 
-adminRoutes.post("/admin/users/:id/unmute", staff, async (c) => {
+adminRoutes.post("/admin/users/:id/unmute", staffGuard, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const target = await loadTarget(c, c.req.param("id"));
+  assertCanActOn(c, target, "users.mute");
   await run(c.env.DB, "UPDATE users SET chat_muted_until = NULL, chat_mute_reason = NULL WHERE id = ?", target.id);
   await audit(c, "user.chat_unmuted", "user", target.id);
   return c.json({ ok: true });
 });
 
 /** Replace an offensive or impersonating username (same rules as choosing one). */
-adminRoutes.post("/admin/users/:id/rename", staff, async (c) => {
-  const { user, roles } = c.get("auth");
+adminRoutes.post("/admin/users/:id/rename", perm("users.change_username"), async (c) => {
+  const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
-  if (target.isAdmin && !roles.has("admin")) throw new ApiError("forbidden");
+  const target = await loadTarget(c, c.req.param("id"));
+  assertCanActOn(c, target, "users.change_username");
   const input = await readJson(c, adminRenameSchema);
   const before = await one<{ username: string }>(c.env.DB, "SELECT username FROM profiles WHERE user_id = ?", target.id);
   if (!before) throw new ApiError("not_found");
@@ -439,12 +445,28 @@ adminRoutes.post("/admin/users/:id/rename", staff, async (c) => {
   return c.json({ ok: true, username: input.username });
 });
 
-/** Set (or reset) a player's rating in one game, e.g. after cheating or a broken match. */
-adminRoutes.post("/admin/users/:id/rating", adminOnly, async (c) => {
+/** Reset an inappropriate avatar to one of the stock avatars. */
+adminRoutes.post("/admin/users/:id/avatar", perm("users.change_avatar"), async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
-  const target = await targetInfo(c, c.req.param("id"));
+  const target = await loadTarget(c, c.req.param("id"));
+  assertCanActOn(c, target, "users.change_avatar");
+  const input = await readJson(c, adminAvatarSchema);
+  const before = await one<{ avatar: string }>(c.env.DB, "SELECT avatar FROM profiles WHERE user_id = ?", target.id);
+  if (!before) throw new ApiError("not_found");
+  await run(c.env.DB, "UPDATE profiles SET avatar = ? WHERE user_id = ?", input.avatar, target.id);
+  await audit(c, "user.avatar_changed", "user", target.id, { from: before.avatar, to: input.avatar });
+  return c.json({ ok: true });
+});
+
+/** Set (or reset) a player's rating in one game, e.g. after cheating or a broken match. */
+adminRoutes.post("/admin/users/:id/rating", perm("users.modify_rating"), async (c) => {
+  const { user } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const target = await loadTarget(c, c.req.param("id"));
   const input = await readJson(c, adminRatingSchema);
+  assertCan(c, "users.modify_rating", input.gameType);
+  if (target.id === user.id) throw new ApiError("forbidden");
   const before = await one<{ rating: number }>(c.env.DB, "SELECT rating FROM game_ratings WHERE user_id = ? AND game_type = ?", target.id, input.gameType);
   await run(
     c.env.DB,
@@ -462,8 +484,10 @@ adminRoutes.post("/admin/users/:id/rating", adminOnly, async (c) => {
 
 // GET /admin/matches (filters), voids, statistics, announcements, history and exports.
 registerAdminTools(adminRoutes);
+// Staff & Permissions: roles, assignments, grants, approvals, notes, activity.
+registerStaffRoutes(adminRoutes);
 
-adminRoutes.get("/admin/games", staff, async (c) => {
+adminRoutes.get("/admin/games", staffGuard, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
   const [games, active] = await c.env.DB.batch([
     stmt(c.env.DB, "SELECT id, family, enabled FROM game_types ORDER BY rowid"),
@@ -476,11 +500,12 @@ adminRoutes.get("/admin/games", staff, async (c) => {
 });
 
 /** Switch a game off (no new tables; running tables finish normally) or back on. */
-adminRoutes.put("/admin/games/:id", adminOnly, async (c) => {
+adminRoutes.put("/admin/games/:id", perm("games.toggle"), async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   const id = c.req.param("id");
   if (!isGameType(id)) throw new ApiError("not_found");
+  assertCan(c, "games.toggle", id);
   const input = await readJson(c, adminGameToggleSchema);
   const res = await run(c.env.DB, "UPDATE game_types SET enabled = ? WHERE id = ?", input.enabled ? 1 : 0, id);
   if (res.meta.changes !== 1) throw new ApiError("not_found");
@@ -490,39 +515,49 @@ adminRoutes.put("/admin/games/:id", adminOnly, async (c) => {
 
 // ───────────────────────────── realtime monitoring ─────────────────────────────
 
-adminRoutes.get("/admin/online", staff, async (c) => {
+adminRoutes.get("/admin/online", perm("rooms.view_active"), async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
   const online = await lobbyStub(c.env).listOnline(500);
   const users = await publicUsers(c.env.DB, online.map((o) => o.userId));
   return c.json({ items: online.filter((o) => users.has(o.userId)).map((o) => ({ user: users.get(o.userId), status: o.status, roomId: o.roomId, gameType: o.gameType })) });
 });
 
-adminRoutes.get("/admin/rooms", staff, async (c) => {
+adminRoutes.get("/admin/rooms", perm("rooms.view_active"), async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
+  const games = gameFilter(c, "rooms.view_active");
   const rows = await all<{ id: string; game_type: string; name: string; visibility: string; host_id: string; players: number; max_players: number; phase: string; stage: string | null; updated_at: number }>(
     c.env.DB,
-    "SELECT id, game_type, name, visibility, host_id, players, max_players, phase, stage, updated_at FROM rooms WHERE phase IN ('waiting', 'playing') ORDER BY updated_at DESC LIMIT 100",
+    "SELECT id, game_type, name, visibility, host_id, players, max_players, phase, stage, updated_at FROM rooms WHERE phase IN ('waiting', 'playing') AND (? IS NULL OR game_type IN (SELECT value FROM json_each(?))) ORDER BY updated_at DESC LIMIT 100",
+    games,
+    games,
   );
   return c.json({ items: rows });
 });
 
-adminRoutes.post("/admin/rooms/:id/kick", staff, async (c) => {
+async function roomGame(c: Ctx, roomId: string): Promise<string> {
+  if (!/^r_[A-Za-z0-9]{16,32}$/.test(roomId)) throw new ApiError("not_found");
+  const row = await one<{ game_type: string }>(c.env.DB, "SELECT game_type FROM rooms WHERE id = ?", roomId);
+  if (!row) throw new ApiError("not_found");
+  return row.game_type;
+}
+
+adminRoutes.post("/admin/rooms/:id/kick", perm("rooms.kick_players"), async (c) => {
   await rateLimit(c, "write", "admin_write", c.get("auth").user.id);
   const roomId = c.req.param("id");
-  if (!/^r_[A-Za-z0-9]{16,32}$/.test(roomId)) throw new ApiError("not_found");
+  assertCan(c, "rooms.kick_players", await roomGame(c, roomId));
   const input = await readJson(c, adminKickSchema);
-  const target = await targetInfo(c, input.userId);
-  if (target.isAdmin) throw new ApiError("forbidden");
+  const target = await loadTarget(c, input.userId);
+  if (target.isOwner || target.tier === "admin" || target.id === c.get("auth").user.id) throw new ApiError("forbidden");
   const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminKick(input.userId);
   if (!res.ok) throw new ApiError(res.error);
   await audit(c, "room.kick", "room", roomId, { userId: input.userId, reason: input.reason });
   return c.json({ ok: true });
 });
 
-adminRoutes.post("/admin/rooms/:id/close", staff, async (c) => {
+adminRoutes.post("/admin/rooms/:id/close", perm("rooms.close"), async (c) => {
   await rateLimit(c, "write", "admin_write", c.get("auth").user.id);
   const roomId = c.req.param("id");
-  if (!/^r_[A-Za-z0-9]{16,32}$/.test(roomId)) throw new ApiError("not_found");
+  assertCan(c, "rooms.close", await roomGame(c, roomId));
   const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminClose();
   if (!res.ok) throw new ApiError(res.error);
   await audit(c, "room.close", "room", roomId);
@@ -531,24 +566,53 @@ adminRoutes.post("/admin/rooms/:id/close", staff, async (c) => {
 
 // ───────────────────────────── reports & integrity ─────────────────────────────
 
-adminRoutes.get("/admin/reports", staff, async (c) => {
+/** Game of a report (through its room); null for reports outside a room (profile, lobby chat). */
+const REPORT_GAME = "(SELECT rm.game_type FROM rooms rm WHERE rm.id = reports.room_id)";
+
+adminRoutes.get("/admin/reports", perm("reports.view"), async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
-  const status = query(c)["status"] === "closed" ? "closed" : "open";
-  const rows = await all<{ id: string; reporter_id: string | null; target_id: string | null; room_id: string | null; message_snapshot: string | null; reason: string; details: string | null; status: string; created_at: number; note: string | null }>(
+  const q = query(c);
+  const status = q["status"] === "closed" ? "closed" : "open";
+  const mine = q["assigned"] === "me" ? c.get("auth").user.id : null;
+  // Game-scoped staff see only reports from rooms of their games.
+  const games = gameFilter(c, "reports.view");
+  const rows = await all<{ id: string; reporter_id: string | null; target_id: string | null; room_id: string | null; message_snapshot: string | null; reason: string; details: string | null; status: string; created_at: number; note: string | null; assigned_to: string | null; game_type: string | null }>(
     c.env.DB,
-    "SELECT id, reporter_id, target_id, room_id, message_snapshot, reason, details, status, created_at, note FROM reports WHERE (? = 'open' AND status = 'open') OR (? = 'closed' AND status <> 'open') ORDER BY created_at DESC LIMIT 100",
+    `SELECT id, reporter_id, target_id, room_id, message_snapshot, reason, details, status, created_at, note, assigned_to, ${REPORT_GAME} AS game_type FROM reports
+     WHERE ((? = 'open' AND status = 'open') OR (? = 'closed' AND status <> 'open'))
+       AND (? IS NULL OR ${REPORT_GAME} IN (SELECT value FROM json_each(?)))
+       AND (? IS NULL OR assigned_to = ?)
+     ORDER BY created_at DESC LIMIT 100`,
     status,
     status,
+    games,
+    games,
+    mine,
+    mine,
   );
-  const users = await publicUsers(c.env.DB, rows.flatMap((r) => [r.reporter_id, r.target_id]).filter((x): x is string => Boolean(x)));
-  return c.json({ items: rows.map((r) => ({ ...r, reporter: r.reporter_id ? users.get(r.reporter_id) ?? null : null, target: r.target_id ? users.get(r.target_id) ?? null : null })) });
+  const users = await publicUsers(c.env.DB, rows.flatMap((r) => [r.reporter_id, r.target_id, r.assigned_to]).filter((x): x is string => Boolean(x)));
+  return c.json({
+    items: rows.map((r) => ({
+      ...r,
+      reporter: r.reporter_id ? (users.get(r.reporter_id) ?? null) : null,
+      target: r.target_id ? (users.get(r.target_id) ?? null) : null,
+      assignee: r.assigned_to ? (users.get(r.assigned_to) ?? null) : null,
+    })),
+  });
 });
 
-adminRoutes.post("/admin/reports/:id/resolve", staff, async (c) => {
+async function reportGame(c: Ctx, id: string): Promise<string | null> {
+  if (!/^rp_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
+  const row = await one<{ game_type: string | null }>(c.env.DB, `SELECT ${REPORT_GAME} AS game_type FROM reports WHERE id = ?`, id);
+  if (!row) throw new ApiError("not_found");
+  return row.game_type;
+}
+
+adminRoutes.post("/admin/reports/:id/resolve", perm("reports.resolve"), async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   const id = c.req.param("id");
-  if (!/^rp_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
+  assertCan(c, "reports.resolve", await reportGame(c, id));
   const input = await readJson(c, adminResolveSchema);
   const res = await run(c.env.DB, "UPDATE reports SET status = ?, resolved_by = ?, resolved_at = ?, note = ? WHERE id = ? AND status = 'open'", input.resolution, user.id, Date.now(), input.note, id);
   if (res.meta.changes !== 1) throw new ApiError("not_found");
@@ -556,19 +620,39 @@ adminRoutes.post("/admin/reports/:id/resolve", staff, async (c) => {
   return c.json({ ok: true });
 });
 
-adminRoutes.get("/admin/integrity", staff, async (c) => {
+/** Hand an open report to a staff member who can view reports of that game (null = unassign). */
+adminRoutes.post("/admin/reports/:id/assign", perm("reports.assign"), async (c) => {
+  const { user } = c.get("auth");
+  await rateLimit(c, "write", "admin_write", user.id);
+  const id = c.req.param("id");
+  const game = await reportGame(c, id);
+  assertCan(c, "reports.assign", game);
+  const input = await readJson(c, adminReportAssignSchema);
+  if (input.userId) {
+    const assignee = await loadStaffAccess(c.env.DB, input.userId);
+    if (!assignee.can("reports.view", game)) throw new ApiError("validation_failed", { userId: "cannot_view_report" });
+  }
+  const res = await run(c.env.DB, "UPDATE reports SET assigned_to = ? WHERE id = ? AND status = 'open'", input.userId, id);
+  if (res.meta.changes !== 1) throw new ApiError("not_found");
+  await audit(c, "report.assigned", "report", id, { to: input.userId });
+  return c.json({ ok: true });
+});
+
+adminRoutes.get("/admin/integrity", staffGuard, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
+  assertCan(c, "matches.view_game_events");
   const rows = await all<{ id: string; match_id: string | null; user_id: string | null; kind: string; details_json: string; status: string; created_at: number }>(
     c.env.DB,
     "SELECT id, match_id, user_id, kind, details_json, status, created_at FROM integrity_flags ORDER BY (status = 'open') DESC, created_at DESC LIMIT 100",
   );
   const users = await publicUsers(c.env.DB, rows.map((r) => r.user_id).filter((x): x is string => Boolean(x)));
-  return c.json({ items: rows.map((r) => ({ ...r, details: JSON.parse(r.details_json), user: r.user_id ? users.get(r.user_id) ?? null : null })) });
+  return c.json({ items: rows.map((r) => ({ ...r, details: JSON.parse(r.details_json), user: r.user_id ? (users.get(r.user_id) ?? null) : null })) });
 });
 
-adminRoutes.post("/admin/integrity/:id/resolve", staff, async (c) => {
+adminRoutes.post("/admin/integrity/:id/resolve", staffGuard, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
+  assertCan(c, "reports.resolve");
   const id = c.req.param("id");
   if (!/^if_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
   const input = await readJson(c, adminResolveSchema);
@@ -580,24 +664,33 @@ adminRoutes.post("/admin/integrity/:id/resolve", staff, async (c) => {
 
 // ───────────────────────────── audit & security events ─────────────────────────────
 
-adminRoutes.get("/admin/audit", adminOnly, async (c) => {
+adminRoutes.get("/admin/audit", perm("audit.view"), async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
-  const before = Number.parseInt(query(c)["before"] ?? "0", 10);
+  const q = query(c);
+  const before = Number.parseInt(q["before"] ?? "0", 10);
+  const b = Number.isFinite(before) && before > 0 ? before : 0;
+  const actor = q["actor"] && /^u_[A-Za-z0-9]{16,32}$/.test(q["actor"]) ? q["actor"] : null;
+  const prefix = q["action"] && /^[a-z_]{2,30}$/.test(q["action"]) ? `${q["action"]}.` : null;
   const rows = await all<{ id: number; ts: number; actor_id: string; action: string; target_type: string | null; target_id: string | null; details_json: string; hash: string }>(
     c.env.DB,
-    "SELECT id, ts, actor_id, action, target_type, target_id, details_json, hash FROM admin_audit_logs WHERE (? = 0 OR id < ?) ORDER BY id DESC LIMIT 100",
-    Number.isFinite(before) && before > 0 ? before : 0,
-    Number.isFinite(before) && before > 0 ? before : 0,
+    "SELECT id, ts, actor_id, action, target_type, target_id, details_json, hash FROM admin_audit_logs WHERE (? = 0 OR id < ?) AND (? IS NULL OR actor_id = ?) AND (? IS NULL OR substr(action, 1, length(?)) = ?) ORDER BY id DESC LIMIT 100",
+    b,
+    b,
+    actor,
+    actor,
+    prefix,
+    prefix,
+    prefix,
   );
   return c.json({ items: rows.map((r) => ({ ...r, details: JSON.parse(r.details_json) })) });
 });
 
-adminRoutes.get("/admin/audit/verify", adminOnly, async (c) => {
+adminRoutes.get("/admin/audit/verify", perm("audit.view"), async (c) => {
   await rateLimit(c, "auth", "audit_verify", c.get("auth").user.id);
   return c.json(await verifyAuditChain(c.env));
 });
 
-adminRoutes.get("/admin/security-events", adminOnly, async (c) => {
+adminRoutes.get("/admin/security-events", perm("security.view_events"), async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
   const kind = query(c)["kind"];
   const safeKind = kind && /^[a-z_.]{3,40}$/.test(kind) ? kind : null;
@@ -612,32 +705,50 @@ adminRoutes.get("/admin/security-events", adminOnly, async (c) => {
 
 // ───────────────────────────── settings ─────────────────────────────
 
-adminRoutes.get("/admin/settings", adminOnly, async (c) => {
+/** Which permission each platform setting needs (settings.global covers every one). */
+const SETTING_PERMISSION: Record<(typeof PLATFORM_SETTING_KEYS)[number], Permission> = {
+  registrationOpen: "settings.registration",
+  guestAccess: "settings.registration",
+  roomCreationOpen: "settings.room_creation",
+  maxRoomsPerUser: "settings.room_creation",
+  maintenanceMessage: "settings.maintenance",
+  announcement: "announcements.manage",
+};
+
+adminRoutes.get("/admin/settings", staffGuard, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);
-  return c.json({ settings: await getSettings(c.env, true) });
+  const access = staffAccess(c);
+  const editable = PLATFORM_SETTING_KEYS.filter((k) => access.can(SETTING_PERMISSION[k]) || access.can("settings.global"));
+  if (editable.length === 0) throw new ApiError("forbidden");
+  return c.json({ settings: await getSettings(c.env, true), editable });
 });
 
-adminRoutes.put("/admin/settings", adminOnly, async (c) => {
+adminRoutes.put("/admin/settings", staffGuard, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   assertRecentStaffProof(c);
   const input = await readJson(c, adminSettingsSchema);
   const before = await getSettings(c.env, true);
+  const access = staffAccess(c);
+  // Only the settings that actually change are checked and written.
+  const changed = PLATFORM_SETTING_KEYS.filter((k) => JSON.stringify(input[k]) !== JSON.stringify(before[k]));
+  for (const k of changed) if (!access.can("settings.global")) assertCan(c, SETTING_PERMISSION[k]);
   const now = Date.now();
-  await c.env.DB.batch(
-    PLATFORM_SETTING_KEYS.map((key) =>
-      stmt(
-        c.env.DB,
-        "INSERT INTO platform_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-        key,
-        JSON.stringify(input[key]),
-        user.id,
-        now,
+  if (changed.length) {
+    await c.env.DB.batch(
+      changed.map((key) =>
+        stmt(
+          c.env.DB,
+          "INSERT INTO platform_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+          key,
+          JSON.stringify(input[key]),
+          user.id,
+          now,
+        ),
       ),
-    ),
-  );
-  invalidateSettings();
-  await audit(c, "settings.updated", "settings", null, { before, after: input });
+    );
+    invalidateSettings();
+    await audit(c, "settings.updated", "settings", null, { changed, before, after: input });
+  }
   return c.json({ settings: input });
 });
-

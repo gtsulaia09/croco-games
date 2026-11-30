@@ -1,6 +1,6 @@
 # Database Schema & Operations (`Cloudflare D1`)
 
-Migration source: [`database/migrations/0001_initial_schema.sql`](../../database/migrations/0001_initial_schema.sql) (SQLite / Cloudflare D1).
+Migration source: [`database/migrations/`](../../database/migrations/) (SQLite / Cloudflare D1), applied in order. `0006_guest_players.sql` adds guest accounts; `0007_staff_rbac.sql` adds staff roles and permissions (see below).
 
 ## 1. Entity-Relationship Overview
 
@@ -8,9 +8,16 @@ Migration source: [`database/migrations/0001_initial_schema.sql`](../../database
 
 | Table | Primary Key | Purpose & Key Constraints |
 |---|---|---|
-| `users` | `id` (`u_*`) | Internal user record linked to `firebase_uid` (UNIQUE, never public), `email` (admin-only), `sign_in_provider` (`password`/`google.com`/`facebook.com`), `status` (`active`/`suspended`/`deleted`), `sessions_valid_after`, `suspended_until`. |
+| `users` | `id` (`u_*`) | Internal user record linked to `firebase_uid` (UNIQUE, never public), `email` (admin-only), `sign_in_provider` (`password`/`google.com`/`facebook.com`), `is_guest` (`0`/`1`, migration 0006), `status` (`active`/`suspended`/`deleted`), `sessions_valid_after`, `suspended_until`. |
 | `profiles` | `user_id` (FK `users`) | Public player identity: `username`, `username_key` (UNIQUE homoglyph skeleton), `avatar` (`a01`–`a24`), `locale` (`ka`/`en`), `show_online` (`0`/`1`). |
-| `roles` | `(user_id, role)` | Privileged roles (`admin`, `moderator`), `granted_by`, `granted_at`. |
+| `roles` | `(user_id, role)` | Public staff **tier** (`admin` = administrator-level, `moderator` = other staff), used for badges and target protection. Since migration 0007 it is derived: the Worker rewrites it from `staff_assignments` / `staff_permission_grants` (`syncStaffTier`). Authorization never reads it. |
+| `staff_roles` | `id` | Built-in templates (`owner`, `administrator`, `senior_moderator`, `moderator`, `support`, `game_operator`, `analyst`) and custom roles (`cr_*`): `name`, `description`, `max_suspend_days`, `max_mute_hours`, `archived_at`. |
+| `staff_role_permissions` | `(role_id, permission)` | Permission keys of a role (catalog: `packages/shared/src/permissions.ts`). The Owner role has no rows: it holds everything implicitly. |
+| `staff_assignments` | `id` (`sa_*`) | User ↔ role, several per user: `games_json` (NULL = all games), `expires_at`, `note`, `granted_by`, `revoked_at`. Partial unique indexes: one active assignment per (user, role) and **one active Owner**. |
+| `staff_permission_grants` | `id` (`sg_*`) | Individual `allow` (extra, optionally temporary or game-scoped) or `deny` (removes one permission from all roles) grants, with `reason`, `expires_at`, `revoked_at`. |
+| `staff_approval_requests` | `id` (`ap_*`) | Two-person approval queue (`assign_role`, `grant_permission`, `staff_config`), `payload_json`, `status`, `expires_at` (3 days). |
+| `staff_config` | `key` | Staff security settings: `twoPersonApproval`, `elevatedModeMinutes` (fresh-proof window, 5–60). |
+| `staff_notes` | `id` (`nt_*`) | Internal staff notes on a player (`users.manage_internal_notes`), soft-deleted with `deleted_at`. Never returned to players. |
 | `user_sessions` | `id` (`s_*`) | Per-sign-in visibility & revocation keyed by `UNIQUE(user_id, auth_time)`, coarse `device`, `country`, truncated `ip_hash`, `revoked_at`. |
 | `admin_mfa` | `user_id` | AES-256-GCM encrypted TOTP secret (`secret_enc`), `key_version`, `enrolled_at`, monotonic `last_used_step` (replay protection). |
 | `admin_recovery_codes` | `(user_id, code_hash)` | HMAC-SHA-256 hashed one-time recovery codes + `used_at`. |
@@ -48,11 +55,16 @@ Migration source: [`database/migrations/0001_initial_schema.sql`](../../database
 
 | Table | Primary Key | Purpose & Key Constraints |
 |---|---|---|
-| `reports` | `id` (`rp_*`) | Abuse/cheating reports with optional server-captured `message_snapshot`, `status` (`open`/`dismissed`/`actioned`), moderator resolution fields. |
+| `reports` | `id` (`rp_*`) | Abuse/cheating reports with optional server-captured `message_snapshot`, `status` (`open`/`dismissed`/`actioned`), moderator resolution fields, `assigned_to` (migration 0007). |
 | `integrity_flags` | `id` (`if_*`) | Automated anti-cheat / anti-farming investigation signals (`pair_farming`, `abnormal_win_rate`). |
 | `security_events` | `id` (AUTOINCREMENT) | Structured security telemetry (`ts`, `kind`, `user_id`, `ip_hash`, `country`, redacted `details_json`). |
 | `admin_audit_logs` | `id` (AUTOINCREMENT) | Hash-chained append-only administrative log (`prev_hash`, `hash` UNIQUE). Protected by `BEFORE UPDATE` and 365-day `BEFORE DELETE` triggers. |
-| `platform_settings` | `key` | Allowlisted JSON settings (`registrationOpen`, `roomCreationOpen`, `maintenanceMessage`, `maxRoomsPerUser`). |
+| `platform_settings` | `key` | Allowlisted JSON settings (`registrationOpen`, `roomCreationOpen`, `maintenanceMessage`, `maxRoomsPerUser`, `announcement`, `guestAccess`). |
+
+### Notes on migrations 0006 and 0007
+
+- **0006 (guests):** `users.sign_in_provider` has a CHECK constraint that predates guests. Rebuilding `users` in D1 would run an implicit `DELETE` on a table with `ON DELETE CASCADE` children, so guests are stored with `sign_in_provider = 'password'` and `is_guest = 1`. The provider column is informational: every request re-derives the provider from the verified Firebase token. When a guest links Google, the Worker clears `is_guest` and stores the new provider.
+- **0007 (staff RBAC):** existing staff keep their access: the bootstrap admin becomes the Owner, other admins become Administrators and moderators become Moderators. Privilege history is not a new table: it is the hash-chained `admin_audit_logs` (actions `staff.*`).
 
 ## 2. Durable Object Storage (Not in D1)
 

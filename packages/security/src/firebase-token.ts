@@ -7,14 +7,14 @@
  *  - exp in the future, iat and auth_time not in the future (with tolerance)
  *  - iss === https://securetoken.google.com/<projectId>, aud === projectId
  *  - sub non-empty string ≤ 128 chars
- *  - sign-in provider in an allowlist
+ *  - sign-in provider in an allowlist ("anonymous" = guest player, never staff)
  */
 import { createRemoteJWKSet, decodeProtectedHeader, errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
 
 export const GOOGLE_SECURETOKEN_JWKS_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
-export const ALLOWED_SIGN_IN_PROVIDERS = ["password", "google.com", "facebook.com"] as const;
+export const ALLOWED_SIGN_IN_PROVIDERS = ["password", "google.com", "facebook.com", "anonymous"] as const;
 export type SignInProvider = (typeof ALLOWED_SIGN_IN_PROVIDERS)[number];
 
 export interface VerifiedFirebaseToken {
@@ -139,8 +139,17 @@ export async function verifyFirebaseIdToken(token: string, options: VerifyOption
   };
 }
 
-/** Google and Facebook accounts are provider-verified; password accounts need a verified email. */
+/**
+ * Google and Facebook accounts are provider-verified; password accounts need a verified email.
+ * Guest (Firebase anonymous) sessions are never identity-verified.
+ */
 export function isIdentityVerified(token: Pick<VerifiedFirebaseToken, "signInProvider" | "emailVerified">): boolean {
+  if (token.signInProvider === "anonymous") return false;
   if (token.signInProvider === "password") return token.emailVerified;
   return true;
+}
+
+/** A guest player signed in with Firebase anonymous auth (no email, no linked provider). */
+export function isGuestToken(token: Pick<VerifiedFirebaseToken, "signInProvider">): boolean {
+  return token.signInProvider === "anonymous";
 }

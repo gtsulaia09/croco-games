@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "react-router";
-import { Lock, Mail } from "lucide-react";
+import { Lock, Mail, UserRound } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured, config } from "../lib/config";
-import { registerWithEmail, requestPasswordReset, signInWithEmail, signInWithProvider } from "../lib/firebase";
+import { registerWithEmail, requestPasswordReset, signInAsGuest, signInWithEmail, signInWithProvider } from "../lib/firebase";
+import { get } from "../lib/api";
 import { useT } from "../i18n";
 import { BrandMark } from "../components/GameArt";
 
@@ -16,6 +17,18 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [guestAccess, setGuestAccess] = useState(false);
+
+  useEffect(() => {
+    if (!backendConfigured) return;
+    let live = true;
+    get<{ guestAccess?: boolean }>("/api/config/public")
+      .then((r) => live && setGuestAccess(r.guestAccess !== false))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (!backendConfigured) return <Navigate to="/practice" replace />;
   if (status === "ready" || status === "needsProfile" || status === "needsVerification") return <Navigate to="/" replace />;
@@ -69,6 +82,14 @@ export default function Login() {
             <button className="btn-secondary h-11 w-full" disabled={busy} onClick={() => void run(() => signInWithProvider("facebook"))}>
               {t("auth.facebook")}
             </button>
+          )}
+          {guestAccess && (
+            <>
+              <button className="btn-ghost h-11 w-full border border-line" disabled={busy} onClick={() => void run(signInAsGuest)}>
+                <UserRound size={15} /> {t("auth.guest")}
+              </button>
+              <p className="text-[11px] text-muted text-center leading-snug">{t("auth.guestHint")}</p>
+            </>
           )}
         </div>
         <div className="flex items-center gap-3 my-5 text-xs text-muted uppercase tracking-wider font-semibold">

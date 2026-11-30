@@ -1,26 +1,64 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Flag, Lock, LogOut, ShieldAlert, ShieldCheck, Users as UsersIcon } from "lucide-react";
-import { GAME_TYPES, type PlatformSettingsDto as PlatformSettings, type PublicUser } from "@croco/shared/client";
-import { api, ApiError, clearStepUp, get, hasStepUp, post, setStepUp } from "../lib/api";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Activity, AlertTriangle, CheckCircle2, Eye, Flag, Lock, LogOut, ShieldAlert, ShieldCheck, Timer, Users as UsersIcon } from "lucide-react";
+import { ADMIN_MODES, AVATAR_IDS, GAME_TYPES, type AdminMode, type PlatformSettingsDto as PlatformSettings, type PublicUser } from "@croco/shared/client";
+import { api, ApiError, clearStepUp, get, hasStepUp, post, setAdminReadOnly, setStepUp } from "../lib/api";
 import { useSession } from "../store/session";
 import { encodeQr, qrSvgPath } from "../lib/qr";
 import { useT } from "../i18n";
 import { AdminBadge, EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../components/ui";
-import { useLoad, type Guard } from "./admin/shared";
+import { makeStaffView, StaffContext, useLoad, useStaff, type Guard, type StaffView } from "./admin/shared";
 import { AnnouncementsTab, ExportButton, GameStats, MatchesTab, PlayerExtras, VoidLiveButton } from "./admin/AdminTools";
+import { PlayerNotes, StaffTab } from "./admin/StaffPermissions";
 
-type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "announcements" | "audit" | "security" | "settings";
-const STAFF_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity", "announcements"];
-const ADMIN_TABS: Tab[] = ["audit", "security", "settings"];
+type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "announcements" | "staff" | "audit" | "security" | "settings";
+const ALL_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity", "announcements", "staff", "audit", "security", "settings"];
+/** Working modes only narrow the panel; they never grant anything (the server checks every request). */
+const MODE_TABS: Record<AdminMode, Tab[] | null> = {
+  read_only: null,
+  moderation: ["overview", "users", "reports", "rooms", "announcements", "staff"],
+  game_operations: ["overview", "rooms", "matches", "games", "integrity"],
+  elevated: null,
+};
+
+type AccessResponse = Parameters<typeof makeStaffView>[0];
+
+/** Which tabs the staff member's permissions open (purely cosmetic: hidden is not protected). */
+function tabAllowed(tab: Tab, s: StaffView): boolean {
+  switch (tab) {
+    case "rooms":
+      return s.hasAny("rooms.view_active");
+    case "matches":
+      return s.hasAny("matches.view_game_events");
+    case "reports":
+      return s.hasAny("reports.view");
+    case "integrity":
+      return s.can("matches.view_game_events");
+    case "announcements":
+      return s.can("messages.direct") || s.can("messages.broadcast") || s.can("announcements.manage");
+    case "staff":
+      return s.access.isOwner || s.can("staff.manage_moderators") || s.can("staff.view_activity") || s.can("staff.view_moderation_history");
+    case "audit":
+      return s.can("audit.view");
+    case "security":
+      return s.can("security.view_events");
+    case "settings":
+      return s.can("settings.global") || s.can("settings.registration") || s.can("settings.room_creation") || s.can("settings.maintenance") || s.can("announcements.manage");
+    default:
+      return true;
+  }
+}
 
 export default function Admin() {
   const t = useT();
   const me = useSession((s) => s.me);
-  const isAdmin = me?.roles.includes("admin") ?? false;
   const [mfa, setMfa] = useState<{ enrolled: boolean } | null>(null);
   const [unlocked, setUnlocked] = useState(hasStepUp());
   const [tab, setTab] = useState<Tab>("overview");
   const [error, setError] = useState<unknown>(null);
+  const [accessData, setAccessData] = useState<AccessResponse | null>(null);
+  const [mode, setMode] = useState<AdminMode>("moderation");
+  const [elevatedUntil, setElevatedUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     get<{ enrolled: boolean }>("/api/admin/mfa/status").then(setMfa).catch(setError);
@@ -49,12 +87,51 @@ export default function Admin() {
     [reconfirm],
   );
 
+  const loadAccess = useCallback(() => {
+    guard(get<AccessResponse>("/api/admin/me/access")).then(setAccessData).catch(setError);
+  }, [guard]);
+  useEffect(() => {
+    if (unlocked) loadAccess();
+  }, [unlocked, loadAccess]);
+  const staff = useMemo(() => (accessData ? makeStaffView(accessData, loadAccess) : null), [accessData, loadAccess]);
+
+  // Read-only mode switches the panel's own writes off; leaving the page always switches it back.
+  useEffect(() => {
+    setAdminReadOnly(mode === "read_only");
+    return () => setAdminReadOnly(false);
+  }, [mode]);
+
+  // Elevated mode: fresh authenticator proof for a limited time, then back to moderation.
+  useEffect(() => {
+    if (elevatedUntil === null) return;
+    const id = window.setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= elevatedUntil) {
+        setElevatedUntil(null);
+        setMode("moderation");
+      }
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [elevatedUntil]);
+
+  const changeMode = async (next: AdminMode) => {
+    if (next === "elevated") {
+      if (!(await reconfirm())) return;
+      const started = Date.now();
+      setElevatedUntil(started + (staff?.config.elevatedModeMinutes ?? 10) * 60_000);
+      setNow(started);
+    } else setElevatedUntil(null);
+    setMode(next);
+  };
+
   const lockPanel = () => {
     void post("/api/admin/mfa/lock")
       .catch(() => undefined)
       .finally(() => {
         clearStepUp();
         setUnlocked(false);
+        setAccessData(null);
       });
   };
 
@@ -70,70 +147,99 @@ export default function Admin() {
         }}
       />
     );
+  if (!staff) return error ? <ErrorText error={error} /> : <Spinner />;
 
-  const tabs = isAdmin ? [...STAFF_TABS, ...ADMIN_TABS] : STAFF_TABS;
+  const modeTabs = MODE_TABS[mode];
+  const tabs = ALL_TABS.filter((x) => tabAllowed(x, staff) && (!modeTabs || modeTabs.includes(x)));
+  const current = tabs.includes(tab) ? tab : "overview";
+  const elevatedLeft = elevatedUntil ? Math.max(1, Math.ceil((elevatedUntil - now) / 60_000)) : 0;
   return (
-    <div className="grid grid-cols-1 gap-4 fade-in">
-      <div className="card hero-surface p-4 sm:p-5 border-gold/35 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <span className="size-11 rounded-2xl bg-gold/14 border border-gold/40 text-gold flex items-center justify-center shrink-0">
-            <ShieldCheck size={22} />
-          </span>
-          <div>
-            <h1 className="text-xl font-black text-white tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1">
-              {t("admin.title")} {isAdmin && <AdminBadge />}
-            </h1>
-            <p className="text-xs text-muted mt-0.5">{t("ui.staffConsole")}</p>
+    <StaffContext.Provider value={staff}>
+      <div className="grid grid-cols-1 gap-4 fade-in">
+        <div className="card hero-surface p-4 sm:p-5 border-gold/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="size-11 rounded-2xl bg-gold/14 border border-gold/40 text-gold flex items-center justify-center shrink-0">
+              <ShieldCheck size={22} />
+            </span>
+            <div>
+              <h1 className="text-xl font-black text-white tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1">
+                {t("admin.title")} {staff.access.elevated && <AdminBadge />}
+                {staff.access.isOwner && <span className="chip bg-gold/15 text-gold border border-gold/40">{t("staff.owner")}</span>}
+              </h1>
+              <p className="text-xs text-muted mt-0.5">{t("ui.staffConsole")}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-muted" title={t("admin.modes.note")}>
+              <span className="sr-only sm:not-sr-only">{t("admin.modes.label")}</span>
+              <select className="input h-8.5 py-0 text-xs w-auto" value={mode} onChange={(e) => void changeMode(e.target.value as AdminMode)} aria-label={t("admin.modes.label")}>
+                {ADMIN_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`admin.modes.${m}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="chip bg-primary/14 text-primary border border-primary/35">
+              <Lock size={11} /> {t("admin.mfaVerified")}
+            </span>
+            <button className="btn-ghost btn-sm" onClick={lockPanel}>
+              <LogOut size={14} /> {t("admin.lockPanel")}
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="chip bg-primary/14 text-primary border border-primary/35">
-            <Lock size={11} /> {t("admin.mfaVerified")}
-          </span>
-          <button className="btn-ghost btn-sm" onClick={lockPanel}>
-            <LogOut size={14} /> {t("admin.lockPanel")}
-          </button>
-        </div>
-      </div>
-      {confirming && (
-        <ConfirmCode
-          onDone={(ok) => {
-            confirming.resolve(ok);
-            setConfirming(null);
-          }}
-        />
-      )}
-
-      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] scroll-px-3" role="tablist">
-        {tabs.map((x) => (
-          <button
-            key={x}
-            role="tab"
-            aria-selected={tab === x}
-            data-tone="gold"
-            className={`seg-pill border shrink-0 ${tab === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
-            onClick={(e) => {
-              setTab(x);
-              e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+        {mode === "read_only" && (
+          <p role="status" className="text-sm rounded-2xl border border-line bg-surface-2 px-4 py-2.5 text-text-2 flex items-center gap-2">
+            <Eye size={15} className="text-muted shrink-0" /> {t("admin.modes.readOnlyBanner")}
+          </p>
+        )}
+        {mode === "elevated" && elevatedUntil && (
+          <p role="status" className="text-sm rounded-2xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Timer size={15} className="shrink-0" /> <strong>{t("admin.modes.elevatedLeft", { minutes: elevatedLeft })}</strong>
+            <span className="text-text-2 text-xs">{t("admin.modes.elevatedHint")}</span>
+          </p>
+        )}
+        {confirming && (
+          <ConfirmCode
+            onDone={(ok) => {
+              confirming.resolve(ok);
+              setConfirming(null);
             }}
-          >
-            {t(`admin.tabs.${x}`)}
-          </button>
-        ))}
-      </div>
+          />
+        )}
 
-      {tab === "overview" && <Overview guard={guard} />}
-      {tab === "users" && <Users guard={guard} isAdmin={isAdmin} />}
-      {tab === "rooms" && <Rooms guard={guard} />}
-      {tab === "matches" && <MatchesTab guard={guard} isAdmin={isAdmin} />}
-      {tab === "games" && <Games guard={guard} isAdmin={isAdmin} />}
-      {tab === "reports" && <Reports guard={guard} />}
-      {tab === "integrity" && <Integrity guard={guard} />}
-      {tab === "announcements" && <AnnouncementsTab guard={guard} isAdmin={isAdmin} />}
-      {tab === "audit" && isAdmin && <Audit guard={guard} />}
-      {tab === "security" && isAdmin && <SecurityEvents guard={guard} />}
-      {tab === "settings" && isAdmin && <SettingsTab guard={guard} />}
-    </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] scroll-px-3" role="tablist">
+          {tabs.map((x) => (
+            <button
+              key={x}
+              role="tab"
+              aria-selected={current === x}
+              data-tone="gold"
+              className={`seg-pill border shrink-0 ${current === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
+              onClick={(e) => {
+                setTab(x);
+                e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+              }}
+            >
+              {t(`admin.tabs.${x}`)}
+            </button>
+          ))}
+        </div>
+
+        {current === "overview" && <Overview guard={guard} />}
+        {current === "users" && <Users guard={guard} />}
+        {current === "rooms" && <Rooms guard={guard} />}
+        {current === "matches" && <MatchesTab guard={guard} />}
+        {current === "games" && <Games guard={guard} />}
+        {current === "reports" && <Reports guard={guard} />}
+        {current === "integrity" && <Integrity guard={guard} />}
+        {current === "announcements" && <AnnouncementsTab guard={guard} />}
+        {current === "staff" && <StaffTab guard={guard} />}
+        {current === "audit" && <Audit guard={guard} />}
+        {current === "security" && <SecurityEvents guard={guard} />}
+        {current === "settings" && <SettingsTab guard={guard} />}
+      </div>
+    </StaffContext.Provider>
   );
 }
 
@@ -343,7 +449,8 @@ function Overview({ guard }: { guard: Guard }) {
     totalMatches: number;
     daily: Array<{ day: string; signups: number; matches: number }>;
   }>(guard, "/api/admin/overview");
-  const online = useLoad<{ items: Array<{ user: PublicUser; status: string; roomId: string | null; gameType: string | null }> }>(guard, "/api/admin/online");
+  const staff = useStaff();
+  const online = useLoad<{ items: Array<{ user: PublicUser; status: string; roomId: string | null; gameType: string | null }> }>(guard, staff.hasAny("rooms.view_active") ? "/api/admin/online" : "");
   if (error) return <ErrorText error={error} />;
   if (!data) return <Spinner />;
   return (
@@ -362,7 +469,7 @@ function Overview({ guard }: { guard: Guard }) {
       <Section title={t("admin.last7Days")}>
         <DailyBars daily={data.daily} />
       </Section>
-      <GameStats guard={guard} />
+      {staff.can("analytics.view") && <GameStats guard={guard} />}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title={t("admin.matchesToday")}>
           <ul className="grid grid-cols-1 gap-1.5 text-sm">
@@ -375,6 +482,7 @@ function Overview({ guard }: { guard: Guard }) {
             {Object.keys(data.matchesToday).length === 0 && <li className="text-muted text-xs">—</li>}
           </ul>
         </Section>
+        {staff.hasAny("rooms.view_active") && (
         <Section title={t("admin.onlineUsers")}>
           <ErrorText error={online.error} />
           {!online.data ? (
@@ -390,7 +498,7 @@ function Overview({ guard }: { guard: Guard }) {
                     {o.status}
                     {o.gameType ? ` · ${t(`games.${o.gameType}.name`)}` : ""}
                   </span>
-                  {o.roomId && !o.user.badges.admin && (
+                  {o.roomId && !o.user.badges.admin && staff.can("rooms.kick_players", o.gameType) && (
                     <button
                       className="btn-ghost btn-sm text-danger ml-auto"
                       onClick={() =>
@@ -407,6 +515,7 @@ function Overview({ guard }: { guard: Guard }) {
             </ul>
           )}
         </Section>
+        )}
       </div>
     </div>
   );
@@ -422,15 +531,18 @@ interface AdminUserRow {
   suspended_until: number | null;
   chat_muted_until: number | null;
   roles: string[];
+  guest?: boolean;
 }
 
-function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
+function Users({ guard }: { guard: Guard }) {
   const t = useT();
+  const staff = useStaff();
+  const showEmail = staff.can("users.view_email");
   const myId = useSession((s) => s.me?.profile?.id);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const { data, error, reload, setError } = useLoad<{ items: AdminUserRow[] }>(guard, `/api/admin/users${search ? `?q=${encodeURIComponent(search)}` : ""}`);
-  const [suspend, setSuspend] = useState<{ id: string; days: number; reason: string } | null>(null);
+  const [suspend, setSuspend] = useState<{ id: string; days: number; reason: string; permanent: boolean } | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
   // Taken once per visit: render stays pure (the list reloads after every action anyway).
   const [now] = useState(() => Date.now());
@@ -445,18 +557,24 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
         {!target && u.id !== myId && (
           <>
             {u.status === "suspended" ? (
-              <button className="btn-secondary btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/unsuspend`))}>
-                {t("admin.unsuspend")}
-              </button>
+              staff.can("users.unban") && (
+                <button className="btn-secondary btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/unsuspend`))}>
+                  {t("admin.unsuspend")}
+                </button>
+              )
             ) : (
-              <button className="btn-danger btn-sm" onClick={() => setSuspend({ id: u.id, days: 1, reason: "" })}>
-                {t("admin.suspend")}
+              (staff.hasAny("users.temporary_ban") || staff.can("users.permanent_ban")) && (
+                <button className="btn-danger btn-sm" onClick={() => setSuspend({ id: u.id, days: 1, reason: "", permanent: false })}>
+                  {t("admin.suspend")}
+                </button>
+              )
+            )}
+            {staff.can("users.revoke_sessions") && (
+              <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`))}>
+                {t("admin.revokeSessions")}
               </button>
             )}
-            <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`))}>
-              {t("admin.revokeSessions")}
-            </button>
-            {isAdmin && (
+            {staff.can("staff.manage_moderators") && !u.guest && (
               <button
                 className="btn-ghost btn-sm"
                 onClick={() => act(() => post(`/api/admin/users/${u.id}/roles`, { role: "moderator", action: u.roles.includes("moderator") ? "revoke" : "grant" }))}
@@ -481,7 +599,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} aria-label={t("common.search")} placeholder={t("common.search")} />
         <button className="btn-secondary shrink-0">{t("common.search")}</button>
       </form>
-      {isAdmin && (
+      {staff.can("data.export_csv") && (
         <div>
           <ExportButton guard={guard} path="/api/admin/export/users" onError={setError} />
         </div>
@@ -503,6 +621,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                   </button>
                   {u.roles.includes("admin") && <AdminBadge />}
                   {u.roles.includes("moderator") && <span className="chip bg-accent/15 text-accent border border-accent/35">{t("common.moderator")}</span>}
+                  {u.guest && <span className="chip bg-surface-3 text-muted border border-line">{t("admin.guestUser")}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className={`chip ${u.status === "suspended" ? "bg-danger/15 text-danger" : "bg-primary/15 text-primary"}`}>
@@ -512,7 +631,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                   {u.chat_muted_until && u.chat_muted_until > now && <span className="chip bg-warning/15 text-warning">{t("admin.muted")}</span>}
                   <span className="text-muted tabular-nums">{new Date(u.last_seen_at).toLocaleString()}</span>
                 </div>
-                {isAdmin && u.email && <div className="text-xs text-muted break-all">{u.email}</div>}
+                {showEmail && u.email && <div className="text-xs text-muted break-all">{u.email}</div>}
                 {userActions(u)}
               </li>
             ))}
@@ -521,7 +640,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
             <thead className="text-[11px] uppercase tracking-wider text-muted bg-surface-2 border-b border-line">
               <tr>
                 <th className="p-3 text-left">{t("leaderboard.player")}</th>
-                {isAdmin && <th className="p-3 text-left hidden lg:table-cell">{t("admin.email")}</th>}
+                {showEmail && <th className="p-3 text-left hidden lg:table-cell">{t("admin.email")}</th>}
                 <th className="p-3 text-left">{t("admin.status")}</th>
                 <th className="p-3 text-left hidden xl:table-cell">{t("common.lastSeen")}</th>
                 <th className="p-3" />
@@ -538,8 +657,9 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                       </button>{" "}
                       {target && <AdminBadge />}
                       {u.roles.includes("moderator") && <span className="chip bg-accent/15 text-accent border border-accent/35 ml-1">{t("common.moderator")}</span>}
+                      {u.guest && <span className="chip bg-surface-3 text-muted border border-line ml-1">{t("admin.guestUser")}</span>}
                     </td>
-                    {isAdmin && <td className="p-3 hidden lg:table-cell text-xs text-muted break-all max-w-56">{u.email ?? "—"}</td>}
+                    {showEmail && <td className="p-3 hidden lg:table-cell text-xs text-muted break-all max-w-56">{u.email ?? "—"}</td>}
                     <td className="p-3 text-xs">
                       <span className={`chip ${u.status === "suspended" ? "bg-danger/15 text-danger" : "bg-primary/15 text-primary"}`}>
                         {u.status}
@@ -559,19 +679,33 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
           </>
         )}
       </div>
-      {profileId && <PlayerModal id={profileId} guard={guard} isAdmin={isAdmin} onClose={() => setProfileId(null)} onChanged={reload} />}
+      {profileId && <PlayerModal id={profileId} guard={guard} onClose={() => setProfileId(null)} onChanged={reload} />}
       {suspend && (
         <form
           className="card p-4 border-danger/40 grid sm:grid-cols-[6rem_1fr_auto_auto] gap-2.5 items-end"
           onSubmit={(e) => {
             e.preventDefault();
-            void act(post(`/api/admin/users/${suspend.id}/suspend`, { days: suspend.days, reason: suspend.reason })).then(() => setSuspend(null));
+            void act(post(`/api/admin/users/${suspend.id}/suspend`, { days: suspend.days, reason: suspend.reason, permanent: suspend.permanent })).then(() => setSuspend(null));
           }}
         >
           <label>
             <span className="label">{t("admin.days")}</span>
-            <input className="input" type="number" min={1} max={3650} value={suspend.days} onChange={(e) => setSuspend({ ...suspend, days: Number(e.target.value) })} />
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={staff.access.limits.maxSuspendDays ?? 3650}
+              disabled={suspend.permanent}
+              value={suspend.days}
+              onChange={(e) => setSuspend({ ...suspend, days: Number(e.target.value) })}
+            />
           </label>
+          {staff.can("users.permanent_ban") && (
+            <label className="flex items-center gap-2 text-xs text-text-2 sm:col-span-4 order-last">
+              <input type="checkbox" className="accent-[var(--color-danger)]" checked={suspend.permanent} onChange={(e) => setSuspend({ ...suspend, permanent: e.target.checked })} />
+              {t("admin.permanentBan")}
+            </label>
+          )}
           <label>
             <span className="label">{t("admin.reason")}</span>
             <input className="input" minLength={3} maxLength={300} required value={suspend.reason} onChange={(e) => setSuspend({ ...suspend, reason: e.target.value })} />
@@ -588,6 +722,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
 
 function Rooms({ guard }: { guard: Guard }) {
   const t = useT();
+  const staff = useStaff();
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; game_type: string; name: string; visibility: string; players: number; max_players: number; phase: string; stage: string | null }> }>(guard, "/api/admin/rooms");
   return (
     <div className="card">
@@ -610,10 +745,12 @@ function Rooms({ guard }: { guard: Guard }) {
                 </div>
               </div>
               <div className="flex flex-wrap gap-1 ml-auto">
-                {r.phase === "playing" && <VoidLiveButton guard={guard} roomId={r.id} onDone={reload} />}
-                <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
-                  {t("admin.closeRoom")}
-                </button>
+                {r.phase === "playing" && staff.can("matches.force_terminate", r.game_type) && <VoidLiveButton guard={guard} roomId={r.id} onDone={reload} />}
+                {staff.can("rooms.close", r.game_type) && (
+                  <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
+                    {t("admin.closeRoom")}
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -641,11 +778,13 @@ function Resolve({ onResolve }: { onResolve(resolution: "dismissed" | "actioned"
 
 function Reports({ guard }: { guard: Guard }) {
   const t = useT();
+  const staff = useStaff();
+  const myId = useSession((s) => s.me?.profile?.id);
   const [status, setStatus] = useState<"open" | "closed">("open");
-  const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; reporter: PublicUser | null; target: PublicUser | null; room_id: string | null; message_snapshot: string | null; reason: string; details: string | null; status: string; created_at: number }> }>(
-    guard,
-    `/api/admin/reports?status=${status}`,
-  );
+  const [mine, setMine] = useState(false);
+  const { data, error, reload, setError } = useLoad<{
+    items: Array<{ id: string; reporter: PublicUser | null; target: PublicUser | null; assignee: PublicUser | null; room_id: string | null; game_type: string | null; message_snapshot: string | null; reason: string; details: string | null; status: string; created_at: number }>;
+  }>(guard, `/api/admin/reports?status=${status}${mine ? "&assigned=me" : ""}`);
   return (
     <div className="grid grid-cols-1 gap-3">
       <div className="flex gap-1.5">
@@ -654,6 +793,10 @@ function Reports({ guard }: { guard: Guard }) {
             {t(`admin.${s}`)}
           </button>
         ))}
+        <label className="flex items-center gap-1.5 text-xs text-text-2 ml-2">
+          <input type="checkbox" className="accent-[var(--color-primary)]" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          {t("admin.onlyMine")}
+        </label>
       </div>
       <ErrorText error={error} />
       {!data ? (
@@ -668,11 +811,23 @@ function Reports({ guard }: { guard: Guard }) {
               <UserName user={r.target ?? undefined} className="font-bold text-white max-w-full" />
               <span className="text-xs text-muted">
                 ← {r.reporter?.username ?? "—"} · {new Date(r.created_at).toLocaleString()}
+                {r.game_type ? ` · ${t(`games.${r.game_type}.name`)}` : ""}
               </span>
+              <span className="text-xs text-muted ml-auto">{r.assignee ? t("admin.assignedTo", { name: r.assignee.username }) : t("admin.unassigned")}</span>
+              {r.status === "open" && staff.can("reports.assign", r.game_type) && myId && (
+                <button
+                  className="btn-ghost btn-sm"
+                  onClick={() => guard(post(`/api/admin/reports/${r.id}/assign`, { userId: r.assignee?.id === myId ? null : myId })).then(reload).catch(setError)}
+                >
+                  {r.assignee?.id === myId ? t("admin.unassigned") : t("admin.assignReport")}
+                </button>
+              )}
             </div>
             {r.message_snapshot && <blockquote className="border-l-2 border-danger/50 pl-3 text-text-2 whitespace-pre-wrap break-words bg-surface-3/60 py-1.5 rounded-r-lg">{r.message_snapshot}</blockquote>}
             {r.details && <p className="text-xs text-muted whitespace-pre-wrap break-words">{r.details}</p>}
-            {r.status === "open" && <Resolve onResolve={(resolution, note) => guard(post(`/api/admin/reports/${r.id}/resolve`, { resolution, note })).then(reload).catch(setError)} />}
+            {r.status === "open" && staff.can("reports.resolve", r.game_type) && (
+              <Resolve onResolve={(resolution, note) => guard(post(`/api/admin/reports/${r.id}/resolve`, { resolution, note })).then(reload).catch(setError)} />
+            )}
           </div>
         ))
       )}
@@ -828,7 +983,8 @@ function SecurityEvents({ guard }: { guard: Guard }) {
 
 function SettingsTab({ guard }: { guard: Guard }) {
   const t = useT();
-  const { data, error, setError } = useLoad<{ settings: PlatformSettings }>(guard, "/api/admin/settings");
+  const { data, error, setError } = useLoad<{ settings: PlatformSettings; editable: Array<keyof PlatformSettings> }>(guard, "/api/admin/settings");
+  const off = (k: keyof PlatformSettings) => !data?.editable.includes(k);
   const [draft, setDraft] = useState<PlatformSettings | null>(null);
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -847,24 +1003,28 @@ function SettingsTab({ guard }: { guard: Guard }) {
       }}
     >
       <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
-        <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.registrationOpen} onChange={(e) => setDraft({ ...draft, registrationOpen: e.target.checked })} />
+        <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.registrationOpen} disabled={off("registrationOpen")} onChange={(e) => setDraft({ ...draft, registrationOpen: e.target.checked })} />
         {t("admin.registrationOpen")}
       </label>
       <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
-        <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.roomCreationOpen} onChange={(e) => setDraft({ ...draft, roomCreationOpen: e.target.checked })} />
+        <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.roomCreationOpen} disabled={off("roomCreationOpen")} onChange={(e) => setDraft({ ...draft, roomCreationOpen: e.target.checked })} />
         {t("admin.roomCreationOpen")}
+      </label>
+      <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+        <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.guestAccess} disabled={off("guestAccess")} onChange={(e) => setDraft({ ...draft, guestAccess: e.target.checked })} />
+        {t("admin.guestAccess")}
       </label>
       <label>
         <span className="label">{t("admin.maintenance")}</span>
-        <input className="input" maxLength={200} value={draft.maintenanceMessage} onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })} />
+        <input className="input" maxLength={200} disabled={off("maintenanceMessage")} value={draft.maintenanceMessage} onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })} />
       </label>
       <label>
         <span className="label">{t("admin.announcement")}</span>
-        <textarea className="input min-h-20" maxLength={300} value={draft.announcement ?? ""} onChange={(e) => setDraft({ ...draft, announcement: e.target.value })} placeholder={t("admin.announcementHint")} />
+        <textarea className="input min-h-20" maxLength={300} disabled={off("announcement")} value={draft.announcement ?? ""} onChange={(e) => setDraft({ ...draft, announcement: e.target.value })} placeholder={t("admin.announcementHint")} />
       </label>
       <label>
         <span className="label">{t("admin.maxRooms")}</span>
-        <input className="input w-28" type="number" min={1} max={5} value={draft.maxRoomsPerUser} onChange={(e) => setDraft({ ...draft, maxRoomsPerUser: Number(e.target.value) })} />
+        <input className="input w-28" type="number" min={1} max={5} disabled={off("maxRoomsPerUser")} value={draft.maxRoomsPerUser} onChange={(e) => setDraft({ ...draft, maxRoomsPerUser: Number(e.target.value) })} />
       </label>
       <ErrorText error={error} />
       <div className="flex items-center gap-3">
@@ -911,6 +1071,7 @@ interface PlayerDetail {
     avatar: string | null;
     email: string | null;
     sign_in_provider: string;
+    guest: boolean;
     status: string;
     suspended_until: number | null;
     suspension_reason: string | null;
@@ -921,16 +1082,22 @@ interface PlayerDetail {
     roles: string[];
   };
   roomId: string | null;
+  isOwner: boolean;
   ratings: Array<{ game_type: string; rating: number; matches: number; wins: number; draws: number; losses: number }>;
-  matches: Array<{ match_id: string; game_type: string; placement: number; score: number; rating_delta: number | null; forfeited: number; finished_at: number; players: number; status: string }>;
-  reports: { against: number; filed: number; recent: Array<{ id: string; reason: string; status: string; message_snapshot: string | null; created_at: number }> };
-  sessions: Array<{ provider: string; device: string; country: string | null; created_at: number; last_seen_at: number; revoked_at: number | null }>;
+  /** null: no users.view_match_history. */
+  matches: Array<{ match_id: string; game_type: string; placement: number; score: number; rating_delta: number | null; forfeited: number; finished_at: number; players: number; status: string }> | null;
+  /** null: no report / punishment history permission. */
+  reports: { against: number; filed: number; recent: Array<{ id: string; reason: string; status: string; message_snapshot: string | null; created_at: number }> } | null;
+  /** null: no users.view_connection_details. */
+  sessions: Array<{ provider: string; device: string; country: string | null; created_at: number; last_seen_at: number; revoked_at: number | null }> | null;
   friends: number;
 }
 
 /** One player's full picture with the moderation actions staff need. */
-function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; guard: Guard; isAdmin: boolean; onClose(): void; onChanged(): void }) {
+function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Guard; onClose(): void; onChanged(): void }) {
   const t = useT();
+  const staff = useStaff();
+  const [avatar, setAvatar] = useState<string>(AVATAR_IDS[0]!);
   const myId = useSession((s) => s.me?.profile?.id);
   const { data, error, reload, setError } = useLoad<PlayerDetail>(guard, `/api/admin/users/${id}`);
   const [muteHours, setMuteHours] = useState(24);
@@ -949,7 +1116,9 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
       })
       .catch(setError);
   const u = data?.user;
-  const protectedTarget = Boolean(u && (u.roles.includes("admin") || u.id === myId));
+  // Mirrors the server rule (the server decides): never yourself or the Owner; administrators only by the Owner.
+  const protectedTarget = Boolean(u && (data.isOwner || u.id === myId || (u.roles.includes("admin") && !staff.access.isOwner) || (u.roles.includes("moderator") && !staff.can("staff.manage_moderators"))));
+  const maxMute = staff.access.limits.maxMuteHours;
   const muted = Boolean(u?.chat_muted_until && u.chat_muted_until > now);
 
   return (
@@ -961,11 +1130,11 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Info label={t("admin.status")} value={`${u.status}${u.suspended_until ? ` → ${new Date(u.suspended_until).toLocaleString()}` : ""}`} />
             <Info label={t("admin.chat")} value={muted ? `${t("admin.mutedUntil")} ${new Date(u.chat_muted_until!).toLocaleString()}` : t("admin.notMuted")} />
-            {isAdmin && <Info label={t("admin.email")} value={u.email ?? "—"} />}
-            <Info label={t("admin.provider")} value={u.sign_in_provider} />
+            {staff.can("users.view_email") && <Info label={t("admin.email")} value={u.email ?? "—"} />}
+            <Info label={t("admin.provider")} value={u.guest ? t("admin.guestUser") : u.sign_in_provider} />
             <Info label={t("admin.joined")} value={new Date(u.created_at).toLocaleDateString()} />
             <Info label={t("common.lastSeen")} value={new Date(u.last_seen_at).toLocaleString()} />
-            <Info label={t("admin.reportsAgainst")} value={`${data.reports.against} · ${t("admin.reportsFiled")} ${data.reports.filed}`} />
+            {data.reports && <Info label={t("admin.reportsAgainst")} value={`${data.reports.against} · ${t("admin.reportsFiled")} ${data.reports.filed}`} />}
             <Info label={t("admin.friendsCount")} value={String(data.friends)} />
             {data.roomId && <Info label={t("admin.atTable")} value={data.roomId} />}
             {u.suspension_reason && <Info label={t("admin.reason")} value={u.suspension_reason} />}
@@ -978,7 +1147,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
           {!protectedTarget && (
             <section className="grid grid-cols-1 gap-2.5 rounded-2xl border border-line p-3.5">
               <h3 className="label">{t("admin.moderation")}</h3>
-              {muted ? (
+              {!staff.hasAny("users.mute") ? null : muted ? (
                 <button className="btn-secondary btn-sm justify-self-start" onClick={() => act(post(`/api/admin/users/${u.id}/unmute`), t("admin.unmuted"))}>
                   {t("admin.unmute")}
                 </button>
@@ -993,7 +1162,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
                   <label>
                     <span className="label">{t("admin.hours")}</span>
                     <select className="input" value={muteHours} onChange={(e) => setMuteHours(Number(e.target.value))}>
-                      {[1, 6, 24, 72, ...(isAdmin ? [168, 720, 8760] : [])].map((h) => (
+                      {[1, 6, 24, 72, 168, 720, 8760].filter((h) => maxMute === null || h <= maxMute).map((h) => (
                         <option key={h} value={h}>
                           {h < 24 ? `${h} ${t("admin.hoursShort")}` : `${h / 24} ${t("admin.daysShort")}`}
                         </option>
@@ -1007,6 +1176,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
                   <button className="btn-danger">{t("admin.mute")}</button>
                 </form>
               )}
+              {staff.can("users.change_username") && (
               <form
                 className="grid sm:grid-cols-[1fr_auto] gap-2 items-end"
                 onSubmit={(e) => {
@@ -1020,11 +1190,40 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
                 </label>
                 <button className="btn-secondary">{t("admin.renameSave")}</button>
               </form>
+              )}
+              {staff.can("users.change_avatar") && (
+                <form
+                  className="grid sm:grid-cols-[1fr_auto] gap-2 items-end"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(post(`/api/admin/users/${u.id}/avatar`, { avatar }), t("admin.saved"));
+                  }}
+                >
+                  <label>
+                    <span className="label">{t("admin.avatarReset")}</span>
+                    <select className="input" value={avatar} onChange={(e) => setAvatar(e.target.value)}>
+                      {AVATAR_IDS.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button className="btn-secondary">{t("common.save")}</button>
+                </form>
+              )}
               <div className="flex flex-wrap gap-2">
-                <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`), t("admin.sessionsRevoked"))}>
-                  {t("admin.revokeSessions")}
-                </button>
-                {data.roomId && (
+                {staff.can("users.revoke_sessions") && (
+                  <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`), t("admin.sessionsRevoked"))}>
+                    {t("admin.revokeSessions")}
+                  </button>
+                )}
+                {data.roomId && staff.hasAny("users.force_disconnect") && (
+                  <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/disconnect`), t("admin.kicked"))}>
+                    {t("admin.disconnect")}
+                  </button>
+                )}
+                {data.roomId && staff.hasAny("rooms.kick_players") && (
                   <button className="btn-ghost btn-sm text-danger" onClick={() => act(post(`/api/admin/rooms/${data.roomId}/kick`, { userId: u.id, reason: "Removed by staff" }), t("admin.kicked"))}>
                     {t("admin.kick")}
                   </button>
@@ -1033,7 +1232,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
             </section>
           )}
 
-          {isAdmin && (
+          {staff.hasAny("users.modify_rating") && u.id !== myId && (
             <form
               className="grid sm:grid-cols-[1fr_7rem_auto] gap-2 items-end rounded-2xl border border-line p-3.5"
               onSubmit={(e) => {
@@ -1044,7 +1243,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
               <label>
                 <span className="label">{t("admin.setRating")}</span>
                 <select className="input" value={ratingGame} onChange={(e) => setRatingGame(e.target.value)}>
-                  {GAME_TYPES.map((g) => (
+                  {GAME_TYPES.filter((g) => staff.can("users.modify_rating", g)).map((g) => (
                     <option key={g} value={g}>
                       {t(`games.${g}.name`)}
                     </option>
@@ -1060,6 +1259,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
           )}
 
           <PlayerExtras guard={guard} userId={u.id} />
+          {staff.can("users.manage_internal_notes") && <PlayerNotes guard={guard} userId={u.id} />}
 
           <section>
             <h3 className="label">{t("admin.ratings")}</h3>
@@ -1079,6 +1279,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
             )}
           </section>
 
+          {data.matches && (
           <section>
             <h3 className="label">{t("admin.recentMatches")}</h3>
             {data.matches.length === 0 ? (
@@ -1100,8 +1301,9 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
               </ul>
             )}
           </section>
+          )}
 
-          {data.reports.recent.length > 0 && (
+          {data.reports && data.reports.recent.length > 0 && (
             <section>
               <h3 className="label">{t("admin.reportsAgainst")}</h3>
               <ul className="grid grid-cols-1 gap-1.5">
@@ -1118,6 +1320,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
             </section>
           )}
 
+          {data.sessions && (
           <section>
             <h3 className="label">{t("settings.sessions")}</h3>
             <ul className="grid grid-cols-1 gap-1">
@@ -1129,6 +1332,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
               ))}
             </ul>
           </section>
+          )}
         </div>
       )}
     </Modal>
@@ -1145,8 +1349,9 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 /** Switch games on or off for new tables (admins); everyone on staff sees what is running. */
-function Games({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
+function Games({ guard }: { guard: Guard }) {
   const t = useT();
+  const staff = useStaff();
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; family: string; enabled: boolean; activeRooms: number }> }>(guard, "/api/admin/games");
   return (
     <div className="grid grid-cols-1 gap-3">
@@ -1163,7 +1368,7 @@ function Games({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                 <div className="text-xs text-muted">{t("admin.activeTables", { n: g.activeRooms })}</div>
               </div>
               <span className={`chip ${g.enabled ? "bg-primary/15 text-primary" : "bg-danger/15 text-danger"}`}>{g.enabled ? t("admin.on") : t("admin.off")}</span>
-              {isAdmin && (
+              {staff.can("games.toggle", g.id) && (
                 <button className={g.enabled ? "btn-danger btn-sm" : "btn-primary btn-sm"} onClick={() => guard(api("PUT", `/api/admin/games/${g.id}`, { enabled: !g.enabled })).then(reload).catch(setError)}>
                   {g.enabled ? t("admin.turnOff") : t("admin.turnOn")}
                 </button>

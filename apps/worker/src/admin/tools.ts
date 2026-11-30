@@ -3,8 +3,8 @@
  * statistics, filtered match lists, moderation history and CSV exports.
  *
  * Every route runs behind `authenticate` + `requireProfile` (registered on /admin/* in
- * routes/admin.ts) and a staff guard (MFA enrolment + step-up token). Every mutation is
- * rate-limited and written to the hash-chained audit log.
+ * routes/admin.ts) and declares its staff permission with `perm(...)` (MFA enrolment + step-up
+ * token + RBAC). Every mutation is rate-limited and written to the hash-chained audit log.
  */
 import type { Hono } from "hono";
 import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type GameType } from "@croco/shared";
@@ -15,7 +15,7 @@ import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { broadcastAnnouncement, notify } from "../notify";
 import { publicUsers } from "../users";
-import { adminOnly, assertRecentStaffProof, audit, MATCH_ID_RE, ROOM_ID_RE, staff, targetInfo } from "./common";
+import { assertCan, assertRecentStaffProof, audit, gameFilter, loadTarget, MATCH_ID_RE, perm, ROOM_ID_RE, staffAccess, staffGuard } from "./common";
 import { ANNOUNCEMENT_LIMITS, adminAnnouncementSchema, adminEmptyQuerySchema, adminMatchQuerySchema, adminStatsQuerySchema, adminVoidSchema, type AdminMatchQuery } from "./schemas";
 import { toCsv } from "./csv";
 
@@ -71,15 +71,21 @@ async function loadParticipants(c: Ctx, ids: string[]): Promise<PartRow[]> {
 
 export function registerAdminTools(app: Hono<AppEnv>): void {
   // ───────────── matches: filters by game, status, player and date ─────────────
-  app.get("/admin/matches", staff, async (c) => {
+  app.get("/admin/matches", perm("matches.view_game_events"), async (c) => {
     await rateLimit(c, "read", "admin", c.get("auth").user.id);
     const q = parseOrThrow(adminMatchQuerySchema, query(c));
     const offset = decodeOffsetCursor(q.cursor);
     const { params } = matchFilter(q);
+    // Game-scoped staff only see matches of their games.
+    const games = gameFilter(c, "matches.view_game_events");
     const rows = await all<MatchRow>(
       c.env.DB,
-      "SELECT s.id, s.room_id, s.game_type, s.status, s.rated, s.players, s.humans, s.started_at, s.finished_at FROM game_sessions s " + MATCH_FILTER_SQL + " ORDER BY s.started_at DESC LIMIT 50 OFFSET ?",
+      "SELECT s.id, s.room_id, s.game_type, s.status, s.rated, s.players, s.humans, s.started_at, s.finished_at FROM game_sessions s " +
+        MATCH_FILTER_SQL +
+        " AND (? IS NULL OR s.game_type IN (SELECT value FROM json_each(?))) ORDER BY s.started_at DESC LIMIT 50 OFFSET ?",
       ...params,
+      games,
+      games,
       offset,
     );
     const parts = await loadParticipants(c, rows.map((r) => r.id));
@@ -96,11 +102,14 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
   });
 
   // ───────────── void the running match of a room (verified technical failure) ─────────────
-  app.post("/admin/rooms/:id/void-match", staff, async (c) => {
+  app.post("/admin/rooms/:id/void-match", perm("matches.force_terminate"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
     const roomId = c.req.param("id");
     if (!ROOM_ID_RE.test(roomId)) throw new ApiError("not_found");
+    const room = await one<{ game_type: string }>(c.env.DB, "SELECT game_type FROM rooms WHERE id = ?", roomId);
+    if (!room) throw new ApiError("not_found");
+    assertCan(c, "matches.force_terminate", room.game_type);
     const { reason } = await readJson(c, adminVoidSchema);
     const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminVoidMatch(user.id, reason);
     // "conflict": no match is running in that room.
@@ -116,15 +125,15 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
    * One D1 batch = one transaction; every statement is guarded by "still finished" and the status
    * flip runs last, so a repeated or concurrent request changes nothing (idempotent).
    */
-  app.post("/admin/matches/:id/void", adminOnly, async (c) => {
+  app.post("/admin/matches/:id/void", perm("matches.void_finished"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
-    assertRecentStaffProof(c);
     const id = c.req.param("id");
     if (!MATCH_ID_RE.test(id)) throw new ApiError("not_found");
     const { reason } = await readJson(c, adminVoidSchema);
     const match = await one<{ id: string; game_type: string; status: string; rated: number }>(c.env.DB, "SELECT id, game_type, status, rated FROM game_sessions WHERE id = ?", id);
     if (!match) throw new ApiError("not_found");
+    assertCan(c, "matches.void_finished", match.game_type);
     if (match.status === "void") return c.json({ ok: true, alreadyVoid: true, reverted: [] });
     // A running match is voided through its room (POST /admin/rooms/:id/void-match).
     if (match.status !== "finished") throw new ApiError("conflict");
@@ -168,7 +177,7 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
   });
 
   // ───────────── per-game statistics ─────────────
-  app.get("/admin/stats/games", staff, async (c) => {
+  app.get("/admin/stats/games", perm("analytics.view"), async (c) => {
     await rateLimit(c, "read", "admin", c.get("auth").user.id);
     const days = Number(parseOrThrow(adminStatsQuerySchema, query(c)).days);
     const firstDay = Math.floor(Date.now() / DAY) - (days - 1);
@@ -221,15 +230,15 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
 
   // ───────────── announcements ─────────────
   /**
-   * audience "user": a staff message to one player (moderators too, e.g. a warning).
-   * audience "all": a platform broadcast — admins only, fresh proof, at most 5 per hour in total.
+   * audience "user": a staff message to one player (messages.direct).
+   * audience "all": a platform broadcast (messages.broadcast), fresh proof, at most 5 per hour in total.
    */
-  app.post("/admin/announcements", staff, async (c) => {
-    const { user, roles } = c.get("auth");
+  app.post("/admin/announcements", staffGuard, async (c) => {
+    const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
     const input = await readJson(c, adminAnnouncementSchema);
     if (input.audience === "all") {
-      if (!roles.has("admin")) throw new ApiError("forbidden");
+      assertCan(c, "messages.broadcast");
       assertRecentStaffProof(c);
       const recent = await one<{ n: number }>(c.env.DB, "SELECT COUNT(*) AS n FROM admin_audit_logs WHERE action = 'announcement.broadcast' AND ts > ?", Date.now() - 3_600_000);
       if ((recent?.n ?? 0) >= ANNOUNCEMENT_LIMITS.broadcastsPerHour) throw new ApiError("rate_limited", undefined, { "Retry-After": "600" });
@@ -237,14 +246,17 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
       await audit(c, "announcement.broadcast", "platform", null, { title: input.title, text: input.text, stored, live });
       return c.json({ ok: true, stored, live });
     }
-    const target = await targetInfo(c, input.userId);
+    assertCan(c, "messages.direct");
+    const target = await loadTarget(c, input.userId);
     await notify(c.env, target.id, "announcement", null, { title: input.title, text: input.text, scope: "user" });
     await audit(c, "announcement.direct", "user", target.id, { title: input.title, text: input.text });
     return c.json({ ok: true, stored: 1, live: 1 });
   });
 
-  app.get("/admin/announcements", staff, async (c) => {
+  app.get("/admin/announcements", staffGuard, async (c) => {
     await rateLimit(c, "read", "admin", c.get("auth").user.id);
+    const a = staffAccess(c);
+    if (!a.can("messages.direct") && !a.can("messages.broadcast") && !a.can("announcements.manage")) throw new ApiError("forbidden");
     const rows = await all<{ id: number; ts: number; actor_id: string; action: string; target_id: string | null; details_json: string }>(
       c.env.DB,
       "SELECT id, ts, actor_id, action, target_id, details_json FROM admin_audit_logs WHERE action IN ('announcement.broadcast', 'announcement.direct') ORDER BY id DESC LIMIT 50",
@@ -267,9 +279,9 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
   });
 
   // ───────────── a player's moderation history ─────────────
-  app.get("/admin/users/:id/history", staff, async (c) => {
+  app.get("/admin/users/:id/history", perm("users.view_punishment_history"), async (c) => {
     await rateLimit(c, "read", "admin", c.get("auth").user.id);
-    const target = await targetInfo(c, c.req.param("id"));
+    const target = await loadTarget(c, c.req.param("id"));
     const [log, filed] = await c.env.DB.batch([
       stmt(c.env.DB, "SELECT id, ts, actor_id, action, details_json FROM admin_audit_logs WHERE target_type = 'user' AND target_id = ? ORDER BY id DESC LIMIT 50", target.id),
       stmt(c.env.DB, "SELECT id, target_id, reason, status, created_at FROM reports WHERE reporter_id = ? ORDER BY created_at DESC LIMIT 10", target.id),
@@ -284,11 +296,10 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     });
   });
 
-  // ───────────── CSV exports (admins only, fresh proof, audited) ─────────────
-  app.get("/admin/export/users", adminOnly, async (c) => {
+  // ───────────── CSV exports (data.export_csv: fresh proof, audited) ─────────────
+  app.get("/admin/export/users", perm("data.export_csv"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "auth", "admin_export", user.id);
-    assertRecentStaffProof(c);
     parseOrThrow(adminEmptyQuerySchema, query(c));
     const rows = await all<{ id: string; username: string | null; email: string | null; sign_in_provider: string; status: string; created_at: number; last_seen_at: number; suspended_until: number | null; chat_muted_until: number | null; roles: string | null; matches: number | null }>(
       c.env.DB,
@@ -310,10 +321,9 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     return c.json(body);
   });
 
-  app.get("/admin/export/matches", adminOnly, async (c) => {
+  app.get("/admin/export/matches", perm("data.export_csv"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "auth", "admin_export", user.id);
-    assertRecentStaffProof(c);
     const q = parseOrThrow(adminMatchQuerySchema.omit({ cursor: true }), query(c));
     const { params } = matchFilter(q);
     const rows = await all<MatchRow>(

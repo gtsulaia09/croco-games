@@ -4,7 +4,7 @@ import { getIdToken } from "./firebase";
 
 export class ApiError extends Error {
   constructor(
-    readonly code: ErrorCode | "network",
+    readonly code: ErrorCode | "network" | "read_only_mode",
     readonly status: number,
     readonly fields?: Record<string, string>,
   ) {
@@ -63,7 +63,18 @@ async function send(method: string, path: string, body: unknown, forceRefresh: b
   });
 }
 
+/**
+ * Admin "Read-only" working mode: the panel refuses its own changes (authenticator / lock calls
+ * still work). This is a convenience for staff, not a security control — the server enforces
+ * permissions on every request regardless of the mode.
+ */
+let adminReadOnly = false;
+export function setAdminReadOnly(on: boolean): void {
+  adminReadOnly = on;
+}
+
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  if (adminReadOnly && method !== "GET" && path.startsWith("/api/admin/") && !path.startsWith("/api/admin/mfa/")) throw new ApiError("read_only_mode", 0);
   let res: Response;
   try {
     res = await send(method, path, body, false);

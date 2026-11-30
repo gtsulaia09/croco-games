@@ -9,3 +9,4 @@ export * from "./username";
 export * from "./api";
 export * from "./botChat";
 export type * from "./protocol";
+export * from "./permissions";

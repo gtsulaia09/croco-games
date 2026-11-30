@@ -17,6 +17,7 @@ publicRoutes.get("/config/public", async (c) => {
     environment: c.get("config").environment,
     turnstileSiteKey: c.get("config").turnstile?.siteKey ?? null,
     registrationOpen: settings.registrationOpen,
+    guestAccess: settings.guestAccess,
     maintenanceMessage: settings.maintenanceMessage || null,
     announcement: settings.announcement || null,
     // Public by design (it ships in the site); null until both values are configured.

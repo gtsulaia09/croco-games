@@ -34,6 +34,21 @@ export async function signInWithProvider(kind: "google" | "facebook"): Promise<v
   await mod.signInWithPopup(auth, provider);
 }
 
+/** Guest play: Firebase anonymous sign-in. The guest can later link Google to keep its profile. */
+export async function signInAsGuest(): Promise<void> {
+  const { auth, mod } = await loadAuth();
+  await mod.signInAnonymously(auth);
+}
+
+/** Turns the current guest into a Google account (same uid, so profile, ratings and history stay). */
+export async function linkGuestWithGoogle(): Promise<void> {
+  const { auth, mod } = await loadAuth();
+  const user = auth.currentUser;
+  if (!user?.isAnonymous) throw new Error("not a guest");
+  await mod.linkWithPopup(user, new mod.GoogleAuthProvider());
+  await user.getIdToken(true);
+}
+
 export async function signInWithEmail(email: string, password: string): Promise<void> {
   const { auth, mod } = await loadAuth();
   await mod.signInWithEmailAndPassword(auth, email, password);
@@ -82,6 +97,7 @@ export async function reauthenticate(password?: string): Promise<void> {
   const { auth, mod } = await loadAuth();
   const user = auth.currentUser;
   if (!user) throw new Error("not signed in");
+  if (user.isAnonymous) return; // anonymous users cannot re-authenticate; the server knows guests
   const providerId = user.providerData[0]?.providerId;
   if (providerId === "password") {
     if (!password || !user.email) throw new Error("password required");

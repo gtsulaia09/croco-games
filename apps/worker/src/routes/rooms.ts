@@ -12,7 +12,7 @@ import {
   type RoomSummary,
 } from "@croco/shared";
 import { allEngines } from "@croco/game-engine";
-import { authenticate, requireProfile, requireVerified } from "../auth";
+import { authenticate, requirePlayer, requireProfile } from "../auth";
 import { securityEvent } from "../audit";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
@@ -131,7 +131,7 @@ roomRoutes.get("/rooms", async (c) => {
   return c.json({ items: rows.map(toSummary), nextCursor: nextOffsetCursor(offset, q.limit, rows.length) });
 });
 
-roomRoutes.post("/rooms", requireVerified, async (c) => {
+roomRoutes.post("/rooms", requirePlayer, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "room_create", user.id);
   const input = await readJson(c, createRoomSchema);
@@ -212,7 +212,7 @@ roomRoutes.get("/rooms/:id", async (c) => {
   return c.json({ room: toSummary(row) });
 });
 
-roomRoutes.post("/rooms/:id/join", requireVerified, async (c) => {
+roomRoutes.post("/rooms/:id/join", requirePlayer, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "write", "room_join", user.id);
   const id = roomId(c);

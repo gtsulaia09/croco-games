@@ -92,7 +92,7 @@ export const useSession = create<SessionState>((set, getState) => ({
         set({ status: "signedOut", me: null, email: null, provider: null });
         return;
       }
-      const provider = user.providerData[0]?.providerId ?? "password";
+      const provider = user.isAnonymous ? "anonymous" : (user.providerData[0]?.providerId ?? "password");
       set({ email: user.email, provider });
       if (provider === "password" && !user.emailVerified) {
         set({ status: "needsVerification" });

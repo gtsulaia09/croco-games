@@ -16,6 +16,8 @@ export const ERROR_CODES = [
   "unsupported_media_type",
   "method_not_allowed",
   "email_not_verified",
+  "guest_restricted",
+  "guest_access_closed",
   "profile_required",
   "profile_exists",
   "username_taken",
@@ -58,6 +60,8 @@ export interface MeResponse {
     signInProvider: string;
     emailVerified: boolean;
     identityVerified: boolean;
+    /** Signed in as a guest (Firebase anonymous auth): can play, cannot use social features or staff tools. */
+    guest: boolean;
   };
   profile: (PublicUser & { locale: "ka" | "en"; showOnline: boolean; createdAt: number }) | null;
   roles: Array<"admin" | "moderator">;
@@ -223,4 +227,6 @@ export interface PlatformSettingsDto {
   maxRoomsPerUser: number;
   /** Info banner shown to everyone (empty = none). */
   announcement: string;
+  /** Guests may sign in anonymously and play. */
+  guestAccess: boolean;
 }

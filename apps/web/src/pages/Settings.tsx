@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Award, Monitor, Pencil, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
+import { Award, Link2, Monitor, Pencil, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
 import { AVATAR_IDS, LIMITS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@croco/shared/client";
 import { api, ApiError, get, post } from "../lib/api";
-import { deleteFirebaseUser, reauthenticate } from "../lib/firebase";
+import { deleteFirebaseUser, linkGuestWithGoogle, reauthenticate } from "../lib/firebase";
 import { useSession } from "../store/session";
 import { useLocale, useT } from "../i18n";
 import { Avatar, ErrorText, Section, StatusDot, UserName } from "../components/ui";
@@ -65,6 +65,17 @@ export default function Settings() {
     }
   }
 
+  async function upgradeGuest() {
+    setError(null);
+    try {
+      await linkGuestWithGoogle();
+      await refresh();
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? "";
+      setError(code.includes("credential-already-in-use") ? "guest_link_in_use" : e);
+    }
+  }
+
   async function deleteAccount() {
     setError(null);
     try {
@@ -80,6 +91,18 @@ export default function Settings() {
   return (
     <div className="grid grid-cols-1 gap-5 fade-in max-w-4xl mx-auto w-full">
       <ErrorText error={error} />
+
+      {me.account.guest && (
+        <section className="card p-4 sm:p-5 flex flex-wrap items-center gap-3 border-primary/40">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-black text-white">{t("settings.guestTitle")}</h2>
+            <p className="text-xs text-text-2 mt-1 leading-relaxed">{t("settings.guestBody")}</p>
+          </div>
+          <button className="btn-primary btn-sm" onClick={() => void upgradeGuest()}>
+            <Link2 size={14} /> {t("settings.guestLink")}
+          </button>
+        </section>
+      )}
 
       {/* Player Profile Hero Banner */}
       <section className="card overflow-hidden">

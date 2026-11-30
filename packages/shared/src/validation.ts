@@ -153,6 +153,8 @@ export const recoveryCodeSchema = z.strictObject({ code: z.string().regex(/^[a-z
 export const adminSuspendSchema = z.strictObject({
   days: z.number().int().min(1).max(3650),
   reason: z.string().transform(sanitizeText).pipe(z.string().min(3).max(300)),
+  /** Permanent suspension (users.permanent_ban); `days` is then ignored. */
+  permanent: z.boolean().default(false),
 });
 export const adminRoleChangeSchema = z.strictObject({
   role: z.literal("moderator"),
@@ -176,7 +178,7 @@ export const adminRatingSchema = z.strictObject({
   rating: z.number().int().min(0).max(4000),
 });
 export const adminGameToggleSchema = z.strictObject({ enabled: z.boolean() });
-export const PLATFORM_SETTING_KEYS = ["registrationOpen", "roomCreationOpen", "maintenanceMessage", "maxRoomsPerUser", "announcement"] as const;
+export const PLATFORM_SETTING_KEYS = ["registrationOpen", "roomCreationOpen", "maintenanceMessage", "maxRoomsPerUser", "announcement", "guestAccess"] as const;
 export const adminSettingsSchema = z.strictObject({
   registrationOpen: z.boolean(),
   roomCreationOpen: z.boolean(),
@@ -184,6 +186,8 @@ export const adminSettingsSchema = z.strictObject({
   maxRoomsPerUser: z.number().int().min(1).max(5),
   /** Info banner for everyone (news, events); optional so older clients keep working. */
   announcement: z.string().transform(sanitizeText).pipe(z.string().max(300)).default(""),
+  /** Guests (Firebase anonymous sign-in) may create a profile and play without Google/Facebook/email. */
+  guestAccess: z.boolean().default(true),
 });
 export type PlatformSettings = z.infer<typeof adminSettingsSchema>;
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
@@ -192,6 +196,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   maintenanceMessage: "",
   maxRoomsPerUser: 1,
   announcement: "",
+  guestAccess: true,
 };
 
 /** Only allow navigation to internal hash routes — protects against open redirects. */
