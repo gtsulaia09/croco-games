@@ -141,7 +141,7 @@ export function StatusDot({ status }: { status: "online" | "in_game" | "away" | 
 
 export function AdminBadge() {
   return (
-    <span className="chip bg-gold/16 text-gold border border-gold/40 h-5 px-2 text-[10px]">
+    <span className="chip bg-gold/16 text-gold border border-gold/40 h-5 px-1.5 text-[11px] gap-1 shrink-0">
       <Shield size={10} /> Admin
     </span>
   );
@@ -154,8 +154,8 @@ export function UserName({ user, you, className = "" }: { user: PublicUser | und
     <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
       <span className="truncate">{user.username}</span>
       {user.badges.admin && <AdminBadge />}
-      {!user.badges.admin && user.badges.moderator && <span className="chip bg-accent/14 text-accent border border-accent/35 h-5 px-2 text-[10px]">{t("common.moderator")}</span>}
-      {you && <span className="text-muted text-[11px] font-normal">({t("common.you")})</span>}
+      {!user.badges.admin && user.badges.moderator && <span className="chip bg-accent/14 text-accent border border-accent/35 h-5 px-1.5 text-[11px] shrink-0">{t("common.moderator")}</span>}
+      {you && <span className="text-muted text-[11px] font-normal shrink-0">({t("common.you")})</span>}
     </span>
   );
 }
@@ -163,7 +163,7 @@ export function UserName({ user, you, className = "" }: { user: PublicUser | und
 export function BotBadge({ difficulty }: { difficulty?: string }) {
   const t = useT();
   return (
-    <span className="chip bg-surface-3 text-text-2 border border-line-strong h-5 px-2 text-[10px]">
+    <span className="chip bg-surface-3 text-text-2 border border-line-strong h-5 px-2 text-[11px] max-w-full">
       <Bot size={11} className="text-accent" />
       {t("common.bot")}
       {difficulty ? ` · ${t(`difficulty.${difficulty}`)}` : ""}
@@ -199,7 +199,11 @@ export function ErrorText({ error }: { error: unknown }) {
   );
 }
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose(): void; title: string; children: ReactNode; wide?: boolean }) {
+/**
+ * Dialog: a bottom sheet on phones, centred on larger screens. It never grows past the viewport:
+ * the title bar and the optional `footer` (primary actions) stay put and only the body scrolls.
+ */
+export function Modal({ open, onClose, title, children, wide, footer }: { open: boolean; onClose(): void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -216,21 +220,22 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/72 p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/72 p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} max-h-[92dvh] overflow-y-auto rounded-b-none sm:rounded-3xl border-line-strong fade-in`}
+        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-3xl border-line-strong fade-in`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-surface-2/80">
-          <h2 className="font-extrabold text-base tracking-tight text-white">{title}</h2>
-          <button className="btn-ghost btn-sm size-8 px-0 rounded-full" onClick={onClose} aria-label="close">
+        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-line bg-surface-2/80">
+          <h2 className="min-w-0 font-extrabold text-base tracking-tight text-white truncate">{title}</h2>
+          <button className="btn-ghost btn-sm size-9 px-0 rounded-full shrink-0" onClick={onClose} aria-label="close">
             <X size={16} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 ${footer ? "" : "pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5"}`}>{children}</div>
+        {footer && <div className="shrink-0 border-t border-line bg-surface-2/80 px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
       </div>
     </div>
   );

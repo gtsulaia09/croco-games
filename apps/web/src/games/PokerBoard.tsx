@@ -82,7 +82,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
         }
       />
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#a3acb7] text-center">
+      <div className="poker-rule flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#a3acb7] text-center" title={t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}>
         <Info size={13} className="text-[#e2c27a] shrink-0" />
         <span>{t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}</span>
       </div>
@@ -256,40 +256,45 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
 
               {range && range.max > range.min && (
                 <div className="bet-row">
-                  <button type="button" className="hud-chip" onClick={() => setAmount(range.min)}>
-                    {t("ui.minBet")}
-                  </button>
-                  <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(0.5))}>
-                    {t("ui.halfPot")}
-                  </button>
-                  <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(0.75))}>
-                    {t("ui.threeQuarterPot")}
-                  </button>
-                  <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(1))}>
-                    {t("ui.fullPot")}
-                  </button>
-                  <button type="button" className="hud-chip" onClick={() => setAmount(range.max)}>
-                    {t("ui.maxBet")}
-                  </button>
-                  <input
-                    type="range"
-                    min={range.min}
-                    max={range.max}
-                    value={clamp(amount)}
-                    onChange={(e) => setAmount(Number(e.target.value))}
-                    className="bet-range"
-                    aria-label={opening ? t("poker.bet") : t("poker.raise")}
-                  />
-                  <input
-                    type="number"
-                    className="input w-24 h-9 text-sm font-extrabold tabular-nums text-center !rounded-full"
-                    value={amount}
-                    min={range.min}
-                    max={range.max}
-                    onChange={(e) => setAmount(Number(e.target.value))}
-                    onBlur={() => setAmount(clamp(amount))}
-                    aria-label={opening ? t("poker.bet") : t("poker.raise")}
-                  />
+                  <div className="bet-presets">
+                    <button type="button" className="hud-chip" onClick={() => setAmount(range.min)}>
+                      {t("ui.minBet")}
+                    </button>
+                    <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(0.5))}>
+                      {t("ui.halfPot")}
+                    </button>
+                    <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(0.75))}>
+                      {t("ui.threeQuarterPot")}
+                    </button>
+                    <button type="button" className="hud-chip" onClick={() => setAmount(presetTo(1))}>
+                      {t("ui.fullPot")}
+                    </button>
+                    <button type="button" className="hud-chip" onClick={() => setAmount(range.max)}>
+                      {t("ui.maxBet")}
+                    </button>
+                  </div>
+                  <div className="bet-amount">
+                    <input
+                      type="range"
+                      min={range.min}
+                      max={range.max}
+                      value={clamp(amount)}
+                      onChange={(e) => setAmount(Number(e.target.value))}
+                      className="bet-range"
+                      aria-label={opening ? t("poker.bet") : t("poker.raise")}
+                    />
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      className="input bet-input font-extrabold tabular-nums text-center !rounded-full"
+                      value={amount}
+                      min={range.min}
+                      max={range.max}
+                      onChange={(e) => setAmount(Number(e.target.value))}
+                      onBlur={() => setAmount(clamp(amount))}
+                      aria-label={opening ? t("poker.bet") : t("poker.raise")}
+                    />
+                  </div>
                 </div>
               )}
             </div>

@@ -78,7 +78,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="grid gap-5 fade-in max-w-4xl mx-auto">
+    <div className="grid grid-cols-1 gap-5 fade-in max-w-4xl mx-auto w-full">
       <ErrorText error={error} />
 
       {/* Player Profile Hero Banner */}
@@ -86,8 +86,8 @@ export default function Settings() {
         <div className="hero-surface p-5 sm:p-6 border-b border-line flex flex-wrap items-center gap-4">
           <Avatar id={profile.avatar} size={64} ring={profile.badges.admin ? "gold" : "primary"} />
           <div className="min-w-0 flex-1">
-            <div className="text-xl font-black text-white flex flex-wrap items-center gap-2.5">
-              <UserName user={profile} />
+            <div className="text-xl font-black text-white flex flex-wrap items-center gap-2.5 min-w-0">
+              <UserName user={profile} className="flex-wrap gap-y-1 max-w-full" />
               <button
                 type="button"
                 className="btn-secondary btn-sm"
@@ -106,20 +106,20 @@ export default function Settings() {
                 {profile.showOnline ? t("friends.status.online") : t("friends.status.offline")}
               </span>
               <span>·</span>
-              <span className="font-mono">
+              <span className="font-mono break-all">
                 {t("settings.playerId")}: {profile.id}
               </span>
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line bg-surface-2/65">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line">
           {[
             { label: t("ui.totalMatches"), value: totalMatches },
             { label: t("ui.totalWins"), value: totalWins },
             { label: t("ui.winRate"), value: `${winRate}%` },
             { label: t("ui.bestRating"), value: bestRating !== null ? bestRating.toLocaleString() : "—" },
           ].map((k) => (
-            <div key={k.label} className="p-4 text-center">
+            <div key={k.label} className="p-3.5 sm:p-4 text-center bg-surface-2">
               <div className="text-[11px] uppercase tracking-wider text-muted font-bold">{k.label}</div>
               <div className="text-xl font-black text-white tabular-nums mt-0.5">{k.value}</div>
             </div>
@@ -132,7 +132,7 @@ export default function Settings() {
         {stats.length === 0 ? (
           <p className="text-sm text-muted">{t("leaderboard.empty")}</p>
         ) : (
-          <ul className="grid sm:grid-cols-2 gap-2.5 text-sm">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
             {stats.map((s) => {
               const wr = s.matches > 0 ? Math.round((s.wins / s.matches) * 100) : 0;
               return (
@@ -158,14 +158,14 @@ export default function Settings() {
             <h3 className="label flex items-center gap-1.5">
               <Award size={13} className="text-gold" /> {t("settings.matches")}
             </h3>
-            <ul className="grid gap-1.5 text-sm">
+            <ul className="grid grid-cols-1 gap-1.5 text-sm">
               {matches.map((m) => (
                 <li key={m.matchId} className="flex items-center justify-between gap-2 rounded-lg bg-surface-3/80 border border-line/60 px-3 py-2 text-xs">
-                  <span className="flex items-center gap-2 font-semibold text-text-2">
+                  <span className="flex items-center gap-2 font-semibold text-text-2 min-w-0">
                     <GameBadgeIcon game={m.gameType as GameType} size={16} />
                     {t(`games.${m.gameType}.name`)} · <span className="text-gold">#{m.placement}/{m.players}</span>
                   </span>
-                  <span className={`font-bold tabular-nums ${m.ratingDelta && m.ratingDelta > 0 ? "text-primary" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
+                  <span className={`font-bold tabular-nums text-right shrink-0 ${m.ratingDelta && m.ratingDelta > 0 ? "text-primary" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
                     {m.ratingDelta === null ? "—" : m.ratingDelta > 0 ? `+${m.ratingDelta}` : m.ratingDelta} · {new Date(m.finishedAt).toLocaleDateString()}
                   </span>
                 </li>
@@ -177,12 +177,12 @@ export default function Settings() {
 
       {/* Profile Customization */}
       <Section title={t("settings.profile")} icon={<SlidersHorizontal size={15} />}>
-        <div className="grid gap-4">
-          <form className="grid gap-1.5" onSubmit={(e) => void saveName(e)}>
+        <div className="grid grid-cols-1 gap-4">
+          <form className="grid grid-cols-1 gap-1.5" onSubmit={(e) => void saveName(e)}>
             <label className="label" htmlFor="settings-username">
               {t("settings.username")}
             </label>
-            <div className="flex gap-2 max-w-md">
+            <div className="flex gap-2 max-w-md min-w-0">
               <input
                 id="settings-username"
                 className="input"
@@ -245,10 +245,10 @@ export default function Settings() {
           </button>
         }
       >
-        <ul className="grid gap-2 text-sm">
+        <ul className="grid grid-cols-1 gap-2 text-sm">
           {sessions.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 border border-line/70 px-3 py-2.5">
-              <span className="font-semibold text-white">{s.device}</span>
+            <li key={s.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-surface-2 border border-line/70 px-3 py-2.5 min-w-0 ${s.revoked ? "opacity-60" : ""}`}>
+              <span className="font-semibold text-white min-w-0 break-words">{s.device}</span>
               <span className="text-xs text-muted">
                 {s.provider} · {s.country ?? "—"} · {new Date(s.lastSeenAt).toLocaleString()}
               </span>
@@ -265,7 +265,7 @@ export default function Settings() {
           ))}
         </ul>
         <h3 className="label mt-4">{t("settings.history")}</h3>
-        <ul className="grid gap-1 text-xs text-muted panel-inset p-3 max-h-40 overflow-y-auto">
+        <ul className="grid grid-cols-1 gap-1 text-xs text-muted panel-inset p-3 max-h-40 overflow-y-auto">
           {history.map((h, i) => (
             <li key={i} className="tabular-nums">
               {new Date(h.ts).toLocaleString()} · <span className="text-text-2">{h.kind}</span> · {h.country ?? "—"}

@@ -52,7 +52,7 @@ export default function Login() {
   }
 
   return (
-    <div className="max-w-md mx-auto mt-6 card overflow-hidden fade-in">
+    <div className="max-w-md w-full mx-auto mt-2 sm:mt-6 card overflow-hidden fade-in">
       <div className="hero-surface px-6 pt-7 pb-6 border-b border-line text-center">
         <div className="inline-flex justify-center mb-3.5">
           <BrandMark size={46} />
@@ -61,7 +61,7 @@ export default function Login() {
         <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">{t("auth.subtitle")}</p>
       </div>
       <div className="p-6">
-        <div className="grid gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5">
           <button className="btn-secondary h-11 w-full" disabled={busy} onClick={() => void run(() => signInWithProvider("google"))}>
             {t("auth.google")}
           </button>
@@ -74,7 +74,7 @@ export default function Login() {
         <div className="flex items-center gap-3 my-5 text-xs text-muted uppercase tracking-wider font-semibold">
           <span className="h-px bg-line flex-1" /> {t("auth.or")} <span className="h-px bg-line flex-1" />
         </div>
-        <form onSubmit={(e) => void submit(e)} className="grid gap-3.5" noValidate>
+        <form onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-3.5" noValidate>
           <div>
             <label className="label" htmlFor="email">{t("auth.email")}</label>
             <div className="relative">
@@ -107,12 +107,12 @@ export default function Login() {
             {mode === "login" ? t("auth.login") : mode === "register" ? t("auth.register") : t("common.send")}
           </button>
         </form>
-        <div className="flex flex-wrap justify-between gap-2 mt-5 pt-4 border-t border-line/70 text-xs font-bold">
-          <button className="text-primary hover:underline" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 mt-5 pt-3 border-t border-line/70 text-xs font-bold">
+          <button className="text-primary hover:underline text-left py-2 rounded" onClick={() => setMode(mode === "login" ? "register" : "login")}>
             {mode === "login" ? `${t("auth.noAccount")} ${t("auth.register")}` : `${t("auth.haveAccount")} ${t("auth.login")}`}
           </button>
           {mode === "login" && (
-            <button className="text-muted hover:text-white hover:underline" onClick={() => setMode("reset")}>
+            <button className="text-muted hover:text-white hover:underline py-2 rounded" onClick={() => setMode("reset")}>
               {t("auth.forgot")}
             </button>
           )}

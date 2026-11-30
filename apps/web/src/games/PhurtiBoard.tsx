@@ -272,7 +272,7 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
         <div className="phu-deck" title={t("game.stock", { n: view.deckCount })}>
           {view.deckCount > 0 ? <PlayingCard back size="mini" /> : <span className="phu-deck-empty" />}
           <span>
-            <b>{view.deckCount}</b> {t("table.deck")}
+            <b>{view.deckCount}</b> <span className="phu-deck-word">{t("table.deck")}</span>
           </span>
         </div>
         {lpText && (

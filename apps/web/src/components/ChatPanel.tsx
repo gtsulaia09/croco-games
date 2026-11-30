@@ -181,10 +181,10 @@ export function ChatPanel({
         </div>
       </div>
 
-      <div ref={listRef} className="flex-1 overflow-y-auto px-3 py-3 grid gap-2 content-start text-sm" aria-live="polite">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 flex flex-col gap-2 text-sm [&>*]:shrink-0" aria-live="polite">
         {visible.map((m) =>
           m.kind === "system" ? (
-            <div key={m.id} className="text-[11px] font-medium text-muted bg-surface-3/85 border border-line/65 rounded-full px-3 py-1 text-center justify-self-center max-w-full truncate">
+            <div key={m.id} className="text-[11px] font-medium text-muted bg-surface-3/85 border border-line/65 rounded-full px-3 py-1 text-center self-center max-w-full truncate" title={m.key ? t(`chat.system.${m.key}`, m.params) : m.text}>
               {m.key ? t(`chat.system.${m.key}`, m.params) : m.text}
             </div>
           ) : m.kind === "bot" ? (
@@ -197,7 +197,7 @@ export function ChatPanel({
                   <span className="font-bold text-text-2">
                     {t("common.bot")} {m.bot?.name}
                   </span>
-                  <time className="text-muted/80 ml-auto tabular-nums">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="text-muted/80 ml-auto tabular-nums whitespace-nowrap shrink-0">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                 </div>
                 <p className="break-words text-[13px] text-white/90 mt-0.5 leading-snug italic">{t(`botChat.${m.key}`)}</p>
               </div>
@@ -211,19 +211,19 @@ export function ChatPanel({
             >
               <Avatar id={m.user?.avatar} size={25} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[11px]">
+                <div className="flex items-center gap-1.5 text-[11px] min-w-0">
                   <UserName user={m.user} you={m.user?.id === myUserId} className="font-bold text-text-2" />
-                  <time className="text-muted/80 ml-auto tabular-nums">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="text-muted/80 ml-auto tabular-nums whitespace-nowrap shrink-0">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                 </div>
                 {/* Rendered as text: React escapes everything, no HTML is interpreted. */}
                 <p className="break-words whitespace-pre-wrap text-[13px] text-white/95 mt-0.5 leading-snug">{m.text}</p>
               </div>
               {canReport && m.user && m.user.id !== myUserId && (
-                <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex shrink-0">
-                  <button className="btn-ghost btn-sm size-6 px-0" title={t("chat.muteLocal")} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
+                <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-70 flex shrink-0 -mr-1">
+                  <button className="btn-ghost btn-sm size-7 [@media(pointer:coarse)]:size-8 px-0" title={t("chat.muteLocal")} aria-label={t("chat.muteLocal")} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
                     <EyeOff size={12} />
                   </button>
-                  <button className="btn-ghost btn-sm size-6 px-0 hover:text-danger" title={t("chat.report")} onClick={() => void report(m)}>
+                  <button className="btn-ghost btn-sm size-7 [@media(pointer:coarse)]:size-8 px-0 hover:text-danger" title={t("chat.report")} aria-label={t("chat.report")} onClick={() => void report(m)}>
                     <Flag size={12} />
                   </button>
                 </div>
@@ -242,7 +242,7 @@ export function ChatPanel({
               <button
                 key={e}
                 type="button"
-                className="h-6.5 px-2.5 rounded-full bg-surface-3 border border-line text-[11px] font-bold text-text-2 hover:border-primary/45 hover:text-white transition-colors shrink-0"
+                className="h-7 [@media(pointer:coarse)]:h-8 min-w-8 px-2.5 rounded-full bg-surface-3 border border-line text-[11px] font-bold text-text-2 hover:border-primary/45 hover:text-white transition-colors shrink-0"
                 onClick={() => insert(`${text && !text.endsWith(" ") ? " " : ""}${e}`)}
                 aria-label={e}
               >

@@ -73,14 +73,14 @@ export default function Admin() {
 
   const tabs = isAdmin ? [...STAFF_TABS, ...ADMIN_TABS] : STAFF_TABS;
   return (
-    <div className="grid gap-4 fade-in">
+    <div className="grid grid-cols-1 gap-4 fade-in">
       <div className="card hero-surface p-4 sm:p-5 border-gold/35 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <span className="size-11 rounded-2xl bg-gold/14 border border-gold/40 text-gold flex items-center justify-center shrink-0">
             <ShieldCheck size={22} />
           </span>
           <div>
-            <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
+            <h1 className="text-xl font-black text-white tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1">
               {t("admin.title")} {isAdmin && <AdminBadge />}
             </h1>
             <p className="text-xs text-muted mt-0.5">{t("ui.staffConsole")}</p>
@@ -104,15 +104,18 @@ export default function Admin() {
         />
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] scroll-px-3" role="tablist">
         {tabs.map((x) => (
           <button
             key={x}
             role="tab"
             aria-selected={tab === x}
             data-tone="gold"
-            className={`seg-pill border ${tab === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
-            onClick={() => setTab(x)}
+            className={`seg-pill border shrink-0 ${tab === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
+            onClick={(e) => {
+              setTab(x);
+              e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }}
           >
             {t(`admin.tabs.${x}`)}
           </button>
@@ -144,7 +147,7 @@ function ConfirmCode({ onDone }: { onDone(ok: boolean): void }) {
   return (
     <Modal open onClose={cancel} title={t("admin.confirmTitle")}>
       <form
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           setBusy(true);
@@ -253,7 +256,7 @@ function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocked(): vo
           <>
             <p className="text-sm text-text-2 leading-relaxed">{t("admin.mfaSetupBody")}</p>
             {setup ? (
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <ol className="text-sm text-text-2 grid gap-1 list-decimal pl-5">
                   <li>{t("admin.mfaStep1")}</li>
                   <li>{t("admin.mfaStep2")}</li>
@@ -315,9 +318,9 @@ function QrImage({ text, label }: { text: string; label: string }) {
 function Stat({ label, value, tone = "default", icon }: { label: string; value: ReactNode; tone?: "default" | "primary" | "danger" | "warning"; icon?: ReactNode }) {
   const accent = tone === "primary" ? "text-primary" : tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-white";
   return (
-    <div className="card p-3.5">
-      <div className="flex items-center justify-between text-xs text-muted">
-        <span>{label}</span>
+    <div className="card p-3.5 min-w-0">
+      <div className="flex items-start justify-between gap-2 text-xs text-muted">
+        <span className="min-w-0 leading-snug">{label}</span>
         {icon}
       </div>
       <div className={`text-2xl font-black tabular-nums mt-1 ${accent}`}>{value}</div>
@@ -344,8 +347,8 @@ function Overview({ guard }: { guard: Guard }) {
   if (error) return <ErrorText error={error} />;
   if (!data) return <Spinner />;
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-9 gap-2.5">
         <Stat label={t("admin.users")} value={data.users} icon={<UsersIcon size={14} />} />
         <Stat label={t("admin.activeToday")} value={data.activeToday} icon={<Activity size={14} />} />
         <Stat label={t("admin.online")} value={data.online} tone="primary" />
@@ -360,9 +363,9 @@ function Overview({ guard }: { guard: Guard }) {
         <DailyBars daily={data.daily} />
       </Section>
       <GameStats guard={guard} />
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title={t("admin.matchesToday")}>
-          <ul className="grid gap-1.5 text-sm">
+          <ul className="grid grid-cols-1 gap-1.5 text-sm">
             {Object.entries(data.matchesToday).map(([g, n]) => (
               <li key={g} className="flex justify-between rounded-lg bg-surface-2 px-3 py-2">
                 <span className="text-text-2">{t(`games.${g}.name`)}</span>
@@ -379,11 +382,11 @@ function Overview({ guard }: { guard: Guard }) {
           ) : online.data.items.length === 0 ? (
             <p className="text-xs text-muted">—</p>
           ) : (
-            <ul className="grid gap-1.5 text-sm max-h-64 overflow-y-auto">
+            <ul className="grid grid-cols-1 gap-1.5 text-sm max-h-64 overflow-y-auto">
               {online.data.items.map((o) => (
-                <li key={o.user.id} className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2">
-                  <UserName user={o.user} className="font-semibold" />
-                  <span className="text-xs text-muted">
+                <li key={o.user.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 min-w-0">
+                  <UserName user={o.user} className="font-semibold max-w-full" />
+                  <span className="text-xs text-muted min-w-0">
                     {o.status}
                     {o.gameType ? ` · ${t(`games.${o.gameType}.name`)}` : ""}
                   </span>
@@ -432,8 +435,42 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
   // Taken once per visit: render stays pure (the list reloads after every action anyway).
   const [now] = useState(() => Date.now());
   const act = (p: Promise<unknown> | (() => Promise<unknown>)) => guard(p).then(reload).catch(setError);
+  const userActions = (u: AdminUserRow) => {
+    const target = u.roles.includes("admin");
+    return (
+      <div className="flex flex-wrap gap-1 md:justify-end">
+        <button className="btn-secondary btn-sm" onClick={() => setProfileId(u.id)}>
+          {t("admin.profile")}
+        </button>
+        {!target && u.id !== myId && (
+          <>
+            {u.status === "suspended" ? (
+              <button className="btn-secondary btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/unsuspend`))}>
+                {t("admin.unsuspend")}
+              </button>
+            ) : (
+              <button className="btn-danger btn-sm" onClick={() => setSuspend({ id: u.id, days: 1, reason: "" })}>
+                {t("admin.suspend")}
+              </button>
+            )}
+            <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`))}>
+              {t("admin.revokeSessions")}
+            </button>
+            {isAdmin && (
+              <button
+                className="btn-ghost btn-sm"
+                onClick={() => act(() => post(`/api/admin/users/${u.id}/roles`, { role: "moderator", action: u.roles.includes("moderator") ? "revoke" : "grant" }))}
+              >
+                {u.roles.includes("moderator") ? t("admin.revokeMod") : t("admin.grantMod")}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <form
         className="flex gap-2 max-w-md"
         onSubmit={(e) => {
@@ -442,7 +479,7 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
         }}
       >
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} aria-label={t("common.search")} placeholder={t("common.search")} />
-        <button className="btn-secondary">{t("common.search")}</button>
+        <button className="btn-secondary shrink-0">{t("common.search")}</button>
       </form>
       {isAdmin && (
         <div>
@@ -456,13 +493,37 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
         ) : data.items.length === 0 ? (
           <EmptyState>—</EmptyState>
         ) : (
-          <table className="w-full text-sm">
+          <>
+          <ul className="md:hidden divide-y divide-line/70">
+            {data.items.map((u) => (
+              <li key={u.id} className="p-3.5 grid gap-2 text-sm min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <button className="text-left font-semibold text-white hover:text-primary underline-offset-2 hover:underline min-w-0 break-all py-1.5 -my-1.5" onClick={() => setProfileId(u.id)}>
+                    {u.username ?? <span className="text-muted">({u.id})</span>}
+                  </button>
+                  {u.roles.includes("admin") && <AdminBadge />}
+                  {u.roles.includes("moderator") && <span className="chip bg-accent/15 text-accent border border-accent/35">{t("common.moderator")}</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className={`chip ${u.status === "suspended" ? "bg-danger/15 text-danger" : "bg-primary/15 text-primary"}`}>
+                    {u.status}
+                    {u.suspended_until ? ` → ${new Date(u.suspended_until).toLocaleDateString()}` : ""}
+                  </span>
+                  {u.chat_muted_until && u.chat_muted_until > now && <span className="chip bg-warning/15 text-warning">{t("admin.muted")}</span>}
+                  <span className="text-muted tabular-nums">{new Date(u.last_seen_at).toLocaleString()}</span>
+                </div>
+                {isAdmin && u.email && <div className="text-xs text-muted break-all">{u.email}</div>}
+                {userActions(u)}
+              </li>
+            ))}
+          </ul>
+          <table className="hidden md:table w-full text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-muted bg-surface-2 border-b border-line">
               <tr>
                 <th className="p-3 text-left">{t("leaderboard.player")}</th>
-                {isAdmin && <th className="p-3 text-left hidden md:table-cell">{t("admin.email")}</th>}
+                {isAdmin && <th className="p-3 text-left hidden lg:table-cell">{t("admin.email")}</th>}
                 <th className="p-3 text-left">{t("admin.status")}</th>
-                <th className="p-3 text-left hidden sm:table-cell">{t("common.lastSeen")}</th>
+                <th className="p-3 text-left hidden xl:table-cell">{t("common.lastSeen")}</th>
                 <th className="p-3" />
               </tr>
             </thead>
@@ -472,13 +533,13 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                 return (
                   <tr key={u.id} className="table-row hover:bg-surface-hover/50">
                     <td className="p-3 font-semibold text-white">
-                      <button className="text-left hover:text-primary underline-offset-2 hover:underline" onClick={() => setProfileId(u.id)}>
+                      <button className="text-left hover:text-primary underline-offset-2 hover:underline py-1.5 -my-1.5" onClick={() => setProfileId(u.id)}>
                         {u.username ?? <span className="text-muted">({u.id})</span>}
                       </button>{" "}
                       {target && <AdminBadge />}
                       {u.roles.includes("moderator") && <span className="chip bg-accent/15 text-accent border border-accent/35 ml-1">{t("common.moderator")}</span>}
                     </td>
-                    {isAdmin && <td className="p-3 hidden md:table-cell text-xs text-muted">{u.email ?? "—"}</td>}
+                    {isAdmin && <td className="p-3 hidden lg:table-cell text-xs text-muted break-all max-w-56">{u.email ?? "—"}</td>}
                     <td className="p-3 text-xs">
                       <span className={`chip ${u.status === "suspended" ? "bg-danger/15 text-danger" : "bg-primary/15 text-primary"}`}>
                         {u.status}
@@ -486,43 +547,16 @@ function Users({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
                       </span>
                       {u.chat_muted_until && u.chat_muted_until > now && <span className="chip bg-warning/15 text-warning ml-1">{t("admin.muted")}</span>}
                     </td>
-                    <td className="p-3 text-xs text-muted hidden sm:table-cell tabular-nums">{new Date(u.last_seen_at).toLocaleString()}</td>
+                    <td className="p-3 text-xs text-muted hidden xl:table-cell tabular-nums whitespace-nowrap">{new Date(u.last_seen_at).toLocaleString()}</td>
                     <td className="p-3">
-                      <div className="flex flex-wrap gap-1 justify-end">
-                        <button className="btn-secondary btn-sm" onClick={() => setProfileId(u.id)}>
-                          {t("admin.profile")}
-                        </button>
-                      {!target && u.id !== myId && (
-                        <>
-                          {u.status === "suspended" ? (
-                            <button className="btn-secondary btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/unsuspend`))}>
-                              {t("admin.unsuspend")}
-                            </button>
-                          ) : (
-                            <button className="btn-danger btn-sm" onClick={() => setSuspend({ id: u.id, days: 1, reason: "" })}>
-                              {t("admin.suspend")}
-                            </button>
-                          )}
-                          <button className="btn-ghost btn-sm" onClick={() => act(post(`/api/admin/users/${u.id}/revoke-sessions`))}>
-                            {t("admin.revokeSessions")}
-                          </button>
-                          {isAdmin && (
-                            <button
-                              className="btn-ghost btn-sm"
-                              onClick={() => act(() => post(`/api/admin/users/${u.id}/roles`, { role: "moderator", action: u.roles.includes("moderator") ? "revoke" : "grant" }))}
-                            >
-                              {u.roles.includes("moderator") ? t("admin.revokeMod") : t("admin.grantMod")}
-                            </button>
-                          )}
-                        </>
-                      )}
-                      </div>
+                      {userActions(u)}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
       {profileId && <PlayerModal id={profileId} guard={guard} isAdmin={isAdmin} onClose={() => setProfileId(null)} onChanged={reload} />}
@@ -556,34 +590,34 @@ function Rooms({ guard }: { guard: Guard }) {
   const t = useT();
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; game_type: string; name: string; visibility: string; players: number; max_players: number; phase: string; stage: string | null }> }>(guard, "/api/admin/rooms");
   return (
-    <div className="card overflow-x-auto">
+    <div className="card">
       <ErrorText error={error} />
       {!data ? (
         <Spinner />
       ) : data.items.length === 0 ? (
         <EmptyState>{t("rooms.empty")}</EmptyState>
       ) : (
-        <table className="w-full text-sm">
-          <tbody>
-            {data.items.map((r) => (
-              <tr key={r.id} className="table-row hover:bg-surface-hover/50">
-                <td className="p-3 font-semibold text-white">{r.name}</td>
-                <td className="p-3 text-xs text-text-2">{t(`games.${r.game_type}.name`)}</td>
-                <td className="p-3 text-xs text-muted tabular-nums">
-                  {r.players}/{r.max_players} · {r.phase} {r.stage ?? ""} · {r.visibility}
-                </td>
-                <td className="p-3 text-right">
-                  <div className="flex flex-wrap gap-1 justify-end">
-                    {r.phase === "playing" && <VoidLiveButton guard={guard} roomId={r.id} onDone={reload} />}
-                    <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
-                      {t("admin.closeRoom")}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="divide-y divide-line/70 text-sm">
+          {data.items.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:px-4 hover:bg-surface-hover/50 min-w-0">
+              <div className="min-w-0 flex-1 basis-60">
+                <div className="font-semibold text-white break-words">{r.name}</div>
+                <div className="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
+                  <span className="text-text-2">{t(`games.${r.game_type}.name`)}</span>
+                  <span className="tabular-nums">
+                    {r.players}/{r.max_players} · {r.phase} {r.stage ?? ""} · {r.visibility}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1 ml-auto">
+                {r.phase === "playing" && <VoidLiveButton guard={guard} roomId={r.id} onDone={reload} />}
+                <button className="btn-danger btn-sm" onClick={() => guard(post(`/api/admin/rooms/${r.id}/close`)).then(reload).catch(setError)}>
+                  {t("admin.closeRoom")}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -594,7 +628,7 @@ function Resolve({ onResolve }: { onResolve(resolution: "dismissed" | "actioned"
   const [note, setNote] = useState("");
   return (
     <div className="flex flex-wrap gap-1.5 items-center pt-1">
-      <input className="input h-8 w-52 text-xs" maxLength={500} placeholder={t("admin.note")} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t("admin.note")} />
+      <input className="input h-8.5 flex-1 min-w-[10rem] sm:flex-none sm:w-64 text-xs" maxLength={500} placeholder={t("admin.note")} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t("admin.note")} />
       <button className="btn-ghost btn-sm" onClick={() => onResolve("dismissed", note)}>
         {t("admin.dismiss")}
       </button>
@@ -613,7 +647,7 @@ function Reports({ guard }: { guard: Guard }) {
     `/api/admin/reports?status=${status}`,
   );
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex gap-1.5">
         {(["open", "closed"] as const).map((s) => (
           <button key={s} className={status === s ? "btn-primary btn-sm" : "btn-secondary btn-sm"} onClick={() => setStatus(s)}>
@@ -628,10 +662,10 @@ function Reports({ guard }: { guard: Guard }) {
         <EmptyState>—</EmptyState>
       ) : (
         data.items.map((r) => (
-          <div key={r.id} className="card p-4 grid gap-2 text-sm">
+          <div key={r.id} className="card p-4 grid gap-2 text-sm min-w-0">
             <div className="flex flex-wrap gap-2 items-center">
               <span className="chip bg-danger/20 text-danger border border-danger/35">{r.reason}</span>
-              <UserName user={r.target ?? undefined} className="font-bold text-white" />
+              <UserName user={r.target ?? undefined} className="font-bold text-white max-w-full" />
               <span className="text-xs text-muted">
                 ← {r.reporter?.username ?? "—"} · {new Date(r.created_at).toLocaleString()}
               </span>
@@ -649,7 +683,7 @@ function Reports({ guard }: { guard: Guard }) {
 function Integrity({ guard }: { guard: Guard }) {
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; match_id: string | null; user: PublicUser | null; kind: string; details: Record<string, unknown>; status: string; created_at: number }> }>(guard, "/api/admin/integrity");
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <ErrorText error={error} />
       {!data ? (
         <Spinner />
@@ -657,7 +691,7 @@ function Integrity({ guard }: { guard: Guard }) {
         <EmptyState icon={<ShieldAlert size={20} />}>—</EmptyState>
       ) : (
         data.items.map((f) => (
-          <div key={f.id} className="card p-4 grid gap-2 text-sm">
+          <div key={f.id} className="card p-4 grid grid-cols-1 gap-2 text-sm min-w-0">
             <div className="flex flex-wrap gap-2 items-center">
               <span className="chip bg-warning/20 text-warning border border-warning/35">{f.kind}</span>
               <UserName user={f.user ?? undefined} className="font-bold text-white" />
@@ -665,7 +699,7 @@ function Integrity({ guard }: { guard: Guard }) {
                 {f.status} · {new Date(f.created_at).toLocaleString()}
               </span>
             </div>
-            <pre className="text-xs text-text-2 panel-inset p-3 overflow-x-auto">{JSON.stringify(f.details, null, 2)}</pre>
+            <pre className="text-xs text-text-2 panel-inset p-3 overflow-x-auto whitespace-pre-wrap break-all">{JSON.stringify(f.details, null, 2)}</pre>
             {f.status === "open" && <Resolve onResolve={(resolution, note) => guard(post(`/api/admin/integrity/${f.id}/resolve`, { resolution, note })).then(reload).catch(setError)} />}
           </div>
         ))
@@ -680,7 +714,7 @@ function Audit({ guard }: { guard: Guard }) {
   const [chain, setChain] = useState<{ checked: number; brokenAt: number | null } | null>(null);
   const [verifyError, setVerifyError] = useState<unknown>(null);
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex gap-2.5 items-center flex-wrap">
         <button className="btn-secondary btn-sm" onClick={() => guard(get<{ checked: number; brokenAt: number | null }>("/api/admin/audit/verify")).then(setChain).catch(setVerifyError)}>
           <CheckCircle2 size={14} /> {t("admin.verifyChain")}
@@ -697,8 +731,28 @@ function Audit({ guard }: { guard: Guard }) {
       <div className="card overflow-x-auto">
         {!data ? (
           <Spinner />
+        ) : data.items.length === 0 ? (
+          <EmptyState>—</EmptyState>
         ) : (
-          <table className="w-full text-xs">
+          <>
+          <ul className="md:hidden divide-y divide-line/70 text-xs">
+            {data.items.map((a) => (
+              <li key={a.id} className="p-3 grid gap-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-bold text-white">{a.action}</span>
+                  <span className="text-muted tabular-nums">#{a.id}</span>
+                  <span className="ml-auto text-muted tabular-nums">{new Date(a.ts).toLocaleString()}</span>
+                </div>
+                <div className="text-muted break-all">
+                  {a.actor_id ?? "system"}
+                  {a.target_type ? ` → ${a.target_type}:${a.target_id ?? ""}` : ""}
+                </div>
+                <div className="font-mono text-[11px] text-text-2 break-all line-clamp-3">{JSON.stringify(a.details)}</div>
+                <div className="font-mono text-[11px] text-gold">{a.hash.slice(0, 12)}</div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden md:table w-full text-xs">
             <tbody>
               {data.items.map((a) => (
                 <tr key={a.id} className="table-row align-top hover:bg-surface-hover/40">
@@ -707,14 +761,15 @@ function Audit({ guard }: { guard: Guard }) {
                   <td className="p-2.5 font-bold text-white">{a.action}</td>
                   <td className="p-2.5 text-muted">{a.actor_id ?? "system"}</td>
                   <td className="p-2.5 text-muted">{a.target_type ? `${a.target_type}:${a.target_id ?? ""}` : ""}</td>
-                  <td className="p-2.5 font-mono text-[10px] text-muted max-w-60 truncate" title={JSON.stringify(a.details)}>
+                  <td className="p-2.5 font-mono text-[11px] text-muted max-w-60 truncate" title={JSON.stringify(a.details)}>
                     {JSON.stringify(a.details)}
                   </td>
-                  <td className="p-2.5 font-mono text-[10px] text-gold">{a.hash.slice(0, 12)}</td>
+                  <td className="p-2.5 font-mono text-[11px] text-gold">{a.hash.slice(0, 12)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
     </div>
@@ -726,14 +781,30 @@ function SecurityEvents({ guard }: { guard: Guard }) {
   const [kind, setKind] = useState("");
   const { data, error } = useLoad<{ items: Array<{ id: number; ts: number; kind: string; user_id: string | null; country: string | null; details: unknown }> }>(guard, `/api/admin/security-events${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`);
   return (
-    <div className="grid gap-3">
-      <input className="input max-w-xs" placeholder={t("admin.kindPlaceholder")} value={kind} onChange={(e) => setKind(e.target.value.replace(/[^a-z_.]/g, ""))} maxLength={40} aria-label="kind" />
+    <div className="grid grid-cols-1 gap-3">
+      <input className="input sm:max-w-xs" placeholder={t("admin.kindPlaceholder")} value={kind} onChange={(e) => setKind(e.target.value.replace(/[^a-z_.]/g, ""))} maxLength={40} aria-label="kind" />
       <ErrorText error={error} />
       <div className="card overflow-x-auto">
         {!data ? (
           <Spinner />
+        ) : data.items.length === 0 ? (
+          <EmptyState>—</EmptyState>
         ) : (
-          <table className="w-full text-xs">
+          <>
+          <ul className="md:hidden divide-y divide-line/70 text-xs">
+            {data.items.map((e) => (
+              <li key={e.id} className="p-3 grid gap-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-bold text-white">{e.kind}</span>
+                  {e.country && <span className="text-muted">{e.country}</span>}
+                  <span className="ml-auto text-muted tabular-nums">{new Date(e.ts).toLocaleString()}</span>
+                </div>
+                <div className="text-muted break-all">{e.user_id ?? "—"}</div>
+                <div className="font-mono text-[11px] text-text-2 break-all line-clamp-3">{JSON.stringify(e.details)}</div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden md:table w-full text-xs">
             <tbody>
               {data.items.map((e) => (
                 <tr key={e.id} className="table-row align-top hover:bg-surface-hover/40">
@@ -741,13 +812,14 @@ function SecurityEvents({ guard }: { guard: Guard }) {
                   <td className="p-2.5 font-bold text-white">{e.kind}</td>
                   <td className="p-2.5 text-muted">{e.user_id ?? "—"}</td>
                   <td className="p-2.5 text-muted">{e.country ?? ""}</td>
-                  <td className="p-2.5 font-mono text-[10px] text-muted max-w-80 truncate" title={JSON.stringify(e.details)}>
+                  <td className="p-2.5 font-mono text-[11px] text-muted max-w-80 truncate" title={JSON.stringify(e.details)}>
                     {JSON.stringify(e.details)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
     </div>
@@ -765,7 +837,7 @@ function SettingsTab({ guard }: { guard: Guard }) {
   if (!draft) return error ? <ErrorText error={error} /> : <Spinner />;
   return (
     <form
-      className="card p-5 grid gap-3.5 max-w-lg"
+      className="card p-4 sm:p-5 grid gap-3.5 max-w-lg w-full"
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
@@ -808,19 +880,19 @@ function DailyBars({ daily }: { daily: Array<{ day: string; signups: number; mat
   const t = useT();
   const max = Math.max(1, ...daily.flatMap((d) => [d.signups, d.matches]));
   return (
-    <div className="grid gap-3">
-      <div className="flex items-end gap-2 h-36" role="img" aria-label={t("admin.last7Days")}>
+    <div className="grid grid-cols-1 gap-3">
+      <div className="flex items-end gap-1.5 sm:gap-2 h-36" role="img" aria-label={t("admin.last7Days")}>
         {daily.map((d) => (
           <div key={d.day} className="flex-1 min-w-0 flex flex-col items-center gap-1 h-full justify-end">
             <div className="w-full flex items-end justify-center gap-0.5 h-full">
               <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.signups / max) * 100}%` }} title={`${t("admin.signups")}: ${d.signups}`} />
               <div className="w-1/2 rounded-t bg-gold/80" style={{ height: `${(d.matches / max) * 100}%` }} title={`${t("admin.matches")}: ${d.matches}`} />
             </div>
-            <span className="text-[10px] text-muted tabular-nums">{d.day.slice(5)}</span>
+            <span className="text-[11px] text-muted tabular-nums whitespace-nowrap">{d.day.slice(5)}</span>
           </div>
         ))}
       </div>
-      <div className="flex gap-4 text-xs text-muted">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5">
           <i className="size-2.5 rounded-sm bg-primary/80 inline-block" /> {t("admin.signups")} ({daily.reduce((a, d) => a + d.signups, 0)})
         </span>
@@ -885,8 +957,8 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
       {!data || !u ? (
         error ? <ErrorText error={error} /> : <Spinner />
       ) : (
-        <div className="grid gap-4 text-sm">
-          <div className="grid sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Info label={t("admin.status")} value={`${u.status}${u.suspended_until ? ` → ${new Date(u.suspended_until).toLocaleString()}` : ""}`} />
             <Info label={t("admin.chat")} value={muted ? `${t("admin.mutedUntil")} ${new Date(u.chat_muted_until!).toLocaleString()}` : t("admin.notMuted")} />
             {isAdmin && <Info label={t("admin.email")} value={u.email ?? "—"} />}
@@ -904,7 +976,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
           <ErrorText error={error} />
 
           {!protectedTarget && (
-            <section className="grid gap-2.5 rounded-2xl border border-line p-3.5">
+            <section className="grid grid-cols-1 gap-2.5 rounded-2xl border border-line p-3.5">
               <h3 className="label">{t("admin.moderation")}</h3>
               {muted ? (
                 <button className="btn-secondary btn-sm justify-self-start" onClick={() => act(post(`/api/admin/users/${u.id}/unmute`), t("admin.unmuted"))}>
@@ -1012,9 +1084,9 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
             {data.matches.length === 0 ? (
               <p className="text-xs text-muted">—</p>
             ) : (
-              <ul className="grid gap-1 max-h-48 overflow-y-auto">
+              <ul className="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto">
                 {data.matches.map((m) => (
-                  <li key={m.match_id} className="flex justify-between gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs">
+                  <li key={m.match_id} className="flex flex-wrap justify-between gap-x-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs">
                     <span className="text-text-2">
                       {t(`games.${m.game_type}.name`)} · #{m.placement}/{m.players} · {m.score}
                       {m.forfeited ? ` · ${t("admin.forfeited")}` : ""}
@@ -1032,7 +1104,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
           {data.reports.recent.length > 0 && (
             <section>
               <h3 className="label">{t("admin.reportsAgainst")}</h3>
-              <ul className="grid gap-1.5">
+              <ul className="grid grid-cols-1 gap-1.5">
                 {data.reports.recent.map((r) => (
                   <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
                     <span className="chip bg-danger/20 text-danger border border-danger/35 mr-2">{r.reason}</span>
@@ -1048,7 +1120,7 @@ function PlayerModal({ id, guard, isAdmin, onClose, onChanged }: { id: string; g
 
           <section>
             <h3 className="label">{t("settings.sessions")}</h3>
-            <ul className="grid gap-1">
+            <ul className="grid grid-cols-1 gap-1">
               {data.sessions.map((s, i) => (
                 <li key={i} className="text-xs text-muted">
                   {s.device} · {s.provider} · {s.country ?? "—"} · {new Date(s.last_seen_at).toLocaleString()}
@@ -1077,15 +1149,15 @@ function Games({ guard, isAdmin }: { guard: Guard; isAdmin: boolean }) {
   const t = useT();
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; family: string; enabled: boolean; activeRooms: number }> }>(guard, "/api/admin/games");
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <p className="text-xs text-muted">{t("admin.gamesHint")}</p>
       <ErrorText error={error} />
       {!data ? (
         <Spinner />
       ) : (
-        <ul className="grid sm:grid-cols-2 gap-2">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
           {data.items.map((g) => (
-            <li key={g.id} className="card p-3.5 flex items-center gap-3">
+            <li key={g.id} className="card p-3.5 flex flex-wrap items-center gap-3 min-w-0">
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-white">{t(`games.${g.id}.name`)}</div>
                 <div className="text-xs text-muted">{t("admin.activeTables", { n: g.activeRooms })}</div>

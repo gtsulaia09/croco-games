@@ -117,12 +117,11 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
 
   const freshHand = view.seats.every((p) => p.capturedCount === 0) && !view.trick;
   const handNotice: TableNotice | null = lh && handMessage ? { id: `hand-${lh.handNumber}`, tone: "gold", icon: <Award size={15} />, text: handMessage } : null;
-  const colorNotice: TableNotice | null = color && colorMessage ? { id: `color-${view.handNumber}`, tone: "info", icon: <Hand size={15} />, text: colorMessage } : null;
   const trickNotice: TableNotice | null =
     stage === "won" && winner !== null
       ? { id: `trick-${plays.map((p) => p.card).join("|")}`, tone: mySeat !== null && winner % 2 === myTeam ? "win" : "info", icon: <Crown size={15} />, text: t("table.takesTrick", { name: name(winner) }) }
       : null;
-  const notice = view.phase === "over" ? handNotice : view.phase === "color" ? (handNotice ?? trickNotice) : freshHand ? (colorNotice ?? handNotice) : trickNotice;
+  const notice = view.phase === "over" ? handNotice : view.phase === "color" ? (handNotice ?? trickNotice) : freshHand ? handNotice : trickNotice;
 
   // ── Seats ───────────────────────────────────────────────────────────────
   const posOf = (s: number): BuraPos => {
@@ -137,8 +136,14 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
     const pts = view.handPoints[s % 2]!;
     return (
       <div className="pb5-seat" data-team={s % 2} data-ours={ours ? "true" : "false"}>
-        <PlayerSeat seat={s} seats={seats} active={view.toAct === s} deadline={deadline} you={s === mySeat} layout={layout} cards={s !== mySeat ? p.handCount : undefined}>
+        <PlayerSeat seat={s} seats={seats} active={view.toAct === s} deadline={deadline} you={s === mySeat} layout={layout} cards={four && s !== mySeat ? p.handCount : undefined}>
           {!four && <SeatNumber value={`${view.scores[s % 2]}/${view.targetPoints}`} tone="gold" />}
+          {/* Narrow phones show the hand points here instead of the meters panel */}
+          {!four && (
+            <span className="pb5-seat-pts" title={`${t("gx.bura5.handPoints")}: ${pts} / ${t("gx.bura5.toVar")}`}>
+              <SeatNumber value={`${pts}/${VAR_POINTS}`} tone={pts >= VAR_POINTS ? "good" : "muted"} />
+            </span>
+          )}
           {four && s !== mySeat && (
             <span className="pseat-flag" data-tone={ours ? "team" : "info"}>
               {ours ? t("gx.bura5.partner") : t("gx.bura5.them")}
@@ -196,7 +201,23 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
       <span className="pj-plaque-label">{t("gx.bura5.handPoints")}</span>
       {sides.map((team) => {
         const pts = view.handPoints[team]!;
-        return <Meter key={team} value={pts} max={VAR_POINTS} tone={pts >= VAR_POINTS ? "gold" : "brand"} label={`${teamName(team)} · ${pts} / ${t("gx.bura5.toVar")}`} />;
+        return (
+          <Meter
+            key={team}
+            value={pts}
+            max={VAR_POINTS}
+            tone={pts >= VAR_POINTS ? "gold" : "brand"}
+            title={`${teamName(team)} · ${pts} / ${t("gx.bura5.toVar")}`}
+            label={
+              <>
+                <span className="pmeter-name">{teamName(team)}</span>
+                <b>
+                  {pts}/{VAR_POINTS}
+                </b>
+              </>
+            }
+          />
+        );
       })}
       <details className="pb5-taken">
         <summary>{t("gx.bura5.taken")}</summary>
@@ -299,85 +320,88 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
 
       {mySeat !== null && you && (
         <div className="pdock">
-          {myTurn && view.phase === "color" && (
-            <div className="pactions" role="group" aria-label={t("gx.bura5.colorTitle")}>
-              <span className="pactions-hint">{t("gx.bura5.colorHint")}</span>
-              <button className="btn-danger btn-lg px-8" onClick={() => onAction({ type: "color", color: "red" })}>
-                ♥ ♦ {t("gx.bura5.red")}
-              </button>
-              <button className="btn-secondary btn-lg px-8" onClick={() => onAction({ type: "color", color: "black" })}>
-                ♠ ♣ {t("gx.bura5.black")}
-              </button>
-            </div>
-          )}
-
-          {myTurn && view.phase === "offer" && offer && (
-            <div className="pactions" role="group" aria-label={t("gx.bura5.offered", { name: name(offer.by), raise: level(offer.to), n: offer.to })}>
-              <span className="pactions-hint">{t("gx.bura5.offered", { name: name(offer.by), raise: level(offer.to), n: offer.to })}</span>
-              <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
-                {t("gx.bura5.accept")}
-              </button>
-              <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "refuse" })}>
-                {t("gx.bura5.refuse")}
-              </button>
-            </div>
-          )}
-          {!myTurn && view.phase === "offer" && offer && <div className="pactions-hint pb5-wait">{t("gx.bura5.offerWait", { name: name(offer.responder) })}</div>}
-
-          {myTurn && view.phase === "lead" && (
-            <div className="pactions" role="group" aria-label={t("gx.bura5.selectLead", { n: maxLead })}>
-              <span className="pactions-hint">
-                {t("gx.bura5.selectLead", { n: maxLead })}
-                {selection.length > 0 && sameSuit ? ` · ${t("ui.selectedCount", { n: selection.length })}` : ""}
-              </span>
-              <button className="btn-primary btn-lg px-8" disabled={!sameSuit || selection.length > maxLead} onClick={() => play("lead", selection)}>
-                <Swords size={16} /> {t("gx.bura5.lead")}
-              </button>
-            </div>
-          )}
-
-          {myTurn && responding && (
-            <div className="pactions" role="group" aria-label={t("gx.bura5.selectAnswer", { n: need })}>
-              <span className="pactions-hint">
-                {toppingUp ? t("gx.bura5.topUp", { n: need }) : t("gx.bura5.selectAnswer", { n: need })} ({t("ui.selectedCount", { n: selection.length })})
-              </span>
-              <button className="btn-primary btn-lg px-7" disabled={selection.length !== need} onClick={() => play("beat", selection)}>
-                {four ? t("gx.bura5.beat") : t("gx.bura5.take")}
-              </button>
-              <button className="btn-secondary btn-lg px-6" disabled={selection.length !== need} title={t("gx.bura5.giveHint")} onClick={() => play("discard", selection)}>
-                {t("gx.bura5.give")}
-              </button>
-            </div>
-          )}
-
-          {extra && (
-            <div className="pactions pb5-specials" role="group">
-              {you.canBura && (
-                <button className="btn-gold btn-lg px-6" title={t("gx.bura5.buraHint")} onClick={() => onAction({ type: "bura" })}>
-                  <Flame size={16} /> {t("gx.bura5.bura")}
+          {/* The action bars sit side by side when there is room (one row above the hand) */}
+          <div className="pb5-bars">
+            {myTurn && view.phase === "color" && (
+              <div className="pactions" role="group" aria-label={t("gx.bura5.colorTitle")}>
+                <span className="pactions-hint">{t("gx.bura5.colorHint")}</span>
+                <button className="btn-danger btn-lg px-8" onClick={() => onAction({ type: "color", color: "red" })}>
+                  ♥ ♦ {t("gx.bura5.red")}
                 </button>
-              )}
-              {you.malutka && (
-                <button className="btn-gold btn-lg px-6" title={t("gx.bura5.malutkaHint")} onClick={() => play("malutka", you.malutka!)}>
-                  {myTurn ? t("gx.bura5.malutka") : t("gx.bura5.malutkaOutOfTurn")}
+                <button className="btn-secondary btn-lg px-8" onClick={() => onAction({ type: "color", color: "black" })}>
+                  ♠ ♣ {t("gx.bura5.black")}
                 </button>
-              )}
-              {you.canVar && (
-                <button
-                  className={myPoints >= VAR_POINTS ? "btn-gold btn-lg px-7" : "btn-secondary btn-lg px-6"}
-                  title={myPoints >= VAR_POINTS ? t("gx.bura5.varHint") : t("gx.bura5.varWarn", { n: myPoints })}
-                  onClick={() => onAction({ type: "var" })}
-                >
-                  {t("gx.bura5.var")} · {myPoints}
+              </div>
+            )}
+
+            {myTurn && view.phase === "offer" && offer && (
+              <div className="pactions" role="group" aria-label={t("gx.bura5.offered", { name: name(offer.by), raise: level(offer.to), n: offer.to })}>
+                <span className="pactions-hint">{t("gx.bura5.offered", { name: name(offer.by), raise: level(offer.to), n: offer.to })}</span>
+                <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
+                  {t("gx.bura5.accept")}
                 </button>
-              )}
-              {you.canOffer && view.value < MAX_VALUE && (
-                <button className="btn-secondary btn-lg px-6" onClick={() => onAction({ type: "offer" })}>
-                  {t("gx.bura5.offer", { raise: level(view.value + 1), n: view.value + 1 })}
+                <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "refuse" })}>
+                  {t("gx.bura5.refuse")}
                 </button>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+            {!myTurn && view.phase === "offer" && offer && <div className="pactions-hint pb5-wait">{t("gx.bura5.offerWait", { name: name(offer.responder) })}</div>}
+
+            {myTurn && view.phase === "lead" && (
+              <div className="pactions" role="group" aria-label={t("gx.bura5.selectLead", { n: maxLead })}>
+                <span className="pactions-hint">
+                  {t("gx.bura5.selectLead", { n: maxLead })}
+                  {selection.length > 0 && sameSuit ? ` · ${t("ui.selectedCount", { n: selection.length })}` : ""}
+                </span>
+                <button className="btn-primary btn-lg px-8" disabled={!sameSuit || selection.length > maxLead} onClick={() => play("lead", selection)}>
+                  <Swords size={16} /> {t("gx.bura5.lead")}
+                </button>
+              </div>
+            )}
+
+            {myTurn && responding && (
+              <div className="pactions" role="group" aria-label={t("gx.bura5.selectAnswer", { n: need })}>
+                <span className="pactions-hint">
+                  {toppingUp ? t("gx.bura5.topUp", { n: need }) : t("gx.bura5.selectAnswer", { n: need })} ({t("ui.selectedCount", { n: selection.length })})
+                </span>
+                <button className="btn-primary btn-lg px-7" disabled={selection.length !== need} onClick={() => play("beat", selection)}>
+                  {four ? t("gx.bura5.beat") : t("gx.bura5.take")}
+                </button>
+                <button className="btn-secondary btn-lg px-6" disabled={selection.length !== need} title={t("gx.bura5.giveHint")} onClick={() => play("discard", selection)}>
+                  {t("gx.bura5.give")}
+                </button>
+              </div>
+            )}
+
+            {extra && (
+              <div className="pactions pb5-specials" role="group">
+                {you.canBura && (
+                  <button className="btn-gold btn-lg px-6" title={t("gx.bura5.buraHint")} onClick={() => onAction({ type: "bura" })}>
+                    <Flame size={16} /> {t("gx.bura5.bura")}
+                  </button>
+                )}
+                {you.malutka && (
+                  <button className="btn-gold btn-lg px-6" title={t("gx.bura5.malutkaHint")} onClick={() => play("malutka", you.malutka!)}>
+                    {myTurn ? t("gx.bura5.malutka") : t("gx.bura5.malutkaOutOfTurn")}
+                  </button>
+                )}
+                {you.canVar && (
+                  <button
+                    className={myPoints >= VAR_POINTS ? "btn-gold btn-lg px-7" : "btn-secondary btn-lg px-6"}
+                    title={myPoints >= VAR_POINTS ? t("gx.bura5.varHint") : t("gx.bura5.varWarn", { n: myPoints })}
+                    onClick={() => onAction({ type: "var" })}
+                  >
+                    {t("gx.bura5.var")} · {myPoints}
+                  </button>
+                )}
+                {you.canOffer && view.value < MAX_VALUE && (
+                  <button className="btn-secondary btn-lg px-6" onClick={() => onAction({ type: "offer" })}>
+                    {t("gx.bura5.offer", { raise: level(view.value + 1), n: view.value + 1 })}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           <PlayerHand
             label={t("game.yourHand")}

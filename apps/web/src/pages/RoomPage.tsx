@@ -10,7 +10,8 @@ import { Avatar, BotBadge, ErrorText, Modal, Spinner, StatusDot, UserName } from
 import { GAME_THEMES, GameBadgeIcon } from "../components/GameArt";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameBoard } from "../games/GameBoard";
-import { ChatFab, ChatWindow, GameChatContext, UnreadBadge } from "../games/ui/gameChat";
+import { ChatWindow, GameChatButton, GameChatContext, UnreadBadge } from "../games/ui/gameChat";
+import { GameStage } from "../games/ui/GameStage";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
 import { GameClockStrip } from "../components/GameClock";
@@ -112,19 +113,19 @@ export default function RoomPage() {
   }
 
   return (
-    <div className="grid gap-3 fade-in">
-      {/* Room Top Bar */}
-      <div className="card px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
+    <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-3"}`}>
+      {/* Room Top Bar (one compact row during a match, so the table keeps the screen) */}
+      <div className={`card flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap" : "px-3.5 py-2.5 gap-2.5 flex-wrap"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8.5 px-0" aria-label={t("common.back")}>
           <ArrowLeft size={15} />
         </Link>
         <GameBadgeIcon game={room.gameType} size={22} />
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
             <h1 className="font-extrabold text-sm sm:text-base text-white truncate">{room.name}</h1>
             <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>
           </div>
-          <p className="text-[11px] text-muted flex items-center gap-2 flex-wrap">
+          <p className={`text-[11px] text-muted flex items-center gap-2 ${playing ? "flex-nowrap whitespace-nowrap overflow-hidden" : "flex-wrap"}`}>
             <span>{room.matchNumber > 0 ? t("room.match", { n: room.matchNumber }) : t("rooms.status.waiting")}</span>
             {room.spectators > 0 && (
               <span className="inline-flex items-center gap-1">
@@ -135,26 +136,25 @@ export default function RoomPage() {
           </p>
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5 shrink-0">
           <span className={`chip border ${conn.status === "open" ? "bg-primary/12 border-primary/35 text-primary" : "bg-warning/15 border-warning/35 text-warning"}`}>
             {conn.status === "open" ? <Wifi size={12} aria-label="online" /> : <WifiOff size={12} aria-label="offline" />}
             <span className="hidden sm:inline">{conn.status === "open" ? t("common.online") : t("room.reconnecting")}</span>
           </span>
           {you.canManage && playing && (
-            <button className="btn-secondary btn-sm" onClick={() => setPlayersOpen(true)}>
+            <button className="btn-secondary btn-sm" onClick={() => setPlayersOpen(true)} aria-label={t("room.players")}>
               <Users size={14} /> <span className="hidden sm:inline">{t("room.players")}</span>
             </button>
           )}
           {(room.settings.allowInvites || you.canManage) && !you.spectator && (
-            <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)}>
+            <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("room.invite")}>
               <UserPlus size={14} /> <span className="hidden sm:inline">{t("room.invite")}</span>
             </button>
           )}
           {inMatch ? (
-            <button className="btn-secondary btn-sm" onClick={toggleChatWindow} aria-expanded={chatWindow} aria-label={t("chat.title")}>
-              <MessageSquare size={14} /> <span>{t("chat.title")}</span>
-              <UnreadBadge n={unread} />
-            </button>
+            <GameChatContext.Provider value={{ open: chatWindow, unread, toggle: toggleChatWindow }}>
+              <GameChatButton />
+            </GameChatContext.Provider>
           ) : (
             <>
               <button className="btn-secondary btn-sm lg:hidden" onClick={() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} aria-label={t("chat.title")}>
@@ -167,7 +167,7 @@ export default function RoomPage() {
               </button>
             </>
           )}
-          <button className="btn-danger btn-sm" onClick={() => void leave()}>
+          <button className="btn-danger btn-sm" onClick={() => void leave()} aria-label={t("room.leave")}>
             <LogOut size={14} /> <span className="hidden sm:inline">{t("room.leave")}</span>
           </button>
         </div>
@@ -178,11 +178,12 @@ export default function RoomPage() {
 
       {playing ? (
         <GameChatContext.Provider value={{ open: chatWindow, unread, toggle: toggleChatWindow }}>
-          <div className="min-w-0">
+          <div className="min-w-0 grid gap-2">
             {conn.game!.clock && <GameClockStrip clock={conn.game!.clock} seats={room.seats} mySeat={you.spectator ? null : you.seat} />}
-            <GameBoard gameType={room.gameType} view={conn.game!.view} deadline={conn.game!.deadline} mySeat={you.spectator ? null : you.seat} seats={room.seats} onAction={conn.act} />
+            <GameStage>
+              <GameBoard gameType={room.gameType} view={conn.game!.view} deadline={conn.game!.deadline} mySeat={you.spectator ? null : you.seat} seats={room.seats} onAction={conn.act} />
+            </GameStage>
           </div>
-          <ChatFab />
           <ChatWindow open={chatWindow} onClose={closeChatWindow}>
             <ChatPanel
               messages={conn.chat}
@@ -197,7 +198,7 @@ export default function RoomPage() {
           </ChatWindow>
         </GameChatContext.Provider>
       ) : (
-        <div className={`grid gap-4 items-start ${desktopChat ? "lg:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+        <div className={`min-w-0 grid grid-cols-1 gap-4 items-start ${desktopChat ? "lg:grid-cols-[minmax(0,1fr)_336px] 2xl:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
           <div className="min-w-0">
             <Lobby room={room} you={you} send={conn.send} />
           </div>
@@ -245,7 +246,7 @@ function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onCl
   const t = useT();
   return (
     <Modal open={open} onClose={onClose} title={t("room.players")}>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {room.seats.map((s) => (
           <li key={s.seat} className="flex items-center gap-2.5 rounded-xl bg-surface-2 border border-line/70 px-3 py-2 text-sm">
             {s.occupant === "human" && s.user ? (
@@ -290,8 +291,8 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
   const teams = room.teams ?? null;
   const canMove = mySeat !== undefined && room.phase === "waiting";
   return (
-    <div className="grid gap-4">
-      <div className="card p-5 sm:p-6 grid gap-5">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="card p-4 sm:p-6 grid grid-cols-1 gap-5">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line">
           <div>
             <h2 className="font-extrabold text-base sm:text-lg text-white">{t("room.seats")}</h2>
@@ -319,12 +320,12 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
             {t("teams.explain")}
           </p>
         )}
-        <ul className="grid sm:grid-cols-2 gap-3">
+        <ul className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${room.maxPlayers > 4 ? "2xl:grid-cols-3" : ""}`}>
           {room.seats.map((s) => (
             <li
               key={s.seat}
               data-team={teams ? teams[s.seat] : undefined}
-              className={`relative flex items-center gap-3 rounded-2xl p-3.5 border min-h-[4.5rem] transition-colors ${teams ? (teams[s.seat] === 0 ? "border-l-4 border-l-accent" : "border-l-4 border-l-gold") : ""} ${
+              className={`relative flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl p-3 sm:p-3.5 border min-h-[4.5rem] min-w-0 transition-colors ${teams ? (teams[s.seat] === 0 ? "border-l-4 border-l-accent" : "border-l-4 border-l-gold") : ""} ${
                 s.occupant === "empty"
                   ? "bg-surface-3/65 border-dashed border-line"
                   : s.ready
@@ -332,14 +333,19 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                     : "bg-surface-2/85 border-line"
               }`}
             >
+              {teams && (
+                <span className={`basis-full text-[11px] leading-none font-extrabold uppercase tracking-wider ${teams[s.seat] === 0 ? "text-accent" : "text-gold"}`}>
+                  {t("teams.team", { team: teams[s.seat] === 0 ? "A" : "B" })}
+                </span>
+              )}
               {s.occupant === "human" && s.user ? (
                 <>
                   <Avatar id={s.user.avatar} size={40} ring={s.ready ? "primary" : room.hostId === s.user.id ? "gold" : "none"} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-white">
-                      <UserName user={s.user} you={s.user.id === you.userId} />
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-white min-w-0">
+                      <UserName user={s.user} you={s.user.id === you.userId} className="flex-wrap gap-y-1 max-w-full" />
                       {room.hostId === s.user.id && (
-                        <span className="chip bg-gold/15 text-gold border border-gold/40 h-5 px-1.5" title={t("room.host")}>
+                        <span className="chip bg-gold/15 text-gold border border-gold/40 h-5 px-1.5 shrink-0 order-first" title={t("room.host")} role="img" aria-label={t("room.host")}>
                           <Crown size={11} />
                         </span>
                       )}
@@ -357,17 +363,17 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                     </div>
                   </div>
                   {you.canManage && s.user.id !== you.userId && !s.user.badges.admin && (
-                    <div className="flex gap-0.5 shrink-0">
+                    <div className="flex gap-0.5 shrink-0 -mr-1">
                       {you.isHost && (
-                        <button className="btn-ghost btn-sm size-7 px-0" title={t("room.makeHost")} onClick={() => send({ type: "room.transferHost", userId: s.user!.id })}>
-                          <Crown size={13} className="text-gold" />
+                        <button className="btn-ghost btn-sm size-8 [@media(pointer:coarse)]:size-9 px-0" title={t("room.makeHost")} aria-label={t("room.makeHost")} onClick={() => send({ type: "room.transferHost", userId: s.user!.id })}>
+                          <Crown size={14} className="text-gold" />
                         </button>
                       )}
-                      <button className="btn-ghost btn-sm size-7 px-0" title={t("room.mute")} onClick={() => send({ type: "room.mute", userId: s.user!.id, muted: true })}>
-                        <VolumeX size={13} />
+                      <button className="btn-ghost btn-sm size-8 [@media(pointer:coarse)]:size-9 px-0" title={t("room.mute")} aria-label={t("room.mute")} onClick={() => send({ type: "room.mute", userId: s.user!.id, muted: true })}>
+                        <VolumeX size={14} />
                       </button>
-                      <button className="btn-ghost btn-sm size-7 px-0 text-danger" title={t("room.kick")} onClick={() => send({ type: "room.kick", userId: s.user!.id })}>
-                        <UserMinus size={13} />
+                      <button className="btn-ghost btn-sm size-8 [@media(pointer:coarse)]:size-9 px-0 text-danger" title={t("room.kick")} aria-label={t("room.kick")} onClick={() => send({ type: "room.kick", userId: s.user!.id })}>
+                        <UserMinus size={14} />
                       </button>
                     </div>
                   )}
@@ -378,32 +384,35 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                     <Bot size={18} />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-text-2">{t("common.bot")} {s.botName}</div>
+                    <div className="text-sm font-bold text-text-2 truncate">
+                      {t("common.bot")} {s.botName}
+                    </div>
                     <div className="mt-0.5">
                       <BotBadge difficulty={s.botDifficulty} />
                     </div>
                   </div>
                   {you.canManage && (
-                    <button className="btn-ghost btn-sm text-xs" onClick={() => send({ type: "room.removeBot", seat: s.seat })}>
-                      {t("room.removeBot")}
+                    <button
+                      className="btn-ghost btn-sm text-xs shrink-0 -mr-1 max-sm:size-9 max-sm:px-0"
+                      onClick={() => send({ type: "room.removeBot", seat: s.seat })}
+                      aria-label={t("room.removeBot")}
+                      title={t("room.removeBot")}
+                    >
+                      <UserMinus size={14} className="sm:hidden" />
+                      <span className="max-sm:hidden">{t("room.removeBot")}</span>
                     </button>
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-2.5 text-sm text-muted/80 px-1 flex-1">
-                  <span className="size-10 rounded-full border border-dashed border-line-strong flex items-center justify-center text-xs font-bold">#{s.seat + 1}</span>
-                  <span className="flex-1">{t("room.emptySeat")}</span>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-sm text-muted px-0.5 flex-1 min-w-0">
+                  <span className="size-10 shrink-0 rounded-full border border-dashed border-line-strong flex items-center justify-center text-xs font-bold">#{s.seat + 1}</span>
+                  <span className="flex-1 min-w-[6rem]">{t("room.emptySeat")}</span>
                   {canMove && (
-                    <button className="btn-secondary btn-sm text-xs" onClick={() => send({ type: "room.seat", seat: s.seat })}>
+                    <button className="btn-secondary btn-sm text-xs shrink-0 ml-auto" onClick={() => send({ type: "room.seat", seat: s.seat })}>
                       {teams ? t("teams.joinTeam", { team: teams[s.seat] === 0 ? "A" : "B" }) : t("teams.sitHere")}
                     </button>
                   )}
                 </div>
-              )}
-              {teams && (
-                <span className={`absolute top-1.5 right-2 text-[10px] font-extrabold uppercase tracking-wider ${teams[s.seat] === 0 ? "text-accent" : "text-gold"}`}>
-                  {t("teams.team", { team: teams[s.seat] === 0 ? "A" : "B" })}
-                </span>
               )}
             </li>
           ))}
@@ -416,7 +425,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
             </button>
           )}
           {you.canManage && (
-            <>
+            <span className="flex flex-wrap gap-2 min-w-0">
               <select className="input w-auto h-10 text-xs" value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)} aria-label={t("create.botDifficulty")}>
                 {BOT_DIFFICULTIES.map((d) => (
                   <option key={d} value={d}>{t(`difficulty.${d}`)}</option>
@@ -425,14 +434,14 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
               <button className="btn-secondary" disabled={occupied >= room.maxPlayers} onClick={() => send({ type: "room.addBot", difficulty })}>
                 <Bot size={15} /> {t("room.addBot")}
               </button>
-            </>
+            </span>
           )}
           {you.isHost && (
-            <button className="btn-primary ml-auto px-6" onClick={() => send({ type: "room.start" })}>
+            <button className="btn-primary px-6 w-full sm:w-auto sm:ml-auto" onClick={() => send({ type: "room.start" })}>
               <Play size={15} className="fill-current" /> {t("room.start")}
             </button>
           )}
-          {!you.isHost && <p className="text-xs text-muted ml-auto">{t("room.waiting")}</p>}
+          {!you.isHost && <p className="text-xs text-muted sm:ml-auto basis-full sm:basis-auto">{t("room.waiting")}</p>}
         </div>
       </div>
     </div>
@@ -484,30 +493,32 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
 
   const inviteButton = (userId: string) =>
     seatedIds.has(userId) ? (
-      <span className="ml-auto text-xs text-muted">{t("room.atTable")}</span>
+      <span className="ml-auto shrink-0 text-xs text-muted">{t("room.atTable")}</span>
     ) : (
-      <button className="btn-primary btn-sm ml-auto" disabled={invited.has(userId)} onClick={() => invite(userId)}>
+      <button className="btn-primary btn-sm ml-auto shrink-0" disabled={invited.has(userId)} onClick={() => invite(userId)}>
         {invited.has(userId) ? t("friends.invited") : t("friends.invite")}
       </button>
     );
 
   return (
     <Modal open={open} onClose={onClose} title={t("room.invite")}>
-      <div className="grid gap-4">
-        <section className="grid gap-2">
+      <div className="grid grid-cols-1 gap-4">
+        <section className="grid grid-cols-1 gap-2">
           <p className="label">{t("room.inviteFriends")}</p>
           {friends === null ? (
             <Spinner />
           ) : friends.length === 0 ? (
             <p className="text-sm text-muted">{t("friends.empty")}</p>
           ) : (
-            <ul className="grid gap-2 max-h-60 overflow-y-auto">
+            <ul className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
               {friends.map((f) => (
-                <li key={f.user.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2 border border-line/70 px-3.5 py-2.5 text-sm">
+                <li key={f.user.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2 border border-line/70 px-3 sm:px-3.5 py-2.5 text-sm min-w-0">
                   <StatusDot status={f.status} />
                   <Avatar id={f.user.avatar} size={28} />
-                  <UserName user={f.user} className="font-semibold" />
-                  <span className="text-xs text-muted">{t(`friends.status.${f.status}`)}</span>
+                  <span className="min-w-0 flex-1">
+                    <UserName user={f.user} className="font-semibold max-w-full" />
+                    <span className="block text-[11.5px] text-muted">{t(`friends.status.${f.status}`)}</span>
+                  </span>
                   {inviteButton(f.user.id)}
                 </li>
               ))}
@@ -516,7 +527,7 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
         </section>
 
         {you.canManage && (
-          <section className="grid gap-2 border-t border-line pt-3">
+          <section className="grid grid-cols-1 gap-2 border-t border-line pt-3">
             <p className="label">{t("room.invitePlayers")}</p>
             <form className="flex gap-2" onSubmit={(e) => void search(e)}>
               <input className="input" value={query} maxLength={40} placeholder={t("room.searchPlayer")} onChange={(e) => setQuery(e.target.value)} aria-label={t("room.searchPlayer")} />
@@ -528,11 +539,11 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
               (found.length === 0 ? (
                 <p className="text-sm text-muted">{t("room.noPlayersFound")}</p>
               ) : (
-                <ul className="grid gap-2 max-h-52 overflow-y-auto">
+                <ul className="grid grid-cols-1 gap-2 max-h-52 overflow-y-auto">
                   {found.map((u) => (
-                    <li key={u.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2 border border-line/70 px-3.5 py-2.5 text-sm">
+                    <li key={u.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2 border border-line/70 px-3 sm:px-3.5 py-2.5 text-sm min-w-0">
                       <Avatar id={u.avatar} size={28} />
-                      <UserName user={u} className="font-semibold" />
+                      <UserName user={u} className="font-semibold flex-1" />
                       {inviteButton(u.id)}
                     </li>
                   ))}
@@ -542,7 +553,7 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
         )}
 
         {you.canManage && room.phase === "waiting" && (
-          <section className="grid gap-2 border-t border-line pt-3">
+          <section className="grid grid-cols-1 gap-2 border-t border-line pt-3">
             <p className="label">{t("room.inviteBots")}</p>
             <div className="flex gap-2">
               <select className="input" value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)} aria-label={t("create.botDifficulty")}>

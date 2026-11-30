@@ -1,24 +1,48 @@
 /* Live notification toasts: top of the screen, above game tables. Only transform/opacity animate
    (compositor-only, cheap on low-end PCs). Motion is removed under prefers-reduced-motion. */
 
+/* Phones: under the 60px app header (the bell and profile stay visible), full width minus a
+   12px gutter. At a phone table the header steps aside, so the stack moves up to the top edge.
+   Larger screens: top-right under the header. Landscape phones: a narrow column on the right so
+   most of the screen stays usable. NotificationToasts limits how many toasts are shown at once. */
 .notify-stack {
   position: fixed;
   z-index: 60;
-  top: calc(env(safe-area-inset-top, 0px) + 0.625rem);
-  left: 50%;
-  translate: -50% 0;
-  width: min(25rem, calc(100vw - 1.25rem));
+  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  left: 0.75rem;
+  right: 0.75rem;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.5rem;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 4.25rem - 4.75rem);
   pointer-events: none;
 }
+.notify-stack[data-at-table="true"] {
+  top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+  max-height: calc(100dvh - 1rem);
+}
+.notify-stack:empty {
+  display: none;
+}
 @media (min-width: 640px) {
-  .notify-stack {
+  .notify-stack,
+  .notify-stack[data-at-table="true"] {
     top: 4.375rem;
     left: auto;
     right: 1rem;
-    translate: none;
+    width: 25rem;
+    max-height: calc(100dvh - 5.5rem);
+  }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  .notify-stack,
+  .notify-stack[data-at-table="true"] {
+    top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+    width: min(22rem, 46vw);
+    max-height: calc(100dvh - 4.75rem);
   }
 }
 
@@ -29,7 +53,7 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.75rem;
   align-items: start;
   padding: 0.8rem 0.85rem 0.95rem 1rem;
@@ -41,6 +65,8 @@
     0 0 0 1px rgba(0, 0, 0, 0.4);
   color: var(--color-text);
   text-align: left;
+  min-width: 0;
+  flex-shrink: 0;
   animation: notify-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1.1);
 }
 .notify-toast::before {
@@ -114,7 +140,8 @@
 }
 
 .notify-title {
-  font-size: 11px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -149,8 +176,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.3rem -0.35rem 0 0;
   border-radius: 8px;
   color: var(--color-muted);
 }
@@ -159,6 +187,8 @@
   background: #24242c;
 }
 .notify-main {
+  display: block;
+  width: 100%;
   min-width: 0;
   cursor: pointer;
   background: none;
@@ -166,6 +196,58 @@
   padding: 0;
   text-align: left;
   color: inherit;
+}
+
+/* At a table on a short screen the header is hidden: the toasts go to the top edge. */
+@media (max-height: 560px) {
+  .notify-stack[data-at-table="true"] {
+    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
+/* "+N more" under the shown toasts: they appear as the shown ones go; a click opens the list. */
+.notify-more {
+  pointer-events: auto;
+  align-self: flex-end;
+  flex-shrink: 0;
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-2);
+  background: #18181d;
+  border: 1px solid #2e2e38;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.notify-more:hover {
+  color: var(--color-text);
+  border-color: #464655;
+}
+
+/* Phones: a little tighter so two toasts leave the page usable. */
+@media (max-width: 639px) {
+  .notify-toast {
+    gap: 0.625rem;
+    padding: 0.7rem 0.7rem 0.85rem 0.85rem;
+  }
+  .notify-toast[data-tone="invite"] {
+    padding: 0.8rem 0.8rem 0.95rem 0.95rem;
+  }
+  .notify-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .notify-toast[data-tone="invite"] .notify-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .notify-actions .btn-primary,
+  .notify-actions .btn-ghost {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 /* Time left: a thin bar along the bottom edge (scaleX, compositor-only). */
@@ -187,17 +269,18 @@
 /* Unread badge on the bell: a soft expanding ring. */
 .notify-badge {
   position: absolute;
-  top: -0.3rem;
-  right: -0.3rem;
-  min-width: 1.15rem;
-  height: 1.15rem;
+  top: -0.4rem;
+  right: -0.4rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
   padding: 0 0.3rem;
   border-radius: 999px;
   background: var(--color-danger);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  line-height: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
   text-align: center;
   box-shadow: 0 0 0 2px var(--color-bg-elevated);
 }

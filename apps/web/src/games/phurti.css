@@ -372,6 +372,182 @@
   }
 }
 
+/*
+ * Wide duel tables: the deck and the last move on the left of the table cards, the match score on
+ * the right — one row instead of a stack (the stack made the table taller than laptop screens).
+ */
+@container (min-width: 700px) {
+  .phu-grid2 .phu-center {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(12px, 2cqi, 28px);
+  }
+
+  .phu-grid2 .phu-topline {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-self: end;
+    gap: 8px;
+  }
+
+  .phu-grid2 .phu-last {
+    max-width: 100%;
+  }
+
+  .phu-grid2 .phu-table {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: calc(var(--cw-trick) * 2.4);
+  }
+
+  .phu-grid2 .phu-score {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    width: min(100%, 320px);
+  }
+
+  .phu-grid2 .phu-center > .pstage-wait {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Short screens: slimmer table chrome */
+@media (max-height: 820px) {
+  .phu-grid2 {
+    gap: 4px;
+    padding-block: clamp(6px, 1cqi, 12px);
+  }
+
+  .phu-center {
+    gap: 6px;
+  }
+
+  .phu-score {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+}
+
+/*
+ * Phones: the deck and a compact score side by side, the last move under them, then the table
+ * cards. The match target is on the seats ("0/11"), so the score keeps only the piles and points.
+ */
+@container (max-width: 640px) {
+  .phu-grid2 {
+    gap: 4px;
+    padding: 6px 6px 8px;
+  }
+
+  .phu-grid2 .phu-center {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .phu-grid2 .phu-topline {
+    display: contents;
+  }
+
+  .phu-grid2 .phu-deck {
+    grid-column: 1;
+    grid-row: 1;
+    padding-right: 10px;
+  }
+
+  .phu-grid2 .phu-score {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    padding: 4px 8px;
+    gap: 1px;
+  }
+
+  .phu-grid2 .phu-last {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .phu-grid2 .phu-table,
+  .phu-grid2 .phu-center > .pstage-wait {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .phu-grid2 .phu-score-head > span,
+  .phu-grid2 .phu-score-head > b {
+    display: none;
+  }
+
+  .phu-grid2 .phu-score-head:not(:has(.phu-link)) {
+    display: none;
+  }
+
+  .phu-score-row {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .phu-score-pts {
+    font-size: 15px;
+  }
+
+  .phu-table {
+    padding: 2px;
+    min-height: calc(var(--cw-trick) * 1.4 + 6px);
+  }
+
+  /* The deck: its card and the number (the word is in its tooltip) */
+  .phu-grid2 .phu-deck-word {
+    display: none;
+  }
+}
+
+/* The narrowest phones: the last move is shown by the table notice only */
+@container (max-width: 359px) {
+  .phu-grid2 .phu-last {
+    display: none;
+  }
+}
+
+/* Landscape phones: the seats on the left, the deck / table cards / score in one row beside them */
+@media (max-height: 560px) and (min-width: 640px) {
+  .phu-grid2 {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "opp c"
+      "me c";
+    align-items: center;
+    gap: 4px 12px;
+    padding: 6px 14px;
+  }
+
+  .phu-grid2 > .phu-seat:first-child {
+    grid-area: opp;
+  }
+
+  .phu-grid2 > .phu-center {
+    grid-area: c;
+  }
+
+  .phu-grid2 > .phu-seat:last-child {
+    grid-area: me;
+  }
+
+  .phu-grid2 .phu-score-head > span {
+    display: none;
+  }
+
+  .phu-grid2 .phu-score {
+    width: min(100%, 250px);
+  }
+
+  .phu-table {
+    min-height: calc(var(--cw-trick) * 1.4 + 6px);
+    padding: 2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .phu-tcard {
     transition: none;

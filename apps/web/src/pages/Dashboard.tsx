@@ -44,7 +44,7 @@ export default function Dashboard() {
   if (status === "needsProfile" || status === "needsVerification") return <Navigate to={status === "needsProfile" ? "/setup" : "/verify"} replace />;
 
   return (
-    <div className="grid gap-6 fade-in">
+    <div className="grid grid-cols-1 gap-6 fade-in">
       {/* Honest demo notice when no game server is configured */}
       {status === "unconfigured" && (
         <div className="notice-pill border-warning/30 bg-warning/8 text-text-2">
@@ -60,7 +60,7 @@ export default function Dashboard() {
 
       {ready && me?.activeRoomId && (
         <div className="notice-pill border-primary/40 bg-primary/10">
-          <span className="flex items-center gap-2.5 font-bold text-white">
+          <span className="flex items-center gap-2.5 font-bold text-white min-w-0">
             <span className="size-2.5 rounded-full bg-primary turn-dot" />
             {t("dashboard.activeGame")}
           </span>
@@ -74,11 +74,11 @@ export default function Dashboard() {
       <section className="lobby-hero">
         <div className="lobby-hero-copy">
           {ready && me?.profile ? (
-            <div className="inline-flex items-center gap-2.5 mb-4 p-1.5 pr-3 rounded-full bg-surface-3/85 border border-line/80 max-w-full">
+            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-4 p-1.5 pr-3 rounded-[22px] bg-surface-3/85 border border-line/80 max-w-full">
               <Avatar id={me.profile.avatar} size={32} ring={me.profile.badges.admin ? "gold" : "primary"} />
-              <span className="text-xs sm:text-sm font-bold text-white truncate">{t("dashboard.hello", { name: me.profile.username })}</span>
+              <span className="text-xs sm:text-sm font-bold text-white min-w-0 break-words">{t("dashboard.hello", { name: me.profile.username })}</span>
               {me.profile.badges.admin && <AdminBadge />}
-              <span className="chip bg-primary/12 border border-primary/25 text-primary ml-0.5">
+              <span className="chip bg-primary/12 border border-primary/25 text-primary">
                 <StatusDot status="online" />
                 <b className="tabular-nums">{online.length}</b> {t("common.online")}
               </span>
@@ -88,7 +88,7 @@ export default function Dashboard() {
           )}
           <h1 className="lobby-hero-title">{t("lobby.heroTitle")}</h1>
           <p className="lobby-hero-text">{t("lobby.heroText")}</p>
-          <div className="flex flex-wrap gap-3 mt-6">
+          <div className="flex flex-wrap gap-3 mt-6 [&>a]:max-w-full">
             {ready ? (
               me?.activeRoomId ? (
                 <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
@@ -112,8 +112,8 @@ export default function Dashboard() {
         <HeroArt className="lobby-hero-art" />
       </section>
 
-      <div className={`grid gap-6 ${ready ? "xl:grid-cols-[1fr_304px]" : ""}`}>
-        <div className="grid gap-4 content-start">
+      <div className={`grid grid-cols-1 gap-6 ${ready ? "xl:grid-cols-[minmax(0,1fr)_304px] 2xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
           <div className="flex items-center gap-2.5">
             <span className="size-8 rounded-xl bg-primary/12 border border-primary/25 text-primary inline-flex items-center justify-center">
               <Sparkles size={15} />
@@ -125,7 +125,7 @@ export default function Dashboard() {
 
         {/* Live Social & Activity Rail (Authenticated) */}
         {ready && (
-          <aside className="grid gap-4 content-start">
+          <aside className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 content-start min-w-0">
             <Section
               title={t("dashboard.friendsOnline")}
               icon={<Users size={15} />}
@@ -136,7 +136,7 @@ export default function Dashboard() {
               }
             >
               {friends.length ? (
-                <ul className="grid gap-2">
+                <ul className="grid grid-cols-1 gap-2">
                   {friends.map((f) => (
                     <li key={f.user.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2/80 border border-line/60 px-3 py-2 text-sm">
                       <Avatar id={f.user.avatar} size={30} />
@@ -164,9 +164,9 @@ export default function Dashboard() {
               action={<span className="chip bg-surface-3 border border-line text-text-2 tabular-nums">{online.length}</span>}
             >
               {online.length ? (
-                <ul className="grid gap-1 max-h-56 overflow-y-auto pr-1">
+                <ul className="grid grid-cols-1 gap-1 max-h-56 overflow-y-auto pr-1">
                   {online.map((o) => (
-                    <li key={o.user.id} className="flex items-center gap-2 text-xs py-1.5 px-2.5 rounded-xl hover:bg-surface-2 transition-colors">
+                    <li key={o.user.id} className="flex items-center gap-2 text-xs py-1.5 px-2.5 rounded-xl hover:bg-surface-2 transition-colors min-w-0">
                       <StatusDot status={o.status} />
                       <Avatar id={o.user.avatar} size={22} />
                       <UserName user={o.user} you={o.user.id === me?.profile?.id} />
@@ -188,7 +188,7 @@ export default function Dashboard() {
                   </Link>
                 }
               >
-                <ul className="grid gap-1.5">
+                <ul className="grid grid-cols-1 gap-1.5">
                   {recentMatches.map((m) => (
                     <li key={m.matchId} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 border border-line/60 px-3 py-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">

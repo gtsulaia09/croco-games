@@ -17,7 +17,7 @@ function ReasonModal({ title, body, confirm, onSubmit, onClose }: { title: strin
   return (
     <Modal open onClose={onClose} title={title}>
       <form
-        className="grid gap-3.5"
+        className="grid grid-cols-1 gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           setBusy(true);
@@ -98,7 +98,7 @@ export function GameStats({ guard }: { guard: Guard }) {
   const max = Math.max(1, ...games.flatMap((g) => g.perDay));
   return (
     <Section title={t("admin.gameStats")}>
-      <div className="flex gap-1.5 mb-3">
+      <div className="flex flex-wrap gap-1.5 mb-3">
         {(["7", "14", "30"] as const).map((d) => (
           <button key={d} className={days === d ? "btn-primary btn-sm" : "btn-secondary btn-sm"} onClick={() => setDays(d)}>
             {t("admin.statsDays", { n: d })}
@@ -115,7 +115,7 @@ export function GameStats({ guard }: { guard: Guard }) {
           <table className="w-full text-xs">
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr>
-                <th className="p-2 text-left">{t("admin.filterGame")}</th>
+                <th className="p-2 text-left sticky left-0 z-[1] bg-surface">{t("admin.filterGame")}</th>
                 <th className="p-2 text-left">{t("admin.perDay")}</th>
                 <th className="p-2 text-right">{t("admin.finishedShort")}</th>
                 <th className="p-2 text-right">{t("admin.voidedShort")}</th>
@@ -126,7 +126,7 @@ export function GameStats({ guard }: { guard: Guard }) {
             <tbody>
               {games.map((g) => (
                 <tr key={g.gameType} className="table-row">
-                  <td className="p-2 font-semibold text-white whitespace-nowrap">{t(`games.${g.gameType}.name`)}</td>
+                  <td className="p-2 font-semibold text-white whitespace-nowrap sticky left-0 z-[1] bg-surface">{t(`games.${g.gameType}.name`)}</td>
                   <td className="p-2">
                     <div className="flex items-end gap-px h-7 min-w-28" role="img" aria-label={`${t(`games.${g.gameType}.name`)}: ${g.perDay.join(", ")}`}>
                       {g.perDay.map((n, i) => (
@@ -217,9 +217,9 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
   const userValid = !draft.user || /^u_[A-Za-z0-9]{16,32}$/.test(draft.user);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <form
-        className="card p-3.5 grid grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end"
+        className="card p-3.5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end"
         onSubmit={(e) => {
           e.preventDefault();
           if (!userValid) return;
@@ -259,7 +259,7 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
           <span className="label">{t("admin.dateTo")}</span>
           <input className="input" type="date" value={draft.to} min={draft.from || undefined} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
         </label>
-        <div className="col-span-2 md:col-span-1 flex gap-1.5">
+        <div className="col-span-2 md:col-span-1 flex gap-1.5 [&>button]:flex-1 xl:[&>button]:flex-none">
           <button className="btn-primary btn-sm h-10.5" disabled={!userValid}>
             {t("admin.applyFilters")}
           </button>
@@ -289,7 +289,7 @@ export function MatchesTab({ guard, isAdmin, initialUser }: { guard: Guard; isAd
         <EmptyState>—</EmptyState>
       ) : (
         items.map((m) => (
-          <div key={m.id} className="card p-3.5 grid gap-2 text-sm">
+          <div key={m.id} className="card p-3.5 grid grid-cols-1 gap-2 text-sm min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-white text-sm">{t(`games.${m.game_type}.name`)}</span>
               <span className={`chip ${m.status === "finished" ? "bg-primary/15 text-primary" : m.status === "void" ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning"}`}>
@@ -357,7 +357,7 @@ export function AnnouncementsTab({ guard, isAdmin }: { guard: Guard; isAdmin: bo
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {isAdmin ? (
         <form
           className="card p-4 sm:p-5 grid gap-3 max-w-2xl border-warning/35"
@@ -406,15 +406,15 @@ export function AnnouncementsTab({ guard, isAdmin }: { guard: Guard; isAdmin: bo
         ) : data.items.length === 0 ? (
           <p className="text-xs text-muted">—</p>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {data.items.map((a) => (
-              <li key={a.id} className="rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 text-sm">
+              <li key={a.id} className="rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 text-sm min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className={`chip ${a.audience === "all" ? "bg-warning/15 text-warning" : "bg-accent/15 text-accent"}`}>{a.audience === "all" ? t("admin.audienceAll") : (a.target?.username ?? "—")}</span>
                   <span>{t("admin.by", { name: a.actor?.username ?? "—" })}</span>
                   <span className="ml-auto tabular-nums">{new Date(a.ts).toLocaleString()}</span>
                 </div>
-                <div className="font-bold text-white mt-1">{a.title}</div>
+                <div className="font-bold text-white mt-1 break-words">{a.title}</div>
                 <p className="text-text-2 break-words">{a.text}</p>
               </li>
             ))}
@@ -440,7 +440,7 @@ export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }
   return (
     <>
       <form
-        className="grid gap-2 rounded-2xl border border-line p-3.5"
+        className="grid grid-cols-1 gap-2 rounded-2xl border border-line p-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           setSent(false);
@@ -475,14 +475,14 @@ export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }
         ) : data.history.length === 0 ? (
           <p className="text-xs text-muted">—</p>
         ) : (
-          <ul className="grid gap-1 max-h-56 overflow-y-auto">
+          <ul className="grid grid-cols-1 gap-1 max-h-56 overflow-y-auto">
             {data.history.map((h) => (
               <li key={h.id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap gap-x-2 gap-y-0.5">
                 <span className="font-bold text-white">{h.action}</span>
                 <span className="text-muted">{t("admin.by", { name: h.actor?.username ?? "—" })}</span>
                 <span className="text-muted ml-auto tabular-nums">{new Date(h.ts).toLocaleString()}</span>
                 {Object.keys(h.details).length > 0 && (
-                  <span className="basis-full font-mono text-[10px] text-text-2 break-words">
+                  <span className="basis-full font-mono text-[11px] text-text-2 break-all">
                     {Object.entries(h.details)
                       .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
                       .join(" · ")}
@@ -497,9 +497,9 @@ export function PlayerExtras({ guard, userId }: { guard: Guard; userId: string }
       {data && data.reportsFiled.length > 0 && (
         <section>
           <h3 className="label">{t("admin.reportsFiledList")}</h3>
-          <ul className="grid gap-1">
+          <ul className="grid grid-cols-1 gap-1">
             {data.reportsFiled.map((r) => (
-              <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs flex items-center gap-2">
+              <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap items-center gap-2">
                 <span className="chip bg-danger/20 text-danger border border-danger/35">{r.reason}</span>
                 <UserName user={r.target ?? undefined} className="text-white" />
                 <span className="text-muted ml-auto">

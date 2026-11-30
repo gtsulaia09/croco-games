@@ -9,7 +9,8 @@ import { GameBadgeIcon } from "../components/GameArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
 import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
-import { ChatFab, ChatWindow, GameChatContext } from "../games/ui/gameChat";
+import { ChatWindow, GameChatButton, GameChatContext } from "../games/ui/gameChat";
+import { GameStage } from "../games/ui/GameStage";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal } from "../components/MatchResultsModal";
 import { JokerSetup, jokerRulesFromParams, jokerRulesToParams, type JokerTableRules } from "../games/JokerSetup";
@@ -243,86 +244,90 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   );
 
   return (
-    <div className="grid gap-2.5 min-w-0 fade-in">
-      {/* Compact table bar: back, game, ruleset, new game; the practice notice stays visible */}
-      <div className="practice-bar">
-        <Link to="/practice" className="btn-ghost btn-sm px-2.5" aria-label={t("common.back")}>
-          <ArrowLeft size={15} /> <span className="hidden sm:inline">{t("common.back")}</span>
-        </Link>
-        <div className="flex items-center gap-2 min-w-0">
-          <GameBadgeIcon game={gameType} size={20} />
-          <h1 className="font-extrabold text-sm sm:text-base text-white truncate">{t(`games.${gameType}.name`)}</h1>
-        </div>
-        {isJoker && started && (
-          <button type="button" className="practice-rules" onClick={() => setStarted(false)} title={t("joker.setupTitle")}>
-            <ScrollText size={13} className="shrink-0 text-gold" />
-            <span className="truncate">
-              {jokerRules.ruleset === "nines" ? t("joker.ninesShort") : t("joker.standardShort")} · {t(`opt.values.${jokerRules.setBonus}`)} · {t("opt.hist")}{" "}
-              {t(`opt.values.${jokerRules.hist}`)}
-            </span>
-          </button>
-        )}
-        <p className="practice-bar-note" title={t("demo.practiceBanner")}>
-          <Info size={12} className="shrink-0 text-warning" />
-          <span className="truncate">{t("demo.practiceBanner")}</span>
-        </p>
-        <button className="btn-secondary btn-sm ml-auto" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
-          <RotateCcw size={13} /> <span className="hidden sm:inline">{t("practice.newGame")}</span>
-        </button>
-      </div>
-
-      {error && <ErrorText error={error} />}
-
-      {isJoker && !started ? (
-        <JokerSetup rules={jokerRules} onChange={(patch) => setJokerRules((r) => ({ ...r, ...patch }))} onStart={startJoker} />
-      ) : !engine || state === null ? (
-        <Spinner />
-      ) : (
-        <>
-          {humanOut && !engine.isOver(state) && (
-            <div className="card p-3.5 border-danger/45 bg-danger/10 text-sm flex flex-wrap items-center gap-3">
-              <span className="font-bold text-white">{t("practice.busted")}</span>
-              <button className="btn-primary btn-sm ml-auto" onClick={newGame}>
-                <RotateCcw size={13} /> {t("practice.newGame")}
-              </button>
-            </div>
-          )}
-          {engine.isOver(state) && (
-            <div className="card p-3.5 border-gold/50 bg-gold/10 text-sm flex flex-wrap items-center gap-3">
-              <Trophy size={16} className="text-gold shrink-0" />
-              <span className="font-extrabold text-white">
-                {t("game.finished")} — {t("game.placement")}: #{engine.outcome(state).placements[0]} / {players}
+    <GameChatContext.Provider value={{ open: chatOpen, unread, toggle: toggleChat }}>
+      <div className="grid gap-2 min-w-0 fade-in">
+        {/* One compact table bar: back, game, ruleset, the practice notice, chat and new game */}
+        <div className="gbar">
+          <Link to="/practice" className="gbar-btn" aria-label={t("common.back")} title={t("common.back")}>
+            <ArrowLeft size={16} aria-hidden="true" /> <span className="gbar-btn-label gbar-wide">{t("common.back")}</span>
+          </Link>
+          <div className="gbar-title">
+            <GameBadgeIcon game={gameType} size={20} />
+            <h1>{t(`games.${gameType}.name`)}</h1>
+          </div>
+          {isJoker && started && (
+            <button type="button" className="gbar-rules" onClick={() => setStarted(false)} title={t("joker.setupTitle")} aria-label={t("joker.setupTitle")}>
+              <ScrollText size={14} className="shrink-0 text-gold" aria-hidden="true" />
+              <span className="gbar-rules-text">
+                {jokerRules.ruleset === "nines" ? t("joker.ninesShort") : t("joker.standardShort")} · {t(`opt.values.${jokerRules.setBonus}`)} · {t("opt.hist")}{" "}
+                {t(`opt.values.${jokerRules.hist}`)}
               </span>
-              <button className="btn-secondary btn-sm ml-auto" onClick={() => setResultsClosedFor(null)}>
-                <Trophy size={13} /> {t("room.showResults")}
-              </button>
-              <button className="btn-gold btn-sm" onClick={newGame}>
-                <RotateCcw size={13} /> {t("practice.newGame")}
-              </button>
-            </div>
+            </button>
           )}
-          {engine.isOver(state) && (
-            <MatchResultsModal
-              open={resultsClosedFor !== version}
-              onClose={() => setResultsClosedFor(version)}
-              rows={engine.outcome(state).placements.map((placement, i) => ({
-                seat: i,
-                name: i === 0 ? t("common.you") : `#${i}`,
-                isBot: i !== 0,
-                you: i === 0,
-                placement,
-                score: engine.outcome(state).scores[i] ?? 0,
-              }))}
-              actions={
-                <button className="btn-gold" onClick={newGame}>
-                  <RotateCcw size={14} /> {t("practice.newGame")}
+          <p className="gbar-note" title={t("demo.practiceBanner")}>
+            <Info size={12} className="shrink-0 text-warning" aria-hidden="true" />
+            <span>{t("demo.practiceBanner")}</span>
+          </p>
+          <div className="gbar-actions">
+            {started && <GameChatButton />}
+            <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
+              <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
+            </button>
+          </div>
+        </div>
+
+        {error && <ErrorText error={error} />}
+
+        {isJoker && !started ? (
+          <JokerSetup rules={jokerRules} onChange={(patch) => setJokerRules((r) => ({ ...r, ...patch }))} onStart={startJoker} />
+        ) : !engine || state === null ? (
+          <Spinner />
+        ) : (
+          <>
+            {humanOut && !engine.isOver(state) && (
+              <div className="gbanner" data-tone="danger">
+                <span className="font-bold text-white">{t("practice.busted")}</span>
+                <button className="btn-primary btn-sm ml-auto" onClick={newGame}>
+                  <RotateCcw size={13} /> {t("practice.newGame")}
                 </button>
-              }
-            />
-          )}
-          <GameChatContext.Provider value={{ open: chatOpen, unread, toggle: toggleChat }}>
-            <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />
-            <ChatFab />
+              </div>
+            )}
+            {engine.isOver(state) && (
+              <div className="gbanner" data-tone="gold">
+                <Trophy size={16} className="text-gold shrink-0" />
+                <span className="font-extrabold text-white">
+                  {t("game.finished")} — {t("game.placement")}: #{engine.outcome(state).placements[0]} / {players}
+                </span>
+                <button className="btn-secondary btn-sm ml-auto" onClick={() => setResultsClosedFor(null)}>
+                  <Trophy size={13} /> {t("room.showResults")}
+                </button>
+                <button className="btn-gold btn-sm" onClick={newGame}>
+                  <RotateCcw size={13} /> {t("practice.newGame")}
+                </button>
+              </div>
+            )}
+            {engine.isOver(state) && (
+              <MatchResultsModal
+                open={resultsClosedFor !== version}
+                onClose={() => setResultsClosedFor(version)}
+                rows={engine.outcome(state).placements.map((placement, i) => ({
+                  seat: i,
+                  name: i === 0 ? t("common.you") : `#${i}`,
+                  isBot: i !== 0,
+                  you: i === 0,
+                  placement,
+                  score: engine.outcome(state).scores[i] ?? 0,
+                }))}
+                actions={
+                  <button className="btn-gold" onClick={newGame}>
+                    <RotateCcw size={14} /> {t("practice.newGame")}
+                  </button>
+                }
+              />
+            )}
+            <GameStage>
+              <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />
+            </GameStage>
             <ChatWindow open={chatOpen} onClose={closeChat}>
               <ChatPanel
                 messages={chat.messages}
@@ -334,9 +339,9 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
                 onSend={(text) => chat.send(text, seats[0]!.user)}
               />
             </ChatWindow>
-          </GameChatContext.Provider>
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </div>
+    </GameChatContext.Provider>
   );
 }
