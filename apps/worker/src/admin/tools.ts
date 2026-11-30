@@ -107,10 +107,12 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     await rateLimit(c, "write", "admin_write", user.id);
     const roomId = c.req.param("id");
     if (!ROOM_ID_RE.test(roomId)) throw new ApiError("not_found");
-    const room = await one<{ game_type: string }>(c.env.DB, "SELECT game_type FROM rooms WHERE id = ?", roomId);
-    if (!room) throw new ApiError("not_found");
-    assertCan(c, "matches.force_terminate", room.game_type);
     const { reason } = await readJson(c, adminVoidSchema);
+    // Game-scoped staff may only stop matches of their games. An unknown room is left to the room
+    // itself ("conflict": no match running), as before game scopes existed.
+    const room = await one<{ game_type: string }>(c.env.DB, "SELECT game_type FROM rooms WHERE id = ?", roomId);
+    if (room) assertCan(c, "matches.force_terminate", room.game_type);
+    else assertCan(c, "matches.force_terminate");
     const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminVoidMatch(user.id, reason);
     // "conflict": no match is running in that room.
     if (!res.ok) throw new ApiError(res.error);

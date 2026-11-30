@@ -109,7 +109,8 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
   const colorNotice: TableNotice | null = colorMessage && freshDeal && view.phase === "lead" ? { id: `color-${view.handNumber}`, tone: "info", icon: <Crown size={15} />, text: colorMessage } : null;
   const trickNotice: TableNotice | null =
     stage === "won" && winner !== null ? { id: `trick-${plays.map((p) => p.card).join("|")}`, tone: winner === mySeat ? "win" : "info", icon: <Crown size={15} />, text: t("table.takesTrick", { name: name(winner) }) } : null;
-  const notice = trickNotice ?? colorNotice ?? (view.phase === "color" || view.phase === "over" ? handNotice : null);
+  // A new deal starts at once (the hand's winner leads), so the last hand's result shows on the fresh deal.
+  const notice = trickNotice ?? colorNotice ?? (view.phase === "color" || view.phase === "over" || (freshDeal && view.handNumber > 1) ? handNotice : null);
 
   const knownPts = you?.knownPoints ?? null;
 

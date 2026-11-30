@@ -123,7 +123,7 @@ describe("staff RBAC", () => {
     const admin = await staff("rbac_chief", [{ roleId: "administrator" }]);
     const target = await player("rbac_target");
     // Nobody acts on the Owner.
-    expect((await admin.json("POST", `/api/admin/users/${o.userId}/suspend`, { days: 1, reason: "no" }, admin.h)).status).toBe(403);
+    expect((await admin.json("POST", `/api/admin/users/${o.userId}/suspend`, { days: 1, reason: "Not allowed" }, admin.h)).status).toBe(403);
     expect((await admin.json("POST", `/api/admin/staff/${o.userId}/assignments`, { roleId: "moderator" }, admin.h)).status).toBe(403);
     // Nobody changes their own access, and the Owner role cannot be assigned through the API.
     expect((await admin.json("POST", `/api/admin/staff/${admin.userId}/assignments`, { roleId: "moderator" }, admin.h)).status).toBe(403);
