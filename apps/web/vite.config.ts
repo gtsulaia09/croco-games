@@ -25,6 +25,10 @@ function cspFor(env: Record<string, string>): string {
     scriptSrc.push("https://challenges.cloudflare.com");
     frameSrc.push("https://challenges.cloudflare.com");
   }
+  // Cloudflare Web Analytics (cookieless, enabled for the domain in the Cloudflare dashboard): its
+  // beacon is injected by Cloudflare's edge and reports to cloudflareinsights.com.
+  scriptSrc.push("https://static.cloudflareinsights.com");
+  connect.push("https://cloudflareinsights.com");
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
