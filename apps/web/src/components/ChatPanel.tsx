@@ -80,6 +80,7 @@ export function ChatPanel({
   className = "",
   canReport = true,
   onClose,
+  voice,
 }: {
   messages: ChatMessage[];
   onSend(text: string): void;
@@ -94,6 +95,8 @@ export function ChatPanel({
   className?: string;
   canReport?: boolean;
   onClose?: () => void;
+  /** Voice channel controls shown above the messages (table chats only). */
+  voice?: ReactNode;
 }) {
   const t = useT();
   const [text, setText] = useState("");
@@ -180,6 +183,8 @@ export function ChatPanel({
           )}
         </div>
       </div>
+
+      {voice}
 
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 flex flex-col gap-2 text-sm [&>*]:shrink-0" aria-live="polite">
         {visible.map((m) =>

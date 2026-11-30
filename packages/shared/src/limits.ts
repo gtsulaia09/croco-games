@@ -26,6 +26,8 @@ export const LIMITS = {
   report: { detailsMax: 500, perDay: 10 },
   ws: {
     maxFrameBytes: 4096,
+    /** Voice signaling frames carry SDP (offers / answers) and may be larger. */
+    voiceMaxFrameBytes: 28 * 1024,
     lobbyMaxFrameBytes: 1024,
     ticketTtlMs: 30_000,
     msgBurst: 20,
@@ -33,6 +35,8 @@ export const LIMITS = {
     heartbeatMs: 25_000,
     idleTimeoutMs: 75_000,
     maxSocketsPerRoom: 20,
+    /** Voice signaling operations (join, publish, pull, …) per member per minute. */
+    voiceOpsPerMinute: 60,
     processedActionIds: 256,
   },
   room: {

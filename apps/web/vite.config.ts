@@ -58,7 +58,7 @@ function securityHeaders(env: Record<string, string>, deployment: string): Plugi
         "  X-Content-Type-Options: nosniff",
         "  X-Frame-Options: DENY",
         "  Referrer-Policy: strict-origin-when-cross-origin",
-        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
         "  Cross-Origin-Opener-Policy: same-origin-allow-popups",
         "  Cross-Origin-Resource-Policy: same-origin",
         "/assets/*",

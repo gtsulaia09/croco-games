@@ -94,7 +94,7 @@ for (const f of files.filter((p) => norm(p).startsWith("apps/web/"))) {
 // 5. Built bundle scan
 const dist = join(ROOT, "apps/web/dist");
 if (existsSync(dist)) {
-  const FORBIDDEN_IN_BUNDLE = [/MFA_ENCRYPTION_KEY/, /RECOVERY_CODE_PEPPER/, /IP_HASH_KEY/, /ADMIN_FIREBASE_UID/, /TURNSTILE_SECRET/, /-----BEGIN/, /"d"\s*:\s*"[A-Za-z0-9_-]{40,}"/, /\.map$/];
+  const FORBIDDEN_IN_BUNDLE = [/MFA_ENCRYPTION_KEY/, /RECOVERY_CODE_PEPPER/, /IP_HASH_KEY/, /ADMIN_FIREBASE_UID/, /TURNSTILE_SECRET/, /REALTIME_SFU_APP_TOKEN/, /REALTIME_TURN_KEY_TOKEN/, /REALTIME_ANALYTICS_TOKEN/, /-----BEGIN/, /"d"\s*:\s*"[A-Za-z0-9_-]{40,}"/, /\.map$/];
   const assetsDir = join(dist, "assets");
   const maps = existsSync(assetsDir)
     ? readdirSync(assetsDir, { withFileTypes: true }).filter((d) => d.name.endsWith(".map")).map((d) => join(assetsDir, d.name))

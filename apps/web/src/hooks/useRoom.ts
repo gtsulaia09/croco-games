@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage } from "@croco/shared/client";
+import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage, VoiceRights, VoiceRoomState } from "@croco/shared/client";
 import { TicketSocket, type SocketStatus } from "../lib/socket";
+import type { VoiceServerMessage, VoiceSignaling } from "../voice/types";
 
 export interface GameFrame {
   rev: number;
@@ -13,12 +14,16 @@ export interface GameFrame {
 export interface RoomConnection {
   status: SocketStatus;
   closeCode: number | null;
-  you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; canManage: boolean; muted: boolean } | null;
+  you: { userId: string; seat: number | null; spectator: boolean; isHost: boolean; canManage: boolean; muted: boolean; voice?: VoiceRights } | null;
   room: RoomSnapshot | null;
   chat: ChatMessage[];
   game: GameFrame | null;
   result: MatchResult | null;
   lastError: string | null;
+  /** Voice chat state of the room; null = voice is not available on this server. */
+  voice: VoiceRoomState | null;
+  /** The room socket as voice signaling (stable for the room's lifetime). */
+  voiceSignaling: VoiceSignaling;
   send(msg: Record<string, unknown>): void;
   act(action: Record<string, unknown>): void;
   clearResult(): void;
@@ -33,16 +38,32 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
   const [game, setGame] = useState<GameFrame | null>(null);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [voice, setVoice] = useState<VoiceRoomState | null>(null);
   const socketRef = useRef<TicketSocket<ServerRoomMessage> | null>(null);
   const revRef = useRef(0);
+  const voiceListeners = useRef(new Set<(m: VoiceServerMessage) => void>());
+  const [voiceSignaling] = useState<VoiceSignaling>(() => ({
+    send: (msg) => socketRef.current?.send(msg) ?? "",
+    subscribe: (fn) => {
+      voiceListeners.current.add(fn);
+      return () => voiceListeners.current.delete(fn);
+    },
+  }));
 
   useEffect(() => {
     const socket = new TicketSocket<ServerRoomMessage>(
       `/api/rooms/${roomId}/ticket`,
       `/api/rooms/${roomId}/ws`,
       (msg) => {
+        if (msg.type === "voice.joined" || msg.type === "voice.sdp" || msg.type === "voice.ended" || msg.type === "error" || msg.type === "ack") {
+          for (const fn of [...voiceListeners.current]) fn(msg);
+        }
         switch (msg.type) {
+          case "voice.state":
+            setVoice(msg.voice);
+            break;
           case "hello":
+            setVoice(msg.voice ?? null);
             setYou(msg.you);
             setRoom(msg.room);
             setChat(msg.chat);
@@ -71,6 +92,8 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             setResult(msg.result);
             break;
           case "error":
+            // Voice errors are shown by the voice controls, not the room banner.
+            if (msg.code.startsWith("voice_")) break;
             setLastError(msg.code);
             setTimeout(() => setLastError((e) => (e === msg.code ? null : e)), 4000);
             break;
@@ -99,5 +122,5 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
     socketRef.current?.send({ type: "game.action", rev: revRef.current, action });
   }, []);
 
-  return { status, closeCode, you, room, chat, game, result, lastError, send, act, clearResult: () => setResult(null) };
+  return { status, closeCode, you, room, chat, game, result, lastError, voice, voiceSignaling, send, act, clearResult: () => setResult(null) };
 }

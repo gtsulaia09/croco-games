@@ -33,6 +33,17 @@ export interface Env {
   ADMIN_BOOTSTRAP_EMAIL?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_SITE_KEY?: string;
+  /**
+   * Room voice chat (Cloudflare Realtime). All optional: without the SFU app id + token voice stays
+   * hidden and disabled. Set with `wrangler secret put …` — never in Git, never sent to browsers.
+   */
+  REALTIME_SFU_APP_ID?: string;
+  REALTIME_SFU_APP_TOKEN?: string;
+  REALTIME_TURN_KEY_ID?: string;
+  REALTIME_TURN_KEY_TOKEN?: string;
+  /** Optional: Cloudflare account id + an "Account Analytics: Read" token to correct the usage estimate. */
+  REALTIME_ANALYTICS_ACCOUNT_ID?: string;
+  REALTIME_ANALYTICS_TOKEN?: string;
 }
 
 export type Environment = "development" | "test" | "staging" | "demo" | "production";

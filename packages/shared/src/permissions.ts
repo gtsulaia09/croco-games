@@ -106,10 +106,10 @@ export const PERMISSIONS = [
   P("chat.mini_celebrations", "chat", { scopable: true, planned: true }),
   P("cosmetics.personal_card_collection", "appearance", { planned: true }),
   // Voice chat moderation
-  P("voice.moderate", "voice", { scopable: true, planned: true }),
-  P("voice.mute_players", "voice", { scopable: true, planned: true }),
-  P("voice.remove_players", "voice", { scopable: true, planned: true }),
-  P("voice.manage_settings", "voice", { scopable: true, planned: true }),
+  P("voice.moderate", "voice", { scopable: true }),
+  P("voice.mute_players", "voice", { scopable: true }),
+  P("voice.remove_players", "voice", { scopable: true }),
+  P("voice.manage_settings", "voice", { scopable: true }),
 ] as const satisfies readonly PermissionDef[];
 
 export type Permission = (typeof PERMISSIONS)[number]["key"];

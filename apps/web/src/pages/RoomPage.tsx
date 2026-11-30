@@ -15,6 +15,8 @@ import { GameStage } from "../games/ui/GameStage";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
 import { GameClockStrip } from "../components/GameClock";
+import { VoicePanel, VoiceQuickButton } from "../components/VoicePanel";
+import { useVoice } from "../voice/store";
 
 export function seatName(seats: SeatInfo[], seat: number, t: TFunction): string {
   const s = seats[seat];
@@ -63,6 +65,19 @@ export default function RoomPage() {
   useEffect(() => {
     if (conn.closeCode === WS_CLOSE.roomClosed || conn.closeCode === WS_CLOSE.kicked) void refresh();
   }, [conn.closeCode, refresh]);
+
+  // Voice chat: bound to this room's socket; leaving the page stops every track.
+  const myId = conn.you?.userId;
+  useEffect(() => {
+    if (!myId) return;
+    useVoice.getState().bind(roomId, myId, conn.voiceSignaling);
+  }, [roomId, myId, conn.voiceSignaling]);
+  useEffect(() => () => useVoice.getState().unbind(), [roomId]);
+  const voiceRights = conn.you?.isHost ? { manageRoom: true, mute: true, remove: true } : (conn.you?.voice ?? null);
+  const voiceKey = JSON.stringify(voiceRights);
+  useEffect(() => {
+    useVoice.getState().setRoom(conn.status === "closed" ? null : conn.voice, voiceKey === "null" ? null : (JSON.parse(voiceKey) as typeof voiceRights));
+  }, [conn.voice, conn.status, voiceKey, myId]);
 
   if (!/^r_[A-Za-z0-9]{16,32}$/.test(roomId)) return <ErrorText error="not_found" />;
 
@@ -151,6 +166,7 @@ export default function RoomPage() {
               <UserPlus size={14} /> <span className="hidden sm:inline">{t("room.invite")}</span>
             </button>
           )}
+          <VoiceQuickButton />
           {inMatch ? (
             <GameChatContext.Provider value={{ open: chatWindow, unread, toggle: toggleChatWindow }}>
               <GameChatButton />
@@ -193,6 +209,7 @@ export default function RoomPage() {
               myUserId={you.userId}
               roomId={room.id}
               onClose={closeChatWindow}
+              voice={conn.voice ? <VoicePanel /> : undefined}
               onSend={(text) => conn.send({ type: "chat.send", text })}
             />
           </ChatWindow>
@@ -214,6 +231,7 @@ export default function RoomPage() {
               muted={you.muted}
               myUserId={you.userId}
               roomId={room.id}
+              voice={conn.voice ? <VoicePanel /> : undefined}
               onSend={(text) => conn.send({ type: "chat.send", text })}
             />
           </div>

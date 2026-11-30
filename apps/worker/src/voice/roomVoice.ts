@@ -1,0 +1,552 @@
+/**
+ * Voice chat of one room, driven by RoomDO. The room's authenticated WebSocket carries the
+ * signaling; this class checks every request (membership, room voice switch, spectators,
+ * moderation, the monthly budget) and talks to Cloudflare Realtime on the member's behalf.
+ *
+ * Isolation: a browser never names an SFU session or track. It asks for "the microphone of room
+ * member X"; the room resolves that to the SFU track of X's session in THIS room. Leaving, being
+ * kicked, being removed from voice, the room closing, voice being switched off and the budget
+ * running out all end the session server-side: its tracks are force-closed at the SFU and its TURN
+ * credential is revoked. Audio never passes through the Durable Object, D1 or HTTP.
+ */
+import { SlidingWindowCounter } from "@croco/security";
+import {
+  estimateVoiceBytes,
+  LIMITS,
+  VOICE,
+  type ClientRoomMessage,
+  type PublicUser,
+  type ServerRoomMessage,
+  type VoiceEndReason,
+  type VoiceRights,
+  type VoiceRoomState,
+} from "@croco/shared";
+import { appendAudit } from "../audit";
+import type { Env } from "../env";
+import { loadStaffAccess } from "../staff/access";
+import { addVoiceUsage, markProviderBlocked, maybeRefreshMeasuredUsage, voiceGate, voiceSessionDelete, voiceSessionUpsert, type VoiceGate } from "./quota";
+import { RealtimeClient, RealtimeError, voiceConfig, type VoiceConfig } from "./realtime";
+
+export interface VoiceMember {
+  sessionId: string;
+  turnUsername: string | null;
+  joinedAt: number;
+  /** Egress has been counted up to this moment. */
+  accountedAt: number;
+  publishMid: string | null;
+  trackName: string | null;
+  micOn: boolean;
+  /** Increases with every publish (a re-published microphone is a new SFU track). */
+  publishGen: number;
+  /** Pulled transceiver mid → "<publisher userId>|<publisher sessionId>|<publishGen>". */
+  pulled: Record<string, string>;
+  /** An SFU offer is waiting for the browser's answer. */
+  pendingAnswer: boolean;
+}
+
+/** Persisted with the room (survives hibernation). */
+export interface VoiceData {
+  enabled: boolean;
+  spectators: boolean;
+  members: Record<string, VoiceMember>;
+  serverMuted: string[];
+  removed: string[];
+  pendingBytes: number;
+  pendingSeconds: number;
+  tickAt: number | null;
+}
+
+export function emptyVoiceData(): VoiceData {
+  return { enabled: true, spectators: false, members: {}, serverMuted: [], removed: [], pendingBytes: 0, pendingSeconds: 0, tickAt: null };
+}
+
+export type VoiceClientMessage = Extract<ClientRoomMessage, { type: `voice.${string}` }>;
+export const isVoiceMessage = (m: ClientRoomMessage): m is VoiceClientMessage => m.type.startsWith("voice.");
+type WithoutSeq<T> = T extends unknown ? Omit<T, "seq"> : never;
+type Outbound = WithoutSeq<ServerRoomMessage>;
+
+export interface VoiceRoomView {
+  id: string;
+  gameType: string;
+  hostId: string;
+  closed: boolean;
+  members: Record<string, { user: PublicUser; seat: number | null; spectator: boolean }>;
+}
+
+/** What RoomDO lends the voice controller. */
+export interface VoiceHost {
+  env: Env;
+  waitUntil(p: Promise<unknown>): void;
+  room(): VoiceRoomView | null;
+  data(): VoiceData;
+  save(): Promise<void>;
+  sendTo(userId: string, msg: Outbound): void;
+  broadcast(msg: Outbound): void;
+  systemChat(key: string, params: Record<string, string | number>): void;
+  scheduleAlarm(): Promise<void>;
+}
+
+interface StaffVoice extends VoiceRights {
+  /** May join voice even as a spectator (voice.moderate). */
+  join: boolean;
+  isOwner: boolean;
+}
+
+const NO_RIGHTS: StaffVoice = { manageRoom: false, mute: false, remove: false, join: false, isOwner: false };
+const GATE_CACHE_MS = 30_000;
+const TRACK_NAME = "mic";
+
+export class RoomVoice {
+  private readonly cfg: VoiceConfig | null;
+  private readonly client: RealtimeClient | null;
+  private gate: { at: number; value: VoiceGate } | null = null;
+  private staffCache = new Map<string, { at: number; value: StaffVoice }>();
+  private locks = new Map<string, Promise<unknown>>();
+  private limiter = new SlidingWindowCounter(LIMITS.ws.voiceOpsPerMinute, 60_000);
+
+  constructor(
+    private readonly host: VoiceHost,
+    fetcher?: typeof fetch,
+  ) {
+    this.cfg = voiceConfig(host.env);
+    this.client = this.cfg ? new RealtimeClient(this.cfg, fetcher) : null;
+  }
+
+  get configured(): boolean {
+    return this.client !== null;
+  }
+
+  // ───────────────────────────── state for clients ─────────────────────────────
+
+  /** Refreshes the cached global gate (settings + monthly budget). */
+  async refreshGate(force = false): Promise<VoiceGate | null> {
+    if (!this.configured) return null;
+    if (!force && this.gate && Date.now() - this.gate.at < GATE_CACHE_MS) return this.gate.value;
+    // Forced refreshes (joins, the minute tick) also re-read the settings: the switch acts at once.
+    const value = await voiceGate(this.host.env, Date.now(), force);
+    this.gate = { at: Date.now(), value };
+    return value;
+  }
+
+  /** Room voice state for every member; null when voice is not set up on this server. */
+  state(): VoiceRoomState | null {
+    if (!this.configured) return null;
+    const v = this.host.data();
+    const gate = this.gate?.value ?? null;
+    return {
+      blocked: gate?.blocked ?? (v.enabled ? null : "room_disabled"),
+      resetsAt: gate?.blocked === "quota" ? gate.resetsAt : null,
+      roomEnabled: v.enabled,
+      spectators: v.spectators,
+      participants: Object.entries(v.members).flatMap(([userId, m]) => {
+        const user = this.host.room()?.members[userId]?.user;
+        if (!user) return [];
+        return [{
+        userId,
+        user,
+        publishing: m.publishMid !== null,
+        micOn: m.micOn && m.publishMid !== null,
+        serverMuted: v.serverMuted.includes(userId),
+        }];
+      }),
+    };
+  }
+
+  broadcastState(): void {
+    const voice = this.state();
+    if (voice) this.host.broadcast({ type: "voice.state", voice });
+  }
+
+  /** Viewer's moderation rights (UI hints; every action is re-checked with fresh data). */
+  async rightsFor(userId: string): Promise<VoiceRights> {
+    const room = this.host.room();
+    if (!room || !this.configured) return { manageRoom: false, mute: false, remove: false };
+    if (room.hostId === userId) return { manageRoom: true, mute: true, remove: true };
+    const s = await this.staffRights(userId, true);
+    return { manageRoom: s.manageRoom, mute: s.mute, remove: s.remove };
+  }
+
+  private async staffRights(userId: string, cached: boolean): Promise<StaffVoice> {
+    const room = this.host.room();
+    const user = room?.members[userId]?.user;
+    if (!room || !user || (!user.badges.admin && !user.badges.moderator)) return NO_RIGHTS;
+    const hit = this.staffCache.get(userId);
+    if (cached && hit && Date.now() - hit.at < 60_000) return hit.value;
+    let value = NO_RIGHTS;
+    try {
+      const access = await loadStaffAccess(this.host.env.DB, userId);
+      const g = room.gameType;
+      const moderate = access.can("voice.moderate", g);
+      value = {
+        manageRoom: moderate || access.can("voice.manage_settings", g),
+        mute: access.can("voice.mute_players", g),
+        remove: access.can("voice.remove_players", g),
+        join: moderate,
+        isOwner: access.isOwner,
+      };
+    } catch {
+      value = NO_RIGHTS; // fail closed
+    }
+    this.staffCache.set(userId, { at: Date.now(), value });
+    return value;
+  }
+
+  // ───────────────────────────── requests ─────────────────────────────
+
+  /** Handles one voice message of a current member. Returns an error code or null. */
+  async handle(userId: string, msg: VoiceClientMessage): Promise<string | null> {
+    if (!this.client) return "voice_unavailable";
+    if (msg.type !== "voice.leave") {
+      if (this.limiter.isLimited(userId)) return "rate_limited";
+      this.limiter.hit(userId);
+    }
+    // One voice operation per member at a time: the SFU needs each SDP exchange to finish first.
+    const prev = this.locks.get(userId) ?? Promise.resolve();
+    const run = prev.catch(() => undefined).then(() => this.dispatch(userId, msg));
+    this.locks.set(userId, run);
+    try {
+      return await run;
+    } finally {
+      if (this.locks.get(userId) === run) this.locks.delete(userId);
+    }
+  }
+
+  private member(userId: string) {
+    const room = this.host.room();
+    if (!room || room.closed) return null;
+    return room.members[userId] ?? null;
+  }
+
+  private async dispatch(userId: string, msg: VoiceClientMessage): Promise<string | null> {
+    const client = this.client!;
+    const v = this.host.data();
+    if (!this.member(userId)) return "not_in_room";
+    try {
+      switch (msg.type) {
+        case "voice.join":
+          return await this.join(userId, msg.id, client);
+        case "voice.leave":
+          await this.end(userId, "left");
+          return null;
+        case "voice.publish": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (v.serverMuted.includes(userId)) return "voice_server_muted";
+          if (m.publishMid !== null || m.pendingAnswer) return "invalid_state";
+          const answer = await client.publish(m.sessionId, msg.sdp, msg.mid, TRACK_NAME);
+          if (v.members[userId] !== m) return "voice_not_joined";
+          this.accrue(Date.now());
+          m.publishMid = msg.mid;
+          m.trackName = TRACK_NAME;
+          m.publishGen += 1;
+          m.micOn = true;
+          await this.host.save();
+          this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "answer", sdp: answer });
+          this.broadcastState();
+          return null;
+        }
+        case "voice.pull": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (m.pendingAnswer) return "voice_busy";
+          const key = (t: string) => `${t}|${v.members[t]!.sessionId}|${v.members[t]!.publishGen}`;
+          const live = new Set(Object.keys(v.members).filter((t) => v.members[t]!.publishMid).map(key));
+          // Forget pulls of tracks that no longer exist (their publisher left or was muted).
+          for (const [mid, k] of Object.entries(m.pulled)) if (!live.has(k)) delete m.pulled[mid];
+          const already = new Set(Object.values(m.pulled));
+          // Each live track at most once per member: pulling a track twice would double its egress.
+          const targets = [...new Set(msg.userIds)].filter((t) => t !== userId && v.members[t]?.publishMid && v.members[t]?.trackName && !already.has(key(t)));
+          if (targets.length === 0) return "voice_no_tracks";
+          const bySession = new Map(targets.map((t) => [v.members[t]!.sessionId, t]));
+          const res = await client.pull(
+            m.sessionId,
+            targets.map((t) => ({ sessionId: v.members[t]!.sessionId, trackName: v.members[t]!.trackName! })),
+          );
+          if (v.members[userId] !== m) return "voice_not_joined";
+          if (!res.offer) return "voice_failed";
+          const tracks: Array<{ userId: string; mid: string }> = [];
+          for (const t of res.mids) {
+            const owner = bySession.get(t.sessionId);
+            if (!owner) continue;
+            m.pulled[t.mid] = key(owner);
+            tracks.push({ userId: owner, mid: t.mid });
+          }
+          m.pendingAnswer = true;
+          await this.host.save();
+          this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "offer", sdp: res.offer, tracks });
+          return null;
+        }
+        case "voice.answer": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (!m.pendingAnswer) return "invalid_state";
+          await client.renegotiate(m.sessionId, msg.sdp);
+          m.pendingAnswer = false;
+          await this.host.save();
+          return null;
+        }
+        case "voice.close": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (m.pendingAnswer) return "voice_busy";
+          const mids = msg.mids.filter((mid) => mid in m.pulled);
+          if (mids.length === 0) {
+            // Already forgotten on the server (the publisher left): nothing to close at the SFU.
+            this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "answer", sdp: "" });
+            return null;
+          }
+          const answer = await client.closeTracks(m.sessionId, mids, msg.sdp);
+          if (v.members[userId] !== m) return "voice_not_joined";
+          for (const mid of mids) delete m.pulled[mid];
+          await this.host.save();
+          if (answer) this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "answer", sdp: answer });
+          else return "voice_failed";
+          return null;
+        }
+        case "voice.mic": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (msg.on && v.serverMuted.includes(userId)) return "voice_server_muted";
+          m.micOn = msg.on;
+          await this.host.save();
+          this.broadcastState();
+          return null;
+        }
+        case "voice.moderate":
+          return await this.moderate(userId, msg.userId, msg.action);
+        case "voice.room":
+          return await this.roomSwitch(userId, msg.enabled, msg.spectators);
+      }
+    } catch (e) {
+      return this.fail(userId, e);
+    }
+  }
+
+  private async fail(userId: string, e: unknown): Promise<string> {
+    if (e instanceof RealtimeError) {
+      console.warn(JSON.stringify({ level: "warn", msg: "voice_realtime_error", kind: e.kind, detail: e.detail, room: this.host.room()?.id }));
+      if (e.kind === "quota") {
+        // Cloudflare refused for billing / quota reasons: same as a used-up budget.
+        await markProviderBlocked(this.host.env.DB, Date.now()).catch(() => undefined);
+        await this.refreshGate(true).catch(() => undefined);
+        await this.endAll("quota");
+        return "voice_quota";
+      }
+      return "voice_failed";
+    }
+    console.error(JSON.stringify({ level: "error", msg: "voice_error", user: userId, error: String(e).slice(0, 200) }));
+    return "voice_failed";
+  }
+
+  private async join(userId: string, requestId: string, client: RealtimeClient): Promise<string | null> {
+    const v = this.host.data();
+    const room = this.host.room()!;
+    const member = room.members[userId]!;
+    if (v.removed.includes(userId)) return "voice_removed";
+    if (!v.enabled) return "voice_room_disabled";
+    if ((member.spectator || member.seat === null) && !v.spectators && !(await this.staffRights(userId, false)).join) return "voice_not_allowed";
+    const gate = await this.refreshGate(true);
+    if (!gate || gate.blocked) {
+      this.broadcastState();
+      return gate?.blocked === "quota" ? "voice_quota" : gate?.blocked === "disabled" ? "voice_disabled" : "voice_unavailable";
+    }
+    // A rejoin replaces the old session silently (the browser already dropped it).
+    if (v.members[userId]) await this.end(userId, "replaced", { chat: false, notify: false });
+    if (Object.keys(v.members).length >= VOICE.maxParticipants) return "voice_full";
+
+    const sessionId = await client.newSession();
+    // An SFU session without tracks costs nothing and expires on its own if this fails.
+    const ice = await client.iceServers(VOICE.turnTtlSeconds);
+    // The member may have left, been removed, or the room closed while Cloudflare answered.
+    const still = this.member(userId);
+    if (!still || v.removed.includes(userId) || !v.enabled || v.members[userId]) {
+      if (ice.turnUsername) this.host.waitUntil(client.revokeTurn(ice.turnUsername).catch(() => undefined));
+      return still ? "voice_not_allowed" : "not_in_room";
+    }
+    const now = Date.now();
+    this.accrue(now);
+    v.members[userId] = { sessionId, turnUsername: ice.turnUsername, joinedAt: now, accountedAt: now, publishMid: null, trackName: null, micOn: false, publishGen: 0, pulled: {}, pendingAnswer: false };
+    if (v.tickAt === null) v.tickAt = now + VOICE.tickMs;
+    this.host.systemChat("voice_joined", { name: member.user.username });
+    await this.host.save();
+    this.host.waitUntil(voiceSessionUpsert(this.host.env.DB, userId, room.id, now).run().catch(() => undefined));
+    // Credentials go to this member's own socket only.
+    this.host.sendTo(userId, { type: "voice.joined", id: requestId, iceServers: ice.iceServers, expiresAt: now + VOICE.turnTtlSeconds * 1000 });
+    this.broadcastState();
+    await this.host.scheduleAlarm();
+    return null;
+  }
+
+  private async moderate(actorId: string, targetId: string, action: "mute" | "unmute" | "remove"): Promise<string | null> {
+    const room = this.host.room()!;
+    const v = this.host.data();
+    const target = room.members[targetId];
+    if (!target || targetId === actorId) return "invalid_target";
+    const isHost = room.hostId === actorId;
+    const staff = await this.staffRights(actorId, false);
+    const allowed = action === "remove" ? staff.remove : staff.mute;
+    if (!isHost && !allowed) return "forbidden";
+    const targetStaff = target.user.badges.admin || target.user.badges.moderator;
+    // A table host acts on players only; staff never on administrators (except the Owner).
+    if (targetStaff && !allowed) return "forbidden";
+    if (target.user.badges.admin && !staff.isOwner) return "forbidden";
+    const name = target.user.username;
+    if (action === "mute") {
+      if (!v.serverMuted.includes(targetId)) v.serverMuted.push(targetId);
+      const m = v.members[targetId];
+      if (m?.publishMid) {
+        this.accrue(Date.now());
+        const mid = m.publishMid;
+        m.publishMid = null;
+        m.trackName = null;
+        this.host.waitUntil(this.client!.forceClose(m.sessionId, [mid]).catch(() => undefined));
+      }
+      if (m) m.micOn = false;
+      this.host.systemChat("voice_server_muted", { name });
+    } else if (action === "unmute") {
+      v.serverMuted = v.serverMuted.filter((u) => u !== targetId);
+      this.host.systemChat("voice_server_unmuted", { name });
+    } else {
+      if (!v.removed.includes(targetId)) v.removed.push(targetId);
+      await this.end(targetId, "removed", { chat: false });
+      this.host.systemChat("voice_removed", { name });
+    }
+    await this.host.save();
+    this.broadcastState();
+    if (!isHost) this.host.waitUntil(appendAudit(this.host.env, { actorId, action: `voice.${action}`, targetType: "user", targetId, details: { roomId: room.id, game: room.gameType } }).catch(() => undefined));
+    return null;
+  }
+
+  private async roomSwitch(actorId: string, enabled: boolean | undefined, spectators: boolean | undefined): Promise<string | null> {
+    const room = this.host.room()!;
+    const v = this.host.data();
+    const isHost = room.hostId === actorId;
+    const staff = await this.staffRights(actorId, false);
+    if (!isHost && !staff.manageRoom) return "forbidden";
+    if (enabled !== undefined && enabled !== v.enabled) {
+      v.enabled = enabled;
+      this.host.systemChat(enabled ? "voice_room_on" : "voice_room_off", {});
+      if (!enabled) await this.endAll("room_disabled");
+    }
+    if (spectators !== undefined && spectators !== v.spectators) {
+      v.spectators = spectators;
+      if (!spectators) {
+        for (const uid of Object.keys(v.members)) {
+          const m = room.members[uid];
+          if (m && (m.spectator || m.seat === null) && !(await this.staffRights(uid, false)).join) await this.end(uid, "not_allowed");
+        }
+      }
+    }
+    await this.host.save();
+    this.broadcastState();
+    if (!isHost) this.host.waitUntil(appendAudit(this.host.env, { actorId, action: "voice.room_settings", targetType: "room", targetId: room.id, details: { enabled: enabled ?? null, spectators: spectators ?? null } }).catch(() => undefined));
+    return null;
+  }
+
+  // ───────────────────────────── revocation ─────────────────────────────
+
+  /**
+   * Ends a member's voice session: counts its usage, force-closes its SFU tracks, revokes its TURN
+   * credential and tells the member. Safe to call for members without voice.
+   */
+  async end(userId: string, reason: VoiceEndReason, opts: { chat?: boolean; notify?: boolean } = {}): Promise<void> {
+    const v = this.host.data();
+    const m = v.members[userId];
+    if (!m) return;
+    const now = Date.now();
+    this.accrue(now);
+    delete v.members[userId];
+    const client = this.client;
+    if (client) {
+      const mids = [...(m.publishMid ? [m.publishMid] : []), ...Object.keys(m.pulled)];
+      this.host.waitUntil(client.forceClose(m.sessionId, mids).catch(() => undefined));
+      if (m.turnUsername) this.host.waitUntil(client.revokeTurn(m.turnUsername).catch(() => undefined));
+    }
+    const room = this.host.room();
+    if (room) this.host.waitUntil(voiceSessionDelete(this.host.env.DB, userId, room.id).run().catch(() => undefined));
+    if (opts.notify !== false) this.host.sendTo(userId, { type: "voice.ended", reason });
+    const name = room?.members[userId]?.user.username;
+    if (opts.chat !== false && name) this.host.systemChat("voice_left", { name });
+    if (Object.keys(v.members).length === 0) {
+      v.tickAt = null;
+      await this.flush(now);
+    }
+    await this.host.save();
+    this.broadcastState();
+  }
+
+  async endAll(reason: VoiceEndReason): Promise<void> {
+    for (const uid of Object.keys(this.host.data().members)) await this.end(uid, reason, { chat: false });
+  }
+
+  // ───────────────────────────── accounting ─────────────────────────────
+
+  /**
+   * Counts egress up to `now`: every member receives the streams of all other publishing members
+   * (counted whether or not their browser actually pulled them, and while muted — conservative).
+   */
+  accrue(now: number): void {
+    const v = this.host.data();
+    const entries = Object.entries(v.members);
+    const publishers = entries.filter(([, m]) => m.publishMid !== null).map(([u]) => u);
+    for (const [uid, m] of entries) {
+      const ms = Math.max(0, now - m.accountedAt);
+      const streams = publishers.filter((p) => p !== uid).length;
+      v.pendingBytes += estimateVoiceBytes(streams, ms);
+      v.pendingSeconds += ms / 1000;
+      m.accountedAt = now;
+    }
+  }
+
+  private async flush(now: number): Promise<void> {
+    const v = this.host.data();
+    if (v.pendingBytes <= 0 && v.pendingSeconds <= 0) return;
+    const bytes = v.pendingBytes;
+    const seconds = v.pendingSeconds;
+    try {
+      await addVoiceUsage(this.host.env.DB, now, bytes, seconds);
+      v.pendingBytes = Math.max(0, v.pendingBytes - bytes);
+      v.pendingSeconds = Math.max(0, v.pendingSeconds - seconds);
+    } catch (e) {
+      // Kept for the next tick; the gate fails closed if D1 is unreadable.
+      console.error(JSON.stringify({ level: "error", msg: "voice_usage_flush_failed", error: String(e).slice(0, 200) }));
+    }
+  }
+
+  /** Next alarm time for the voice tick (null = none needed). */
+  nextTick(): number | null {
+    const v = this.host.data();
+    return Object.keys(v.members).length > 0 ? (v.tickAt ?? Date.now() + VOICE.tickMs) : null;
+  }
+
+  /**
+   * The minute tick (from RoomDO.alarm): writes usage, refreshes the live-session list, re-checks
+   * the global switch and the budget, and ends every session once voice must stop.
+   */
+  async tick(now = Date.now()): Promise<void> {
+    const v = this.host.data();
+    const room = this.host.room();
+    if (!room || v.tickAt === null || v.tickAt > now) return;
+    const uids = Object.keys(v.members);
+    if (uids.length === 0) {
+      v.tickAt = null;
+      await this.flush(now);
+      await this.host.save();
+      return;
+    }
+    this.accrue(now);
+    await this.flush(now);
+    v.tickAt = now + VOICE.tickMs;
+    this.host.waitUntil(this.host.env.DB.batch(uids.map((u) => voiceSessionUpsert(this.host.env.DB, u, room.id, now))).catch(() => undefined));
+    if (this.cfg) this.host.waitUntil(maybeRefreshMeasuredUsage(this.host.env, this.cfg, now).catch(() => undefined));
+    const before = this.gate?.value.blocked ?? null;
+    const gate = await this.refreshGate(true);
+    await this.host.save();
+    // A D1 hiccup ("unavailable") blocks new joins but does not cut running calls.
+    if (gate?.blocked === "quota" || gate?.blocked === "disabled") {
+      await this.endAll(gate.blocked);
+    } else if ((gate?.blocked ?? null) !== before) {
+      this.broadcastState();
+    }
+  }
+}

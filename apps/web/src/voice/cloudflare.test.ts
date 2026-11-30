@@ -1,0 +1,253 @@
+import { describe, expect, it, vi } from "vitest";
+import type { VoiceParticipantDto } from "@croco/shared/client";
+import { CloudflareVoiceSession, withOpusDtx } from "./cloudflare";
+import type { VoiceServerMessage, VoiceSessionEvents, VoiceSignaling } from "./types";
+
+// ── fakes (no browser APIs in the node test environment) ──
+
+class FakeTrack {
+  readonly kind = "audio";
+  stopped = false;
+  enabled = true;
+  stop() {
+    this.stopped = true;
+  }
+}
+
+class FakeStream {
+  constructor(private readonly tracks: FakeTrack[]) {}
+  getTracks() {
+    return this.tracks;
+  }
+  getAudioTracks() {
+    return this.tracks;
+  }
+}
+
+class FakeSender {
+  track: FakeTrack | null;
+  constructor(track: FakeTrack | null) {
+    this.track = track;
+  }
+  async replaceTrack(t: FakeTrack | null) {
+    this.track = t;
+  }
+  getParameters() {
+    return { encodings: [{}] } as unknown as RTCRtpSendParameters;
+  }
+  async setParameters() {}
+}
+
+class FakeTransceiver {
+  stopped = false;
+  readonly receiver = { track: new FakeTrack() };
+  constructor(
+    public mid: string,
+    public sender: FakeSender,
+  ) {}
+  stop() {
+    this.stopped = true;
+  }
+}
+
+class FakePc {
+  transceivers: FakeTransceiver[] = [];
+  closed = false;
+  connectionState = "new";
+  localDescription: { type: string; sdp: string } | null = null;
+  private listeners = new Map<string, Array<(e: unknown) => void>>();
+  addEventListener(type: string, fn: (e: unknown) => void) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+  }
+  emit(type: string, e: unknown = {}) {
+    for (const fn of this.listeners.get(type) ?? []) fn(e);
+  }
+  addTransceiver(track: FakeTrack) {
+    const t = new FakeTransceiver(String(this.transceivers.length), new FakeSender(track));
+    this.transceivers.push(t);
+    return t;
+  }
+  getTransceivers() {
+    return this.transceivers;
+  }
+  async createOffer() {
+    return { type: "offer", sdp: "v=0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10\r\n" };
+  }
+  async createAnswer() {
+    return { type: "answer", sdp: "v=0\r\nanswer\r\n" };
+  }
+  async setLocalDescription(d: { type: string; sdp: string }) {
+    this.localDescription = d;
+  }
+  async setRemoteDescription() {}
+  async getStats() {
+    return new Map();
+  }
+  close() {
+    this.closed = true;
+  }
+}
+
+/** A fake room socket that answers voice requests like the server does. */
+function fakeServer() {
+  const listeners = new Set<(m: VoiceServerMessage) => void>();
+  const sent: Array<Record<string, unknown>> = [];
+  let n = 0;
+  const emit = (m: VoiceServerMessage) => [...listeners].forEach((fn) => fn(m));
+  const signaling: VoiceSignaling = {
+    send(msg) {
+      const id = `req${++n}xxxx`;
+      sent.push({ ...msg, id });
+      queueMicrotask(() => {
+        if (msg["type"] === "voice.join") emit({ type: "voice.joined", seq: n, id, iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], expiresAt: Date.now() + 1000 });
+        if (msg["type"] === "voice.publish") emit({ type: "voice.sdp", seq: n, id, sdpType: "answer", sdp: "v=0\r\nanswer\r\n" });
+        if (msg["type"] === "voice.pull") emit({ type: "voice.sdp", seq: n, id, sdpType: "offer", sdp: "v=0\r\noffer\r\n", tracks: (msg["userIds"] as string[]).map((u, i) => ({ userId: u, mid: String(10 + i) })) });
+        if (msg["type"] === "voice.answer") emit({ type: "ack", seq: n, id });
+      });
+      return id;
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+  return { signaling, sent, emit, listeners };
+}
+
+function makeSession() {
+  const server = fakeServer();
+  const pcs: FakePc[] = [];
+  const mics: FakeTrack[] = [];
+  const events: VoiceSessionEvents = { connection: vi.fn(), quality: vi.fn(), levels: vi.fn(), micError: vi.fn(), ended: vi.fn() };
+  const session = new CloudflareVoiceSession({
+    signaling: server.signaling,
+    deps: {
+      createPeerConnection: () => {
+        const pc = new FakePc();
+        pcs.push(pc);
+        return pc as unknown as RTCPeerConnection;
+      },
+      getUserMedia: async () => {
+        const t = new FakeTrack();
+        mics.push(t);
+        return new FakeStream([t]) as unknown as MediaStream;
+      },
+      audioContext: null,
+      createAudioElement: () => null,
+    },
+    events,
+    inputDeviceId: null,
+    outputDeviceId: null,
+    noiseSuppression: true,
+    volumes: {},
+    localMuted: [],
+  });
+  return { session, server, pcs, mics, events };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const participant = (userId: string, publishing: boolean): VoiceParticipantDto => ({
+  userId,
+  user: { id: userId, username: userId, avatar: "a01", badges: { admin: false, moderator: false } },
+  publishing,
+  micOn: publishing,
+  serverMuted: false,
+});
+
+describe("Cloudflare voice session", () => {
+  it("joins listen-only: no microphone is opened until the player switches it on", async () => {
+    const { session, server, mics } = makeSession();
+    await session.join();
+    expect(server.sent.map((m) => m["type"])).toEqual(["voice.join"]);
+    expect(mics).toHaveLength(0);
+    expect(session.micOn).toBe(false);
+    session.leave();
+  });
+
+  it("publishes the microphone on the first switch-on and asks Opus for DTX", async () => {
+    const { session, server, pcs, mics } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    const publish = server.sent.find((m) => m["type"] === "voice.publish")!;
+    expect(publish["mid"]).toBe("0");
+    expect(String(publish["sdp"])).toContain("usedtx=1");
+    expect(mics).toHaveLength(1);
+    expect(pcs[0]!.transceivers[0]!.sender.track).toBe(mics[0]);
+    session.leave();
+  });
+
+  it("switching the mic off stops the microphone track", async () => {
+    const { session, mics } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    await session.setMic(false);
+    expect(mics[0]!.stopped).toBe(true);
+    expect(session.micOn).toBe(false);
+    session.leave();
+  });
+
+  it("stops every microphone track and closes the connection on leave", async () => {
+    const { session, server, pcs, mics, events } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    session.leave();
+    expect(mics[0]!.stopped).toBe(true);
+    expect(pcs[0]!.closed).toBe(true);
+    expect(server.sent.at(-1)!["type"]).toBe("voice.leave");
+    expect(server.listeners.size).toBe(0);
+    expect(events.ended).toHaveBeenCalledWith("left");
+  });
+
+  it("stops the microphone when the server ends the session (kick, quota, room closed)", async () => {
+    const { session, server, pcs, mics, events } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    server.emit({ type: "voice.ended", seq: 99, reason: "quota" });
+    expect(mics[0]!.stopped).toBe(true);
+    expect(pcs[0]!.closed).toBe(true);
+    expect(events.ended).toHaveBeenCalledWith("quota");
+    // The server already ended it: no voice.leave is sent back.
+    expect(server.sent.some((m) => m["type"] === "voice.leave")).toBe(false);
+  });
+
+  it("stops the microphone when the media connection fails", async () => {
+    const { session, pcs, mics, events } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    pcs[0]!.connectionState = "failed";
+    pcs[0]!.emit("connectionstatechange");
+    expect(mics[0]!.stopped).toBe(true);
+    expect(events.ended).toHaveBeenCalledWith("error");
+  });
+
+  it("pulls only other publishing members, by user id (never SFU ids)", async () => {
+    const { session, server } = makeSession();
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true), participant("u_b", false)], "me");
+    await flush();
+    await flush();
+    const pull = server.sent.find((m) => m["type"] === "voice.pull")!;
+    expect(pull["userIds"]).toEqual(["u_a"]);
+    expect(Object.keys(pull).sort()).toEqual(["id", "type", "userIds"]);
+    expect(server.sent.some((m) => m["type"] === "voice.answer")).toBe(true);
+    session.leave();
+  });
+
+  it("a microphone opened after leaving is stopped at once", async () => {
+    const { session, mics } = makeSession();
+    await session.join();
+    const pending = session.setMic(true);
+    session.leave();
+    await pending.catch(() => undefined);
+    expect(mics.every((t) => t.stopped)).toBe(true);
+  });
+});
+
+describe("withOpusDtx", () => {
+  it("adds usedtx=1 to the Opus fmtp line once", () => {
+    const sdp = "v=0\r\na=rtpmap:109 opus/48000/2\r\na=fmtp:109 minptime=10;useinbandfec=1\r\n";
+    const out = withOpusDtx(sdp);
+    expect(out).toContain("a=fmtp:109 minptime=10;useinbandfec=1;usedtx=1");
+    expect(withOpusDtx(out)).toBe(out);
+  });
+});

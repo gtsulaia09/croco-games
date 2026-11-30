@@ -43,6 +43,7 @@ import {
   type RoomVisibility,
   type SeatInfo,
   type ServerRoomMessage,
+  type VoiceRights,
   pickBotLine,
 } from "@croco/shared";
 import { securityEvent } from "../audit";
@@ -51,6 +52,7 @@ import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";
 import { finalizeMatch } from "../ratings";
 import { chatMutedUntil } from "../users";
+import { emptyVoiceData, isVoiceMessage, RoomVoice, type VoiceData } from "../voice/roomVoice";
 
 interface SeatData {
   seat: number;
@@ -94,6 +96,8 @@ interface RoomData {
   tickets: Record<string, { userId: string; exp: number }>;
   pwFails: Record<string, number[]>;
   lastHumanSeenAt: number;
+  /** Voice chat state (missing in rooms created before voice existed). */
+  voice?: VoiceData;
 }
 
 interface GameData {
@@ -150,6 +154,9 @@ export class RoomDO extends DurableObject<Env> {
   private buckets = new Map<WebSocket, TokenBucket>();
   private badFrames = new Map<WebSocket, number>();
   private chatLimiter = new SlidingWindowCounter(LIMITS.chat.burst, LIMITS.chat.perSeconds * 1000);
+  private readonly voice: RoomVoice;
+  /** Voice moderation rights per member, computed when their socket connects (UI hints only). */
+  private voiceRights = new Map<string, VoiceRights>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -161,6 +168,25 @@ export class RoomDO extends DurableObject<Env> {
     });
     // Client heartbeats are answered without waking the object (no billing, no CPU).
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"hb"}', '{"type":"hb_ack"}'));
+    this.voice = new RoomVoice({
+      env,
+      waitUntil: (p) => ctx.waitUntil(p),
+      room: () => this.room,
+      data: () => {
+        const room = this.room!;
+        room.voice ??= emptyVoiceData();
+        return room.voice;
+      },
+      save: () => this.save({ room: true, chat: true }),
+      sendTo: (userId, msg) => {
+        for (const ws of this.ctx.getWebSockets(userId)) this.send(ws, { ...msg, seq: ++this.seq } as ServerRoomMessage);
+      },
+      broadcast: (msg) => {
+        for (const ws of this.ctx.getWebSockets()) this.send(ws, { ...msg, seq: ++this.seq } as ServerRoomMessage);
+      },
+      systemChat: (key, params) => this.systemChat(key, params),
+      scheduleAlarm: () => this.scheduleAlarm(),
+    });
   }
 
   // ───────────────────────────── persistence ─────────────────────────────
@@ -424,6 +450,8 @@ export class RoomDO extends DurableObject<Env> {
       }
     }
     await this.save({ room: true, chat: true, game: true });
+    await this.voice.refreshGate();
+    this.voiceRights.set(userId, await this.voice.rightsFor(userId));
     this.sendHello(server, userId);
     this.broadcastRoom();
     await this.scheduleAlarm();
@@ -433,7 +461,9 @@ export class RoomDO extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const { userId } = ws.deserializeAttachment() as { userId: string };
     if (typeof message !== "string") return ws.close(WS_CLOSE.policy, "binary frames are not accepted");
-    if (message.length > LIMITS.ws.maxFrameBytes) return ws.close(WS_CLOSE.tooLarge, "frame too large");
+    // Voice signaling frames carry SDP and may be larger; everything else keeps the small limit.
+    const limit = message.startsWith('{"type":"voice.') ? LIMITS.ws.voiceMaxFrameBytes : LIMITS.ws.maxFrameBytes;
+    if (message.length > limit) return ws.close(WS_CLOSE.tooLarge, "frame too large");
     let bucket = this.buckets.get(ws);
     if (!bucket) {
       bucket = new TokenBucket(LIMITS.ws.msgBurst, LIMITS.ws.msgPerSecond);
@@ -448,6 +478,7 @@ export class RoomDO extends DurableObject<Env> {
       const result = clientRoomMessageSchema.safeParse(JSON.parse(message));
       if (!result.success) throw new Error("schema");
       parsed = result.data;
+      if (message.length > LIMITS.ws.maxFrameBytes && !parsed.type.startsWith("voice.")) throw new Error("size");
     } catch {
       const bad = (this.badFrames.get(ws) ?? 0) + 1;
       this.badFrames.set(ws, bad);
@@ -479,6 +510,8 @@ export class RoomDO extends DurableObject<Env> {
     const { userId } = ws.deserializeAttachment() as { userId: string };
     const stillConnected = this.ctx.getWebSockets(userId).some((s) => s !== ws && s.readyState === WebSocket.OPEN);
     if (stillConnected) return;
+    // Voice needs a live signaling socket: the browser rejoins after it reconnects.
+    if (room.voice?.members[userId]) await this.voice.end(userId, "left", { notify: false });
     const member = room.members[userId];
     if (member?.seat !== null && member?.seat !== undefined) {
       const seat = room.seats[member.seat]!;
@@ -499,6 +532,7 @@ export class RoomDO extends DurableObject<Env> {
     const isHost = room.hostId === userId;
     // The table's creator (host) and site admins sitting at the table manage players and bots.
     const canManage = isHost || member.user.badges.admin;
+    if (isVoiceMessage(msg)) return this.voice.handle(userId, msg);
     switch (msg.type) {
       case "ping": {
         for (const ws of this.ctx.getWebSockets(userId)) this.send(ws, { type: "pong", seq: ++this.seq, id: msg.id, serverTime: Date.now() });
@@ -913,6 +947,9 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room!;
     const member = room.members[userId];
     if (!member) return;
+    // Leaving or being kicked revokes voice first (tracks closed, TURN credential revoked).
+    await this.voice.end(userId, reason === "kicked" ? "removed" : "left", { chat: false });
+    this.voiceRights.delete(userId);
     const now = Date.now();
     if (member.seat !== null) {
       const seat = room.seats[member.seat]!;
@@ -960,6 +997,7 @@ export class RoomDO extends DurableObject<Env> {
 
   private async closeRoom(reason: string): Promise<void> {
     const room = this.room!;
+    await this.voice.endAll("closed");
     room.closed = true;
     room.phase = "finished";
     if (this.game) {
@@ -1000,6 +1038,8 @@ export class RoomDO extends DurableObject<Env> {
     if (this.game?.botActAt) times.push(this.game.botActAt);
     if (this.game?.botChatAt && room.phase === "playing") times.push(this.game.botChatAt);
     if (room.phase === "playing") times.push(room.lastHumanSeenAt + ABANDON_AFTER_MS);
+    const voiceTick = this.voice.nextTick();
+    if (voiceTick !== null) times.push(voiceTick);
     if (!times.length) {
       await this.ctx.storage.deleteAlarm();
       return;
@@ -1011,6 +1051,7 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room;
     if (!room || room.closed) return;
     const now = Date.now();
+    await this.voice.tick(now);
     let changed = false;
     if (room.phase === "playing") {
       const anyoneConnected = room.seats.some((s) => s.kind === "human" && s.connected);
@@ -1102,10 +1143,19 @@ export class RoomDO extends DurableObject<Env> {
     this.send(ws, {
       type: "hello",
       seq: ++this.seq,
-      you: { userId, seat: member.seat, spectator: member.spectator, isHost: room.hostId === userId, canManage: room.hostId === userId || member.user.badges.admin, muted: member.muted },
+      you: {
+        userId,
+        seat: member.seat,
+        spectator: member.spectator,
+        isHost: room.hostId === userId,
+        canManage: room.hostId === userId || member.user.badges.admin,
+        muted: member.muted,
+        ...(this.voice.configured ? { voice: this.voiceRights.get(userId) ?? { manageRoom: false, mute: false, remove: false } } : {}),
+      },
       room: this.buildSnapshot(),
       chat: this.chat.slice(-LIMITS.chat.restoreOnReconnect),
       game: this.gameFrame(userId),
+      voice: this.voice.state(),
     });
   }
 

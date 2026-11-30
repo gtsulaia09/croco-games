@@ -35,6 +35,7 @@ import { assertCan, assertCanActOn, assertRecentStaffProof, audit, gameFilter, l
 import { adminAvatarSchema, adminReportAssignSchema } from "../admin/schemas";
 import { registerAdminTools } from "../admin/tools";
 import { registerStaffRoutes } from "../admin/staff";
+import { registerVoiceAdmin } from "../admin/voice";
 import { loadStaffAccess } from "../staff/access";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
@@ -486,6 +487,7 @@ adminRoutes.post("/admin/users/:id/rating", perm("users.modify_rating"), async (
 registerAdminTools(adminRoutes);
 // Staff & Permissions: roles, assignments, grants, approvals, notes, activity.
 registerStaffRoutes(adminRoutes);
+registerVoiceAdmin(adminRoutes);
 
 adminRoutes.get("/admin/games", staffGuard, async (c) => {
   await rateLimit(c, "read", "admin", c.get("auth").user.id);

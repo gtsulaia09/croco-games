@@ -9,9 +9,10 @@ import { AdminBadge, EmptyState, ErrorText, Modal, Section, Spinner, UserName } 
 import { makeStaffView, StaffContext, useLoad, useStaff, type Guard, type StaffView } from "./admin/shared";
 import { AnnouncementsTab, ExportButton, GameStats, MatchesTab, PlayerExtras, VoidLiveButton } from "./admin/AdminTools";
 import { PlayerNotes, StaffTab } from "./admin/StaffPermissions";
+import { VoiceTab } from "./admin/VoiceAdmin";
 
-type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "announcements" | "staff" | "audit" | "security" | "settings";
-const ALL_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity", "announcements", "staff", "audit", "security", "settings"];
+type Tab = "overview" | "users" | "rooms" | "matches" | "games" | "reports" | "integrity" | "announcements" | "staff" | "audit" | "security" | "voice" | "settings";
+const ALL_TABS: Tab[] = ["overview", "users", "rooms", "matches", "games", "reports", "integrity", "announcements", "staff", "audit", "security", "voice", "settings"];
 /** Working modes only narrow the panel; they never grant anything (the server checks every request). */
 const MODE_TABS: Record<AdminMode, Tab[] | null> = {
   read_only: null,
@@ -41,6 +42,8 @@ function tabAllowed(tab: Tab, s: StaffView): boolean {
       return s.can("audit.view");
     case "security":
       return s.can("security.view_events");
+    case "voice":
+      return s.access.isOwner || s.can("voice.manage_settings") || s.can("analytics.view");
     case "settings":
       return s.can("settings.global") || s.can("settings.registration") || s.can("settings.room_creation") || s.can("settings.maintenance") || s.can("announcements.manage");
     default:
@@ -237,6 +240,7 @@ export default function Admin() {
         {current === "staff" && <StaffTab guard={guard} />}
         {current === "audit" && <Audit guard={guard} />}
         {current === "security" && <SecurityEvents guard={guard} />}
+        {current === "voice" && <VoiceTab guard={guard} />}
         {current === "settings" && <SettingsTab guard={guard} />}
       </div>
     </StaffContext.Provider>

@@ -5,3 +5,4 @@ export * from "./protocol";
 export * from "./api";
 export * from "./botChat";
 export * from "./permissions";
+export * from "./voice";
