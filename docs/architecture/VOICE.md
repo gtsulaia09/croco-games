@@ -22,13 +22,12 @@ Cloudflare: SFU + TURN share **1,000 GB egress free each month**, then $0.05/GB.
 ## Setup (you do this in the Cloudflare dashboard)
 1. Dashboard → Realtime → SFU → **Create application**. Note the App ID and App Secret (token).
 2. Realtime → TURN → **Create TURN key**. Note the Key ID and API token.
-3. From `apps/worker`:
+3. The two ids are plain vars in `apps/worker/wrangler.toml` `[env.production]`: `REALTIME_SFU_APP_ID` and `REALTIME_TURN_KEY_ID` (identifiers, not secrets). Do not also create secrets with these names (vars and secrets must not share a name).
+4. Set the two tokens as Worker secrets — in the dashboard (croco-games-api → Settings → Variables and Secrets → type *Secret*) or from `apps/worker`:
    ```
-   wrangler secret put REALTIME_SFU_APP_ID --env production
    wrangler secret put REALTIME_SFU_APP_TOKEN --env production
-   wrangler secret put REALTIME_TURN_KEY_ID --env production
    wrangler secret put REALTIME_TURN_KEY_TOKEN --env production
    ```
-   Optional: `REALTIME_ANALYTICS_ACCOUNT_ID` (32-hex account id) and `REALTIME_ANALYTICS_TOKEN` (API token with *Account Analytics: Read*).
-4. Apply D1 migration `0008_voice_chat.sql` (the deploy pipeline does this).
+   Optional usage correction: `REALTIME_ANALYTICS_ACCOUNT_ID` (32-hex account id) and `REALTIME_ANALYTICS_TOKEN` (API token with *Account Analytics: Read*), both via `wrangler secret put … --env production`.
+5. Apply D1 migration `0008_voice_chat.sql` (the deploy pipeline does this).
 Without the SFU secrets voice stays hidden (fail closed). The web `Permissions-Policy` now allows `microphone=(self)`.
