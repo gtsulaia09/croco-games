@@ -13,10 +13,12 @@ const REALTIME = "https://rtc.live.cloudflare.com/v1";
  * GET  /__test/calls   → recorded calls
  * POST /__test/reset   → clear calls, leave quota mode
  * POST /__test/quota   → answer every later call with 402 (billing / quota refusal)
+ * POST /__test/fail-renegotiate → the next renegotiation fails with 500 (lost / refused answer)
  */
 function fakeRealtime() {
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   let quota = false;
+  let failRenegotiate = false;
   let session = 0;
   let mid = 100;
   return async (request: Request): Promise<Response> => {
@@ -26,6 +28,11 @@ function fakeRealtime() {
     if (path === "/__test/reset") {
       calls.length = 0;
       quota = false;
+      failRenegotiate = false;
+      return Response.json({});
+    }
+    if (path === "/__test/fail-renegotiate") {
+      failRenegotiate = true;
       return Response.json({});
     }
     if (path === "/__test/quota") {
@@ -51,7 +58,13 @@ function fakeRealtime() {
         sessionDescription: { type: "offer", sdp: "v=0\r\nfake-offer\r\n" },
       });
     }
-    if (/\/renegotiate$/.test(path)) return Response.json({});
+    if (/\/renegotiate$/.test(path)) {
+      if (failRenegotiate) {
+        failRenegotiate = false;
+        return Response.json({ errorCode: "internal", errorDescription: "renegotiation failed" }, { status: 500 });
+      }
+      return Response.json({});
+    }
     if (/\/tracks\/close$/.test(path)) return Response.json(body?.force ? {} : { sessionDescription: { type: "answer", sdp: "v=0\r\nfake-close-answer\r\n" } });
     if (/^\/turn\/keys\/[^/]+\/credentials\/generate-ice-servers$/.test(path)) {
       return Response.json(

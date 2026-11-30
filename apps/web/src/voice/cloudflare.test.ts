@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceParticipantDto } from "@croco/shared/client";
 import { CloudflareVoiceSession, withOpusDtx } from "./cloudflare";
 import type { VoiceServerMessage, VoiceSessionEvents, VoiceSignaling } from "./types";
@@ -76,8 +76,11 @@ class FakePc {
   async createAnswer() {
     return { type: "answer", sdp: "v=0\r\nanswer\r\n" };
   }
-  async setLocalDescription(d: { type: string; sdp: string }) {
-    this.localDescription = d;
+  /** Local description types applied, in order ("rollback" included). */
+  log: string[] = [];
+  async setLocalDescription(d: { type: string; sdp?: string }) {
+    this.log.push(d.type);
+    this.localDescription = d.type === "rollback" ? null : (d as { type: string; sdp: string });
   }
   async setRemoteDescription() {}
   async getStats() {
@@ -92,6 +95,8 @@ class FakePc {
 function fakeServer() {
   const listeners = new Set<(m: VoiceServerMessage) => void>();
   const sent: Array<Record<string, unknown>> = [];
+  /** Request type → error code to answer with (times: how often; Infinity = always). */
+  const refuse = new Map<string, { code: string; times: number }>();
   let n = 0;
   const emit = (m: VoiceServerMessage) => [...listeners].forEach((fn) => fn(m));
   const signaling: VoiceSignaling = {
@@ -99,6 +104,12 @@ function fakeServer() {
       const id = `req${++n}xxxx`;
       sent.push({ ...msg, id });
       queueMicrotask(() => {
+        const r = refuse.get(String(msg["type"]));
+        if (r && r.times > 0) {
+          r.times -= 1;
+          emit({ type: "error", seq: n, id, code: r.code } as VoiceServerMessage);
+          return;
+        }
         if (msg["type"] === "voice.join") emit({ type: "voice.joined", seq: n, id, iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], expiresAt: Date.now() + 1000 });
         if (msg["type"] === "voice.publish") emit({ type: "voice.sdp", seq: n, id, sdpType: "answer", sdp: "v=0\r\nanswer\r\n" });
         if (msg["type"] === "voice.pull") emit({ type: "voice.sdp", seq: n, id, sdpType: "offer", sdp: "v=0\r\noffer\r\n", tracks: (msg["userIds"] as string[]).map((u, i) => ({ userId: u, mid: String(10 + i) })) });
@@ -111,7 +122,7 @@ function fakeServer() {
       return () => listeners.delete(fn);
     },
   };
-  return { signaling, sent, emit, listeners };
+  return { signaling, sent, emit, listeners, refuse };
 }
 
 function makeSession() {
@@ -146,13 +157,15 @@ function makeSession() {
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-const participant = (userId: string, publishing: boolean): VoiceParticipantDto => ({
+const participant = (userId: string, publishing: boolean, track: string | null = publishing ? "v1" : null): VoiceParticipantDto => ({
   userId,
   user: { id: userId, username: userId, avatar: "a01", badges: { admin: false, moderator: false } },
   publishing,
+  track,
   micOn: publishing,
   serverMuted: false,
 });
+const pulls = (sent: Array<Record<string, unknown>>) => sent.filter((m) => m["type"] === "voice.pull").map((m) => m["userIds"]);
 
 describe("Cloudflare voice session", () => {
   it("joins listen-only: no microphone is opened until the player switches it on", async () => {
@@ -240,6 +253,105 @@ describe("Cloudflare voice session", () => {
     session.leave();
     await pending.catch(() => undefined);
     expect(mics.every((t) => t.stopped)).toBe(true);
+  });
+});
+
+describe("Cloudflare voice session: nobody silently stops hearing or being heard", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("re-pulls a participant whose track changed (rejoin, moderator unmute)", async () => {
+    const { session, server } = makeSession();
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true, "v1")], "me");
+    await flush();
+    await flush();
+    session.sync([participant("me", false), participant("u_a", true, "v1")], "me");
+    await flush();
+    expect(pulls(server.sent)).toEqual([["u_a"]]); // same track: not pulled twice
+    session.sync([participant("me", false), participant("u_a", true, "v2")], "me");
+    await flush();
+    await flush();
+    expect(pulls(server.sent)).toEqual([["u_a"], ["u_a"]]);
+    session.leave();
+  });
+
+  it("retries a pull the server refused, with backoff", async () => {
+    vi.useFakeTimers();
+    const { session, server, events } = makeSession();
+    server.refuse.set("voice.pull", { code: "voice_busy", times: 1 });
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true)], "me");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(pulls(server.sent)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(pulls(server.sent)).toHaveLength(2);
+    expect(server.sent.some((m) => m["type"] === "voice.answer")).toBe(true);
+    expect(events.ended).not.toHaveBeenCalled();
+    session.leave();
+  });
+
+  it("restarts the session when a negotiation breaks half-way (the store rejoins at once)", async () => {
+    const { session, server, events } = makeSession();
+    server.refuse.set("voice.answer", { code: "voice_failed", times: 1 });
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true)], "me");
+    for (let i = 0; i < 5; i++) await flush();
+    expect(events.ended).toHaveBeenCalledWith("error");
+    expect(server.sent.at(-1)!["type"]).toBe("voice.leave");
+  });
+
+  it("restarts at once when the server no longer has the session", async () => {
+    const { session, server, events } = makeSession();
+    server.refuse.set("voice.pull", { code: "voice_not_joined", times: 1 });
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true)], "me");
+    for (let i = 0; i < 4; i++) await flush();
+    expect(events.ended).toHaveBeenCalledWith("error");
+  });
+
+  it("a refused publish is rolled back, so the connection still accepts later offers", async () => {
+    const { session, server, pcs, events } = makeSession();
+    server.refuse.set("voice.publish", { code: "invalid_state", times: 1 });
+    await session.join();
+    await expect(session.setMic(true)).rejects.toMatchObject({ code: "invalid_state" });
+    expect(pcs[0]!.log).toEqual(["offer", "rollback"]);
+    expect(session.micOn).toBe(false);
+    expect(events.ended).not.toHaveBeenCalled();
+    // The next attempt publishes normally.
+    await session.setMic(true);
+    expect(session.micOn).toBe(true);
+    session.leave();
+  });
+
+  it("nothing to receive yet is retried quietly and never restarts the session", async () => {
+    vi.useFakeTimers();
+    const { session, server, events } = makeSession();
+    server.refuse.set("voice.pull", { code: "voice_no_tracks", times: Infinity });
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true)], "me");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(pulls(server.sent).length).toBeGreaterThan(2);
+    expect(events.ended).not.toHaveBeenCalled();
+    session.leave();
+  });
+
+  it("a remote track announced again keeps playing (it is never stopped)", async () => {
+    vi.stubGlobal("MediaStream", FakeStream);
+    const { session, pcs } = makeSession();
+    await session.join();
+    session.sync([participant("me", false), participant("u_a", true)], "me");
+    await flush();
+    await flush();
+    const track = new FakeTrack();
+    const event = { transceiver: { mid: "10" }, track };
+    pcs[0]!.emit("track", event);
+    pcs[0]!.emit("track", event); // e.g. a later renegotiation for another participant
+    expect(track.stopped).toBe(false);
+    session.leave();
+    expect(track.stopped).toBe(true); // released when the session ends
   });
 });
 

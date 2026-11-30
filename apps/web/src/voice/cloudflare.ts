@@ -5,6 +5,13 @@
  * the first time the player switches it on; every other participant's microphone is a recvonly
  * transceiver pulled through the room server, which owns all SFU credentials and session ids.
  * Every SDP exchange runs through one queue: the SFU needs each negotiation to finish first.
+ *
+ * Self-healing (so nobody silently stops hearing / being heard):
+ *  - a pull that fails before any SDP was applied is retried with backoff;
+ *  - a negotiation that fails half-way (the connection may be left mid-offer) restarts the whole
+ *    session — the store rejoins at once and restores the microphone;
+ *  - listeners re-pull whenever a publisher's track version changes (rejoin, moderator unmute);
+ *  - a suspended audio output is resumed on the next user gesture and reported to the UI.
  */
 import { VOICE, type VoiceIceServer, type VoiceParticipantDto } from "@croco/shared/client";
 import type { VoiceConnection, VoiceQuality, VoiceServerMessage, VoiceSession, VoiceSessionFactory, VoiceSessionOptions } from "./types";
@@ -13,10 +20,20 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const LEVEL_EVERY_MS = 100;
 const STATS_EVERY_MS = 3_000;
 const DISCONNECT_GRACE_MS = 8_000;
+/** Pull retries before the session starts over with a fresh connection. */
+const MAX_RESYNC_ATTEMPTS = 6;
+const RESYNC_MAX_DELAY_MS = 8_000;
 
 class RequestError extends Error {
   constructor(readonly code: string) {
     super(code);
+  }
+}
+
+/** A negotiation failed after SDP was applied: the connection may be half-negotiated. */
+class BrokenNegotiation extends Error {
+  constructor(override readonly cause: unknown) {
+    super("broken_negotiation");
   }
 }
 
@@ -37,6 +54,9 @@ export function withOpusDtx(sdp: string): string {
   return sdp.replace(new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`), (line, params: string) => (/usedtx=/.test(params) ? line : `a=fmtp:${pt} ${params};usedtx=1`));
 }
 
+/** Version of a participant's published track ("1" for servers that do not send one yet). */
+const trackVersion = (p: VoiceParticipantDto): string => p.track ?? "1";
+
 export class CloudflareVoiceSession implements VoiceSession {
   private pc: RTCPeerConnection | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -50,12 +70,19 @@ export class CloudflareVoiceSession implements VoiceSession {
   private deafened = false;
   private remotes = new Map<string, Remote>(); // by mid
   private midOwner = new Map<string, string>(); // mid → userId (set before the SFU offer is applied)
-  private pulledUsers = new Set<string>();
+  /** userId → track version requested (set when the pull is queued, so rapid syncs do not repeat it). */
+  private pulled = new Map<string, string>();
+  private lastParticipants: VoiceParticipantDto[] = [];
+  private myUserId = "";
+  private resyncTimer: ReturnType<typeof setTimeout> | null = null;
+  private resyncAttempts = 0;
   private master: GainNode | null = null;
   private localAnalyser: AnalyserNode | null = null;
   private localSource: MediaStreamAudioSourceNode | null = null;
   private timers: Array<ReturnType<typeof setInterval>> = [];
   private disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private micReportTimer: ReturnType<typeof setTimeout> | null = null;
+  private audioWatchOff: (() => void) | null = null;
   private volumes: Record<string, number>;
   private localMuted: Set<string>;
   private inputDeviceId: string | null;
@@ -104,6 +131,14 @@ export class CloudflareVoiceSession implements VoiceSession {
     return next;
   }
 
+  /**
+   * The connection can no longer be trusted (a negotiation broke half-way): end this session so the
+   * store rejoins with a fresh one at once (the microphone is restored there).
+   */
+  private restart(): void {
+    if (!this.closed) this.end("error", true);
+  }
+
   // ───────────────────────────── lifecycle ─────────────────────────────
 
   async join(): Promise<void> {
@@ -119,7 +154,7 @@ export class CloudflareVoiceSession implements VoiceSession {
     if (ctx) {
       this.master = ctx.createGain();
       this.master.connect(ctx.destination);
-      void ctx.resume?.().catch(() => undefined);
+      this.watchAudio(ctx);
       if (this.opts.outputDeviceId) void this.setOutputDevice(this.opts.outputDeviceId);
     }
     pc.addEventListener("track", (e) => this.onTrack(e));
@@ -148,6 +183,10 @@ export class CloudflareVoiceSession implements VoiceSession {
     for (const t of this.timers) clearInterval(t);
     this.timers = [];
     if (this.disconnectTimer) clearTimeout(this.disconnectTimer);
+    if (this.resyncTimer) clearTimeout(this.resyncTimer);
+    if (this.micReportTimer) clearTimeout(this.micReportTimer);
+    this.audioWatchOff?.();
+    this.audioWatchOff = null;
     for (const r of this.remotes.values()) this.dropRemote(r);
     this.remotes.clear();
     try {
@@ -166,6 +205,45 @@ export class CloudflareVoiceSession implements VoiceSession {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.opts.events.ended(reason);
+  }
+
+  // ───────────────────────────── audio output ─────────────────────────────
+
+  /**
+   * Browsers suspend an AudioContext that was not started by a user gesture (Safari/iOS always,
+   * Chrome after an automatic reconnect) and iOS interrupts it on calls / headset changes. While
+   * it is not running every remote voice is silent, so: report it to the UI, and resume it on the
+   * next click / key / touch anywhere on the page.
+   */
+  private watchAudio(ctx: AudioContext): void {
+    const report = () => {
+      if (this.closed) return;
+      const blocked = ctx.state !== "running";
+      this.opts.events.audio?.(blocked);
+      if (blocked) void ctx.resume?.().catch(() => undefined);
+    };
+    const unlock = () => void this.resumeAudio();
+    ctx.addEventListener?.("statechange", report);
+    const target = typeof window !== "undefined" ? window : null;
+    for (const type of ["pointerdown", "keydown", "touchend"] as const) target?.addEventListener(type, unlock, { capture: true, passive: true });
+    this.audioWatchOff = () => {
+      ctx.removeEventListener?.("statechange", report);
+      for (const type of ["pointerdown", "keydown", "touchend"] as const) target?.removeEventListener(type, unlock, { capture: true });
+    };
+    void ctx.resume?.().catch(() => undefined).finally(report);
+  }
+
+  /** Resume the audio output (call from a user gesture). */
+  async resumeAudio(): Promise<void> {
+    if (this.closed) return;
+    const ctx = this.opts.deps.audioContext;
+    try {
+      if (ctx && ctx.state !== "running") await ctx.resume();
+    } catch {
+      /* still blocked: the UI keeps offering the button */
+    }
+    for (const r of this.remotes.values()) void r.element?.play?.().catch(() => undefined);
+    if (ctx) this.opts.events.audio?.(ctx.state !== "running");
   }
 
   // ───────────────────────────── microphone ─────────────────────────────
@@ -234,6 +312,10 @@ export class CloudflareVoiceSession implements VoiceSession {
     } catch (e) {
       this._micOn = false;
       this.stopMic();
+      if (e instanceof BrokenNegotiation) {
+        this.restart();
+        throw e.cause instanceof RequestError ? e.cause : new RequestError("voice_failed");
+      }
       throw e;
     }
   }
@@ -254,9 +336,25 @@ export class CloudflareVoiceSession implements VoiceSession {
     const offer = await pc.createOffer();
     await pc.setLocalDescription({ type: "offer", sdp: withOpusDtx(offer.sdp ?? "") });
     const mid = transceiver.mid;
-    if (!mid) throw new RequestError("no_mid");
-    const res = await this.request({ type: "voice.publish", sdp: pc.localDescription!.sdp, mid }, "voice.sdp");
-    await pc.setRemoteDescription({ type: "answer", sdp: res.sdp });
+    let res;
+    try {
+      if (!mid) throw new RequestError("no_mid");
+      res = await this.request({ type: "voice.publish", sdp: pc.localDescription!.sdp, mid }, "voice.sdp");
+    } catch (e) {
+      // Our offer is applied but the server refused it: take it back, or every later SFU offer
+      // would be rejected (the connection would stay in "have-local-offer").
+      try {
+        await pc.setLocalDescription({ type: "rollback" });
+      } catch {
+        throw new BrokenNegotiation(e);
+      }
+      throw e;
+    }
+    try {
+      await pc.setRemoteDescription({ type: "answer", sdp: res.sdp });
+    } catch (e) {
+      throw new BrokenNegotiation(e);
+    }
     this.published = true;
     try {
       const params = this.sender.getParameters();
@@ -268,7 +366,6 @@ export class CloudflareVoiceSession implements VoiceSession {
     }
   }
 
-  private micReportTimer: ReturnType<typeof setTimeout> | null = null;
   /** Push-to-talk flips the mic often: tell the server the settled state only. */
   private reportMic(on: boolean): void {
     if (this.micReportTimer) clearTimeout(this.micReportTimer);
@@ -328,7 +425,15 @@ export class CloudflareVoiceSession implements VoiceSession {
     const userId = this.midOwner.get(mid);
     if (!userId) return;
     const old = this.remotes.get(mid);
-    if (old) this.dropRemote(old);
+    // Renegotiations can announce an existing receiver again: it is the same live track — keep it.
+    // (Stopping it here used to silence that person for the rest of the call.)
+    if (old && old.stream.getTracks().includes(e.track)) {
+      old.userId = userId;
+      this.applyVolume(old);
+      void old.element?.play?.().catch(() => undefined);
+      return;
+    }
+    if (old) this.dropRemote(old, false);
     const stream = new MediaStream([e.track]);
     const ctx = this.opts.deps.audioContext;
     // Chrome only feeds a remote WebRTC stream into Web Audio while a media element holds it.
@@ -353,17 +458,20 @@ export class CloudflareVoiceSession implements VoiceSession {
     this.applyVolume(r);
   }
 
-  private dropRemote(r: Remote): void {
+  /** Releases a remote; `stopTracks` only when its transceiver goes away (a stopped receiver track never plays again). */
+  private dropRemote(r: Remote, stopTracks = true): void {
     r.source?.disconnect();
     r.gain?.disconnect();
     if (r.element) {
       r.element.pause?.();
       r.element.srcObject = null;
     }
-    r.stream.getTracks().forEach((t) => t.stop());
+    if (stopTracks) r.stream.getTracks().forEach((t) => t.stop());
   }
 
   sync(participants: VoiceParticipantDto[], myUserId: string): void {
+    this.lastParticipants = participants;
+    this.myUserId = myUserId;
     if (this.closed || !this.pc) return;
     const me = participants.find((p) => p.userId === myUserId);
     // The server closed our microphone (moderator mute): the next "mic on" publishes afresh.
@@ -373,31 +481,70 @@ export class CloudflareVoiceSession implements VoiceSession {
       void this.sender?.replaceTrack(null).catch(() => undefined);
       this.stopMic();
     }
-    const publishing = new Set(participants.filter((p) => p.publishing && p.userId !== myUserId).map((p) => p.userId));
-    const gone = [...this.pulledUsers].filter((u) => !publishing.has(u));
-    const wanted = [...publishing].filter((u) => !this.pulledUsers.has(u));
-    if (gone.length) void this.serial(() => this.closeRemote(gone)).catch(() => undefined);
+    const desired = new Map(participants.filter((p) => p.publishing && p.userId !== myUserId).map((p) => [p.userId, trackVersion(p)] as const));
+    // Gone: stopped publishing, left — or re-published (a new track version replaces the old one).
+    const gone = [...this.pulled.keys()].filter((u) => desired.get(u) !== this.pulled.get(u));
+    for (const u of gone) this.pulled.delete(u);
+    if (gone.length) void this.serial(() => this.closeRemote(gone)).catch((e: unknown) => this.onNegotiationError(e, []));
+    const wanted = [...desired.keys()].filter((u) => !this.pulled.has(u));
     for (let i = 0; i < wanted.length; i += VOICE.maxPullPerRequest) {
-      const batch = wanted.slice(i, i + VOICE.maxPullPerRequest);
-      batch.forEach((u) => this.pulledUsers.add(u));
-      void this.serial(() => this.pull(batch)).catch(() => batch.forEach((u) => this.pulledUsers.delete(u)));
+      const batch = wanted.slice(i, i + VOICE.maxPullPerRequest).map((u) => [u, desired.get(u)!] as const);
+      batch.forEach(([u, v]) => this.pulled.set(u, v));
+      void this.serial(() => this.pull(batch.map(([u]) => u)))
+        .then(() => {
+          this.resyncAttempts = 0;
+        })
+        .catch((e: unknown) => this.onNegotiationError(e, batch));
     }
+  }
+
+  /**
+   * A pull / close did not complete. Before any SDP was applied it is simply retried later (with
+   * backoff); a half-finished negotiation restarts the session.
+   */
+  private onNegotiationError(e: unknown, batch: ReadonlyArray<readonly [string, string]>): void {
+    if (this.closed) return;
+    // Forget what was not received, so the next sync asks for it again.
+    for (const [u, v] of batch) if (this.pulled.get(u) === v) this.pulled.delete(u);
+    const code = e instanceof RequestError ? e.code : null;
+    // The server no longer has our session (its "ended" message was lost): start over now.
+    if (e instanceof BrokenNegotiation || code === "voice_not_joined") {
+      this.restart();
+      return;
+    }
+    // Nothing to receive right now (the publisher stopped meanwhile): retry quietly, never restart.
+    this.scheduleResync(code === "voice_no_tracks");
+  }
+
+  private scheduleResync(soft = false): void {
+    if (this.closed || this.resyncTimer) return;
+    this.resyncAttempts += 1;
+    if (this.resyncAttempts > MAX_RESYNC_ATTEMPTS) {
+      if (soft) return; // the next participant update tries again
+      // Keeps failing: start over with a fresh connection rather than stay silent.
+      this.restart();
+      return;
+    }
+    const delay = Math.min(RESYNC_MAX_DELAY_MS, 500 * 2 ** this.resyncAttempts);
+    this.resyncTimer = setTimeout(() => {
+      this.resyncTimer = null;
+      this.sync(this.lastParticipants, this.myUserId);
+    }, delay);
   }
 
   private async pull(userIds: string[]): Promise<void> {
     const pc = this.pc!;
-    let res;
+    // Nothing is applied yet: a refusal or timeout here is retried by the caller.
+    const res = await this.request({ type: "voice.pull", userIds }, "voice.sdp");
     try {
-      res = await this.request({ type: "voice.pull", userIds }, "voice.sdp");
+      for (const t of res.tracks ?? []) this.midOwner.set(t.mid, t.userId);
+      await pc.setRemoteDescription({ type: "offer", sdp: res.sdp });
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await this.request({ type: "voice.answer", sdp: pc.localDescription!.sdp }, "ack");
     } catch (e) {
-      if (e instanceof RequestError && e.code === "voice_no_tracks") return;
-      throw e;
+      throw new BrokenNegotiation(e);
     }
-    for (const t of res.tracks ?? []) this.midOwner.set(t.mid, t.userId);
-    await pc.setRemoteDescription({ type: "offer", sdp: res.sdp });
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await this.request({ type: "voice.answer", sdp: pc.localDescription!.sdp }, "ack");
   }
 
   private async closeRemote(userIds: string[]): Promise<void> {
@@ -410,22 +557,26 @@ export class CloudflareVoiceSession implements VoiceSession {
       mids.push(r.mid);
     }
     for (const [mid, owner] of this.midOwner) if (userIds.includes(owner) && !mids.includes(mid)) mids.push(mid);
-    userIds.forEach((u) => this.pulledUsers.delete(u));
     mids.forEach((m) => this.midOwner.delete(m));
     const transceivers = pc.getTransceivers().filter((t) => t.mid !== null && mids.includes(t.mid));
     if (transceivers.length === 0) return;
-    transceivers.forEach((t) => {
-      try {
-        t.stop();
-      } catch {
-        /* already stopped */
-      }
-    });
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    const res = await this.request({ type: "voice.close", mids, sdp: pc.localDescription!.sdp }, "voice.sdp");
-    if (res.sdp) await pc.setRemoteDescription({ type: "answer", sdp: res.sdp });
-    else await pc.setLocalDescription({ type: "rollback" });
+    try {
+      transceivers.forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          /* already stopped */
+        }
+      });
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      const res = await this.request({ type: "voice.close", mids, sdp: pc.localDescription!.sdp }, "voice.sdp");
+      if (res.sdp) await pc.setRemoteDescription({ type: "answer", sdp: res.sdp });
+      else await pc.setLocalDescription({ type: "rollback" });
+    } catch (e) {
+      // Left mid-offer, every later SFU offer would be refused: start over.
+      throw new BrokenNegotiation(e);
+    }
   }
 
   // ───────────────────────────── monitoring ─────────────────────────────

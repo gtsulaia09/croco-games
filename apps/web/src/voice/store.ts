@@ -67,6 +67,8 @@ interface VoiceState {
   error: string | null;
   /** Reconnected automatically: the microphone was left off. */
   rejoined: boolean;
+  /** The audio output is suspended by the browser: nothing is heard until the player taps / clicks. */
+  audioBlocked: boolean;
   micOn: boolean;
   deafened: boolean;
   pttHeld: boolean;
@@ -88,6 +90,8 @@ interface VoiceState {
   moderate(userId: string, action: "mute" | "unmute" | "remove"): void;
   roomSwitch(patch: { enabled?: boolean; spectators?: boolean }): void;
   clearError(): void;
+  /** Resume a blocked audio output (from a click). */
+  resumeAudio(): void;
 }
 
 let signaling: VoiceSignaling | null = null;
@@ -97,6 +101,12 @@ let rejoinTimer: ReturnType<typeof setTimeout> | null = null;
 let rejoinAttempts = 0;
 /** Ends reported by the session itself that need no reaction (we asked for them). */
 let expectEnd = false;
+/**
+ * The microphone was on when the connection dropped: an automatic rejoin switches it back on (the
+ * player's own choice in this call; the browser permission was already given). Never for
+ * push-to-talk, a first join, or a player muted by the table.
+ */
+let restoreMic = false;
 
 const NO_REJOIN = new Set(["removed", "quota", "disabled", "room_disabled", "not_allowed", "closed"]);
 /** Why the session ended → the message to show (null = none). */
@@ -121,7 +131,11 @@ function newAudioContext(): AudioContext | null {
   }
 }
 
-function teardown(): void {
+/**
+ * Ends the session. `keepAudio` keeps the AudioContext for an automatic rejoin: a context created
+ * outside a click starts suspended (Safari/iOS, often Chrome), so the rejoined call would be silent.
+ */
+function teardown(keepAudio = false): void {
   if (rejoinTimer) clearTimeout(rejoinTimer);
   rejoinTimer = null;
   const s = session;
@@ -131,8 +145,11 @@ function teardown(): void {
     s.leave(true);
     expectEnd = false;
   }
-  void audioCtx?.close().catch(() => undefined);
-  audioCtx = null;
+  if (!keepAudio) {
+    restoreMic = false;
+    void audioCtx?.close().catch(() => undefined);
+    audioCtx = null;
+  }
   removePttKeys();
 }
 
@@ -172,7 +189,14 @@ function removePttKeys(): void {
 }
 
 export const useVoice = create<VoiceState>((set, get) => {
-  const idle = { status: "idle" as VoiceStatus, micOn: false, pttHeld: false, quality: "unknown" as VoiceQuality, localLevel: 0, levels: {} };
+  const idle = { status: "idle" as VoiceStatus, micOn: false, pttHeld: false, quality: "unknown" as VoiceQuality, localLevel: 0, levels: {}, audioBlocked: false };
+
+  /** Remember whether to switch the microphone back on after an automatic rejoin. */
+  function rememberMic(): void {
+    const st = get();
+    const me = st.room?.participants.find((p) => p.userId === st.myUserId);
+    restoreMic = st.micOn && st.prefs.mode !== "ptt" && !me?.serverMuted;
+  }
 
   async function start(auto: boolean): Promise<void> {
     const st = get();
@@ -205,8 +229,13 @@ export const useVoice = create<VoiceState>((set, get) => {
         micError: (code) => {
           if (session === s) set({ error: `mic_${code}`, micOn: false });
         },
+        audio: (blocked) => {
+          if (session === s) set({ audioBlocked: blocked });
+        },
         ended: (reason) => {
           if (session !== s || expectEnd) return;
+          if (!NO_REJOIN.has(reason)) rememberMic();
+          else restoreMic = false;
           session = null;
           removePttKeys();
           set({ ...idle, error: END_MESSAGE[reason] ?? "voice_connection_lost" });
@@ -228,6 +257,17 @@ export const useVoice = create<VoiceState>((set, get) => {
       if (get().prefs.mode === "ptt") addPttKeys();
       const room = get().room;
       if (room) s.sync(room.participants, get().myUserId!);
+      // An automatic rejoin puts the microphone back the way the player had it.
+      const wantMic = auto && restoreMic;
+      restoreMic = false;
+      if (wantMic) {
+        try {
+          await s.setMic(true);
+        } catch {
+          /* stays off; the panel shows the "reconnected, mic off" hint */
+        }
+        if (session === s) set({ micOn: s.micOn, rejoined: !s.micOn });
+      }
     } catch (e) {
       if (session !== s) return;
       session = null;
@@ -292,7 +332,8 @@ export const useVoice = create<VoiceState>((set, get) => {
         // The server lost our session (e.g. the room socket reconnected): join again, mic off.
         const listed = room.participants.some((p) => p.userId === me);
         if (!listed && (prev.status === "connected" || prev.status === "reconnecting") && prev.room?.participants.some((p) => p.userId === me)) {
-          teardown();
+          rememberMic();
+          teardown(true);
           set({ ...idle });
           if (!room.blocked) scheduleRejoin();
         }
@@ -374,6 +415,11 @@ export const useVoice = create<VoiceState>((set, get) => {
 
     clearError() {
       set({ error: null, rejoined: false });
+    },
+
+    resumeAudio() {
+      void audioCtx?.resume().catch(() => undefined);
+      void session?.resumeAudio();
     },
   };
 });

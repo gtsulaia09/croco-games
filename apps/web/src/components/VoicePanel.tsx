@@ -229,6 +229,7 @@ export function VoicePanel() {
   const status = useVoice((s) => s.status);
   const error = useVoice((s) => s.error);
   const rejoined = useVoice((s) => s.rejoined);
+  const audioBlocked = useVoice((s) => s.audioBlocked);
   const micOn = useVoice((s) => s.micOn);
   const deafened = useVoice((s) => s.deafened);
   const quality = useVoice((s) => s.quality);
@@ -236,7 +237,7 @@ export function VoicePanel() {
   const mode = useVoice((s) => s.prefs.mode);
   const pttKey = useVoice((s) => s.prefs.pttKey);
   const myUserId = useVoice((s) => s.myUserId);
-  const { join, leave, toggleMic, setDeafened, setPtt, clearError } = useVoice.getState();
+  const { join, leave, toggleMic, setDeafened, setPtt, clearError, resumeAudio } = useVoice.getState();
   const [settings, setSettings] = useState(false);
   if (!room) return null;
 
@@ -306,6 +307,15 @@ export function VoicePanel() {
       )}
 
       {inVoice && me?.serverMuted && <p className="text-[11px] text-danger">{t("voice.youAreServerMuted")}</p>}
+      {inVoice && audioBlocked && (
+        <p role="alert" className="text-[11px] text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
+          <VolumeX size={13} className="shrink-0" />
+          <span className="flex-1 min-w-40">{t("voice.audioBlocked")}</span>
+          <button type="button" className="btn-primary btn-sm" onClick={resumeAudio}>
+            <Volume2 size={13} /> {t("voice.enableSound")}
+          </button>
+        </p>
+      )}
       {(error || rejoined) && (
         <p className="text-[11px] text-warning flex items-start gap-1.5">
           <span className="flex-1">{error ? (error.startsWith("mic_") ? t(`voice.errors.${error}`) : t(`voice.errors.${error.startsWith("voice_") ? error : "voice_failed"}`)) : t("voice.rejoinedMicOff")}</span>

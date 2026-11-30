@@ -113,8 +113,64 @@ describe("voice chat signaling", () => {
     expect(pull.tracks).toEqual([{ userId: A.hello.you.userId, mid: expect.any(String) }]);
     const ack = await request(B.h, { type: "voice.answer", sdp: SDP }, "ack");
     expect(ack.type).toBe("ack");
-    // The same live track cannot be pulled twice (it would double its egress).
-    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).code).toBe("voice_no_tracks");
+    // Asking again means the browser lost that track: the earlier pull is closed at the SFU first,
+    // so the track is never received twice (no doubled egress), and the person stays audible.
+    const firstMid = pull.tracks[0].mid as string;
+    const again = await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp");
+    expect(again.sdpType).toBe("offer");
+    expect(again.tracks[0].mid).not.toBe(firstMid);
+    await new Promise((r) => setTimeout(r, 50));
+    const closes = (await realtimeCalls()).filter((c) => c.path.endsWith("/tracks/close") && c.body?.force);
+    expect(closes.some((c) => c.body.tracks.some((t: { mid: string }) => t.mid === firstMid))).toBe(true);
+  });
+
+  it("an unanswered SFU offer expires instead of blocking the member for the rest of the call", async () => {
+    const { roomId, A, B } = await table();
+    await joinVoice(A.h);
+    await joinVoice(B.h);
+    await request(A.h, { type: "voice.publish", sdp: SDP, mid: "0" }, "voice.sdp");
+    await B.h.next((m) => m.type === "voice.state" && m.voice.participants.some((p: any) => p.publishing));
+    // B's browser never answers this offer (lost socket, timed-out request).
+    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).sdpType).toBe("offer");
+    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).code).toBe("voice_busy");
+    // Twenty seconds later the abandoned offer no longer blocks pulling or publishing.
+    const bId = B.hello.you.userId as string;
+    await runInDurableObject(env.ROOM.get(env.ROOM.idFromName(roomId)), async (instance) => {
+      const member = (instance as unknown as { room: { voice: { members: Record<string, { pendingAt?: number }> } } }).room.voice.members[bId]!;
+      member.pendingAt = Date.now() - 60_000;
+    });
+    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).sdpType).toBe("offer");
+  });
+
+  it("a failed answer never leaves the member stuck: the next pull and publish work", async () => {
+    const { A, B } = await table();
+    await joinVoice(A.h);
+    await joinVoice(B.h);
+    await request(A.h, { type: "voice.publish", sdp: SDP, mid: "0" }, "voice.sdp");
+    await B.h.next((m) => m.type === "voice.state" && m.voice.participants.some((p: any) => p.publishing));
+    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).sdpType).toBe("offer");
+    await fetch(`${REALTIME}/__test/fail-renegotiate`, { method: "POST" });
+    expect((await request(B.h, { type: "voice.answer", sdp: SDP }, "ack")).code).toBe("voice_failed");
+    expect((await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp")).sdpType).toBe("offer");
+    expect((await request(B.h, { type: "voice.answer", sdp: SDP }, "ack")).type).toBe("ack");
+    expect((await request(B.h, { type: "voice.publish", sdp: SDP, mid: "0" }, "voice.sdp")).sdpType).toBe("answer");
+  });
+
+  it("every publication gets a new track version and its own SFU track name", async () => {
+    const { A, B } = await table();
+    await joinVoice(B.h);
+    await request(B.h, { type: "voice.publish", sdp: SDP, mid: "0" }, "voice.sdp");
+    const first = (await A.h.next((m) => m.type === "voice.state" && m.voice.participants.some((p: any) => p.publishing))).voice.participants[0];
+    expect(typeof first.track).toBe("string");
+    await request(A.h, { type: "voice.moderate", userId: B.hello.you.userId, action: "mute" }, "ack");
+    await request(A.h, { type: "voice.moderate", userId: B.hello.you.userId, action: "unmute" }, "ack");
+    await request(B.h, { type: "voice.publish", sdp: SDP, mid: "1" }, "voice.sdp");
+    const second = (await A.h.next((m) => m.type === "voice.state" && m.voice.participants.some((p: any) => p.publishing && p.track !== first.track))).voice.participants[0];
+    expect(second.track).not.toBe(first.track);
+    const names = (await realtimeCalls()).filter((c) => c.path.endsWith("/tracks/new") && c.body?.tracks?.[0]?.location === "local").map((c) => c.body.tracks[0].trackName);
+    expect(names).toEqual(["mic1", "mic2"]);
+    // Only an opaque version is shared: never the SFU session or track name.
+    expect(JSON.stringify(second)).not.toMatch(/sess0|mic1|mic2/);
   });
 
   it("cannot reach another room's voice", async () => {

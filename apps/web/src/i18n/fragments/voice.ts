@@ -47,6 +47,8 @@ export const voice: FragmentPair = {
       modRemove: "Remove from voice",
       removeConfirm: "Remove {name} from this table's voice chat?",
       rejoinedMicOff: "Voice reconnected. Your microphone is off — switch it on when you want to talk.",
+      audioBlocked: "Your browser paused the sound, so you can't hear the others.",
+      enableSound: "Turn on sound",
       quality: { good: "Good connection", fair: "Unstable connection", poor: "Poor connection", unknown: "Connection quality unknown" },
       blocked: {
         quota:
@@ -154,6 +156,8 @@ export const voice: FragmentPair = {
       modRemove: "ხმოვანი ჩატიდან გაყვანა",
       removeConfirm: "გავიყვანოთ ამ მაგიდის ხმოვანი ჩატიდან მოთამაშე {name}?",
       rejoinedMicOff: "ხმოვანი ჩატი ხელახლა დაუკავშირდა. მიკროფონი გამორთულია — ჩართეთ, როცა ლაპარაკი მოგინდებათ.",
+      audioBlocked: "ბრაუზერმა ხმა შეაჩერა, ამიტომ სხვებს ვერ გესმით.",
+      enableSound: "ხმის ჩართვა",
       quality: { good: "კარგი კავშირი", fair: "არასტაბილური კავშირი", poor: "ცუდი კავშირი", unknown: "კავშირის ხარისხი უცნობია" },
       blocked: {
         quota: "ხმოვანი ჩატი დროებით მიუწვდომელია: ამ თვის უფასო ხმოვანი ლიმიტი ამოიწურა. ის დაბრუნდება {date}. ტექსტური ჩატი და თამაშები ჩვეულებრივ მუშაობს.",

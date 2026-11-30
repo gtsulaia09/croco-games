@@ -42,6 +42,10 @@ export interface VoiceMember {
   pulled: Record<string, string>;
   /** An SFU offer is waiting for the browser's answer. */
   pendingAnswer: boolean;
+  /** When that offer was sent (an unanswered offer expires: see clearStalePending). */
+  pendingAt?: number;
+  /** Pulled mids of that offer (forgotten again if it is never answered). */
+  pendingMids?: string[];
 }
 
 /** Persisted with the room (survives hibernation). */
@@ -94,7 +98,13 @@ interface StaffVoice extends VoiceRights {
 
 const NO_RIGHTS: StaffVoice = { manageRoom: false, mute: false, remove: false, join: false, isOwner: false };
 const GATE_CACHE_MS = 30_000;
-const TRACK_NAME = "mic";
+/**
+ * An SFU offer the browser has not answered by then is abandoned (lost socket, timed-out request):
+ * the member must never stay blocked ("busy") for the rest of the call.
+ */
+const PENDING_ANSWER_TTL_MS = 20_000;
+/** Every publication gets its own SFU track name (a re-published mic is a new track in the same session). */
+const trackNameFor = (gen: number) => `mic${gen}`;
 
 export class RoomVoice {
   private readonly cfg: VoiceConfig | null;
@@ -145,6 +155,8 @@ export class RoomVoice {
         userId,
         user,
         publishing: m.publishMid !== null,
+        // Changes with every publication (rejoin = new joinedAt, re-publish = new gen): listeners re-pull.
+        track: m.publishMid !== null ? `${m.joinedAt.toString(36)}.${m.publishGen}` : null,
         micOn: m.micOn && m.publishMid !== null,
         serverMuted: v.serverMuted.includes(userId),
         }];
@@ -232,12 +244,14 @@ export class RoomVoice {
           const m = v.members[userId];
           if (!m) return "voice_not_joined";
           if (v.serverMuted.includes(userId)) return "voice_server_muted";
+          this.clearStalePending(m, Date.now());
           if (m.publishMid !== null || m.pendingAnswer) return "invalid_state";
-          const answer = await client.publish(m.sessionId, msg.sdp, msg.mid, TRACK_NAME);
+          const trackName = trackNameFor(m.publishGen + 1);
+          const answer = await client.publish(m.sessionId, msg.sdp, msg.mid, trackName);
           if (v.members[userId] !== m) return "voice_not_joined";
           this.accrue(Date.now());
           m.publishMid = msg.mid;
-          m.trackName = TRACK_NAME;
+          m.trackName = trackName;
           m.publishGen += 1;
           m.micOn = true;
           await this.host.save();
@@ -248,11 +262,21 @@ export class RoomVoice {
         case "voice.pull": {
           const m = v.members[userId];
           if (!m) return "voice_not_joined";
+          this.clearStalePending(m, Date.now());
           if (m.pendingAnswer) return "voice_busy";
           const key = (t: string) => `${t}|${v.members[t]!.sessionId}|${v.members[t]!.publishGen}`;
           const live = new Set(Object.keys(v.members).filter((t) => v.members[t]!.publishMid).map(key));
           // Forget pulls of tracks that no longer exist (their publisher left or was muted).
           for (const [mid, k] of Object.entries(m.pulled)) if (!live.has(k)) delete m.pulled[mid];
+          // The browser asks for these publishers again, so it does not hold their tracks any more
+          // (a failed or abandoned negotiation): forget them here and close them at the SFU, or the
+          // re-pull would be refused as "already pulled" and that person would stay silent.
+          const requested = new Set(msg.userIds.filter((t) => t !== userId));
+          const stale = Object.entries(m.pulled)
+            .filter(([, k]) => requested.has(k.slice(0, k.indexOf("|"))))
+            .map(([mid]) => mid);
+          for (const mid of stale) delete m.pulled[mid];
+          if (stale.length) this.host.waitUntil(client.forceClose(m.sessionId, stale).catch(() => undefined));
           const already = new Set(Object.values(m.pulled));
           // Each live track at most once per member: pulling a track twice would double its egress.
           const targets = [...new Set(msg.userIds)].filter((t) => t !== userId && v.members[t]?.publishMid && v.members[t]?.trackName && !already.has(key(t)));
@@ -272,6 +296,8 @@ export class RoomVoice {
             tracks.push({ userId: owner, mid: t.mid });
           }
           m.pendingAnswer = true;
+          m.pendingAt = Date.now();
+          m.pendingMids = tracks.map((t) => t.mid);
           await this.host.save();
           this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "offer", sdp: res.offer, tracks });
           return null;
@@ -280,14 +306,25 @@ export class RoomVoice {
           const m = v.members[userId];
           if (!m) return "voice_not_joined";
           if (!m.pendingAnswer) return "invalid_state";
-          await client.renegotiate(m.sessionId, msg.sdp);
-          m.pendingAnswer = false;
-          await this.host.save();
+          try {
+            await client.renegotiate(m.sessionId, msg.sdp);
+          } catch (e) {
+            // The SFU never got the answer: those tracks are not flowing, so the browser may pull again.
+            for (const mid of m.pendingMids ?? []) delete m.pulled[mid];
+            throw e;
+          } finally {
+            // Never leave the member blocked: the next pull / publish must be possible either way.
+            m.pendingAnswer = false;
+            delete m.pendingAt;
+            delete m.pendingMids;
+            await this.host.save();
+          }
           return null;
         }
         case "voice.close": {
           const m = v.members[userId];
           if (!m) return "voice_not_joined";
+          this.clearStalePending(m, Date.now());
           if (m.pendingAnswer) return "voice_busy";
           const mids = msg.mids.filter((mid) => mid in m.pulled);
           if (mids.length === 0) {
@@ -320,6 +357,22 @@ export class RoomVoice {
     } catch (e) {
       return this.fail(userId, e);
     }
+  }
+
+  /**
+   * An SFU offer the browser never answered (its socket dropped, its request timed out) expires after
+   * PENDING_ANSWER_TTL_MS: the offered tracks are forgotten and closed so they can be pulled again.
+   * Offers saved before pendingAt existed count as expired.
+   */
+  private clearStalePending(m: VoiceMember, now: number): void {
+    if (!m.pendingAnswer) return;
+    if (m.pendingAt !== undefined && now - m.pendingAt < PENDING_ANSWER_TTL_MS) return;
+    const mids = m.pendingMids ?? [];
+    for (const mid of mids) delete m.pulled[mid];
+    if (mids.length && this.client) this.host.waitUntil(this.client.forceClose(m.sessionId, mids).catch(() => undefined));
+    m.pendingAnswer = false;
+    delete m.pendingAt;
+    delete m.pendingMids;
   }
 
   private async fail(userId: string, e: unknown): Promise<string> {

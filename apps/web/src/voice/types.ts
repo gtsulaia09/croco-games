@@ -27,6 +27,8 @@ export interface VoiceSessionEvents {
   micError(code: "denied" | "no_device" | "failed"): void;
   /** The server ended the session (or the connection failed for good). */
   ended(reason: string): void;
+  /** The audio output is blocked (suspended AudioContext): nothing can be heard until a user gesture. */
+  audio?(blocked: boolean): void;
 }
 
 /** Media capabilities, injectable for tests. */
@@ -49,6 +51,8 @@ export interface VoiceSession {
   setOutputDevice(deviceId: string | null): Promise<void>;
   setParticipantVolume(userId: string, volume: number): void;
   setParticipantMuted(userId: string, muted: boolean): void;
+  /** Resume a blocked audio output (call from a user gesture). */
+  resumeAudio(): Promise<void>;
   /** The room's participant list changed: receive new publishers, drop gone ones. */
   sync(participants: VoiceParticipantDto[], myUserId: string): void;
   /** Ends the session: stops every track, closes the connection, tells the server. Idempotent. */

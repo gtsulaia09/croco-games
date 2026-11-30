@@ -89,6 +89,11 @@ export interface VoiceParticipantDto {
   user: PublicUser;
   /** Has a published microphone track (the mic was switched on at least once). */
   publishing: boolean;
+  /**
+   * Opaque version of the published track (changes on every new publication: rejoin, moderator
+   * unmute). Listeners re-pull when it changes. Never an SFU id. Optional for older servers.
+   */
+  track?: string | null;
   /** The participant's own microphone switch. */
   micOn: boolean;
   /** Muted by the table host or a voice moderator: the server refuses to carry their audio. */
