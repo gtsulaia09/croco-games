@@ -108,7 +108,7 @@ ratelimits = [
 [env.production]
 name = "croco-games-api"
 workers_dev = true
-vars = { ENVIRONMENT = "production", FIREBASE_PROJECT_ID = "croco-games", FIREBASE_AUTH_DOMAIN = "croco-games.firebaseapp.com", FIREBASE_APP_ID = "1:448596738408:web:97d236dd816620570f56dd", REALTIME_SFU_APP_ID = "1039565781d04f6fb2edfefe187463c5", REALTIME_TURN_KEY_ID = "1d1a7965bce21b2d86bf94f04b1b5902", ALLOWED_ORIGINS = "https://croco-games.giowulaia76.workers.dev,https://corpo-games.org,https://www.corpo-games.org" }
+vars = { ENVIRONMENT = "production", FIREBASE_PROJECT_ID = "croco-games", FIREBASE_AUTH_DOMAIN = "croco-games.firebaseapp.com", FIREBASE_APP_ID = "1:448596738408:web:97d236dd816620570f56dd", REALTIME_SFU_APP_ID = "88566e60aa235afaecd1c8f091cc3db5", REALTIME_TURN_KEY_ID = "8bde7d0deea1da69e04d6a9ba65b8125", ALLOWED_ORIGINS = "https://croco-games.giowulaia76.workers.dev,https://corpo-games.org,https://www.corpo-games.org" }
 d1_databases = [{ binding = "DB", database_name = "croco-games-prod", database_id = "593eecc2-6963-4c1c-b7c0-0d16f5f8e2da", migrations_dir = "../../database/migrations" }]
 durable_objects.bindings = [{ name = "ROOM", class_name = "RoomDO" }, { name = "LOBBY", class_name = "LobbyDO" }, { name = "GAME_CHAT", class_name = "GameChatDO" }]
 ratelimits = [
