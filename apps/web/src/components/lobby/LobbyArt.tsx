@@ -105,6 +105,22 @@ export function PhurtiArt({ className, cw = 64 }: { className?: string; cw?: num
   );
 }
 
+export function DurakArt({ className, cw = 66 }: { className?: string; cw?: number }) {
+  return (
+    <Scene
+      className={className}
+      cw={cw}
+      cards={[
+        { back: true, x: 22, y: 50, r: 90, z: 0 },
+        { back: true, x: 24, y: 48, r: -4 },
+        { card: "7H", x: 50, y: 50, r: -8 },
+        { card: "9H", x: 56, y: 44, r: 6, z: 4 },
+        { card: "QS", x: 76, y: 52, r: 12 },
+      ]}
+    />
+  );
+}
+
 export function PokerArt({ className, cw = 66 }: { className?: string; cw?: number }) {
   return (
     <Scene

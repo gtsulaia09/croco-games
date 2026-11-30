@@ -15,6 +15,7 @@
 > | Dominoes | [rules/dominoes.md](rules/dominoes.md) |
 > | Nardi — Georgian Nardi, International Backgammon, Long Nardi | [rules/backgammon.md](rules/backgammon.md) |
 > | Phurti (new) | [rules/phurti.md](rules/phurti.md) |
+> | Duraka — დურაკა (Russian Durak: classic, throw-in, transfer, combined) | [rules/durak.md](rules/durak.md) |
 >
 > Short Deck and Omaha Hi-Lo were removed. Platform-wide: games with a rule clock (3-Card Bura,
 > Dominoes) get a per-player time bank enforced by the room server; staff can cancel a running

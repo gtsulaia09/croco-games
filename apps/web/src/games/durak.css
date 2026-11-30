@@ -1,0 +1,455 @@
+/* ============================================================================
+ * Duraka (დურაკა) board — opponents around the top, the battlefield with attack / cover pairs,
+ * the stock with the trump card underneath, the discard heap, and the hand with an action bar.
+ * Built on the premium table system (.pboard / .ptable / .pseat / .phand).
+ * ============================================================================ */
+
+.pboard[data-game="durak"] .ptable-felt {
+  background-color: #2c121a;
+}
+
+.dk-layout {
+  display: grid;
+  gap: clamp(6px, 1.2cqi, 14px);
+  padding: clamp(10px, 1.6cqi, 18px) clamp(10px, 2.6cqi, 36px);
+  min-width: 0;
+}
+
+/* Opponents in play order (left of you first) */
+.dk-opps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px clamp(10px, 2.4cqi, 28px);
+  min-width: 0;
+}
+
+.dk-opp {
+  min-width: 0;
+  max-width: 100%;
+  transition: opacity 0.3s ease;
+}
+
+.dk-opp[data-out="true"] {
+  opacity: 0.55;
+}
+
+.dk-me {
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Centre: piles beside (wide) or above (narrow) the battlefield */
+.dk-centre {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1.6cqi, 20px);
+  min-width: 0;
+}
+
+.dk-piles {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.dk-over {
+  grid-column: 1 / -1;
+  justify-self: center;
+  cursor: pointer;
+}
+
+.dk-pile-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.dk-pile-count b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stock with the trump card turned crosswise underneath */
+.dk-stock {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.dk-stock-cards {
+  position: relative;
+  width: calc(var(--cw-pile) * 1.55);
+  height: calc(var(--cw-pile) * 1.4);
+  display: grid;
+  place-items: center;
+}
+
+.dk-stock-trump {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -38% -50%;
+  rotate: 90deg;
+}
+
+.dk-stock-deck {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.dk-stock-deck .pcard {
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.3),
+    2px 2px 0 -1px #d9d4c7,
+    4px 4px 0 -2px #bdb7a8,
+    0 8px 18px -6px rgba(0, 0, 0, 0.6);
+}
+
+.dk-stock-suit {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cw-pile) * 0.8);
+  height: calc(var(--cw-pile) * 0.8);
+  border-radius: 999px;
+  color: #161b24;
+  background: #faf7f0;
+  box-shadow:
+    0 0 0 2px rgba(223, 184, 107, 0.7),
+    0 6px 14px -4px rgba(0, 0, 0, 0.6);
+}
+
+.dk-stock-suit[data-red="true"] {
+  color: #c8102e;
+}
+
+/* Discard heap */
+.dk-discard {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.dk-discard-cards {
+  position: relative;
+  width: calc(var(--cw-mini) * 1.8);
+  height: calc(var(--cw-mini) * 1.6);
+  display: grid;
+  place-items: center;
+}
+
+.dk-discard-card {
+  position: absolute;
+  rotate: var(--r, 0deg);
+}
+
+.dk-limit {
+  display: grid;
+  justify-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: rgba(6, 13, 24, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dk-limit b {
+  font-size: 15px;
+  color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Battlefield */
+.dk-field {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: clamp(6px, 1.2cqi, 16px);
+  min-width: 0;
+  min-height: calc(var(--cw-trick) * 1.75);
+  padding: 8px;
+  border-radius: 18px;
+  border: 1.5px dashed transparent;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.pboard[data-game="durak"]:has(.dk-hand[data-dragging="true"]) .dk-field[data-drop] {
+  border-color: rgba(223, 184, 107, 0.35);
+}
+
+.dk-field[data-drop-over="true"] {
+  border-color: rgba(223, 184, 107, 0.8);
+  background-color: rgba(223, 184, 107, 0.08);
+}
+
+.dk-field-empty {
+  align-self: center;
+  max-width: 34ch;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink-2);
+  background: rgba(6, 13, 24, 0.4);
+}
+
+.dk-pair {
+  position: relative;
+  flex: none;
+  width: calc(var(--cw-trick) * 1.3);
+  height: calc(var(--cw-trick) * 1.4 + var(--cw-trick) * 0.34);
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.dk-pair {
+  cursor: pointer;
+}
+
+.dk-attack,
+.dk-defense {
+  position: absolute;
+  display: block;
+  line-height: 0;
+}
+
+.dk-attack {
+  left: 0;
+  top: 0;
+  rotate: var(--tilt, 0deg);
+}
+
+/* The covering card lies across its attack card: offset down-right and turned. */
+.dk-defense {
+  left: calc(var(--cw-trick) * 0.3);
+  top: calc(var(--cw-trick) * 0.34);
+  rotate: calc(10deg + var(--tilt, 0deg));
+  z-index: 1;
+}
+
+.dk-pair[data-target="true"] .dk-attack .pcard {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 22px 2px rgba(223, 184, 107, 0.55),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48);
+  translate: 0 -4px;
+}
+
+.dk-pair[data-drop-over="true"] .dk-attack .pcard {
+  box-shadow:
+    0 0 0 3px #f3efe6,
+    0 0 26px 4px rgba(243, 239, 230, 0.6);
+}
+
+.dk-pair[data-dim="true"] {
+  opacity: 0.55;
+}
+
+.dk-pair:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* Cards of a finished battle on their way out */
+.dk-exit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+/* Hand, action bar and the drag ghost */
+.dk-hand .phand-wrap,
+.dk-hand .pcard {
+  touch-action: pan-x;
+}
+
+.dk-actions {
+  position: relative;
+  z-index: 5;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  max-width: 100%;
+  margin-top: calc(var(--cw-hand) * 0.24);
+  margin-bottom: -22px;
+  padding: 9px 10px 9px 16px;
+  border-radius: 14px;
+  background-color: #151519;
+  border: 1px solid #2b2b34;
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.65);
+}
+
+.dk-actions-hint {
+  max-width: 360px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.dk-actions .btn-lg {
+  height: 44px;
+}
+
+.dk-out-note {
+  justify-self: center;
+  margin-top: calc(var(--cw-hand) * 0.24);
+}
+
+.dk-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  will-change: transform;
+}
+
+/* End-of-game summary */
+.dk-summary {
+  display: grid;
+  gap: 12px;
+}
+
+.dk-summary-verdict {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-text, #f5f2eb);
+}
+
+.dk-summary-verdict[data-tone="lost"] {
+  color: #ff8f8f;
+}
+
+.dk-summary-verdict[data-tone="won"] {
+  color: #ebd096;
+}
+
+.dk-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.dk-summary th,
+.dk-summary td {
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-summary th:last-child,
+.dk-summary td:last-child {
+  text-align: right;
+}
+
+.dk-summary tr[data-durak="true"] td {
+  color: #ff8f8f;
+  font-weight: 800;
+}
+
+.dk-summary tr[data-you="true"] td {
+  background: rgba(223, 184, 107, 0.07);
+}
+
+.dk-summary-cards {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text-2, #c9c5bc);
+}
+
+.dk-summary-cards > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dk-summary-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-2, #c9c5bc);
+}
+
+/* Narrow boards (phones): piles above the field, smaller battle cards, compact seats */
+@container (max-width: 620px) {
+  .dk-centre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dk-piles {
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .pboard[data-game="durak"] {
+    --cw-trick: clamp(40px, 12.5cqi, 66px);
+    --cw-pile: clamp(34px, 9cqi, 50px);
+  }
+
+  .dk-field {
+    min-height: calc(var(--cw-trick) * 1.8);
+    padding: 4px;
+  }
+
+  .dk-opps {
+    gap: 6px 10px;
+  }
+
+  .pboard[data-game="durak"][data-players="5"] .dk-opp .pseat-name,
+  .pboard[data-game="durak"][data-players="6"] .dk-opp .pseat-name {
+    max-width: 9ch;
+  }
+
+  .dk-actions {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .dk-actions-hint {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dk-exit {
+    display: none;
+  }
+
+  .dk-pair[data-target="true"] .dk-attack .pcard {
+    translate: none;
+  }
+}

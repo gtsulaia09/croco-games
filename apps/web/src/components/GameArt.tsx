@@ -67,6 +67,12 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
     headerBg: "bg-surface",
     category: "cards",
   },
+  durak: {
+    accentClass: "text-danger",
+    badgeClass: "bg-danger/14 text-danger border border-danger/30",
+    headerBg: "bg-surface",
+    category: "cards",
+  },
 };
 
 /** Signature flat matte-onyx & burnished-champagne crest with crowned spade mark. */
@@ -197,6 +203,27 @@ export function GameArtwork({ game, className = "w-full h-24" }: { game: GameTyp
         </svg>
       );
 
+    case "durak":
+      return (
+        <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
+          <circle cx="172" cy="48" r="46" fill="rgba(255,92,114,0.14)" />
+          <g transform="translate(120 22) rotate(-10)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#e11d48">7</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#e11d48">♥</text>
+          </g>
+          <g transform="translate(140 30) rotate(14)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">6</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#0f172a">♠</text>
+          </g>
+          <g transform="translate(184 18) rotate(4)">
+            <rect width="36" height="52" rx="5" fill="#ffffff" stroke="#d8dee9" />
+            <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">A</text>
+            <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#0f172a">♠</text>
+          </g>
+        </svg>
+      );
     case "phurti":
       return (
         <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
@@ -342,6 +369,14 @@ export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: numb
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="#52b788" stroke="#f5f2eb" strokeWidth="2" strokeDasharray="3.5 2.5" />
           <circle cx="12" cy="12" r="4.5" fill="#14261f" />
+        </svg>
+      );
+    case "durak":
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="5" width="11" height="15" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" transform="rotate(-10 8 12)" />
+          <rect x="10" y="4" width="11" height="15" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" transform="rotate(12 15 11)" />
+          <text x="15.5" y="15" textAnchor="middle" fontSize="8" fontWeight="900" fill="#e11d48">♥</text>
         </svg>
       );
     case "phurti":

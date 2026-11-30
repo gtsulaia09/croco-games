@@ -2,7 +2,7 @@ import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard } from "./GameLobbyCard";
 import { GameArtwork } from "../GameArt";
-import { BuraArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
+import { BuraArt, DurakArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
 /**
  * Every game of the catalog (see lib/availability.ts); Bura and Poker show their two games as modes. `online` adds the Play buttons that
@@ -55,6 +55,18 @@ export function LobbyGrid({ online, leaders = {} }: { online: boolean; leaders?:
         modes={[
           { label: t("lobby.phurtiDuel"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti" },
           { label: t("lobby.phurtiTeams"), note: t("lobby.phurtiTeamsNote"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti?players=4" },
+        ]}
+      />
+      <GameLobbyCard
+        title={t("games.durak.name")}
+        tag={t("games.durak.tag")}
+        description={t("games.durak.desc")}
+        art={<DurakArt />}
+        accent="gold"
+        leader={leaders["durak"]}
+        modes={[
+          { label: t("lobby.durakCombined"), playTo: online ? "/games/durak" : undefined, practiceTo: "/practice/durak" },
+          { label: t("lobby.durakClassic"), playTo: online ? "/games/durak" : undefined, practiceTo: "/practice/durak?variant=classic" },
         ]}
       />
       <GameLobbyCard

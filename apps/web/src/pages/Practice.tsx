@@ -24,6 +24,7 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   dominoes: 2,
   backgammon: 2,
   phurti: 2,
+  durak: 4,
 };
 
 /** Bots think for a moment, and wait longer after a trick so the table can show and collect it. */
@@ -39,6 +40,9 @@ const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
   dominoes: { target: 75, hands: 1 },
 };
 
+/** Games whose practice table may start on another rule variant via `?variant=`. */
+const PRACTICE_VARIANT_GAMES: readonly GameType[] = ["durak"];
+
 /** Practice tables that may also be played two against two (`?players=4`). */
 const PRACTICE_TEAM_GAMES: readonly GameType[] = ["bura5", "phurti"];
 
@@ -46,7 +50,7 @@ function practicePlayers(gameType: GameType, requested: string | null): number {
   return requested === "4" && PRACTICE_TEAM_GAMES.includes(gameType) ? 4 : PRACTICE_PLAYERS[gameType];
 }
 
-function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTableRules | null, players: number) {
+function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTableRules | null, players: number, variant: string | null) {
   const [engine, setEngine] = useState<GameEngine | null>(null);
   const [state, setState] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,9 +74,11 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
       if (cancelled) return;
       rngRef.current = cryptoRng();
       // Shorter matches for practice; the rules themselves are the defaults.
-      const config = e.configSchema.parse(
-        gameType === "joker" ? { ruleset, setBonus, hist, nineTrump, pairs: pairsFlag === "1" } : (PRACTICE_CONFIG[gameType] ?? {}),
+      const wanted = e.configSchema.safeParse(
+        gameType === "joker" ? { ruleset, setBonus, hist, nineTrump, pairs: pairsFlag === "1" } : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant ? { variant } : {}) },
       );
+      // A hand-edited address (e.g. an unknown variant) falls back to the default rules.
+      const config = wanted.success ? wanted.data : e.configSchema.parse({});
       setEngine(e);
       setState(e.create(config, players, { rng: rngRef.current, now: Date.now() }));
       setError(null);
@@ -80,7 +86,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
     return () => {
       cancelled = true;
     };
-  }, [gameType, version, rulesKey, players]);
+  }, [gameType, version, rulesKey, players, variant]);
 
   const humanOut = Boolean(engine && state !== null && (engine.view(state, 0) as { players?: Array<{ busted?: boolean }> }).players?.[0]?.busted);
 
@@ -94,7 +100,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
         const action = engine.bot({ view, legal: engine.legalActions(state, actor), seat: actor, difficulty: "medium", rng: rngRef.current! });
         const r = engine.apply(state, actor, action, { rng: rngRef.current!, now: Date.now() });
         if (r.ok) {
-          if (r.events.some((e) => e.type === "trick_won")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
+          if (r.events.some((e) => e.type === "trick_won" || e.type === "battle_end")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
           setState(r.state);
         }
       },
@@ -110,7 +116,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
       if (!parsed.success) return setError("invalid_action");
       const r = engine.apply(state, 0, parsed.data, { rng: rngRef.current!, now: Date.now() });
       if (r.ok) {
-        if (r.events.some((e) => e.type === "trick_won")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
+        if (r.events.some((e) => e.type === "trick_won" || e.type === "battle_end")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
         setState(r.state);
         setError(null);
       } else setError(r.error);
@@ -214,7 +220,9 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   /** Joker practice opens on the table-rules screen; "New game" returns to it. */
   const [started, setStarted] = useState(!isJoker);
   const players = practicePlayers(gameType, params.get("players"));
-  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, isJoker && started ? jokerRules : null, players);
+  // Games with rule variants can be opened on one from the lobby (e.g. Duraka `?variant=classic`).
+  const variant = PRACTICE_VARIANT_GAMES.includes(gameType) ? params.get("variant") : null;
+  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, isJoker && started ? jokerRules : null, players, variant);
   const newGame = () => (isJoker ? setStarted(false) : setVersion((v) => v + 1));
   const startJoker = () => {
     setVersion((v) => v + 1);

@@ -6,7 +6,7 @@ Built as a TypeScript monorepo targeting **OWASP ASVS 5.0.0 Level 2** (with Leve
 
 ---
 
-## Games Implemented (9 Independent Engines)
+## Games Implemented (10 Independent Engines)
 
 Every game runs as a pure, server-authoritative engine in `packages/game-engine` with cryptographically secure randomness, per-seat private card redaction, 3 bot levels, statistics, match history and leaderboards. Current rules: [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) and the per-game documents in [`docs/games/rules/`](docs/games/rules/).
 
@@ -18,6 +18,7 @@ Every game runs as a pure, server-authoritative engine in `packages/game-engine`
 7. **Dominoes (`dominoes`)** — 28 tiles, stavka, pusta-pusta, five riba scenarios, targets 75–355, up to 3 hands, Party Davi, 30 s + 2 min time bank
 8. **Nardi (`backgammon`)** — Georgian Nardi (default), International Backgammon (cube, Crawford) and Long Nardi
 9. **Phurti (`phurti`)** — new: 2 players or 2 v 2, captures to 11, the jack sweeps, scoring to 11 or 21
+10. **Duraka — დურაკა (`durak`)** — new: Russian Durak for 2–6 players, Classic / Throw-in / Transfer / Combined (default)
 
 ---
 
