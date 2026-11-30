@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures";
  * Plays every game in local practice mode against bots for a number of human turns,
  * through the real UI. A turn counts when "Your turn" disappears after our input.
  */
-const GAMES = ["joker", "japanese_joker", "bura3", "bura5", "holdem", "omaha", "dominoes", "backgammon", "phurti"] as const;
+const GAMES = ["joker", "japanese_joker", "bura3", "bura5", "holdem", "omaha", "dominoes", "backgammon", "phurti", "durak"] as const;
 const HUMAN_TURNS = 6;
 
 async function firstEnabled(scope: Locator): Promise<Locator | null> {
@@ -80,6 +80,14 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       // Georgian Nardi (default): every move is sent as soon as a highlighted point is clicked.
       await page.locator("[data-source]").first().dispatchEvent("click");
       await page.locator("[data-target]").first().dispatchEvent("click");
+      return;
+    }
+    case "durak": {
+      // Defender: take (always legal). Attacker: lead the first card. Throw-in round: decline.
+      if (await clickFirst(page.getByRole("button", { name: "Take", exact: true }))) return;
+      if (await clickFirst(page.getByRole("button", { name: /^(Beaten|Pass|Done)$/ }))) return;
+      if (!(await clickFirst(hand(page).locator("button.pcard:not([disabled])")))) return;
+      await clickFirst(page.getByRole("button", { name: /^Attack/ }));
       return;
     }
     case "phurti":

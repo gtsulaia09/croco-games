@@ -115,6 +115,7 @@ test.describe("performance and responsiveness", () => {
       "./#/practice/holdem",
       "./#/practice/omaha",
       "./#/practice/phurti",
+      "./#/practice/durak",
       "./#/practice/dominoes",
       "./#/practice/backgammon",
     ];

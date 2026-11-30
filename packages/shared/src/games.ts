@@ -15,11 +15,12 @@ export const GAME_TYPES = [
   "dominoes",
   "backgammon",
   "phurti",
+  "durak",
 ] as const;
 
 export type GameType = (typeof GAME_TYPES)[number];
 
-export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti";
+export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak";
 
 export interface GameInfo {
   readonly type: GameType;
@@ -60,6 +61,8 @@ export const GAME_CATALOG: Readonly<Record<GameType, GameInfo>> = {
   },
   /** Two players, or two teams of two (seats 0+2 against 1+3). */
   phurti: { type: "phurti", family: "phurti", minPlayers: 2, maxPlayers: 4, defaultPlayers: 2, seatCounts: [2, 4], i18nKey: "games.phurti" },
+  /** დურაკა — Russian Durak: 2–6 players (Classic: 2–5), no teams. */
+  durak: { type: "durak", family: "durak", minPlayers: 2, maxPlayers: 6, defaultPlayers: 4, i18nKey: "games.durak" },
 };
 
 /**

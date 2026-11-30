@@ -15,6 +15,7 @@ export const engineLoaders: Record<GameType, () => Promise<GameEngine>> = {
   dominoes: () => import("./games/dominoes").then((m) => m.dominoesEngine as unknown as GameEngine),
   backgammon: () => import("./games/backgammon").then((m) => m.backgammonEngine as unknown as GameEngine),
   phurti: () => import("./games/phurti").then((m) => m.phurtiEngine as unknown as GameEngine),
+  durak: () => import("./games/durak").then((m) => m.durakEngine as unknown as GameEngine),
 };
 
 export function loadEngine(type: GameType): Promise<GameEngine> {
