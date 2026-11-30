@@ -7,8 +7,7 @@ Board: `apps/web/src/games/Bura5Board.tsx`. Source: `game-rulesPrompt.md`, "5-Ca
 - 1 v 1 (2 players, default) or 2 v 2 (4 players; partners opposite, seats 0+2 against 1+3). 3 players are rejected.
   In 2 v 2 "player" in the rules means the team for points, var, davi and the match score. Play is clockwise.
 - Seat 0 is the table creator; seat 1 is the creator's opponent.
-- Options: match target 6 / 11 / 21 (default 11); game type Normal / Party Davi (default Normal);
-  malutka mode Out of turn / By turn (default Out of turn); host option "malutka against any lead" (default off).
+- Options: match target 6 / 11 / 21 (default 11); malutka mode Out of turn / By turn (default Out of turn); host option "malutka against any lead" (default off).
   The Crawford rule is always on. Timers: the room's normal move timer (no per-game clock or time bank).
 
 ## Cards
@@ -63,19 +62,22 @@ Board: `apps/web/src/games/Bura5Board.tsx`. Source: `game-rulesPrompt.md`, "5-Ca
   recorded in the hand history as a draw, and the next hand starts normally.
 - A won hand scores its current value in match points (1, or the accepted davi value).
 
-## Party Davi
-- Normal game: no offers at all (server-rejected: `normal_game`).
-- Party Davi: on your own turn (lead or answer) you may offer the next value: Davi 2 → Se 3 → Chari 4 → Fanji 5 → Shashi 6,
-  strictly in sequence. The next opponent clockwise answers: **accept** (the value rises; the accepting side gets the next offer —
-  the same side can never offer twice in a row) or **refuse**, which **loses the whole match** for the refusing side.
-- A timed-out answer accepts (a timeout never loses the match).
+## Calls: Davi, Se, Chari, Fanji, Shashi (parabura.ge rules)
+- Part of every game (the old Normal / Party Davi option is accepted from old tables and ignored).
+- On your own turn (lead or answer) you may call the next value: Davi 2 → Se 3 → Chari 4 → Fanji 5 → Shashi 6, strictly in
+  sequence. The next opponent clockwise answers:
+  - **Accept**: the value rises and play resumes; the accepting side gets the next call (the same side never calls twice in a row).
+  - **Counter-call**: the call stands and the next level is called back; the original caller answers it the same way.
+  - **Surrender**: the hand ends at once and the calling side wins the value from before the latest call
+    (Davi surrendered → 1; Davi, counter Se, surrendered → 2). Card points no longer matter. Only the hand is lost, not the match.
+- A timed-out answer accepts (a timeout never surrenders).
 
 ## Crawford rule (always on)
 - When a side first comes exactly one match point from the target, the next hand is the Crawford hand: no davi offers
   (server-rejected: `crawford_hand`), shown as a "Crawford hand" badge. It happens once per match; davi resumes from the next hand.
 
 ## Match
-- First side to reach the target wins the match; a refused offer ends the match at once for the offering side.
+- First side to reach the target wins the match (a surrender's points count towards it like any won hand).
 
 ## Ambiguities and interpretations
 - Starting player: the specific table-creation rule is used — seat 1 calls, correct → seat 1 starts, wrong → creator starts — at

@@ -18,9 +18,11 @@
  *  - malutka (three cards of one suit): "byTurn" — only as an ordinary three-card lead on your own
  *    turn; "outOfTurn" — also laid over a one- or two-card lead (the leader tops up to three and
  *    takes the trick only by beating all three);
- *  - game type "partyDavi": davi 2 → se 3 → chari 4 → fanji 5 → shashi 6, offered on your own turn
- *    in sequence; the accepting side gets the next offer; refusing an offer loses the whole match;
- *  - a won hand scores its current value (1 or the Party Davi value); first to the target
+ *  - calls (every game, parabura.ge rules): davi 2 → se 3 → chari 4 → fanji 5 → shashi 6, made on
+ *    your own turn in sequence. The opponent accepts (the value rises; the accepting side calls
+ *    next), counter-calls the next level (the caller must answer in turn), or surrenders: the hand
+ *    ends and the caller wins the value from before the latest call (davi surrendered → 1);
+ *  - a won hand scores its current value (1 or the called value); first to the target
  *    (1/3/5/7/9/11) wins the match. Clock: 30 s per turn (15 s fast) + a 60 s bank; a player
  *    whose turn time and bank run out loses the match.
  */
@@ -78,8 +80,8 @@ const LEGACY_TARGET: Record<number, number> = { 6: 5, 21: 11 };
 const configObject = z.strictObject({
   /** Match target in match points (hands won × their value). */
   targetPoints: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(9), z.literal(11)]).default(11),
-  /** "normal": no stake offers at all; "partyDavi": davi … shashi offers. */
-  gameType: z.enum(["normal", "partyDavi"]).default("normal"),
+  /** Legacy option, accepted and ignored: calls (davi … shashi) are part of every game. */
+  gameType: z.enum(["normal", "partyDavi"]).default("partyDavi"),
   /** "byTurn": a malutka is only an ordinary lead; "outOfTurn": it may also answer a shorter lead. */
   malutkaMode: z.enum(["byTurn", "outOfTurn"]).default("outOfTurn"),
   /** Three aces including the trump ace win the whole match. */
@@ -118,15 +120,18 @@ export const bura3ActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("var") }),
   /** Show three trumps: wins the hand (any time, even out of turn). */
   z.strictObject({ type: z.literal("bura") }),
-  /** Party Davi: offer the next stake level. */
+  /** Call the next level (davi … shashi). */
   z.strictObject({ type: z.literal("offer") }),
   z.strictObject({ type: z.literal("accept") }),
-  /** Refusing an offer loses the whole match. */
+  /** Answer a call with the next level up. */
+  z.strictObject({ type: z.literal("counter") }),
+  /** Surrender: the hand ends; the caller wins the value from before the latest call. */
   z.strictObject({ type: z.literal("refuse") }),
 ]);
 export type Bura3Action = z.infer<typeof bura3ActionSchema>;
 
-export type Bura3EndReason = "points" | "draw" | "var" | "false_var" | "bura" | "royal_bura";
+export type Bura3EndReason = "points" | "draw" | "var" | "false_var" | "bura" | "royal_bura" | "surrender";
+/** "refused" only appears in matches finished under the old rules (a refusal lost the match). */
 export type Bura3MatchReason = "target" | "royal_bura" | "refused" | "timeout";
 export type Bura3Phase = "color" | "lead" | "respond" | "offer" | "over";
 
@@ -430,12 +435,15 @@ const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state
 /** "Var" is declared only on your own turn (leading or answering). */
 const canVar = (state: Bura3State, seat: number) => inPlay(state) && currentActor(state) === seat;
 
-/** Party Davi offers: own turn, next level in sequence, the accepting side offers next. */
+/** Calls: own turn, next level in sequence, the accepting side calls next. Every game type. */
 function canOffer(state: Bura3State, seat: number): boolean {
-  if (state.config.gameType !== "partyDavi" || state.value >= MAX_VALUE) return false;
+  if (state.value >= MAX_VALUE) return false;
   if (!inPlay(state) || currentActor(state) !== seat) return false;
   return state.offerRight === null || state.offerRight === seat;
 }
+
+/** A pending call may be answered with the next level while shashi has not been reached. */
+const canCounter = (state: Bura3State) => state.phase === "offer" && state.offer !== null && state.offer.to < MAX_VALUE;
 
 /**
  * Malutka cards for the answering player, or null: "outOfTurn" mode only, all three cards of one
@@ -457,7 +465,11 @@ function legal(state: Bura3State, seat: number): Bura3Action[] {
   if (state.phase === "color") return seat === state.chooser ? [{ type: "color", color: "red" }, { type: "color", color: "black" }] : [];
   if (canShowBura(state, seat)) out.push({ type: "bura" });
   if (state.phase === "offer") {
-    if (state.offer?.responder === seat) out.push({ type: "accept" }, { type: "refuse" });
+    if (state.offer?.responder === seat) {
+      out.push({ type: "accept" });
+      if (canCounter(state)) out.push({ type: "counter" });
+      out.push({ type: "refuse" });
+    }
     return out;
   }
   if (currentActor(state) !== seat) return out;
@@ -540,7 +552,7 @@ function applyAction(state: Bura3State, seat: number, action: Bura3Action, ctx: 
     return done();
   }
 
-  if (action.type === "accept" || action.type === "refuse") {
+  if (action.type === "accept" || action.type === "counter" || action.type === "refuse") {
     const o = next.offer;
     if (next.phase !== "offer" || !o) return fail("no_offer");
     if (seat !== o.responder) return fail("not_your_turn");
@@ -550,16 +562,22 @@ function applyAction(state: Bura3State, seat: number, action: Bura3Action, ctx: 
       next.phase = o.resume;
       next.offer = null;
       events.push({ type: "davi_accept", seat, value: next.value });
+    } else if (action.type === "counter") {
+      if (!canCounter(next)) return fail("max_value");
+      // Countering takes the call (its value now stands) and calls the next level back.
+      next.value = o.to;
+      next.offer = { by: seat, to: o.to + 1, responder: o.by, resume: o.resume };
+      events.push({ type: "davi_counter", seat, to: next.offer.to });
     } else {
-      events.push({ type: "davi_refuse", seat, value: o.to });
-      endMatch(next, o.by, "refused", events, seat);
+      // Surrender: the caller wins the hand at the value from before the latest call.
+      events.push({ type: "davi_refuse", seat, value: next.value });
+      endHand(next, ctx, events, { winner: o.by, reason: "surrender", claimer: seat });
     }
     return done();
   }
   if (next.phase === "offer") return fail("offer_pending");
 
   if (action.type === "offer") {
-    if (next.config.gameType !== "partyDavi") return fail("party_davi_disabled");
     if (!canOffer(next, seat)) return fail("cannot_offer");
     next.offer = { by: seat, to: next.value + 1, responder: other(seat), resume: next.phase as "lead" | "respond" };
     next.phase = "offer";
@@ -765,7 +783,7 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
   timeoutAction(raw, seat, ctx) {
     const state = normalize(raw);
     if (state.phase === "color") return { type: "color" };
-    if (state.phase === "offer") return { type: "accept" }; // refusing would lose the match
+    if (state.phase === "offer") return { type: "accept" }; // a timeout never surrenders the hand
     if (canShowBura(state, seat)) return { type: "bura" };
     if (state.phase === "respond" && state.trick) {
       const hand = state.hands[seat]!;
@@ -782,8 +800,14 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     if (options.length === 1) return options[0]!;
     if (options.some((o) => o.type === "bura")) return { type: "bura" };
     if (view.phase === "color") return { type: "color", color: rng.int(2) === 0 ? "red" : "black" };
-    // Refusing an offer loses the whole match: always accept.
-    if (view.phase === "offer") return { type: "accept" };
+    if (view.phase === "offer") {
+      // Counter with a strong hand, surrender a hopeless high-value call, otherwise accept.
+      const tr = you.hand.filter((c) => suitOf(c) === view.trump).length;
+      const power = tr + you.hand.filter((c) => c[0] === "A" || c[0] === "T").length * 0.5;
+      if (difficulty !== "easy" && options.some((o) => o.type === "counter") && power >= (difficulty === "hard" ? 2.5 : 3)) return { type: "counter" };
+      if (difficulty === "hard" && view.offer && view.offer.to >= 4 && power < 0.5 && (you.knownPoints ?? 0) < 15) return { type: "refuse" };
+      return { type: "accept" };
+    }
     const trump = view.trump!;
     if (you.canVar) {
       const known = you.knownPoints ?? 0;

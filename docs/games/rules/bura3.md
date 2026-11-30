@@ -61,16 +61,18 @@ All of this is decided by the server; the client only sends the colour.
 - Both players hold a malutka: the player on turn has priority — they may lead theirs first, and
   against a three-card lead there is no out-of-turn malutka.
 
-## Game type, Party Davi and match
+## Calls and match
 - Match target: 1, 3, 5, 7, 9 or 11 match points (31 is only the hand threshold).
-- A won hand scores its current value: 1, or the agreed Party Davi value.
-- **Normal game**: no stake offers (the server rejects them).
-- **Party Davi**: on your own turn you may offer the next level, strictly in sequence:
-  davi 2 → se 3 → chari 4 → fanji 5 → shashi 6 (დავი, სე, ჩარი, ფანჯი, შაში). The opponent
-  accepts or refuses (no counter-offer). Acceptance sets the hand value and play resumes; the
-  accepting side gets the right to make the next offer. **Refusing loses the whole match.**
+- A won hand scores its current value: 1, or the called value.
+- **Calls** (parabura.ge rules, part of every game; the old `gameType` option is ignored): on your
+  own turn you may call the next level, strictly in sequence: davi 2 → se 3 → chari 4 → fanji 5 →
+  shashi 6 (დავი, სე, ჩარი, ფანჯი, შაში). The opponent answers:
+  - **accept**: the value rises, play resumes, and the accepting side gets the next call;
+  - **counter-call**: the call stands and the next level is called back to the caller;
+  - **surrender**: the hand ends and the caller wins the value from before the latest call
+    (davi surrendered → 1). Only the hand is lost, not the match.
   The value applies to the current hand; every new hand starts at 1.
-- The match ends when a player reaches the target, on royal bura, on a refused offer, or on time.
+- The match ends when a player reaches the target, on royal bura, or on time.
 
 ## Clock
 - 30 s per turn (15 s with "fast game") plus one 60 s time bank per player for the whole match;
@@ -81,9 +83,9 @@ All of this is decided by the server; the client only sends the colour.
   starter, accept an offer, show a bura, cheapest face-down answer, or the cheapest single lead.
 
 ## Table options
-`targetPoints` (1/3/5/7/9/11), `gameType` (normal / partyDavi), `malutkaMode` (outOfTurn / byTurn),
+`targetPoints` (1/3/5/7/9/11), `malutkaMode` (outOfTurn / byTurn),
 `royalBura`, `fast`, `memoryAid` (shows the points of the face-up cards in your own pile; hidden
-cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `raises` → game type;
+cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `gameType` and `raises` are ignored (calls are always on);
 `deck` and `closedDiscards` are ignored (20-card pack and face-down surrender are the rule).
 
 ## Ambiguities and interpretations
@@ -97,9 +99,9 @@ cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; 
 - **Malutka priority**: "the player on turn has priority" is implemented as: the leader may lead
   their malutka first and no out-of-turn malutka exists against a three-card lead. No extra
   clash rule was invented.
-- **Party Davi scope**: the value is per hand; offers only on your own turn; the accepting side
-  offers next; the first offer may come from either player.
-- **Refusal / timeout result**: the match ends with the other player first; match scores stay as
-  they were (no wallet; placements decide the result).
+- **Call scope**: the value is per hand; calls only on your own turn; the accepting side calls
+  next; the first call may come from either player. A counter-call takes the countered level.
+- **Timeout result**: the match ends with the other player first; match scores stay as they were
+  (no wallet; placements decide the result). A timed-out call answer accepts.
 - **Out-of-turn bura in the room**: `actors()` lists the player on turn first and then a player
   holding a bura, so the room accepts the bura out of turn while timing only the player on turn.

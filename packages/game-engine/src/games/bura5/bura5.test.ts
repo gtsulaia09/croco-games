@@ -447,11 +447,13 @@ describe("scoring and var", () => {
   });
 });
 
-describe("Party Davi", () => {
-  it("normal game: no offers at all", () => {
-    const s = withHands([["6H", "7H"], ["8D", "9D"]]);
-    expect(E.legalActions(s, 0).some((a) => a.type === "offer")).toBe(false);
-    expect(err(s, 0, { type: "offer" })).toBe("normal_game");
+describe("Calls (davi … shashi)", () => {
+  it("calls are part of every game, also tables created as a normal game", () => {
+    for (const config of [{}, { gameType: "normal" }, { gameType: "partyDavi" }]) {
+      const s = withHands([["6H", "7H"], ["8D", "9D"]], { config });
+      expect(E.legalActions(s, 0)).toContainEqual({ type: "offer" });
+      expect(ok(act(s, 0, { type: "offer" })).offer).toMatchObject({ by: 0, to: 2, responder: 1 });
+    }
   });
 
   it("davi → se → chari → fanji → shashi in sequence, the accepting side offers next", () => {
@@ -461,6 +463,7 @@ describe("Party Davi", () => {
     expect(s.offer).toMatchObject({ by: 0, from: 1, to: 2, responder: 1 });
     expect(E.actors(s)[0]).toBe(1);
     expect(E.view(s, 1).offer).toMatchObject({ to: 2 });
+    expect(E.legalActions(s, 1)).toEqual([{ type: "accept" }, { type: "counter" }, { type: "refuse" }]);
     s = ok(act(s, 1, { type: "accept" }));
     expect(s.value).toBe(2);
     expect(err(s, 0, { type: "offer" })).toBe("cannot_offer"); // the same side cannot offer twice in a row
@@ -492,24 +495,74 @@ describe("Party Davi", () => {
 
   for (const level of [2, 3, 4, 5, 6]) {
     for (const players of [2, 4]) {
-      it(`refusing level ${level} loses the whole match (${players} players)`, () => {
+      it(`surrendering level ${level} ends only the hand: the caller scores ${level - 1} (${players} players)`, () => {
         const hands = Array.from({ length: players }, (_, i) => [["6H", "7H"], ["8D", "9D"], ["6C", "7C"], ["8S", "9S"]][i]!);
-        let s = withHands(hands, { config: { gameType: "partyDavi", targetPoints: 11 } });
+        let s = withHands(hands, { config: { targetPoints: 21 } });
         s.value = level - 1;
         s.scores = [3, 7];
         s = ok(act(s, 0, { type: "offer" }));
         expect(s.offer!.to).toBe(level);
-        const r = ok(act(s, s.offer!.responder, { type: "refuse" }));
-        expect(r.phase).toBe("over");
-        expect(r.matchWinner).toBe(0);
-        expect(E.isOver(r)).toBe(true);
-        const out = E.outcome(r);
-        expect(out.placements.filter((_, seat) => teamOf(seat) === 0).every((p) => p === 1)).toBe(true);
-        expect(out.placements.filter((_, seat) => teamOf(seat) === 1).every((p) => p === 2)).toBe(true);
-        expect(act(r, 0, { type: "lead", cards: ["7H"] })).toEqual({ ok: false, error: "match_over" });
+        const responder = s.offer!.responder;
+        const r = ok(act(s, responder, { type: "refuse" }));
+        expect(r.phase).toBe("color"); // the next hand starts
+        expect(r.matchWinner).toBeNull();
+        expect(r.scores).toEqual([3 + level - 1, 7]);
+        expect(r.lastHand).toMatchObject({ winnerTeam: 0, reason: "surrender", value: level - 1, by: responder });
+        expect(r.value).toBe(1);
       });
     }
   }
+
+  for (const players of [2, 4]) {
+    it(`counter-call: the call stands and the caller answers the next level (${players} players)`, () => {
+      const hands = Array.from({ length: players }, (_, i) => [["6H", "7H"], ["8D", "9D"], ["6C", "7C"], ["8S", "9S"]][i]!);
+      let s = withHands(hands, { config: { targetPoints: 21 } });
+      s = ok(act(s, 0, { type: "offer" })); // davi
+      const responder = s.offer!.responder;
+      expect(err(s, 0, { type: "counter" })).toBe("not_your_turn");
+      s = ok(act(s, responder, { type: "counter" })); // se
+      expect(s.value).toBe(2);
+      expect(s.offer).toMatchObject({ by: responder, team: 1, from: 2, to: 3, responder: 0 });
+      expect(E.actors(s)[0]).toBe(0);
+      // Surrendering the se: the counter-caller's team wins the hand at davi (2).
+      const r = ok(act(s, 0, { type: "refuse" }));
+      expect(r.scores).toEqual([0, 2]);
+      expect(r.lastHand).toMatchObject({ winnerTeam: 1, reason: "surrender", value: 2 });
+    });
+  }
+
+  it("counter-calls run up to shashi; accepting resumes play and the accepting side calls next", () => {
+    let s = withHands([["6H", "7H", "8H", "9H", "JH"], ["6D", "7D", "8D", "9D", "JD"]], { config: { targetPoints: 21 } });
+    s = ok(act(s, 0, { type: "lead", cards: ["6H"] }));
+    s = ok(act(s, 1, { type: "offer" })); // davi while answering
+    for (const [seat, to] of [[0, 3], [1, 4], [0, 5], [1, 6]] as const) {
+      s = ok(act(s, seat, { type: "counter" }));
+      expect(s.offer).toMatchObject({ by: seat, to, responder: 1 - seat });
+    }
+    expect(E.legalActions(s, 0)).toEqual([{ type: "accept" }, { type: "refuse" }]);
+    expect(err(s, 0, { type: "counter" })).toBe("max_value");
+    s = ok(act(s, 0, { type: "accept" }));
+    expect(s.value).toBe(6);
+    expect(s.phase).toBe("respond");
+    expect(E.actors(s)[0]).toBe(1);
+    expect(E.view(s, 1).you!.canOffer).toBe(false);
+  });
+
+  it("a surrender that reaches the target wins the match", () => {
+    let s = withHands([["6H", "7H"], ["8D", "9D"]], { config: { targetPoints: 6 } });
+    s.value = 2;
+    s.scores = [4, 0];
+    s = ok(act(s, 0, { type: "offer" }));
+    s = ok(act(s, 1, { type: "refuse" }));
+    expect(s.phase).toBe("over");
+    expect(s.matchWinner).toBe(0);
+    expect(s.scores).toEqual([6, 0]);
+  });
+
+  it("a call timeout accepts (a timeout never surrenders)", () => {
+    const s = ok(act(withHands([["6H", "7H"], ["8D", "9D"]]), 0, { type: "offer" }));
+    expect(E.timeoutAction(s, 1, testCtx())).toEqual({ type: "accept" });
+  });
 });
 
 describe("Crawford rule", () => {
@@ -613,6 +666,6 @@ describe("match", () => {
   });
 
   it("accepts legacy table options", () => {
-    expect(cfg({ raises: true, closedDiscards: true, malutka: true })).toMatchObject({ gameType: "normal", malutkaMode: "outOfTurn" });
+    expect(cfg({ raises: true, closedDiscards: true, malutka: true })).toMatchObject({ gameType: "partyDavi", malutkaMode: "outOfTurn" });
   });
 });

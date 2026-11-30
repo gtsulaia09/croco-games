@@ -481,7 +481,7 @@ describe("3-card Bura: bura", () => {
   it("can be shown while a Party Davi offer is pending", () => {
     let s = bura3With([["AD", "JD", "JC"], ["KS", "QS", "TS"]], "S", ["AH", "AC", "KD", "KC"], { gameType: "partyDavi" });
     s = ok(E.apply(s, 0, { type: "offer" }, testCtx()));
-    expect(E.legalActions(s, 1)).toEqual([{ type: "bura" }, { type: "accept" }, { type: "refuse" }]);
+    expect(E.legalActions(s, 1)).toEqual([{ type: "bura" }, { type: "accept" }, { type: "counter" }, { type: "refuse" }]);
     s = ok(E.apply(s, 1, { type: "accept" }, testCtx()));
     expect(ok(E.apply(s, 1, { type: "bura" }, testCtx())).scores).toEqual([0, 2]);
   });
@@ -533,7 +533,7 @@ describe("3-card Bura: malutka modes", () => {
     s = ok(E.apply(s, 0, { type: "lead", cards: ["AD"] }, testCtx()));
     expect(bura3MalutkaFor(s, 1)).toBeNull();
     expect(E.legalActions(s, 1).some((a) => a.type === "malutka")).toBe(false);
-    expect(E.legalActions(s, 1).every((a) => a.type === "discard" || a.type === "var")).toBe(true);
+    expect(E.legalActions(s, 1).every((a) => a.type === "discard" || a.type === "var" || a.type === "offer")).toBe(true);
     expect(E.apply(s, 1, { type: "malutka", cards: ["JC", "QC", "KC"] }, testCtx())).toEqual({ ok: false, error: "malutka_by_turn" });
     expect(E.view(s, 1).you!.malutka).toBeNull();
   });
@@ -556,7 +556,7 @@ describe("3-card Bura: malutka modes", () => {
       // The leader uses it first: against a three-card lead there is no malutka answer.
       const full = ok(E.apply(s, leader, { type: "lead", cards: ["JH", "QH", "KH"] }, testCtx()));
       expect(bura3MalutkaFor(full, 1 - leader)).toBeNull();
-      expect(E.legalActions(full, 1 - leader).every((a) => a.type === "discard" || a.type === "var")).toBe(true);
+      expect(E.legalActions(full, 1 - leader).every((a) => a.type === "discard" || a.type === "var" || a.type === "offer")).toBe(true);
       // If the leader leads a single card instead, the other may answer with the malutka.
       const single = ok(E.apply(s, leader, { type: "lead", cards: ["JH"] }, testCtx()));
       expect(bura3MalutkaFor(single, 1 - leader)).toEqual(["JC", "QC", "KC"]);
@@ -570,7 +570,7 @@ describe("3-card Bura: malutka modes", () => {
   });
 });
 
-describe("3-card Bura: Party Davi", () => {
+describe("3-card Bura: calls (davi … shashi)", () => {
   const davi = (o: Record<string, unknown> = {}) => bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], { gameType: "partyDavi", ...o });
 
   it("names and values: davi 2, se 3, chari 4, fanji 5, shashi 6", () => {
@@ -578,12 +578,13 @@ describe("3-card Bura: Party Davi", () => {
     expect(MAX_VALUE).toBe(6);
   });
 
-  it("a normal game has no offers at all", () => {
-    const s = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]]);
-    expect(E.legalActions(s, 0).some((a) => a.type === "offer")).toBe(false);
-    expect(E.view(s, 0).you!.canOffer).toBe(false);
-    expect(E.apply(s, 0, { type: "offer" }, testCtx())).toEqual({ ok: false, error: "party_davi_disabled" });
-    expect(E.view(s, 0).gameType).toBe("normal");
+  it("calls are part of every game, also tables created as a normal game", () => {
+    for (const gameType of [undefined, "normal", "partyDavi"]) {
+      const s = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], gameType ? { gameType } : {});
+      expect(E.legalActions(s, 0)).toContainEqual({ type: "offer" });
+      expect(E.view(s, 0).you!.canOffer).toBe(true);
+      expect(ok(E.apply(s, 0, { type: "offer" }, testCtx())).offer).toMatchObject({ by: 0, to: 2, responder: 1 });
+    }
   });
 
   it("all five levels in sequence; the accepting side offers next; acceptance does not end the hand", () => {
@@ -599,8 +600,10 @@ describe("3-card Bura: Party Davi", () => {
       expect(s.phase).toBe("offer");
       expect(E.view(s, 1 - offerer).offer).toEqual({ by: offerer, to: level.value, responder: 1 - offerer });
       expect(E.actors(s)).toEqual([1 - offerer]);
-      // No counter-offer: accept or refuse.
-      expect(E.legalActions(s, 1 - offerer)).toEqual([{ type: "accept" }, { type: "refuse" }]);
+      // Accept, counter-call (below shashi) or surrender.
+      expect(E.legalActions(s, 1 - offerer)).toEqual(
+        level.value < MAX_VALUE ? [{ type: "accept" }, { type: "counter" }, { type: "refuse" }] : [{ type: "accept" }, { type: "refuse" }],
+      );
       expect(E.apply(s, offerer, { type: "accept" }, testCtx())).toEqual({ ok: false, error: "not_your_turn" });
       expect(E.apply(s, offerer, { type: "lead", cards: ["JD"] }, testCtx())).toEqual({ ok: false, error: "offer_pending" });
       s = ok(E.apply(s, 1 - offerer, { type: "accept" }, testCtx()));
@@ -637,19 +640,61 @@ describe("3-card Bura: Party Davi", () => {
     expect(s.value).toBe(1); // a new hand starts plain
   });
 
-  it("refusing an offer loses the whole match, not just the hand", () => {
+  it("surrendering a davi ends only the hand: the caller scores 1, the value before the call", () => {
     let s = davi({ targetPoints: 11 });
     s.scores = [0, 9];
     s = ok(E.apply(s, 0, { type: "offer" }, testCtx()));
     const r = applyOk(s, 1, { type: "refuse" });
-    expect(r.state.phase).toBe("over");
-    expect(r.state.matchEnd).toEqual({ winner: 0, reason: "refused", by: 1 });
-    expect(E.outcome(r.state).placements).toEqual([1, 2]);
-    expect(r.events.some((e: PublicEvent) => e.type === "match_end")).toBe(true);
-    expect(E.apply(r.state, 0, { type: "lead", cards: ["JD"] }, testCtx())).toEqual({ ok: false, error: "match_over" });
+    expect(r.state.matchEnd).toBeNull();
+    expect(r.state.phase).toBe("color"); // the next hand starts
+    expect(r.state.lastHand).toMatchObject({ winner: 0, reason: "surrender", value: 1 });
+    expect(r.state.scores).toEqual([1, 9]);
+    expect(r.state.value).toBe(1);
+    expect(r.events.some((e: PublicEvent) => e.type === "match_end")).toBe(false);
   });
 
-  it("an offer timeout accepts (refusing would lose the match)", () => {
+  it("counter-call: the countered call stands, the caller answers the next level", () => {
+    let s = davi({ targetPoints: 11 });
+    s = ok(E.apply(s, 0, { type: "offer" }, testCtx())); // davi
+    expect(E.apply(s, 0, { type: "counter" }, testCtx())).toEqual({ ok: false, error: "not_your_turn" });
+    s = ok(E.apply(s, 1, { type: "counter" }, testCtx())); // se
+    expect(s.phase).toBe("offer");
+    expect(s.value).toBe(2);
+    expect(E.view(s, 0).offer).toEqual({ by: 1, to: 3, responder: 0 });
+    expect(E.actors(s)).toEqual([0]);
+    expect(E.legalActions(s, 0)).toEqual([{ type: "accept" }, { type: "counter" }, { type: "refuse" }]);
+    // Surrendering the se: player 1 wins the hand at davi (2).
+    const r = applyOk(s, 0, { type: "refuse" });
+    expect(r.state.lastHand).toMatchObject({ winner: 1, reason: "surrender", value: 2 });
+    expect(r.state.scores).toEqual([0, 2]);
+  });
+
+  it("counter-calls run up to shashi; accepting resumes play and the accepting side calls next", () => {
+    let s = davi({ targetPoints: 11 });
+    s = ok(E.apply(s, 0, { type: "lead", cards: ["JD"] }, testCtx()));
+    s = ok(E.apply(s, 1, { type: "offer" }, testCtx())); // davi by 1 while answering
+    for (const [seat, to] of [[0, 3], [1, 4], [0, 5], [1, 6]] as const) {
+      s = ok(E.apply(s, seat, { type: "counter" }, testCtx()));
+      expect(s.offer).toMatchObject({ by: seat, to, responder: 1 - seat });
+    }
+    expect(E.legalActions(s, 0)).toEqual([{ type: "accept" }, { type: "refuse" }]);
+    expect(E.apply(s, 0, { type: "counter" }, testCtx())).toEqual({ ok: false, error: "max_value" });
+    s = ok(E.apply(s, 0, { type: "accept" }, testCtx()));
+    expect(s.value).toBe(6);
+    expect(s.phase).toBe("respond");
+    expect(E.actors(s)).toEqual([1]);
+    expect(E.view(s, 1).you!.canOffer).toBe(false); // shashi is the top
+  });
+
+  it("a surrender that reaches the target wins the match", () => {
+    let s = davi({ targetPoints: 3 });
+    s.scores = [2, 0];
+    s = ok(E.apply(s, 0, { type: "offer" }, testCtx()));
+    s = ok(E.apply(s, 1, { type: "refuse" }, testCtx()));
+    expect(s.matchEnd).toEqual({ winner: 0, reason: "target" });
+  });
+
+  it("an offer timeout accepts (a timeout never surrenders)", () => {
     const s = ok(E.apply(davi(), 0, { type: "offer" }, testCtx()));
     expect(E.timeoutAction(s, 1, testCtx())).toEqual({ type: "accept" });
   });
@@ -662,8 +707,8 @@ describe("3-card Bura: match, clock and settings", () => {
     expect(cfg({ targetPoints: 6 }).targetPoints).toBe(5);
     expect(cfg({ targetPoints: 21 }).targetPoints).toBe(11);
     expect(cfg({ deck: "36", closedDiscards: false, raises: true })).toEqual(cfg({ gameType: "partyDavi" }));
-    expect(cfg({ raises: false }).gameType).toBe("normal");
-    expect(cfg()).toEqual({ targetPoints: 11, gameType: "normal", malutkaMode: "outOfTurn", royalBura: false, fast: false, memoryAid: false });
+    expect(cfg({ raises: false }).gameType).toBe("normal"); // accepted, but calls are always on
+    expect(cfg()).toEqual({ targetPoints: 11, gameType: "partyDavi", malutkaMode: "outOfTurn", royalBura: false, fast: false, memoryAid: false });
     expect(bura3ConfigSchema.safeParse({ wild: 1 }).success).toBe(false);
   });
 

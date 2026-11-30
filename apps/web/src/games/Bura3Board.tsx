@@ -19,7 +19,7 @@ type Play = NonNullable<Bura3View["trick"]>["plays"][number];
 /**
  * Three-card Bura, one against one: colour call for the first move, the turned trump under the
  * stock, face-down surrender, var on your own turn, bura (any time), royal bura, malutka modes
- * and Party Davi offers.
+ * and calls (davi … shashi: accept, counter-call or surrender).
  */
 export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura3View>) {
   const t = useT();
@@ -41,7 +41,6 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
   const value = view.value ?? 1;
   const level = (v: number) => t(`gx.bura3.levels.${v}`);
   const offer = view.offer ?? null;
-  const partyDavi = view.gameType === "partyDavi";
   const selection = selected.filter((c) => hand.includes(c));
   const sameSuit = selection.length > 0 && selection.every((c) => c[1] === selection[0]![1]);
   const maxLead = Math.min(3, view.players[opp]?.handCount ?? 3);
@@ -86,7 +85,7 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
           ? t("gx.bura3.result.points", { name: who, points: lh.winner !== null ? (lh.points[lh.winner] ?? 0) : 0 })
           : lh.reason === "draw"
             ? t("gx.bura3.result.draw", { a: lh.points[0] ?? 0, b: lh.points[1] ?? 0 })
-            : t(`gx.bura3.result.${lh.reason}`, { name: who });
+            : t(`gx.bura3.result.${lh.reason}`, { name: who, loser: claimer });
     return lh.winner !== null && (lh.value ?? 0) > 0 ? `${base} · ${t("gx.bura3.result.value", { name: who, n: lh.value ?? 1 })}` : base;
   })();
   const hiddenReveal = lh?.hidden ? [0, 1].filter((s) => (lh.hidden![s] ?? []).length > 0) : [];
@@ -191,7 +190,7 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
           <>
             <HudFact value={t("game.hand", { n: view.handNumber })} optional />
             <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[me]} : ${view.scores[opp]}`} tone="gold" />
-            {partyDavi && <HudFact label={t("gx.bura3.value")} value={`×${value} · ${level(value)}`} tone={value > 1 ? "warn" : undefined} />}
+            <HudFact label={t("gx.bura3.value")} value={`×${value} · ${level(value)}`} tone={value > 1 ? "warn" : undefined} />
             <TrumpFact suit={view.trump} pending={view.trump === null} />
             {clock && <HudFact value={<><Timer size={12} aria-hidden="true" /> {clock}</>} optional />}
             <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />
@@ -264,13 +263,18 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
           {myTurn && view.phase === "offer" && offer && (
             <div className="pactions" role="group" aria-label={t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })}>
               <span className="pactions-hint">
-                {t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })} · {t("gx.bura3.refuseWarn")}
+                {t("gx.bura3.offered", { name: name(offer.by), level: level(offer.to), n: offer.to })} · {t("gx.bura3.refuseWarn", { n: value })}
               </span>
               <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
                 <Handshake size={16} /> {t("gx.bura3.accept")}
               </button>
+              {offer.to < 6 && (
+                <button className="btn-gold btn-lg px-6" onClick={() => onAction({ type: "counter" })}>
+                  <Flame size={16} /> {t("gx.bura3.counter", { level: level(offer.to + 1), n: offer.to + 1 })}
+                </button>
+              )}
               <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "refuse" })}>
-                <X size={16} /> {t("gx.bura3.refuse")}
+                <X size={16} /> {t("gx.bura3.refuse", { n: value })}
               </button>
             </div>
           )}

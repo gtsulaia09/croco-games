@@ -21,7 +21,7 @@ type Play = NonNullable<Bura5View["trick"]>["plays"][number];
 
 /**
  * 5-Card Bura, 1 v 1 or 2 v 2 (partners opposite): colour call, face-up tricks, var at 61,
- * malutka / bura (also out of turn), Party Davi offers and the Crawford hand.
+ * malutka / bura (also out of turn), calls (accept, counter-call, surrender) and the Crawford hand.
  */
 export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura5View>) {
   const t = useT();
@@ -97,6 +97,8 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
         return t("gx.bura5.resultFalseVar", { name: by, points: pts, team, n: lh.value });
       case "bura":
         return t("gx.bura5.resultBura", { name: by, team, n: lh.value });
+      case "surrender":
+        return t("gx.bura5.resultSurrender", { name: by, team, n: lh.value });
       case "refused":
         return t("gx.bura5.resultRefused", { name: by, team });
       case "draw":
@@ -284,7 +286,7 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
               tone="gold"
               title={`${teamName(ourSide)} : ${teamName(1 - ourSide)}`}
             />
-            {view.gameType === "partyDavi" && <HudFact label={t("gx.bura5.value")} value={`×${view.value} · ${level(view.value)}`} tone={view.value > 1 ? "warn" : undefined} />}
+            <HudFact label={t("gx.bura5.value")} value={`×${view.value} · ${level(view.value)}`} tone={view.value > 1 ? "warn" : undefined} />
             {view.crawford && <HudFact value={t("gx.bura5.crawford")} tone="danger" title={t("gx.bura5.crawfordHint")} />}
             <TrumpFact suit={view.trump} pending={view.trump === null} />
           </>
@@ -340,8 +342,13 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
                 <button className="btn-primary btn-lg px-7" onClick={() => onAction({ type: "accept" })}>
                   {t("gx.bura5.accept")}
                 </button>
+                {offer.to < MAX_VALUE && (
+                  <button className="btn-gold btn-lg px-6" onClick={() => onAction({ type: "counter" })}>
+                    {t("gx.bura5.counter", { raise: level(offer.to + 1), n: offer.to + 1 })}
+                  </button>
+                )}
                 <button className="btn-danger btn-lg px-6" onClick={() => onAction({ type: "refuse" })}>
-                  {t("gx.bura5.refuse")}
+                  {t("gx.bura5.refuse", { n: view.value })}
                 </button>
               </div>
             )}
