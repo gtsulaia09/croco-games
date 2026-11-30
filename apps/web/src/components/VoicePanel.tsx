@@ -328,20 +328,29 @@ export function VoicePanel() {
   );
 }
 
-/** Compact mic switch for the room's top bar while in voice (the chat window may be closed). */
+/**
+ * Round mic switch in the floating chat dock while in voice (the chat window may be closed). It
+ * shows the voice status: in voice (headset dot), mic on / off, speaking (green ring), muted by a
+ * moderator, reconnecting.
+ */
 export function VoiceQuickButton() {
   const t = useT();
   const status = useVoice((s) => s.status);
   const micOn = useVoice((s) => s.micOn);
+  const speaking = useVoice((s) => s.micOn && s.localLevel > SPEAKING);
   const mode = useVoice((s) => s.prefs.mode);
   const serverMuted = useVoice((s) => Boolean(s.room?.participants.find((p) => p.userId === s.myUserId)?.serverMuted));
   if (status === "idle" || status === "joining") return null;
-  const label = mode === "ptt" ? t("voice.holdToTalk") : micOn ? t("voice.micOn") : t("voice.micOff");
+  const state = serverMuted ? t("voice.serverMuted") : status === "reconnecting" ? t("voice.reconnecting") : mode === "ptt" ? t("voice.holdToTalk") : micOn ? t("voice.micOn") : t("voice.micOff");
+  const label = `${t("voice.inVoice")} · ${state}`;
   const { toggleMic, setPtt } = useVoice.getState();
   return (
     <button
       type="button"
-      className={`btn-sm size-8.5 px-0 select-none touch-none ${micOn ? "btn-primary" : "btn-secondary"}`}
+      className="voice-fab select-none touch-none"
+      data-mic={micOn ? "on" : "off"}
+      data-speaking={speaking ? "true" : "false"}
+      data-status={serverMuted ? "muted" : status}
       aria-pressed={micOn}
       aria-label={label}
       title={label}
@@ -351,7 +360,10 @@ export function VoiceQuickButton() {
       onPointerUp={mode === "ptt" ? () => void setPtt(false) : undefined}
       onPointerCancel={mode === "ptt" ? () => void setPtt(false) : undefined}
     >
-      {micOn ? <Mic size={15} /> : <MicOff size={15} />}
+      {micOn ? <Mic size={19} aria-hidden="true" /> : <MicOff size={19} aria-hidden="true" />}
+      <span className="voice-fab-dot" aria-hidden="true">
+        <Headphones size={10} />
+      </span>
     </button>
   );
 }

@@ -3399,8 +3399,8 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Game shell: the table bar above a board (practice), the chat button that lives in that bar
- * (never floating over the table), result banners and the stage the board is drawn in.
+ * Game shell: the table bar above a board (practice), a bar chat button (rooms and practice now
+ * use the floating chat dock in styles.css), result banners and the stage the board is drawn in.
  * ------------------------------------------------------------------------- */
 .gstage {
   min-width: 0;

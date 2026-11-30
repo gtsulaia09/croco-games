@@ -26,15 +26,25 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
     const el = ref.current;
     if (!el) return;
     let top = -1;
+    let reserve = -1;
     let fit = 1;
     let viewport = "";
     let busy = false;
 
+    /**
+     * Extra space kept free under the board for the floating chat button (`--fab-reserve`, set
+     * per screen size in CSS; 0 where the button sits beside the board instead).
+     */
+    const readReserve = () => Math.max(0, Number.parseFloat(getComputedStyle(el).getPropertyValue("--fab-reserve")) || 0);
+
     const place = () => {
       const next = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
-      if (next === top) return;
+      const nextReserve = readReserve();
+      if (next === top && nextReserve === reserve) return;
       top = next;
-      el.style.setProperty("--stage-h", `max(280px, calc(100dvh - ${top + BOTTOM_GAP}px))`);
+      reserve = nextReserve;
+      const safe = reserve > 0 ? " - env(safe-area-inset-bottom, 0px)" : "";
+      el.style.setProperty("--stage-h", `max(280px, calc(100dvh - ${top + BOTTOM_GAP + reserve}px${safe}))`);
     };
 
     const setFit = (value: number) => {
@@ -52,7 +62,7 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
           setFit(1);
         }
         place();
-        const room = Math.max(280, window.innerHeight - top - BOTTOM_GAP);
+        const room = Math.max(280, window.innerHeight - top - BOTTOM_GAP - reserve);
         // A few rounds: each shrink is estimated from the card share of the board's height.
         for (let i = 0; i < 4 && fit > MIN_FIT; i++) {
           const height = el.offsetHeight;

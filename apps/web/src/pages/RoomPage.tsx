@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, MessageSquare, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@croco/shared/client";
 import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
@@ -10,7 +10,7 @@ import { Avatar, BotBadge, ErrorText, Modal, Spinner, StatusDot, UserName } from
 import { GAME_THEMES, GameBadgeIcon } from "../components/GameArt";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameBoard } from "../games/GameBoard";
-import { ChatWindow, GameChatButton, GameChatContext, UnreadBadge } from "../games/ui/gameChat";
+import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
@@ -23,6 +23,18 @@ export function seatName(seats: SeatInfo[], seat: number, t: TFunction): string 
   if (!s) return `#${seat + 1}`;
   if (s.occupant === "bot") return `${t("common.bot")} ${s.botName ?? ""}`;
   return s.user?.username ?? t("room.emptySeat");
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatches(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return matches;
 }
 
 /** Whether an element is on screen (false while it is hidden or not rendered). */
@@ -60,6 +72,7 @@ export default function RoomPage() {
   const chatInView = useInView(chatRef, inMatch);
   const unread = useUnread(conn.chat, conn.you?.userId, inMatch ? chatWindow : chatInView);
   const toggleChatWindow = useCallback(() => setChatWindow((v) => !v), []);
+  const wide = useMediaQuery("(min-width: 1024px)");
   const closeChatWindow = useCallback(() => setChatWindow(false), []);
 
   useEffect(() => {
@@ -128,7 +141,7 @@ export default function RoomPage() {
   }
 
   return (
-    <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-3"}`}>
+    <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-3 pb-20"}`}>
       {/* Room Top Bar (one compact row during a match, so the table keeps the screen) */}
       <div className={`card flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap" : "px-3.5 py-2.5 gap-2.5 flex-wrap"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8.5 px-0" aria-label={t("common.back")}>
@@ -166,23 +179,6 @@ export default function RoomPage() {
               <UserPlus size={14} /> <span className="hidden sm:inline">{t("room.invite")}</span>
             </button>
           )}
-          <VoiceQuickButton />
-          {inMatch ? (
-            <GameChatContext.Provider value={{ open: chatWindow, unread, toggle: toggleChatWindow }}>
-              <GameChatButton />
-            </GameChatContext.Provider>
-          ) : (
-            <>
-              <button className="btn-secondary btn-sm lg:hidden" onClick={() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} aria-label={t("chat.title")}>
-                <MessageSquare size={14} /> <span>{t("chat.title")}</span>
-                <UnreadBadge n={unread} />
-              </button>
-              <button className="btn-secondary btn-sm hidden lg:inline-flex" onClick={() => setDesktopChat((v) => !v)} aria-expanded={desktopChat} title={desktopChat ? t("room.hideChat") : t("room.showChat")}>
-                <MessageSquare size={14} /> <span>{desktopChat ? t("room.hideChat") : t("room.showChat")}</span>
-                <UnreadBadge n={unread} />
-              </button>
-            </>
-          )}
           <button className="btn-danger btn-sm" onClick={() => void leave()} aria-label={t("room.leave")}>
             <LogOut size={14} /> <span className="hidden sm:inline">{t("room.leave")}</span>
           </button>
@@ -200,6 +196,10 @@ export default function RoomPage() {
               <GameBoard gameType={room.gameType} view={conn.game!.view} deadline={conn.game!.deadline} mySeat={you.spectator ? null : you.seat} seats={room.seats} onAction={conn.act} />
             </GameStage>
           </div>
+          {/* Floating chat button (+ voice mic) at the bottom-right; GameStage keeps room for it. */}
+          <GameChatDock>
+            <VoiceQuickButton />
+          </GameChatDock>
           <ChatWindow open={chatWindow} onClose={closeChatWindow}>
             <ChatPanel
               messages={conn.chat}
@@ -236,6 +236,15 @@ export default function RoomPage() {
             />
           </div>
         </div>
+      )}
+      {!playing && (
+        // Waiting room: the floating button shows / hides the chat column (wide screens) or
+        // scrolls to the chat (phones, where it sits under the table).
+        <GameChatContext.Provider value={{ open: wide ? desktopChat : false, unread, toggle: () => (wide ? setDesktopChat((v) => !v) : chatRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })) }}>
+          <GameChatDock overWindow={false}>
+            <VoiceQuickButton />
+          </GameChatDock>
+        </GameChatContext.Provider>
       )}
       <InviteDialog open={inviteOpen} onClose={() => setInviteOpen(false)} room={room} you={you} send={conn.send} />
       <PlayersDialog open={playersOpen} onClose={() => setPlayersOpen(false)} room={room} you={you} send={conn.send} />

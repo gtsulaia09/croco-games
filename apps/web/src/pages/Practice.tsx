@@ -9,7 +9,7 @@ import { GameBadgeIcon } from "../components/GameArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
 import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
-import { ChatWindow, GameChatButton, GameChatContext } from "../games/ui/gameChat";
+import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal } from "../components/MatchResultsModal";
@@ -269,7 +269,6 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             <span>{t("demo.practiceBanner")}</span>
           </p>
           <div className="gbar-actions">
-            {started && <GameChatButton />}
             <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
               <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
             </button>
@@ -328,6 +327,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             <GameStage>
               <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />
             </GameStage>
+            <GameChatDock />
             <ChatWindow open={chatOpen} onClose={closeChat}>
               <ChatPanel
                 messages={chat.messages}

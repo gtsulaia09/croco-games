@@ -1046,3 +1046,208 @@ html[lang="ka"] .lobby-hero-title {
   scale: 1.12;
   outline: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * Floating chat dock (rooms and practice): the chat button + the voice mic at the bottom-right
+ * corner. GameStage keeps a free band of --fab-reserve under the board, so on phones and tablets
+ * the dock sits under the hand and action bar, never over them. On wide screens the board is
+ * narrower than the page and the corner is free, so no band is needed there.
+ * ------------------------------------------------------------------------- */
+.gstage {
+  --fab-reserve: 60px;
+}
+
+@media (min-width: 1280px) and (min-height: 640px) {
+  .gstage {
+    --fab-reserve: 0px;
+  }
+}
+
+.gchat-dock {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 56;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.gchat-dock > * {
+  pointer-events: auto;
+}
+
+/* While the chat window is open, the dock waits above it (its button closes the window). */
+.gchat-dock[data-open="true"] {
+  bottom: calc(26px + min(560px, 100dvh - 96px));
+}
+
+@media (max-width: 640px) {
+  .gchat-dock[data-open="true"] {
+    bottom: calc(10px + min(72dvh, 560px));
+  }
+}
+
+.gchat-fab,
+.voice-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.gchat-fab {
+  padding: 0 18px;
+  color: #0c0c0e;
+  background-color: #f3efe6;
+  border: 1px solid #f3efe6;
+}
+
+.gchat-fab:hover {
+  background-color: #fff;
+}
+
+.gchat-fab[data-unread="true"] {
+  background-color: var(--color-gold, #dfb86b);
+  border-color: var(--color-gold, #dfb86b);
+}
+
+.gchat-fab[data-open="true"] {
+  color: #fff;
+  background-color: #1c1c22;
+  border-color: #464655;
+}
+
+.gchat-fab .pchat-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+.voice-fab {
+  width: 48px;
+  padding: 0;
+  color: #fff;
+  background-color: #1c1c22;
+  border: 1px solid #464655;
+}
+
+.voice-fab[data-mic="on"] {
+  color: #0c0c0e;
+  background-color: var(--color-primary, #22c55e);
+  border-color: var(--color-primary, #22c55e);
+}
+
+/* Speaking: a steady ring (no animation — cheap on low-end PCs). */
+.voice-fab[data-speaking="true"] {
+  box-shadow:
+    0 0 0 3px rgba(34, 197, 94, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.voice-fab[data-status="reconnecting"] {
+  border-color: var(--color-warning, #f59e0b);
+}
+
+.voice-fab[data-status="muted"] {
+  color: var(--color-danger, #ef4444);
+  border-color: var(--color-danger, #ef4444);
+}
+
+.voice-fab:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.voice-fab-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: #0c0c0e;
+  background-color: #f3efe6;
+  border: 2px solid #151519;
+}
+
+.gchat-fab:focus-visible,
+.voice-fab:focus-visible {
+  outline: 2px solid var(--color-gold, #dfb86b);
+  outline-offset: 3px;
+}
+
+/* Narrow screens: icon-only round buttons, a little smaller. */
+@media (max-width: 767px) {
+  .gchat-fab {
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    padding: 0;
+  }
+
+  .voice-fab {
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+  }
+
+  .gchat-fab-label {
+    display: none;
+  }
+}
+
+@media (max-height: 560px) {
+  .gstage {
+    --fab-reserve: 0px;
+  }
+
+  /* Landscape phones: the board needs the height; the dock moves to the right edge's middle. */
+  .gchat-dock {
+    bottom: auto;
+    top: 50%;
+    translate: 0 -50%;
+    flex-direction: column;
+  }
+
+  .gchat-dock[data-open="true"] {
+    bottom: auto;
+  }
+
+  .gchat-fab,
+  .voice-fab {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+
+  .gchat-fab-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gchat-fab,
+  .voice-fab {
+    transition: none;
+  }
+}

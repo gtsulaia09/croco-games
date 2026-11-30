@@ -8,6 +8,7 @@ export const voice: FragmentPair = {
   en: {
     voice: {
       title: "Voice chat",
+      inVoice: "In voice chat",
       join: "Join voice",
       joining: "Joining…",
       joinHint: "You join muted. Your microphone stays off until you switch it on.",
@@ -74,6 +75,7 @@ export const voice: FragmentPair = {
       },
     },
     chat: {
+      close: "Close chat",
       system: {
         voice_joined: "{name} joined voice chat",
         voice_left: "{name} left voice chat",
@@ -113,6 +115,7 @@ export const voice: FragmentPair = {
   ka: {
     voice: {
       title: "ხმოვანი ჩატი",
+      inVoice: "ხმოვან ჩატში ხართ",
       join: "ხმოვან ჩატში შესვლა",
       joining: "უკავშირდება…",
       joinHint: "შეხვალთ მიკროფონით გამორთული. მიკროფონი არ ჩაირთვება, სანამ თავად არ ჩართავთ.",
@@ -178,6 +181,7 @@ export const voice: FragmentPair = {
       },
     },
     chat: {
+      close: "ჩატის დახურვა",
       system: {
         voice_joined: "ხმოვან ჩატში შემოვიდა: {name}",
         voice_left: "ხმოვანი ჩატიდან გავიდა: {name}",
