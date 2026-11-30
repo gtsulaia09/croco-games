@@ -172,7 +172,7 @@ export class RoomVoice {
     if (!room || !user || (!user.badges.admin && !user.badges.moderator)) return NO_RIGHTS;
     const hit = this.staffCache.get(userId);
     if (cached && hit && Date.now() - hit.at < 60_000) return hit.value;
-    let value = NO_RIGHTS;
+    let value: StaffVoice;
     try {
       const access = await loadStaffAccess(this.host.env.DB, userId);
       const g = room.gameType;
