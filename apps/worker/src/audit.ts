@@ -96,7 +96,7 @@ export async function verifyAuditChain(env: Env, fromId = 0, maxRows = 5000): Pr
   }
   let checked = 0;
   while (checked < maxRows) {
-    const rows = await all<AuditRow>(env.DB, "SELECT * FROM admin_audit_logs WHERE id > ? ORDER BY id ASC LIMIT 500", lastId);
+    const rows = await all<AuditRow>(env.DB, "SELECT * FROM admin_audit_logs WHERE id > ? ORDER BY id ASC LIMIT ?", lastId, Math.min(500, maxRows - checked));
     if (!rows.length) return { checked, brokenAt: null, nextFrom: null };
     for (const r of rows) {
       if (r.prev_hash !== prev) return { checked, brokenAt: r.id, nextFrom: null };
