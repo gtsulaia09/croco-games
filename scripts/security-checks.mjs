@@ -16,7 +16,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".wrangler", "coverage", "playwright-report", "test-results"]);
-const TEXT_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".toml", ".yml", ".yaml", ".md", ".sql", ".html", ".css"]);
+const TEXT_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".toml", ".yml", ".yaml", ".md", ".sql", ".html", ".css", ".sh", ".txt", ".svg", ".webmanifest"]);
+/** Extensionless or dot files that can hold configuration (and therefore secrets). */
+const TEXT_NAMES = new Set([".npmrc", ".dev.vars", "_headers", "_redirects", ".gitleaksignore"]);
 const findings = [];
 const norm = (p) => relative(ROOT, p).replace(/\\/g, "/");
 
@@ -24,9 +26,11 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (SKIP_DIRS.has(name)) continue;
     const full = join(dir, name);
+    // Local agent worktrees are separate checkouts, not part of this tree.
+    if (norm(full) === ".claude/worktrees") continue;
     const st = statSync(full);
     if (st.isDirectory()) walk(full, out);
-    else if (TEXT_EXT.has(extname(name)) || name.startsWith(".env")) out.push(full);
+    else if (TEXT_EXT.has(extname(name)) || TEXT_NAMES.has(name) || name.startsWith(".env") || name.startsWith(".dev.vars")) out.push(full);
   }
   return out;
 }
@@ -55,6 +59,15 @@ for (const f of files.filter((p) => norm(p).startsWith("apps/worker/src/") && p.
       }
     }
   }
+  // String concatenation into SQL: only UPPER_SNAKE_CASE constants (static fragments) may be joined.
+  const CONCAT_CALL = /\b(?:prepare|one|all|run|stmt)(?:<[^>]*>)?\(\s*(?:[\w.]+,\s*)?((?:"[^"]*"|'[^']*'|`[^`]*`|[A-Za-z_][\w.]*)(?:\s*\+\s*(?:"[^"]*"|'[^']*'|`[^`]*`|[A-Za-z_][\w.]*))+)/g;
+  for (const m of text.matchAll(CONCAT_CALL)) {
+    for (const operand of m[1].split(/\s*\+\s*/)) {
+      if (/^["'`]/.test(operand) || /^[A-Z][A-Z0-9_]*$/.test(operand)) continue;
+      const line = text.slice(0, m.index).split("\n").length;
+      findings.push(`${norm(f)}:${line} concatenates "${operand}" into SQL — use bound parameters`);
+    }
+  }
 }
 
 // 3. Secret patterns
@@ -65,6 +78,12 @@ const SECRET_PATTERNS = [
   [/\bghp_[A-Za-z0-9]{36}\b/, "GitHub token"],
   [/\bxox[baprs]-[A-Za-z0-9-]{10,}/, "Slack token"],
   [/\bsk_live_[A-Za-z0-9]{16,}/, "live API secret"],
+  [/\bcf(?:ut|at|k)_[A-Za-z0-9_-]{40,}/, "Cloudflare API token"],
+  [/\bgithub_pat_[A-Za-z0-9_]{40,}/, "GitHub fine-grained token"],
+  [/\bgh[ousr]_[A-Za-z0-9]{36}\b/, "GitHub OAuth/app token"],
+  [/\bGOCSPX-[A-Za-z0-9_-]{20,}/, "Google OAuth client secret"],
+  [/\bAIza[0-9A-Za-z_-]{35}\b/, "Google/Firebase API key (keep it out of Git; inject it at build time)"],
+  [/"private_key"\s*:\s*"/, "private key in JSON"],
 ];
 for (const f of files) {
   if (norm(f) === "scripts/security-checks.mjs") continue;

@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/.wrangler/**", "**/coverage/**", "playwright-report/**", "test-results/**"],
+    ignores: ["**/dist/**", "**/node_modules/**", "**/.wrangler/**", "**/coverage/**", "playwright-report/**", "test-results/**", ".claude/worktrees/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
