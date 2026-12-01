@@ -13,6 +13,15 @@ name: Deploy Production (Cloudflare)
 # a VITE_FIREBASE_API_KEY variable is set.
 # Optional variables: VITE_FACEBOOK_LOGIN=true (once Facebook login is enabled in Firebase),
 #                     VITE_TURNSTILE_SITE_KEY.
+#
+# Security: two jobs on separate runners.
+#   build  — installs dependencies and runs lint, tests and the web build. It has NO secrets: this is
+#            where third-party code (install scripts, test files, Vite/ESLint plugins) runs.
+#   deploy — never runs tests or builds. It deploys the checked-in Worker source and the web build
+#            produced by the build job. The Cloudflare token is passed only to the individual wrangler
+#            steps (step-level env), never through $GITHUB_ENV, so no other step can read it.
+# scripts/security-checks.mjs fails CI if a job that holds secrets runs tests or builds, or if a
+# secret is written to $GITHUB_ENV.
 
 on:
   push:
@@ -32,13 +41,10 @@ env:
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
-  deploy:
-    name: Verify and deploy
+  build:
+    name: Verify and build (no secrets)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment:
-      name: production
-      url: https://croco-games.giowulaia76.workers.dev
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,43 +58,11 @@ jobs:
           node-version: "24"
           cache: "pnpm"
 
-      # Checks the token with Cloudflare before anything else runs (clear message if it is wrong) and
-      # exports it, masked, as CLOUDFLARE_API_TOKEN for the wrangler steps below.
-      - name: Cloudflare API token
-        env:
-          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: bash scripts/resolve-cloudflare-token.sh
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Verification gate (lint, typecheck, security checks, tests, build)
         run: pnpm run ci
-
-      - name: Apply D1 database migrations
-        working-directory: apps/worker
-        run: pnpm exec wrangler d1 migrations apply DB --remote --env production
-
-      - name: Deploy API Worker + Durable Objects
-        working-directory: apps/worker
-        run: pnpm exec wrangler deploy --env production
-
-      # Site owner for the admin panel, from the ADMIN_FIREBASE_UID and ADMIN_BOOTSTRAP_EMAIL secrets.
-      # The owner gets the admin role on their next sign-in (verified email only) and must then set
-      # up two-factor login in the panel. Without both secrets the admin panel stays closed.
-      - name: Admin owner
-        working-directory: apps/worker
-        env:
-          ADMIN_FIREBASE_UID: ${{ secrets.ADMIN_FIREBASE_UID }}
-          ADMIN_BOOTSTRAP_EMAIL: ${{ secrets.ADMIN_BOOTSTRAP_EMAIL }}
-        run: |
-          if [ -z "$ADMIN_FIREBASE_UID" ] || [ -z "$ADMIN_BOOTSTRAP_EMAIL" ]; then
-            echo "::notice::No ADMIN_FIREBASE_UID / ADMIN_BOOTSTRAP_EMAIL secrets: the admin panel stays closed."
-            exit 0
-          fi
-          node -e 'const e = process.env; process.stdout.write(JSON.stringify({ ADMIN_FIREBASE_UID: e.ADMIN_FIREBASE_UID.trim(), ADMIN_BOOTSTRAP_EMAIL: e.ADMIN_BOOTSTRAP_EMAIL.trim().toLowerCase() }))' > "$RUNNER_TEMP/admin-secrets.json"
-          pnpm exec wrangler secret bulk "$RUNNER_TEMP/admin-secrets.json" --env production
-          rm -f "$RUNNER_TEMP/admin-secrets.json"
 
       - name: Public Firebase web API key
         env:
@@ -101,6 +75,11 @@ jobs:
           fi
           if [ -z "$key" ]; then
             echo "::error::No Firebase web API key: set the worker secret FIREBASE_WEB_API_KEY or a VITE_FIREBASE_API_KEY variable."
+            exit 1
+          fi
+          # Only a well-formed Firebase web key may enter $GITHUB_ENV (a line break would inject variables).
+          if ! printf '%s' "$key" | grep -qE '^AIza[0-9A-Za-z_-]{35}$'; then
+            echo "::error::The Firebase web API key is not in the expected format (AIza followed by 35 characters)."
             exit 1
           fi
           echo "VITE_FIREBASE_API_KEY=$key" >> "$GITHUB_ENV"
@@ -120,10 +99,88 @@ jobs:
           node scripts/bundle-budget.mjs
           pnpm run check:security
 
+      - name: Upload web build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://croco-games.giowulaia76.workers.dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      # Only for wrangler. Install scripts are limited to the onlyBuiltDependencies allowlist in
+      # pnpm-workspace.yaml, and the token is not in this step's environment.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download web build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: web-dist
+          path: apps/web/dist
+
+      # Checks the token with Cloudflare first, so a wrong token fails with a clear message.
+      - name: Check Cloudflare API token
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/resolve-cloudflare-token.sh
+
+      - name: Apply D1 database migrations
+        working-directory: apps/worker
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash ../../scripts/resolve-cloudflare-token.sh pnpm exec wrangler d1 migrations apply DB --remote --env production
+
+      - name: Deploy API Worker + Durable Objects
+        working-directory: apps/worker
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash ../../scripts/resolve-cloudflare-token.sh pnpm exec wrangler deploy --env production
+
+      # Site owner for the admin panel, from the ADMIN_FIREBASE_UID and ADMIN_BOOTSTRAP_EMAIL secrets.
+      # The owner gets the admin role on their next sign-in (verified email only) and must then set
+      # up two-factor login in the panel. Without both secrets the admin panel stays closed.
+      - name: Admin owner
+        working-directory: apps/worker
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ADMIN_FIREBASE_UID: ${{ secrets.ADMIN_FIREBASE_UID }}
+          ADMIN_BOOTSTRAP_EMAIL: ${{ secrets.ADMIN_BOOTSTRAP_EMAIL }}
+        run: |
+          if [ -z "$ADMIN_FIREBASE_UID" ] || [ -z "$ADMIN_BOOTSTRAP_EMAIL" ]; then
+            echo "::notice::No ADMIN_FIREBASE_UID / ADMIN_BOOTSTRAP_EMAIL secrets: the admin panel stays closed."
+            exit 0
+          fi
+          node -e 'const e = process.env; process.stdout.write(JSON.stringify({ ADMIN_FIREBASE_UID: e.ADMIN_FIREBASE_UID.trim(), ADMIN_BOOTSTRAP_EMAIL: e.ADMIN_BOOTSTRAP_EMAIL.trim().toLowerCase() }))' > "$RUNNER_TEMP/admin-secrets.json"
+          bash ../../scripts/resolve-cloudflare-token.sh pnpm exec wrangler secret bulk "$RUNNER_TEMP/admin-secrets.json" --env production
+          rm -f "$RUNNER_TEMP/admin-secrets.json"
+
       # The site's config lives in apps/web/wrangler.jsonc; wrangler is a dependency of apps/worker.
       - name: Deploy web site
         working-directory: apps/worker
-        run: pnpm exec wrangler deploy --config ../web/wrangler.jsonc
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash ../../scripts/resolve-cloudflare-token.sh pnpm exec wrangler deploy --config ../web/wrangler.jsonc
 
       - name: Smoke test
         run: |

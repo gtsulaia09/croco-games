@@ -8,7 +8,7 @@ Croco Games runs exclusively on **free-tier infrastructure** with strict environ
 
 ## Current Production Setup (Automatic Deploys)
 
-Every push to `main` runs `.github/workflows/deploy-production.yml`: the full verification gate (`pnpm run ci`), then D1 migrations, the API Worker (`croco-games-api.giowulaia76.workers.dev`) and the web site — a static-assets Worker configured in `apps/web/wrangler.jsonc` (`https://croco-games.giowulaia76.workers.dev`; Cloudflare's successor to Pages, which honours the build's `_headers`).
+Every push to `main` runs `.github/workflows/deploy-production.yml` as two jobs. The **build** job has no secrets: it runs the full verification gate (`pnpm run ci`) and builds the web site. The **deploy** job runs no tests or builds; it receives the web build as an artifact and applies the D1 migrations, the API Worker (`croco-games-api.giowulaia76.workers.dev`) and the web site — a static-assets Worker configured in `apps/web/wrangler.jsonc` (`https://croco-games.giowulaia76.workers.dev`; Cloudflare's successor to Pages, which honours the build's `_headers`). The Cloudflare token is passed only to the individual wrangler steps (through `scripts/resolve-cloudflare-token.sh`), never via `$GITHUB_ENV`, so dependency install scripts, tests and build plugins cannot read it; `scripts/security-checks.mjs` fails CI if this separation is broken.
 
 One-time GitHub setup (Settings → Secrets and variables → Actions):
 

@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# Resolves the Cloudflare API token for the production deploy from the CLOUDFLARE_API_TOKEN secret
-# (passed in as RAW_TOKEN). It tolerates common paste mistakes: spaces or line breaks around the
-# token, quotes or backticks, a "Bearer " prefix, or other words copied along with it. The token is
-# checked with Cloudflare before any deploy step uses it; if Cloudflare rejects it, the reason is
-# reported without ever printing the token. On success it is exported (masked) via $GITHUB_ENV.
+# Resolves the Cloudflare API token for a deploy from the CLOUDFLARE_API_TOKEN secret (passed in as
+# RAW_TOKEN). It tolerates common paste mistakes: spaces or line breaks around the token, quotes or
+# backticks, a "Bearer " prefix, or other words copied along with it. The token is never printed.
+#
+# Usage:
+#   resolve-cloudflare-token.sh                 Check the token with Cloudflare and report the result.
+#   resolve-cloudflare-token.sh <command...>    Run <command> with CLOUDFLARE_API_TOKEN set for that
+#                                               command only (for example: pnpm exec wrangler deploy).
+#
+# Security: the token is deliberately NOT exported through $GITHUB_ENV. Anything written there is
+# visible to every later step of the job, including dependency install scripts, tests and build
+# plugins. Each wrangler step passes the secret in its own step-level env and runs through this
+# script instead, so the token only ever exists in that step's process tree.
 set -euo pipefail
 
 raw="${RAW_TOKEN:-}"
 if [ -z "$raw" ]; then
-  echo "::error::The CLOUDFLARE_API_TOKEN secret is missing. Add it: Settings > Secrets and variables > Actions > New repository secret."
+  echo "::error::The CLOUDFLARE_API_TOKEN secret is missing. Add it: Settings > Secrets and variables > Actions (preferably as a secret of the deployment environment)."
   exit 1
 fi
 
@@ -18,8 +26,17 @@ if [ -z "$token" ]; then
   # Other token formats: drop a "Bearer " prefix, whitespace, quotes and backticks.
   token=$(printf '%s' "$raw" | sed -E 's/^[[:space:]]*[Bb]earer[[:space:]]+//' | tr -d " \t\r\n\"'\`")
 fi
-if [ -n "$token" ]; then
+if [ -n "$token" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "::add-mask::$token"
+fi
+
+if [ "$#" -gt 0 ]; then
+  if [ -z "$token" ]; then
+    echo "::error::The CLOUDFLARE_API_TOKEN secret does not contain a usable token."
+    exit 1
+  fi
+  # The command gets the cleaned token; the raw secret is removed from its environment.
+  exec env -u RAW_TOKEN CLOUDFLARE_API_TOKEN="$token" "$@"
 fi
 
 verify=$(curl -sS --max-time 30 -H "Authorization: Bearer ${token}" https://api.cloudflare.com/client/v4/user/tokens/verify || true)
@@ -28,9 +45,6 @@ if printf '%s' "$verify" | grep -q '"status":"active"'; then
     echo "::warning::The CLOUDFLARE_API_TOKEN secret has extra characters around the token (spaces, quotes or other text); only the token part was used. Re-save the secret with just the token to remove this warning."
   fi
   echo "Cloudflare API token is valid."
-  if [ -n "${GITHUB_ENV:-}" ]; then
-    echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
-  fi
   exit 0
 fi
 

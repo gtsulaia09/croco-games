@@ -3,6 +3,10 @@ name: Deploy to Cloudflare (Staging / Demo)
 # Manual deployment pipeline for the staging and demo environments (separate GitHub Environments).
 # Production deploys automatically on every push to main: see deploy-production.yml.
 # Never runs on pull requests; untrusted code never has access to deployment tokens.
+#
+# Security: the build job runs lint, tests and the web build and references NO secrets (it uses the
+# environment only for its public VITE_* variables). The deploy job runs no project tooling; the
+# Cloudflare token is passed only to the individual wrangler-action steps.
 
 on:
   workflow_dispatch:
@@ -23,8 +27,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy (${{ inputs.environment }})
+  build:
+    name: Verify and build (${{ inputs.environment }}, no secrets)
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
@@ -46,22 +50,6 @@ jobs:
       - name: Run full verification gate before deployment
         run: pnpm run ci
 
-      - name: Apply D1 database migrations
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/worker
-          command: d1 migrations apply DB --remote --env ${{ inputs.environment }}
-
-      - name: Deploy Cloudflare Worker + Durable Objects
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/worker
-          command: deploy --env ${{ inputs.environment }}
-
       - name: Build Cloudflare Pages frontend (with _headers CSP/HSTS)
         env:
           VITE_DEPLOYMENT: cloudflare-pages
@@ -77,6 +65,58 @@ jobs:
           pnpm run build
           node scripts/bundle-budget.mjs
           pnpm run check:security
+
+      - name: Upload web build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist-${{ inputs.environment }}
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy (${{ inputs.environment }})
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      # Only for wrangler; no secret is in this step's environment.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download web build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: web-dist-${{ inputs.environment }}
+          path: apps/web/dist
+
+      - name: Apply D1 database migrations
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/worker
+          command: d1 migrations apply DB --remote --env ${{ inputs.environment }}
+
+      - name: Deploy Cloudflare Worker + Durable Objects
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/worker
+          command: deploy --env ${{ inputs.environment }}
 
       - name: Deploy Cloudflare Pages
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3

@@ -7,6 +7,7 @@
  *  3. Secret patterns in tracked source/config (private keys, service accounts, tokens).
  *  4. Frontend env: only allowlisted public VITE_* variables may exist.
  *  5. Built frontend bundle (if present): no server secrets or private key material.
+ *  6. CI secret isolation: no secrets in $GITHUB_ENV; jobs holding secrets run no tests/builds.
  * Exits non-zero on any finding.
  */
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
@@ -106,6 +107,48 @@ if (existsSync(dist)) {
     }
     const text = readFileSync(f, "utf8");
     for (const re of FORBIDDEN_IN_BUNDLE) if (re.test(text)) findings.push(`${norm(f)} bundle contains forbidden material (${re})`);
+  }
+}
+
+// 6. CI secret isolation: deploy secrets must never be reachable by dependency code.
+//    a) Nothing but public VITE_* values may be written to $GITHUB_ENV: whatever goes there is
+//       inherited by every later step of the job (install scripts, tests, build plugins).
+//    b) A job that references secrets (other than GITHUB_TOKEN) must not run the project's
+//       tests, lint or builds; those belong in a separate job without secrets.
+const workflowDir = join(ROOT, ".github/workflows");
+const ciFiles = [
+  ...(existsSync(workflowDir) ? readdirSync(workflowDir).filter((n) => /\.ya?ml$/.test(n)).map((n) => join(workflowDir, n)) : []),
+  ...readdirSync(join(ROOT, "scripts")).filter((n) => n.endsWith(".sh")).map((n) => join(ROOT, "scripts", n)),
+];
+const SECRET_REF = /\bsecrets\.(?!GITHUB_TOKEN\b)[A-Za-z_]|\bsecrets:\s*inherit\b/;
+const RUNS_PROJECT_CODE = /\bpnpm\s+(?:-r\b|(?:run\s+)?(?:ci|test|lint|typecheck|e2e|sbom|build(?::[\w-]+)?)\b|--filter\b.*\b(?:test|lint|typecheck|e2e|build|exec)\b|exec\s+(?:vitest|vite|eslint|playwright|tsc)\b)/;
+for (const f of ciFiles) {
+  const lines = readFileSync(f, "utf8").split(/\r?\n/);
+  lines.forEach((line, i) => {
+    if (line.trim().startsWith("#") || !/>>\s*"?\$\{?GITHUB_ENV\b/.test(line)) return;
+    const names = [...line.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)=/g)].map((m) => m[1]);
+    if (!names.length || names.some((n) => !n.startsWith("VITE_"))) {
+      findings.push(`${norm(f)}:${i + 1} writes to $GITHUB_ENV (only public VITE_* values may; pass secrets as step-level env)`);
+    }
+  });
+  if (!/\.ya?ml$/.test(f)) continue;
+  // Split the workflow into jobs: two-space-indented keys under the top-level `jobs:` block.
+  const jobs = [];
+  let inJobs = false;
+  lines.forEach((line, i) => {
+    if (/^jobs:\s*$/.test(line)) return void (inJobs = true);
+    if (/^\S/.test(line) && !line.startsWith("#")) inJobs = false;
+    if (!inJobs) return;
+    const header = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (header) jobs.push({ name: header[1], line: i + 1, body: [] });
+    else if (jobs.length && !line.trim().startsWith("#")) jobs[jobs.length - 1].body.push(line);
+  });
+  for (const job of jobs) {
+    if (!job.body.some((l) => SECRET_REF.test(l))) continue;
+    const offending = job.body.find((l) => RUNS_PROJECT_CODE.test(l));
+    if (offending) {
+      findings.push(`${norm(f)}:${job.line} job "${job.name}" holds secrets and also runs project code ("${offending.trim()}"); move tests/builds to a job without secrets`);
+    }
   }
 }
 
