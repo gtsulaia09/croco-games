@@ -145,3 +145,20 @@ Documented transparently per strict engineering policy:
 | `@croco/worker` Miniflare Integration & Security Suites on Linux CI | **Required before staging sign-off** (blocked locally by Windows `msvcp140.dll` 14.28) |
 | Staging Deployment, OWASP ZAP Scan & Backup Dry Run | **Required before production release** |
 | Independent Human-Led Penetration Test & Security Sign-Off | **Required before production release** |
+
+## Remediation log — 2026-12-01 (internal review, not an independent assessment)
+
+An internal read-only review (OWASP ASVS 5.0.0 L2 / L3 for identity, staff, crypto and game integrity) found no Critical issue and no hidden-card leak. Its findings were fixed on branch `security/audit-remediation`:
+
+| Area | Change | Regression test |
+|---|---|---|
+| CI/CD | Deploy token never in `$GITHUB_ENV`; build/test jobs hold no secrets; check 6 in `security-checks.mjs` | `security-checks.mjs` (fails on the old workflows) |
+| Staff | Unban follows rank/scope; permanent bans need `users.permanent_ban`; role edits cannot bypass two-person approval and rotate holders' sessions; rank checks on rating / kick / notes; per-permission profile fields and CSV columns | `staff-rbac.test.ts` |
+| Realtime | Departed / banned members get no tickets or sockets; open sockets closed on suspension, revocation, deletion; blocks in chats, voice, invitations; live admin check; ready reset; byte-based frame limits | `match-integrity.test.ts`, `chat.test.ts`, `social.test.ts` |
+| Ratings | Matches with guests unrated; guests off leaderboards; all-humans-left matches recorded by leave order | `ratings.test.ts`, `match-integrity.test.ts` |
+| Voice | No TURN for a member alone; audio-only publish | `voice.test.ts` |
+| Data | Daily retention Cron; paged audit-chain verification; audit-write failures logged; MFA key rotation; account deletion cleanup | `retention-audit.test.ts` |
+| Web | Step-up token in `sessionStorage`, 2 h; VITE variables inlined one by one; shipped `_headers` / meta CSP checked on the build output | `security-checks.mjs` (5b) |
+| Backups | age encryption to an offline key; no data in public logs | — (workflow) |
+
+**Owner actions that cannot be done from the repository:** rotate the production Cloudflare token (it was readable by dependency code during earlier deploys); keep one token per GitHub Environment and remove any repository-level `CLOUDFLARE_API_TOKEN`; set `BACKUP_AGE_RECIPIENT`; protect `main` and add required reviewers to `production`; set the `REALTIME_ANALYTICS_*` secrets; confirm Firebase email-enumeration protection, password policy and authorized domains; check the advisory status of the deprecated `@oslojs/*` packages.

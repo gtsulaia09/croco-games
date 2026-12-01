@@ -24,7 +24,7 @@ Every production dependency is open-source, actively maintained, free (zero paid
 | `zod` | `4.6.7` | MIT | Strict schema validation (`.strictObject()`) for REST, WS, and game engines |
 | `jose` | `6.2.18` | MIT | Vetted RS256 JWT + JWKS verification for Firebase ID tokens (zero dependencies) |
 | `@oslojs/otp` | `1.1.0` | MIT | Vetted RFC 4226/6238 HOTP/TOTP primitive for Admin MFA |
-| `@oslojs/crypto` | `1.0.1` | MIT | Constant-time cryptographic primitives used by `@oslojs/otp` |
+| `@oslojs/crypto` | `1.0.0` | MIT | Constant-time cryptographic primitives used by `@oslojs/otp`. **Note:** the lockfile marks `@oslojs/otp`, `@oslojs/crypto`, `@oslojs/binary` and `@oslojs/asn1` as deprecated on npm (generic "no longer supported" notice). Check the advisory status; replacing them with a small WebCrypto HOTP implementation (kept under the existing RFC 6238 test vectors) needs a lockfile update |
 | `@oslojs/encoding` | `1.1.0` | MIT | Strict base32/base64url/hex encoding |
 | `@oslojs/binary` | `1.0.0` | MIT | Binary helpers for `@oslojs/otp` |
 

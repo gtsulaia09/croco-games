@@ -14,10 +14,15 @@ One-time GitHub setup (Settings → Secrets and variables → Actions):
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Workers Scripts: Edit and D1: Edit (the only required setting) |
+| Environment secret (`production`) | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Workers Scripts: Edit and D1: Edit (the only required setting). Store it as a secret of the `production` **environment**, not as a repository secret, so staging, demo and backup jobs cannot fall back to it |
+| Environment secret (optional) | `CLOUDFLARE_BACKUP_TOKEN` | D1 read/export-only token for the nightly backup |
+| Variable (optional) | `MFA_KEY_VERSION` (Worker var) | Version of `MFA_ENCRYPTION_KEY`; see SECRETS_MANAGEMENT.md for zero-downtime rotation |
 | Variable (optional) | `VITE_FIREBASE_API_KEY` | Overrides the Firebase web API key, which is otherwise read from the live API's `/api/config/public` (worker secret `FIREBASE_WEB_API_KEY`, set once with `wrangler secret put FIREBASE_WEB_API_KEY --env production`) |
 | Variable (optional) | `VITE_FACEBOOK_LOGIN` | `true` once Facebook login is enabled in Firebase |
-| Secret (optional) | `BACKUP_ENCRYPTION_KEY` | Enables the nightly encrypted D1 backup (`backup-d1.yml`); skipped until set |
+| Variable (recommended) | `BACKUP_AGE_RECIPIENT` | age public key (`age1…`) for the nightly encrypted D1 backup (`backup-d1.yml`). Keep the private key offline (`age-keygen -o croco-backup.key`) |
+| Secret (fallback) | `BACKUP_ENCRYPTION_KEY` | Older passphrase encryption, used only while `BACKUP_AGE_RECIPIENT` is unset |
+
+**Required repository protection (not enforceable from the repository itself):** every push to `main` deploys production, so protect `main` (pull requests with review and passing `CI and Security Checks`) and add **Required reviewers** to the `production` environment. Dependabot updates wait 7 days (`cooldown`) but still deploy once merged.
 
 GitHub Actions must be enabled for the repository (Settings → Actions → General). The GitHub Pages demo (`deploy-pages-demo.yml`) is manual-only. Staging and demo Cloudflare environments are deployed by hand with `deploy-cloudflare.yml`.
 
@@ -60,8 +65,8 @@ Record each `database_id` and update `apps/worker/wrangler.toml` under `[env.sta
 ### 3. Verify Durable Objects Configuration
 `apps/worker/wrangler.toml` already configures SQLite-backed Durable Objects (`RoomDO`, `LobbyDO`) under `new_sqlite_classes` (required for the Workers Free tier). Confirm `ALLOWED_ORIGINS`, `FIREBASE_PROJECT_ID`, and `FIREBASE_AUTH_DOMAIN` under each `[env.*]` block (never leave `REPLACE_WITH_*` placeholders — the Worker fails closed with `503`).
 
-### 4. Create Cloudflare Pages Projects
-Create separate Cloudflare Pages projects (e.g., `croco-games-staging` and `croco-games-prod`) via Dashboard or Wrangler:
+### 4. Create Cloudflare Pages Projects (staging only)
+Production serves the web app from the static-assets Worker in `apps/web/wrangler.jsonc` (deployed by `deploy-production.yml`). For staging, create separate Cloudflare Pages projects (e.g., `croco-games-staging` and `croco-games-prod`) via Dashboard or Wrangler:
 ```bash
 npx wrangler pages project create croco-games-staging --production-branch=main
 npx wrangler pages project create croco-games-prod --production-branch=main
@@ -135,5 +140,5 @@ Before touching production:
 2. Verify friend request → accept → live presence → room creation (public, password, invite-only) → chat → match play → disconnect grace period → bot takeover → cross-device **Return to game** → match completion → leaderboard update.
 
 ### 14. Deploy Production & GitHub Pages Demo
-- **Production**: trigger `.github/workflows/deploy-cloudflare.yml` with `environment = production` after security reviewer sign-off.
-- **GitHub Pages Demo**: enable GitHub Pages (Source: **GitHub Actions**) in Repository Settings → Pages. Pushing to `main` automatically runs `.github/workflows/deploy-pages-demo.yml`, publishing the isolated demo at `https://<user>.github.io/<repo>/`. Without `DEMO_*` variables, it runs cleanly in labelled offline-capable Practice Mode against bots with zero external requests.
+- **Production**: deployed by `.github/workflows/deploy-production.yml` on every push to `main` (protect `main` and the `production` environment, see above).
+- **GitHub Pages Demo**: enable GitHub Pages (Source: **GitHub Actions**) in Repository Settings → Pages. Run `.github/workflows/deploy-pages-demo.yml` by hand (Actions tab; it is `workflow_dispatch` only), publishing the isolated demo at `https://<user>.github.io/<repo>/`. Without `DEMO_*` variables, it runs cleanly in labelled offline-capable Practice Mode against bots with zero external requests.

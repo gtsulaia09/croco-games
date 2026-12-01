@@ -19,8 +19,8 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `GET /api/health`, `GET /api/config/public`, `GET /api/games` | Anon | — | — | IP |
 | `GET /api/me` | Token (profile optional) | self | account not deleted | user |
 | `POST /api/me/profile` | Token | self; one profile per Firebase uid | no existing profile; username unique & not reserved | user + IP (strict) |
-| `PATCH /api/me/profile` | User | self; only `avatar`, `locale`, `showOnline` | — | user |
-| `DELETE /api/me` | User + Recent (guests: User, Firebase cannot re-authenticate them) | self | not currently seated in an active match (or forfeit) | user (strict) |
+| `PATCH /api/me/profile` | User | self; only `username`, `avatar`, `locale`, `showOnline` | username unique & not reserved | user |
+| `DELETE /api/me` | User + Recent (guests: User, Firebase cannot re-authenticate them) | self | a seat in a running match is forfeited (the user leaves first); staff access is revoked; open sockets are closed | user (strict) |
 | `GET /api/me/sessions`, `GET /api/me/login-history` | User | self | — | user |
 | `POST /api/me/sessions/revoke` | User | session.user_id = self | not already revoked | user |
 | `POST /api/me/sessions/revoke-all` | User | self | — | user |
@@ -36,8 +36,8 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `GET/POST/DELETE /api/blocks` | User | blocker = self; target ≠ self | — | user |
 | `GET /api/notifications`, `POST /api/notifications/read` | User | notification.user_id = self | — | user |
 | `GET /api/invitations` | User | to = self | not expired | user |
-| `POST /api/invitations` | Verified | caller is member of room; target is a friend; not blocked | room open / joinable; ≤ 1 pending per (room,target) | user (social) |
-| `POST /api/invitations/:id/accept` `/reject` | Verified | invitation.to = self | pending, not expired | user |
+| `POST /api/invitations` | Verified | caller is an active member of the room; target is a friend (any member, if the table allows invites) or anyone (host / site admin at the table); not blocked by the caller **or the host** | room open / joinable; ≤ 1 pending per (room,target) | user (social) |
+| `POST /api/invitations/:id/accept` `/reject` | Verified | invitation.to = self; accept refused when the host and the invitee blocked each other | pending, not expired | user |
 | `POST /api/invite-links` | Verified | caller is host of room | room not finished | user (social) |
 | `GET /api/invite-links/:code` | User | code valid for that room only | not expired, uses left | user (join) |
 | `GET /api/presence/online` | User | public presence of users with `showOnline` | — | user |
@@ -49,14 +49,14 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `POST /api/rooms/:id/ticket` | User | member = self | room not closed | user (ticket) |
 | `GET /api/rooms/:id/ws` | Ticket + Origin | ticket.user is member | ticket unused, ≤ 30 s | IP (ws) |
 | `POST /api/lobby/ticket`, `GET /api/lobby/ws` | User / Ticket + Origin | self | — | user (ticket) |
-| `POST /api/reports` | User | reporter = self; target ≠ self | ≤ 10 reports / day | user (report) |
+| `POST /api/reports` | User | reporter = self; target ≠ self and exists; `roomId` only for a room the reporter was in | ≤ 10 reports / day | user (report) |
 | `GET /api/leaderboards/*`, `GET /api/leaders` | User | public fields | — | user |
 | `GET /api/admin/mfa/status` | admin/mod role (no step-up) | self | — | user (admin) |
 | `POST /api/admin/mfa/enroll/start` `/confirm` | admin/mod role + Recent | self | not enrolled (or re-enroll with step-up) | user (mfa) |
 | `POST /api/admin/mfa/verify` `/recover` | admin/mod role | self | enrolled; ≤ 5 failures / 15 min | user (mfa) |
 | `GET /api/admin/overview`, `/users`, `/users/:id`, `/games`, `/me/access` | Staff (any permission) | `/users/:id` returns each section only with its permission: email `users.view_email`, matches `users.view_match_history`, reports `users.view_punishment_history` or `reports.view`, sessions/devices/countries `users.view_connection_details` | — | user (admin) |
 | `POST /api/admin/users/:id/suspend` | Staff(`users.temporary_ban`) ≤ role limit; `permanent: true` needs Staff(`users.permanent_ban`) | see **Target protection** | — | user (admin write) |
-| `POST /api/admin/users/:id/unsuspend` | Staff(`users.unban`) | target ≠ self | — | user (admin write) |
+| `POST /api/admin/users/:id/unsuspend` | Staff(`users.unban`); a permanent ban also needs Staff(`users.permanent_ban`) | see **Target protection** (a game-scoped holder cannot lift platform bans) | — | user (admin write) |
 | `POST /api/admin/users/:id/mute` `/unmute` | Staff(`users.mute`) ≤ role limit | target protection | — | user (admin write) |
 | `POST /api/admin/users/:id/revoke-sessions` | Staff(`users.revoke_sessions`) | self always allowed; others: target protection | — | user (admin write) |
 | `POST /api/admin/users/:id/disconnect` | Staff(`users.force_disconnect`) | target protection; game scope = the target's current table | target seated | user (admin write) |
@@ -116,7 +116,7 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
   access needs `staff.grant_temporary_privileges`.
 - **Target protection** for moderation actions: never yourself or the Owner; administrator-level staff
   only by the Owner; other staff only with `staff.manage_moderators`.
-- **Revocation.** Every access change rotates the target's sign-in sessions (`sessions_valid_after`),
+- **Revocation.** Every access change (assignment, grant, role edit, role archive) rotates the target's sign-in sessions (`sessions_valid_after`),
   deletes their admin step-up tokens, re-derives their public tier and writes `staff.*` audit rows
   and a `privilege.changed` security event.
 - **Working modes** (Read-only, Moderation, Game operations, Elevated) only change the panel. Elevated
@@ -131,13 +131,14 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `chat.send` | room member or spectator | chat enabled; not muted; ≤ 300 chars; 5 / 10 s |
 | `room.ready` | seated member | phase = waiting |
 | `room.start` | host | phase = waiting; min players satisfied (bots count) |
-| `room.addBot` / `room.removeBot` | host | phase = waiting; bots allowed; seat free |
+| `room.addBot` / `room.removeBot` | host or site admin at the table (admin tier checked live) | phase = waiting; bots allowed; seat free |
 | `room.kick` | host (not admin/self) | phase = waiting; during a match only a site admin at the table (the seat is forfeited and a bot finishes it) |
 | `room.mute` | host | target is member; target not admin |
 | `room.transferHost` | host | target is human member |
 | `room.updateSettings` | host | phase = waiting; settings validated by game config schema |
 | `game.action` | the seat owner (human, not bot-controlled) | engine says it is this seat's turn; `rev` matches; action id unseen; action legal |
-| `room.leave` | member | during match: seat becomes bot-controlled until match end (no forfeit of others) |
+| `room.leave` | member | during match: the seat is forfeited (last place, rated) and a bot finishes it; the member can no longer reconnect to that match. If every human has left, the match is recorded with placements by leave order |
+| `room.seat` | seated member | phase = waiting; target seat empty |
 
 Bot table talk (`kind: "bot"`) is produced by the RoomDO alarm only; clients cannot send it, and it carries a line key from `BOT_CHAT_LINES`, never free text.
 

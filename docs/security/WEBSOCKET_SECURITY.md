@@ -31,13 +31,15 @@ Long-lived Firebase ID tokens are **never** sent in WebSocket query strings (whi
 Every frame reaching `webSocketMessage` goes through:
 
 1. **Text-only check**: binary `ArrayBuffer` frames close the socket with `1008` (`policy`).
-2. **Size limit**: frames > 4,096 bytes (`RoomDO`) or > 1,024 bytes (`LobbyDO`) immediately close the socket (`1009` / `1008`).
+2. **Size limit** (UTF-8 bytes, checked before JSON parsing): frames > 4,096 bytes (`RoomDO`, `GameChatDO`) or > 1,024 bytes (`LobbyDO`) close the socket (`1009` / `1008`). Voice signaling frames in `RoomDO` may carry SDP up to the voice limit; any other message type above 4,096 bytes is still refused after parsing.
 3. **Token-bucket flood limit**:
    - `RoomDO`: 20-message burst, 10 messages/sec refill; excess closes with `4008` (`rateLimited`) and logs `ws.rejected`.
    - `LobbyDO`: 6-message burst, 0.1/sec refill (`presence.set`).
    - Chat messages additionally pass through a per-user `SlidingWindowCounter` (5 messages / 10 seconds).
 4. **Schema allowlist**: JSON parsed in `try/catch` and validated against strict discriminated unions (`clientRoomMessageSchema`, `clientLobbyMessageSchema`). Unknown message types or extra fields return `bad_message`; > 20 malformed frames disconnect the socket (`1008`).
-5. **Membership & role authorization**: identity comes exclusively from `ws.deserializeAttachment().userId` — never from the message body. Host-only commands (`room.start`, `room.kick`, `room.mute`, `room.addBot`, `room.removeBot`, `room.transferHost`, `room.updateSettings`) check `room.hostId === userId`. Hosts cannot kick or mute administrators.
+5. **Membership & role authorization**: identity comes exclusively from `ws.deserializeAttachment().userId` — never from the message body. Host-only commands (`room.start`, `room.transferHost`, `room.updateSettings`) check `room.hostId === userId`. Table management (`room.kick`, `room.mute`, `room.addBot`, `room.removeBot`) is allowed to the host **or a site admin at the table** — the admin tier is re-checked live in D1 (cached 30 s), never taken from the badge cached at join. During a running match only site admins may remove players. Hosts cannot kick or mute administrators. Changing settings resets every Ready flag.
+6. **Access ends with membership**: a member who left or was removed during a running match stays in the room record only for the result (`departed`); kicked users are `banned`. Neither gets a new ticket, a socket upgrade or an invitation. Suspension, "sign out everywhere", device revocation and account deletion close the user's open lobby, game-chat and room sockets (`apps/worker/src/sessions.ts`); chat sends also re-check the account status.
+7. **Blocks**: a blocked pair (either direction) never sees each other's messages in table or game chats, never hears each other in voice, and cannot be seated together through another member's invitation.
 
 ## 4. Game Action Integrity & Private State Isolation
 
@@ -45,4 +47,4 @@ Every frame reaching `webSocketMessage` goes through:
 - **Idempotency & replay defense**: `msg.id` is checked against the last 256 processed action IDs (`game.processed`). Duplicate IDs receive `ack` without re-executing.
 - **Optimistic revision lock**: `msg.rev` must equal `game.rev`; stale revisions return `stale_revision` along with a fresh redacted state frame.
 - **Per-seat redaction**: `broadcastGame` and `sendHello` compute `engine.view(game.state, seat)` per recipient seat (spectators receive `seat = null`). Private cards, face-down discards, deck order, and boneyard tiles are never serialized to unauthorized sockets.
-- **Presence privacy (`LobbyDO`)**: presence updates (`online`, `away`, `in_game`, `offline`) are fanned out exclusively to online friends and suppressed entirely when `profiles.show_online = 0`.
+- **Presence privacy (`LobbyDO`)**: live presence updates (`online`, `away`, `in_game`, `offline`) are pushed only to online friends and suppressed entirely when `profiles.show_online = 0`. Separately, the "online now" list (`GET /api/presence/online`) shows signed-in users who keep `show_online` on, with their status and game type (documented in `docs/architecture/API.md`).

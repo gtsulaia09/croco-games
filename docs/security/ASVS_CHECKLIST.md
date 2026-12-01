@@ -4,6 +4,8 @@ Baseline: **OWASP Application Security Verification Standard (ASVS) 5.0.0 — Le
 
 > Status legend: **Pass (Automated)** = verified by passing automated test/check in this repository; **Pass (Code + CI)** = implemented and covered by Worker/CI tests (see `SECURITY_TEST_REPORT.md` for local Windows `workerd` runtime note); **Partial / Operator** = requires operator configuration in Firebase/Cloudflare/GitHub; **Open (Residual)** = tracked residual risk requiring owner/security-reviewer acceptance.
 
+> **Numbering note (2026-12 review):** several IDs below follow the older ASVS 4.x chapter layout (for example WebSocket controls are listed as V12.1.1; in ASVS 5.0.0 V12 is Secure Communication and WebSocket requirements are in V4). Remap the IDs to ASVS 5.0.0 before presenting this table as an ASVS 5.0 checklist. `safeInternalPath` (V1.5.1) is unit-tested but not used by the app; open-redirect safety comes from hash routing and validated notification targets.
+
 | ASVS 5.0.0 ID | Requirement | Implementation | Verification Method | Test Result | Evidence | Remaining Risk | Remediation Status |
 |---|---|---|---|---|---|---|---|
 | **V1.2.1** | Output encoding & injection prevention (XSS) | React text escaping everywhere; chat/usernames/room names rendered as plain text; ESLint forbids `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML` | Static lint + unit + WS integration tests | Pass (Automated) | `eslint.config.js`, `packages/shared/src/validation.test.ts`, `apps/worker/test/rooms.test.ts` | Low — depends on maintaining strict ESLint rules | Implemented |
