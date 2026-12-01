@@ -252,7 +252,7 @@ roomRoutes.post("/rooms/:id/join", requirePlayer, async (c) => {
     }
   }
   const me = (await publicUser(c.env.DB, user.id))!;
-  const result = await roomStub(c, id).join(me, { password: input.password, inviteGrant, asSpectator: input.asSpectator ?? false });
+  const result = await roomStub(c, id).join(me, { password: input.password, inviteGrant, asSpectator: input.asSpectator ?? false, ipHash: c.get("ipHash") });
   if (!result.ok) throw new ApiError(result.error);
   return c.json({ roomId: id, seat: result.seat });
 });

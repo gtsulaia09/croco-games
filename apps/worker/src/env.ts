@@ -27,6 +27,10 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   // Secrets (wrangler secret put …)
   MFA_ENCRYPTION_KEY?: string;
+  /** During a key rotation: the previous key (rows are re-encrypted on their next use). */
+  MFA_ENCRYPTION_KEY_PREVIOUS?: string;
+  /** Version number of MFA_ENCRYPTION_KEY (default 1); increase it with every rotation. */
+  MFA_KEY_VERSION?: string;
   RECOVERY_CODE_PEPPER?: string;
   IP_HASH_KEY?: string;
   ADMIN_FIREBASE_UID?: string;
@@ -58,6 +62,8 @@ export interface AppConfig {
     firebaseUid: string | null;
     bootstrapEmail: string | null;
     mfaKey: Uint8Array | null;
+    mfaKeyVersion: number;
+    mfaPreviousKey: Uint8Array | null;
     recoveryPepper: string | null;
   };
   turnstile: { secret: string; siteKey: string | null } | null;
@@ -111,6 +117,16 @@ function buildConfig(env: Env): AppConfig {
       throw new ConfigError("MFA_ENCRYPTION_KEY must be 32 bytes, base64url encoded");
     }
   }
+  let mfaPreviousKey: Uint8Array | null = null;
+  if (env.MFA_ENCRYPTION_KEY_PREVIOUS) {
+    try {
+      mfaPreviousKey = decodeKey(env.MFA_ENCRYPTION_KEY_PREVIOUS, 32);
+    } catch {
+      throw new ConfigError("MFA_ENCRYPTION_KEY_PREVIOUS must be 32 bytes, base64url encoded");
+    }
+  }
+  const mfaKeyVersion = env.MFA_KEY_VERSION ? Number.parseInt(env.MFA_KEY_VERSION, 10) : 1;
+  if (!Number.isSafeInteger(mfaKeyVersion) || mfaKeyVersion < 1) throw new ConfigError("MFA_KEY_VERSION must be a positive integer");
   const pepper = env.RECOVERY_CODE_PEPPER && env.RECOVERY_CODE_PEPPER.length >= 32 ? env.RECOVERY_CODE_PEPPER : null;
   const firebaseUid = env.ADMIN_FIREBASE_UID && /^[A-Za-z0-9_-]{1,128}$/.test(env.ADMIN_FIREBASE_UID) ? env.ADMIN_FIREBASE_UID : null;
   const bootstrapEmail = env.ADMIN_BOOTSTRAP_EMAIL && env.ADMIN_BOOTSTRAP_EMAIL.includes("@") ? env.ADMIN_BOOTSTRAP_EMAIL.toLowerCase() : null;
@@ -121,7 +137,7 @@ function buildConfig(env: Env): AppConfig {
     projectId: env.FIREBASE_PROJECT_ID,
     allowedOrigins,
     ipHashKey,
-    admin: { enabled: adminEnabled, firebaseUid, bootstrapEmail, mfaKey, recoveryPepper: pepper },
+    admin: { enabled: adminEnabled, firebaseUid, bootstrapEmail, mfaKey, mfaKeyVersion, mfaPreviousKey, recoveryPepper: pepper },
     turnstile: env.TURNSTILE_SECRET ? { secret: env.TURNSTILE_SECRET, siteKey: env.TURNSTILE_SITE_KEY ?? null } : null,
   };
 }

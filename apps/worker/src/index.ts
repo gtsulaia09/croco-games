@@ -1,4 +1,6 @@
 import { createApp } from "./http/app";
+import type { Env } from "./env";
+import { runRetention } from "./retention";
 import { adminRoutes } from "./routes/admin";
 import { chatRoutes } from "./routes/chat";
 import { leaderboardRoutes } from "./routes/leaderboards";
@@ -21,4 +23,10 @@ app.route("/api", chatRoutes);
 app.route("/api", leaderboardRoutes);
 app.route("/api", adminRoutes);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Daily Cron Trigger (wrangler.toml `triggers`): data retention. */
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runRetention(env));
+  },
+} satisfies ExportedHandler<Env>;

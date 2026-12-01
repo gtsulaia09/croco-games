@@ -8,7 +8,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
  *  - github-pages: GitHub Pages cannot set headers, so a meta CSP is injected (frame-ancestors
  *    is not supported in meta tags — the app also refuses to render inside frames).
  */
-function cspFor(env: Record<string, string>): string {
+function cspFor(env: Record<string, string>, deployment: string): string {
   const api = env.VITE_API_BASE ? new URL(env.VITE_API_BASE) : null;
   const authDomain = env.VITE_FIREBASE_AUTH_DOMAIN;
   const turnstile = Boolean(env.VITE_TURNSTILE_SITE_KEY);
@@ -26,9 +26,12 @@ function cspFor(env: Record<string, string>): string {
     frameSrc.push("https://challenges.cloudflare.com");
   }
   // Cloudflare Web Analytics (cookieless, enabled for the domain in the Cloudflare dashboard): its
-  // beacon is injected by Cloudflare's edge and reports to cloudflareinsights.com.
-  scriptSrc.push("https://static.cloudflareinsights.com");
-  connect.push("https://cloudflareinsights.com");
+  // beacon is injected by Cloudflare's edge and reports to cloudflareinsights.com. Only allowed
+  // where Cloudflare serves the site (never on the GitHub Pages demo).
+  if (deployment !== "github-pages") {
+    scriptSrc.push("https://static.cloudflareinsights.com");
+    connect.push("https://cloudflareinsights.com");
+  }
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
@@ -46,7 +49,7 @@ function cspFor(env: Record<string, string>): string {
 }
 
 function securityHeaders(env: Record<string, string>, deployment: string): Plugin {
-  const csp = cspFor(env);
+  const csp = cspFor(env, deployment);
   return {
     name: "croco-security-headers",
     transformIndexHtml(html) {

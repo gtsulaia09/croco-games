@@ -867,6 +867,19 @@ function Integrity({ guard }: { guard: Guard }) {
   );
 }
 
+/** Pages through the whole audit chain (the server checks it in slices). */
+async function verifyWholeChain(guard: Guard): Promise<{ checked: number; brokenAt: number | null }> {
+  let checked = 0;
+  let from = 0;
+  for (let page = 0; page < 1000; page++) {
+    const res = await guard(get<{ checked: number; brokenAt: number | null; nextFrom: number | null }>(`/api/admin/audit/verify?from=${from}`));
+    checked += res.checked;
+    if (res.brokenAt !== null || res.nextFrom === null) return { checked, brokenAt: res.brokenAt };
+    from = res.nextFrom;
+  }
+  return { checked, brokenAt: null };
+}
+
 function Audit({ guard }: { guard: Guard }) {
   const t = useT();
   const { data, error } = useLoad<{ items: Array<{ id: number; ts: number; actor_id: string | null; action: string; target_type: string | null; target_id: string | null; details: unknown; hash: string }> }>(guard, "/api/admin/audit");
@@ -875,7 +888,7 @@ function Audit({ guard }: { guard: Guard }) {
   return (
     <div className="grid grid-cols-1 gap-3">
       <div className="flex gap-2.5 items-center flex-wrap">
-        <button className="btn-secondary btn-sm" onClick={() => guard(get<{ checked: number; brokenAt: number | null }>("/api/admin/audit/verify")).then(setChain).catch(setVerifyError)}>
+        <button className="btn-secondary btn-sm" onClick={() => verifyWholeChain(guard).then(setChain).catch(setVerifyError)}>
           <CheckCircle2 size={14} /> {t("admin.verifyChain")}
         </button>
         {chain &&

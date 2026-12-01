@@ -13,12 +13,39 @@ function errorBody(code: ApiError["code"], ref: string, fields?: Record<string, 
   return { error: { code, ref, ...(fields ? { fields } : {}) } };
 }
 
+/**
+ * Reads a request body but stops as soon as it exceeds `max` bytes, so a chunked upload without a
+ * Content-Length is never buffered beyond the limit.
+ */
+async function readCapped(req: Request, max: number): Promise<Uint8Array> {
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      throw new ApiError("payload_too_large");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const ch of chunks) {
+    out.set(ch, offset);
+    offset += ch.byteLength;
+  }
+  return out;
+}
+
 /** Reads and validates a JSON body with a hard size cap. */
 export async function readJson<S extends z.ZodType>(c: Ctx, schema: S): Promise<z.infer<S>> {
   const type = c.req.header("Content-Type") ?? "";
   if (!/^application\/json(;\s*charset=utf-8)?$/i.test(type)) throw new ApiError("unsupported_media_type");
-  const buf = await c.req.raw.arrayBuffer();
-  if (buf.byteLength > LIMITS.http.maxBodyBytes) throw new ApiError("payload_too_large");
+  const buf = await readCapped(c.req.raw, LIMITS.http.maxBodyBytes);
   let data: unknown;
   try {
     data = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(buf));

@@ -13,15 +13,23 @@ export class ApiError extends Error {
 }
 
 /**
- * Admin step-up token: kept for its lifetime (one day) so a page refresh does not ask for the
- * authenticator again. It is useless on its own: the server also needs this user's Firebase session
- * from the same sign-in. Cleared by "Lock panel", sign-out, or any step_up_required answer.
+ * Admin step-up token. Kept in sessionStorage (this tab only, gone when the tab closes) so a page
+ * refresh does not ask for the authenticator again, but it never outlives the browser session on a
+ * shared computer. It is useless on its own: the server also needs this user's Firebase session from
+ * the same sign-in, and it expires after LIMITS.admin.stepUpTtlMs. Cleared by "Lock panel",
+ * sign-out, or any step_up_required answer.
  */
 const STEP_UP_KEY = "croco.adminStepUp";
+try {
+  // Older builds kept it in localStorage: remove that copy.
+  localStorage.removeItem(STEP_UP_KEY);
+} catch {
+  // Storage blocked.
+}
 let stepUpToken: { token: string; expiresAt: number } | null = readStoredStepUp();
 function readStoredStepUp(): { token: string; expiresAt: number } | null {
   try {
-    const v = JSON.parse(localStorage.getItem(STEP_UP_KEY) ?? "null") as { token?: unknown; expiresAt?: unknown } | null;
+    const v = JSON.parse(sessionStorage.getItem(STEP_UP_KEY) ?? "null") as { token?: unknown; expiresAt?: unknown } | null;
     if (v && typeof v.token === "string" && typeof v.expiresAt === "number" && v.expiresAt > Date.now()) return { token: v.token, expiresAt: v.expiresAt };
   } catch {
     // Storage blocked or damaged: start locked.
@@ -31,7 +39,7 @@ function readStoredStepUp(): { token: string; expiresAt: number } | null {
 export function setStepUp(token: string, expiresAt: number): void {
   stepUpToken = { token, expiresAt };
   try {
-    localStorage.setItem(STEP_UP_KEY, JSON.stringify(stepUpToken));
+    sessionStorage.setItem(STEP_UP_KEY, JSON.stringify(stepUpToken));
   } catch {
     // Private mode: the token still works until the page is closed.
   }
@@ -39,7 +47,7 @@ export function setStepUp(token: string, expiresAt: number): void {
 export function clearStepUp(): void {
   stepUpToken = null;
   try {
-    localStorage.removeItem(STEP_UP_KEY);
+    sessionStorage.removeItem(STEP_UP_KEY);
   } catch {
     // Nothing stored.
   }

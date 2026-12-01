@@ -99,7 +99,7 @@ export const createRoomSchema = z.strictObject({
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 
 export const joinRoomSchema = z.strictObject({
-  password: roomPasswordSchema.optional(),
+  password: z.string().min(LIMITS.roomPassword.joinMin).max(LIMITS.roomPassword.max).optional(),
   inviteCode: inviteCodeSchema.optional(),
   asSpectator: z.boolean().optional(),
 });

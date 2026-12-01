@@ -58,6 +58,8 @@ export async function appendAudit(env: Env, entry: AuditEntry): Promise<void> {
     );
     if (res.meta.changes === 1) return;
   }
+  // The action already happened: leave a trace outside the chain, then fail loudly.
+  await securityEvent(env, "audit.write_failed", { userId: entry.actorId, details: { action: entry.action, targetType: entry.targetType ?? null, targetId: entry.targetId ?? null } });
   throw new Error("Could not append to the audit log");
 }
 
@@ -74,29 +76,44 @@ export interface AuditRow {
   hash: string;
 }
 
-/** Recomputes the chain; returns the first broken row id or null when intact. */
-export async function verifyAuditChain(env: Env, maxRows = 5000): Promise<{ checked: number; brokenAt: number | null }> {
-  let lastId = 0;
-  let prev: string | null = null;
+/**
+ * Recomputes one page of the chain, starting after row `fromId` (0 = the beginning, whose first
+ * row must link to the genesis hash). Returns the first broken row id, or `nextFrom` when more
+ * rows remain: callers page through the whole log, so no part of it goes unchecked.
+ */
+export async function verifyAuditChain(env: Env, fromId = 0, maxRows = 5000): Promise<{ checked: number; brokenAt: number | null; nextFrom: number | null }> {
+  let lastId = fromId;
+  let prev: string | null = GENESIS;
+  if (fromId === 0) {
+    // Rows older than the retention period may have been pruned: then the oldest kept row is the
+    // anchor. Otherwise the very first row must link to the genesis hash.
+    const first = await one<{ id: number; prev_hash: string }>(env.DB, "SELECT id, prev_hash FROM admin_audit_logs ORDER BY id ASC LIMIT 1");
+    if (first && first.id > 1) prev = first.prev_hash;
+  } else {
+    const anchor = await one<{ hash: string }>(env.DB, "SELECT hash FROM admin_audit_logs WHERE id = ?", fromId);
+    if (!anchor) return { checked: 0, brokenAt: fromId, nextFrom: null };
+    prev = anchor.hash;
+  }
   let checked = 0;
   while (checked < maxRows) {
     const rows = await all<AuditRow>(env.DB, "SELECT * FROM admin_audit_logs WHERE id > ? ORDER BY id ASC LIMIT 500", lastId);
-    if (!rows.length) break;
+    if (!rows.length) return { checked, brokenAt: null, nextFrom: null };
     for (const r of rows) {
-      if (prev !== null && r.prev_hash !== prev) return { checked, brokenAt: r.id };
+      if (r.prev_hash !== prev) return { checked, brokenAt: r.id, nextFrom: null };
       const expected = await computeHash(
         r.prev_hash,
         r.ts,
         { actorId: r.actor_id, action: r.action, targetType: r.target_type, targetId: r.target_id, ipHash: r.ip_hash },
         r.details_json,
       );
-      if (expected !== r.hash) return { checked, brokenAt: r.id };
+      if (expected !== r.hash) return { checked, brokenAt: r.id, nextFrom: null };
       prev = r.hash;
       lastId = r.id;
       checked++;
     }
   }
-  return { checked, brokenAt: null };
+  const more = await one(env.DB, "SELECT 1 AS ok FROM admin_audit_logs WHERE id > ? LIMIT 1", lastId);
+  return { checked, brokenAt: null, nextFrom: more ? lastId : null };
 }
 
 const NOISY = new Set(["ratelimit.exceeded", "auth.invalid_token", "ws.rejected", "authz.denied", "game.illegal_action"]);

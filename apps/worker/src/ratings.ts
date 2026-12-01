@@ -5,7 +5,7 @@
  * Multi-player Elo: every pair of human players is treated as a head-to-head result derived
  * from placements; bots never affect ratings. Anti-farming: the same pair contributes to rated
  * results at most N times per day per game; excess games are recorded but unrated for that pair
- * and raise an integrity flag for review.
+ * and raise an integrity flag for review. A match with a guest account is never rated.
  */
 import { randomId } from "@croco/security";
 import { LIMITS, type GameType } from "@croco/shared";
@@ -98,7 +98,14 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
   }
   const humans = input.participants.filter((p) => !p.isBot && p.userId);
   const humanIds = [...new Set(humans.map((h) => h.userId!))];
-  const rated = humanIds.length >= LIMITS.rating.minHumansForRated;
+  // Guest accounts cost nothing to create: they play unrated, and never count towards making a
+  // match rated (otherwise fresh guests would be an endless supply of opponents to farm).
+  const guestIds = new Set(
+    humanIds.length
+      ? (await all<{ id: string }>(db, "SELECT id FROM users WHERE is_guest = 1 AND id IN (SELECT value FROM json_each(?))", JSON.stringify(humanIds))).map((r) => r.id)
+      : [],
+  );
+  const rated = humanIds.length >= LIMITS.rating.minHumansForRated && guestIds.size === 0;
 
   const current = new Map<string, number>(
     (

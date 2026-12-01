@@ -25,7 +25,7 @@ import { disconnectUserEverywhere } from "../sessions";
 
 export const meRoutes = new Hono<AppEnv>();
 
-async function verifyTurnstile(secret: string, token: string | undefined, ip: string): Promise<boolean> {
+async function verifyTurnstile(secret: string, token: string | undefined, ip: string, allowedOrigins: readonly string[]): Promise<boolean> {
   if (!token) return false;
   const body = new FormData();
   body.append("secret", secret);
@@ -33,8 +33,11 @@ async function verifyTurnstile(secret: string, token: string | undefined, ip: st
   body.append("remoteip", ip);
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true;
+    const data = (await res.json()) as { success?: boolean; hostname?: string };
+    if (data.success !== true) return false;
+    // A token solved on someone else's site (same site key misused) does not count.
+    const hosts = allowedOrigins.map((o) => new URL(o).hostname);
+    return typeof data.hostname === "string" && hosts.includes(data.hostname);
   } catch {
     return false;
   }
@@ -74,7 +77,7 @@ meRoutes.post("/me/profile", authenticate, async (c) => {
   const settings = await getSettings(c.env);
   if (!settings.registrationOpen) throw new ApiError("registration_closed");
   const turnstile = c.get("config").turnstile;
-  if (turnstile && !(await verifyTurnstile(turnstile.secret, input.turnstileToken, c.get("ip")))) {
+  if (turnstile && !(await verifyTurnstile(turnstile.secret, input.turnstileToken, c.get("ip"), c.get("config").allowedOrigins))) {
     await securityEvent(c.env, "registration.turnstile_failed", { userId: user.id, ipHash: c.get("ipHash") });
     throw new ApiError("turnstile_failed");
   }

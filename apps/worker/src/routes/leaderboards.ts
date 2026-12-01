@@ -72,7 +72,7 @@ leaderboardRoutes.get("/leaderboards/:gameType", async (c) => {
          EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'moderator') AS is_mod,
          g.rating, g.matches, g.wins, g.losses, g.draws, g.rated
        FROM game_ratings g JOIN profiles p ON p.user_id = g.user_id JOIN users u ON u.id = g.user_id
-       WHERE g.game_type = ? AND g.rated > 0 AND u.status = 'active'
+       WHERE g.game_type = ? AND g.rated > 0 AND u.status = 'active' AND u.is_guest = 0
        ORDER BY (g.rated >= ?) DESC, g.rating DESC, g.rated DESC, p.user_id ASC
        LIMIT ? OFFSET ?`,
       gameType,
@@ -91,7 +91,7 @@ leaderboardRoutes.get("/leaderboards/:gameType", async (c) => {
          SUM(CASE WHEN mp.placement = 1 THEN 1 ELSE 0 END) AS wins,
          SUM(CASE WHEN mp.placement = 1 THEN 0 ELSE 1 END) AS losses, 0 AS draws, COUNT(*) AS rated
        FROM match_participants mp JOIN profiles p ON p.user_id = mp.user_id JOIN users u ON u.id = mp.user_id
-       WHERE mp.game_type = ? AND mp.finished_at >= ? AND mp.rating_delta IS NOT NULL AND u.status = 'active'
+       WHERE mp.game_type = ? AND mp.finished_at >= ? AND mp.rating_delta IS NOT NULL AND u.status = 'active' AND u.is_guest = 0
          AND NOT EXISTS (SELECT 1 FROM game_sessions v WHERE v.id = mp.match_id AND v.status = 'void')
        GROUP BY mp.user_id HAVING COUNT(*) >= 3
        ORDER BY rating DESC, matches DESC, p.user_id ASC
@@ -130,7 +130,7 @@ leaderboardRoutes.get("/leaders", async (c) => {
          EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'moderator') AS is_mod,
          ROW_NUMBER() OVER (PARTITION BY g.game_type ORDER BY g.rating DESC, g.rated DESC, g.user_id) AS rn
        FROM game_ratings g JOIN profiles p ON p.user_id = g.user_id JOIN users u ON u.id = g.user_id
-       WHERE g.rated >= ? AND u.status = 'active'
+       WHERE g.rated >= ? AND u.status = 'active' AND u.is_guest = 0
      ) WHERE rn <= 2`,
     ESTABLISHED,
   );
@@ -171,7 +171,7 @@ async function globalBoard(c: Ctx) {
          ROW_NUMBER() OVER (PARTITION BY g.game_type ORDER BY g.rating DESC, g.rated DESC, g.user_id) AS rn,
          COUNT(*) OVER (PARTITION BY g.game_type) AS total
        FROM game_ratings g JOIN profiles p ON p.user_id = g.user_id JOIN users u ON u.id = g.user_id
-       WHERE g.rated >= ? AND u.status = 'active'
+       WHERE g.rated >= ? AND u.status = 'active' AND u.is_guest = 0
      ) WHERE rn <= 200`,
     ESTABLISHED,
   );

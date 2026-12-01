@@ -110,6 +110,38 @@ if (existsSync(dist)) {
   }
 }
 
+// 5b. Shipped browser security headers: the built _headers file (Cloudflare) or the meta CSP
+//     (GitHub Pages demo) is what users get, so check the build output itself, not the source.
+if (existsSync(dist)) {
+  const headersFile = join(dist, "_headers");
+  const indexFile = join(dist, "index.html");
+  const metaCsp = existsSync(indexFile) ? /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(readFileSync(indexFile, "utf8"))?.[1] : undefined;
+  const checkCsp = (where, csp) => {
+    const script = /(?:^|;)\s*script-src ([^;]*)/.exec(csp)?.[1] ?? "";
+    if (!script) findings.push(`${where}: CSP has no script-src`);
+    if (/'unsafe-inline'|'unsafe-eval'|(?:^|\s)\*(?:\s|$)|(?:^|\s)(?:https?:|data:|blob:)(?:\s|$)/.test(script)) findings.push(`${where}: script-src allows inline/eval/wildcard sources`);
+    if (!/object-src 'none'/.test(csp)) findings.push(`${where}: CSP must set object-src 'none'`);
+    if (!/base-uri 'self'/.test(csp)) findings.push(`${where}: CSP must set base-uri 'self'`);
+  };
+  if (existsSync(headersFile)) {
+    const h = readFileSync(headersFile, "utf8");
+    const csp = /Content-Security-Policy: (.*)/.exec(h)?.[1] ?? "";
+    if (!csp) findings.push("apps/web/dist/_headers: no Content-Security-Policy");
+    else {
+      checkCsp("apps/web/dist/_headers", csp);
+      if (!/frame-ancestors 'none'/.test(csp)) findings.push("apps/web/dist/_headers: CSP must set frame-ancestors 'none'");
+    }
+    const hsts = /Strict-Transport-Security: max-age=(\d+)/.exec(h);
+    if (!hsts || Number(hsts[1]) < 31536000) findings.push("apps/web/dist/_headers: HSTS max-age must be at least one year");
+    if (!/X-Frame-Options: DENY/.test(h)) findings.push("apps/web/dist/_headers: X-Frame-Options must be DENY");
+    if (!/X-Content-Type-Options: nosniff/.test(h)) findings.push("apps/web/dist/_headers: X-Content-Type-Options must be nosniff");
+  } else if (metaCsp) {
+    checkCsp("apps/web/dist/index.html (meta CSP)", metaCsp);
+  } else {
+    findings.push("apps/web/dist: neither a _headers file nor a meta CSP was built");
+  }
+}
+
 // 6. CI secret isolation: deploy secrets must never be reachable by dependency code.
 //    a) Nothing but public VITE_* values may be written to $GITHUB_ENV: whatever goes there is
 //       inherited by every later step of the job (install scripts, tests, build plugins).

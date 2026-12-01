@@ -302,7 +302,7 @@ export class RoomDO extends DurableObject<Env> {
 
   async join(
     user: PublicUser,
-    opts: { password?: string; inviteGrant?: boolean; asSpectator?: boolean },
+    opts: { password?: string; inviteGrant?: boolean; asSpectator?: boolean; ipHash?: string | null },
   ): Promise<RoomResult<{ seat: number | null }>> {
     const room = this.room;
     if (!room || room.closed) return { ok: false, error: "room_closed" };
@@ -316,13 +316,17 @@ export class RoomDO extends DurableObject<Env> {
     if (room.passwordHash && !opts.inviteGrant) {
       const now = Date.now();
       const userKey = `u:${user.id}`;
+      // Per account and per network: throwaway guest accounts do not buy extra guesses.
+      const ipKey = opts.ipHash ? `ip:${opts.ipHash}` : null;
       const fails = (room.pwFails[userKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs);
+      const ipFails = ipKey ? (room.pwFails[ipKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs) : [];
       const roomFails = (room.pwFails["room"] ?? []).filter((t) => now - t < 60 * 60_000);
-      if (fails.length >= LIMITS.room.passwordFailuresPerUser || roomFails.length >= LIMITS.room.passwordFailuresPerRoomPerHour) {
+      if (fails.length >= LIMITS.room.passwordFailuresPerUser || ipFails.length >= LIMITS.room.passwordFailuresPerUser || roomFails.length >= LIMITS.room.passwordFailuresPerRoomPerHour) {
         return { ok: false, error: "room_password_locked" };
       }
       if (!opts.password || !(await pbkdf2Verify(opts.password, room.passwordHash))) {
         room.pwFails[userKey] = [...fails, now];
+        if (ipKey) room.pwFails[ipKey] = [...ipFails, now];
         room.pwFails["room"] = [...roomFails, now];
         await this.save({ room: true });
         this.ctx.waitUntil(securityEvent(this.env, "room.password_failed", { userId: user.id, details: { roomId: room.id, attempts: fails.length + 1 } }));

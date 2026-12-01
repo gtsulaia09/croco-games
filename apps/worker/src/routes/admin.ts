@@ -96,7 +96,7 @@ adminRoutes.post("/admin/mfa/enroll/start", async (c) => {
   const existing = await one<{ enrolled_at: number | null }>(c.env.DB, "SELECT enrolled_at FROM admin_mfa WHERE user_id = ?", user.id);
   if (existing?.enrolled_at) throw new ApiError("conflict");
   const secret = generateTotpSecret();
-  const blob = await aesGcmEncrypt(c.get("config").admin.mfaKey!, secret, TOTP_AAD(user.id));
+  const blob = await aesGcmEncrypt(c.get("config").admin.mfaKey!, secret, TOTP_AAD(user.id), c.get("config").admin.mfaKeyVersion);
   await run(
     c.env.DB,
     "INSERT INTO admin_mfa (user_id, secret_enc, key_version, enrolled_at, last_used_step, created_at) VALUES (?, ?, ?, NULL, NULL, ?) ON CONFLICT(user_id) DO UPDATE SET secret_enc = excluded.secret_enc, key_version = excluded.key_version, created_at = excluded.created_at WHERE admin_mfa.enrolled_at IS NULL",
@@ -112,13 +112,25 @@ adminRoutes.post("/admin/mfa/enroll/start", async (c) => {
 
 async function loadSecret(c: Ctx): Promise<{ secret: Uint8Array; lastStep: number | null; enrolled: boolean }> {
   const { user } = c.get("auth");
-  const row = await one<{ secret_enc: string; last_used_step: number | null; enrolled_at: number | null }>(
+  const row = await one<{ secret_enc: string; key_version: number; last_used_step: number | null; enrolled_at: number | null }>(
     c.env.DB,
-    "SELECT secret_enc, last_used_step, enrolled_at FROM admin_mfa WHERE user_id = ?",
+    "SELECT secret_enc, key_version, last_used_step, enrolled_at FROM admin_mfa WHERE user_id = ?",
     user.id,
   );
   if (!row) throw new ApiError("mfa_not_enrolled");
-  const secret = await aesGcmDecrypt(c.get("config").admin.mfaKey!, row.secret_enc, TOTP_AAD(user.id));
+  const { mfaKey, mfaKeyVersion, mfaPreviousKey } = c.get("config").admin;
+  let secret: Uint8Array;
+  if (row.key_version === mfaKeyVersion) {
+    secret = await aesGcmDecrypt(mfaKey!, row.secret_enc, TOTP_AAD(user.id));
+  } else if (mfaPreviousKey) {
+    // Key rotation: decrypt with the previous key and store the secret under the current one.
+    secret = await aesGcmDecrypt(mfaPreviousKey, row.secret_enc, TOTP_AAD(user.id));
+    const blob = await aesGcmEncrypt(mfaKey!, secret, TOTP_AAD(user.id), mfaKeyVersion);
+    await run(c.env.DB, "UPDATE admin_mfa SET secret_enc = ?, key_version = ? WHERE user_id = ? AND key_version = ?", blob.data, blob.keyVersion, user.id, row.key_version);
+  } else {
+    // Encrypted under a key this deployment does not have: fail closed (re-enrollment needed).
+    throw new ApiError("service_unavailable");
+  }
   return { secret, lastStep: row.last_used_step, enrolled: row.enrolled_at !== null };
 }
 
@@ -711,8 +723,11 @@ adminRoutes.get("/admin/audit", perm("audit.view"), async (c) => {
 });
 
 adminRoutes.get("/admin/audit/verify", perm("audit.view"), async (c) => {
-  await rateLimit(c, "auth", "audit_verify", c.get("auth").user.id);
-  return c.json(await verifyAuditChain(c.env));
+  const from = Number.parseInt(query(c)["from"] ?? "0", 10);
+  const fromId = Number.isSafeInteger(from) && from > 0 ? from : 0;
+  // Starting a check is limited; the follow-up pages of the same check are ordinary reads.
+  await rateLimit(c, fromId === 0 ? "auth" : "read", "audit_verify", c.get("auth").user.id);
+  return c.json(await verifyAuditChain(c.env, fromId));
 });
 
 adminRoutes.get("/admin/security-events", perm("security.view_events"), async (c) => {
