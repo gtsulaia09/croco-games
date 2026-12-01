@@ -5,7 +5,7 @@
 import { appendAudit } from "../audit";
 import type { Ctx } from "../http/context";
 
-export { assertCan, assertCanActOn, assertRecentStaffProof, gameFilter, loadTarget, perm, staffAccess, staffGuard, type TargetInfo } from "../staff/access";
+export { assertCan, assertCanActOn, assertTargetRank, assertRecentStaffProof, gameFilter, loadTarget, perm, staffAccess, staffGuard, type TargetInfo } from "../staff/access";
 
 export const USER_ID_RE = /^u_[A-Za-z0-9]{16,32}$/;
 export const ROOM_ID_RE = /^r_[A-Za-z0-9]{16,32}$/;

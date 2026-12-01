@@ -193,11 +193,21 @@ export async function loadTarget(c: Ctx, id: string): Promise<TargetInfo> {
  *  - and with a game-scoped permission only while the player sits in a room of that game.
  */
 export function assertCanActOn(c: Ctx, target: TargetInfo, p: Permission): void {
+  assertTargetRank(c, target, p);
+  const access = staffAccess(c);
+  if (!access.can(p) && !(target.roomGame && access.can(p, target.roomGame))) deny(c, p, target.roomGame);
+}
+
+/**
+ * The rank half of assertCanActOn, for actions whose permission is checked separately (for example
+ * against a game named in the request): never yourself or the Owner, administrator-level staff
+ * only by the Owner, other staff only with staff.manage_moderators.
+ */
+export function assertTargetRank(c: Ctx, target: TargetInfo, p: Permission): void {
   const access = staffAccess(c);
   if (target.id === c.get("auth").user.id || target.isOwner) deny(c, p);
   if (target.tier === "admin" && !access.isOwner) deny(c, p);
   if (target.tier === "moderator" && !access.can("staff.manage_moderators")) deny(c, p);
-  if (!access.can(p) && !(target.roomGame && access.can(p, target.roomGame))) deny(c, p, target.roomGame);
 }
 
 /** SQL fragment helper: restrict a list to the games a permission covers. */

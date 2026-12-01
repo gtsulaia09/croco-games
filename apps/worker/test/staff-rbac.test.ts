@@ -156,4 +156,73 @@ describe("staff RBAC", () => {
     expect((await p.json("GET", `/api/admin/users/${p.userId}/notes`)).status).toBe(403);
     expect(JSON.stringify((await p.json("GET", "/api/me")).body)).not.toContain("Warned twice");
   });
+
+  // Audit CG-04: lifting a ban follows the same rank and scope rules as imposing one.
+  it("only lets staff lift bans they could impose", async () => {
+    const o = await owner();
+    const mod = await staff("rbac_unban_mod", [{ roleId: "moderator" }]);
+    const scoped = await staff("rbac_unban_scoped", [{ roleId: "moderator", games: ["joker"] }]);
+    const perm = await player("rbac_unban_perm");
+    const temp = await player("rbac_unban_temp");
+    expect((await o.json("POST", `/api/admin/users/${perm.userId}/suspend`, { days: 1, reason: "Cheating", permanent: true }, o.h)).status).toBe(200);
+    expect((await o.json("POST", `/api/admin/users/${temp.userId}/suspend`, { days: 2, reason: "Abusive chat" }, o.h)).status).toBe(200);
+    // A permanent ban needs users.permanent_ban to lift; a game-scoped moderator lifts no platform ban.
+    expect((await mod.json("POST", `/api/admin/users/${perm.userId}/unsuspend`, {}, mod.h)).status).toBe(403);
+    expect((await scoped.json("POST", `/api/admin/users/${temp.userId}/unsuspend`, {}, scoped.h)).status).toBe(403);
+    expect((await mod.json("POST", `/api/admin/users/${temp.userId}/unsuspend`, {}, mod.h)).status).toBe(200);
+    // A suspended administrator-level account is the Owner's call.
+    const badAdmin = await player("rbac_unban_admin");
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', 'test', ?)").bind(badAdmin.userId, Date.now()),
+      env.DB.prepare("UPDATE users SET status = 'suspended', suspended_until = ? WHERE id = ?").bind(Date.now() + 86_400_000, badAdmin.userId),
+    ]);
+    expect((await mod.json("POST", `/api/admin/users/${badAdmin.userId}/unsuspend`, {}, mod.h)).status).toBe(403);
+    expect((await o.json("POST", `/api/admin/users/${perm.userId}/unsuspend`, {}, o.h)).status).toBe(200);
+  });
+
+  // Audit CG-09: editing a held role cannot bypass two-person approval, and rotates holders' sessions.
+  it("does not let role edits bypass two-person approval", async () => {
+    const o = await owner();
+    const holder = await player("rbac_roleedit_holder");
+    const created = await o.json("POST", "/api/admin/roles", { name: `Helper ${Date.now() % 100000}`, permissions: ["users.warn"], maxSuspendDays: 0, maxMuteHours: 0 }, o.h);
+    expect(created.status).toBe(201);
+    expect((await o.json("POST", `/api/admin/staff/${holder.userId}/assignments`, { roleId: created.body.id }, o.h)).status).toBe(201);
+    await env.DB.prepare("INSERT INTO staff_config (key, value_json, updated_by, updated_at) VALUES ('twoPersonApproval', 'true', 'test', ?) ON CONFLICT(key) DO UPDATE SET value_json = 'true'").bind(Date.now()).run();
+    try {
+      const edit = await o.json("PUT", `/api/admin/roles/${created.body.id}`, { name: "Helper+", permissions: ["users.warn", "users.view_email"], maxSuspendDays: 0, maxMuteHours: 0 }, o.h);
+      expect(edit.status).toBe(400);
+      const perms = await env.DB.prepare("SELECT permission FROM staff_role_permissions WHERE role_id = ?").bind(created.body.id).all<{ permission: string }>();
+      expect(perms.results.map((r) => r.permission)).not.toContain("users.view_email");
+    } finally {
+      await env.DB.prepare("UPDATE staff_config SET value_json = 'false' WHERE key = 'twoPersonApproval'").run();
+    }
+    // Without approval the edit goes through and ends the holder's current sessions.
+    const before = await env.DB.prepare("SELECT sessions_valid_after AS v FROM users WHERE id = ?").bind(holder.userId).first<{ v: number | null }>();
+    expect((await o.json("PUT", `/api/admin/roles/${created.body.id}`, { name: "Helper+", permissions: ["users.warn", "users.mute"], maxSuspendDays: 0, maxMuteHours: 1 }, o.h)).status).toBe(200);
+    const after = await env.DB.prepare("SELECT sessions_valid_after AS v FROM users WHERE id = ?").bind(holder.userId).first<{ v: number | null }>();
+    expect(after?.v ?? 0).toBeGreaterThan(before?.v ?? 0);
+  });
+
+  // Audit CG-20 / CG-21 / CG-22: least privilege on player details, rank protection, CSV exports.
+  it("hides sensitive player fields and protects higher-ranked staff", async () => {
+    const o = await owner();
+    const analyst = await staff("rbac_fields_analyst", [{ roleId: "analyst" }]);
+    const admin = await staff("rbac_fields_admin", [{ roleId: "administrator" }], [{ permission: "users.view_email", effect: "deny" }]);
+    const support = await staff("rbac_fields_support", [{ roleId: "support" }]);
+    const p = await player("rbac_fields_player");
+    expect((await o.json("POST", `/api/admin/users/${p.userId}/mute`, { hours: 2, reason: "Private reason" }, o.h)).status).toBe(200);
+    const seen = await analyst.json("GET", `/api/admin/users/${p.userId}`, undefined, analyst.h);
+    expect(seen.status).toBe(200);
+    expect(seen.body.user.chat_mute_reason).toBeNull();
+    expect(seen.body.user.suspension_reason).toBeNull();
+    expect(seen.body.user.last_seen_at).toBeNull();
+    // An administrator cannot change the Owner's rating; support cannot keep notes on administrators.
+    expect((await admin.json("POST", `/api/admin/users/${o.userId}/rating`, { gameType: "bura3", rating: 100 }, admin.h)).status).toBe(403);
+    await env.DB.prepare("INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', 'test', ?)").bind(admin.userId, Date.now()).run();
+    expect((await support.json("POST", `/api/admin/users/${admin.userId}/notes`, { body: "About my boss" }, support.h)).status).toBe(403);
+    // CSV export without users.view_email carries no email addresses.
+    const csv = await admin.json("GET", "/api/admin/export/users", undefined, admin.h);
+    expect(csv.status).toBe(200);
+    expect(csv.body.csv).not.toContain("@croco.test");
+  });
 });

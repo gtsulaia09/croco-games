@@ -7,7 +7,7 @@
  * token + RBAC). Every mutation is rate-limited and written to the hash-chained audit log.
  */
 import type { Hono } from "hono";
-import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type GameType } from "@croco/shared";
+import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type GameType, type PublicUser } from "@croco/shared";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, stmt, type SqlValue } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { parseOrThrow, query, readJson } from "../http/app";
@@ -314,11 +314,15 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     const truncated = rows.length > EXPORT_MAX_ROWS;
     const data = rows.slice(0, EXPORT_MAX_ROWS);
     const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
+    // An export never shows more than the panel would: emails and connection times need their own permissions.
+    const access = staffAccess(c);
+    const withEmail = access.can("users.view_email");
+    const withLastSeen = access.can("users.view_connection_details");
     const csv = toCsv(
       ["id", "username", "email", "provider", "status", "roles", "created_at", "last_seen_at", "suspended_until", "chat_muted_until", "matches"],
-      data.map((r) => [r.id, r.username ?? "", r.email ?? "", r.sign_in_provider, r.status, r.roles ?? "", iso(r.created_at), iso(r.last_seen_at), iso(r.suspended_until), iso(r.chat_muted_until), r.matches ?? 0]),
+      data.map((r) => [r.id, r.username ?? "", withEmail ? (r.email ?? "") : "", r.sign_in_provider, r.status, r.roles ?? "", iso(r.created_at), withLastSeen ? iso(r.last_seen_at) : "", iso(r.suspended_until), iso(r.chat_muted_until), r.matches ?? 0]),
     );
-    await audit(c, "export.users", "platform", null, { rows: data.length, truncated });
+    await audit(c, "export.users", "platform", null, { rows: data.length, truncated, emails: withEmail });
     const body: AdminExportDto = { filename: `croco-users-${new Date().toISOString().slice(0, 10)}.csv`, csv, rows: data.length, truncated };
     return c.json(body);
   });
@@ -339,7 +343,10 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     // Participants in chunks (json_each keeps the statement small).
     const parts: PartRow[] = [];
     for (let i = 0; i < data.length; i += 500) parts.push(...(await loadParticipants(c, data.slice(i, i + 500).map((r) => r.id))));
-    const users = await publicUsers(c.env.DB, [...new Set(parts.map((p) => p.user_id).filter((x): x is string => Boolean(x)))]);
+    // publicUsers resolves at most 200 ids per call.
+    const ids = [...new Set(parts.map((p) => p.user_id).filter((x): x is string => Boolean(x)))];
+    const users = new Map<string, PublicUser>();
+    for (let i = 0; i < ids.length; i += 200) for (const [k, v] of await publicUsers(c.env.DB, ids.slice(i, i + 200))) users.set(k, v);
     const byMatch = new Map<string, PartRow[]>();
     for (const p of parts) byMatch.set(p.match_id, [...(byMatch.get(p.match_id) ?? []), p]);
     const csv = toCsv(

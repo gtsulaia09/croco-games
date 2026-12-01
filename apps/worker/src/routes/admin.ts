@@ -31,7 +31,7 @@ import {
 } from "@croco/shared";
 import { assertRecentAuth, authenticate, requireProfile } from "../auth";
 import { securityEvent, verifyAuditChain } from "../audit";
-import { assertCan, assertCanActOn, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "../admin/common";
+import { assertCan, assertCanActOn, assertTargetRank, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "../admin/common";
 import { adminAvatarSchema, adminReportAssignSchema } from "../admin/schemas";
 import { registerAdminTools } from "../admin/tools";
 import { registerStaffRoutes } from "../admin/staff";
@@ -291,8 +291,9 @@ adminRoutes.get("/admin/users", staffGuard, async (c) => {
   );
   // Least privilege: emails only with users.view_email.
   const showEmail = staffAccess(c).can("users.view_email");
+  const showLastSeen = staffAccess(c).can("users.view_connection_details");
   return c.json({
-    items: rows.map((r) => ({ ...r, guest: r.is_guest === 1, email: showEmail ? r.email : null, roles: r.roles ? r.roles.split(",") : [] })),
+    items: rows.map((r) => ({ ...r, guest: r.is_guest === 1, email: showEmail ? r.email : null, last_seen_at: showLastSeen ? r.last_seen_at : null, roles: r.roles ? r.roles.split(",") : [] })),
     nextCursor: nextOffsetCursor(offset, 50, rows.length),
   });
 });
@@ -327,7 +328,13 @@ adminRoutes.post("/admin/users/:id/unsuspend", perm("users.unban"), async (c) =>
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   const target = await loadTarget(c, c.req.param("id"));
-  if (target.id === user.id) throw new ApiError("forbidden");
+  // Same protections as banning: never yourself or the Owner, staff only by higher rank, and a
+  // game-scoped moderator cannot lift a platform ban (a banned player sits in no room).
+  assertCanActOn(c, target, "users.unban");
+  const ban = await one<{ suspended_until: number | null }>(c.env.DB, "SELECT suspended_until FROM users WHERE id = ? AND status = 'suspended'", target.id);
+  if (!ban) throw new ApiError("not_found");
+  // Lifting a permanent ban needs the right to impose one.
+  if (ban.suspended_until === null) assertCanActOn(c, target, "users.permanent_ban");
   await run(c.env.DB, "UPDATE users SET status = 'active', suspended_until = NULL, suspension_reason = NULL WHERE id = ? AND status = 'suspended'", target.id);
   await audit(c, "user.unsuspended", "user", target.id);
   return c.json({ ok: true });
@@ -390,9 +397,21 @@ adminRoutes.get("/admin/users/:id", staffGuard, async (c) => {
   const p = profile!.results[0] as Record<string, unknown> & { email: string | null; is_guest: number };
   const counts = reportCounts!.results[0] as { against: number; filed: number };
   const seeReports = access.can("users.view_punishment_history") || access.hasAny("reports.view");
+  // Least privilege: each sensitive field needs its own permission.
+  const seePunishments = access.can("users.view_punishment_history");
+  const seeConnection = access.can("users.view_connection_details");
+  const seeRoom = access.hasAny("rooms.view_active") || access.hasAny("users.force_disconnect");
   return c.json({
-    user: { ...p, guest: p.is_guest === 1, email: access.can("users.view_email") ? p.email : null, roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role) },
-    roomId: target.roomId,
+    user: {
+      ...p,
+      guest: p.is_guest === 1,
+      email: access.can("users.view_email") ? p.email : null,
+      suspension_reason: seePunishments ? p["suspension_reason"] : null,
+      chat_mute_reason: seePunishments ? p["chat_mute_reason"] : null,
+      last_seen_at: seeConnection ? p["last_seen_at"] : null,
+      roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role),
+    },
+    roomId: seeRoom ? target.roomId : null,
     isOwner: target.isOwner,
     ratings: ratings!.results,
     matches: access.can("users.view_match_history") ? matches!.results : null,
@@ -467,7 +486,7 @@ adminRoutes.post("/admin/users/:id/rating", perm("users.modify_rating"), async (
   const target = await loadTarget(c, c.req.param("id"));
   const input = await readJson(c, adminRatingSchema);
   assertCan(c, "users.modify_rating", input.gameType);
-  if (target.id === user.id) throw new ApiError("forbidden");
+  assertTargetRank(c, target, "users.modify_rating");
   const before = await one<{ rating: number }>(c.env.DB, "SELECT rating FROM game_ratings WHERE user_id = ? AND game_type = ?", target.id, input.gameType);
   await run(
     c.env.DB,
@@ -549,7 +568,7 @@ adminRoutes.post("/admin/rooms/:id/kick", perm("rooms.kick_players"), async (c) 
   assertCan(c, "rooms.kick_players", await roomGame(c, roomId));
   const input = await readJson(c, adminKickSchema);
   const target = await loadTarget(c, input.userId);
-  if (target.isOwner || target.tier === "admin" || target.id === c.get("auth").user.id) throw new ApiError("forbidden");
+  assertTargetRank(c, target, "rooms.kick_players");
   const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminKick(input.userId);
   if (!res.ok) throw new ApiError(res.error);
   await audit(c, "room.kick", "room", roomId, { userId: input.userId, reason: input.reason });
