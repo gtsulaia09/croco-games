@@ -9,7 +9,7 @@
  */
 import { randomId } from "@croco/security";
 import { LIMITS, type GameType } from "@croco/shared";
-import { all, stmt } from "./db";
+import { all, one, stmt } from "./db";
 
 export interface RatedParticipant {
   seat: number;
@@ -69,10 +69,33 @@ export interface FinalizeInput {
 export interface FinalizeResult {
   rated: boolean;
   changes: RatingChange[];
+  /** The match was already finished (or voided by staff) before this call: nothing was written. */
+  alreadyRecorded?: boolean;
 }
 
-/** Persists a finished match, statistics and ratings atomically (single D1 batch). */
+/**
+ * Persists a finished match, statistics and ratings atomically (single D1 batch).
+ *
+ * Idempotent per match: a match that is already finished (a retry after a restart) or voided by
+ * staff is never written again, so ratings and statistics are applied at most once.
+ */
 export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promise<FinalizeResult> {
+  const session = await one<{ status: string; rated: number }>(db, "SELECT status, rated FROM game_sessions WHERE id = ?", input.matchId);
+  if (session && session.status !== "active") {
+    const rows = await all<{ user_id: string; rating_before: number | null; rating_after: number | null; rating_delta: number | null }>(
+      db,
+      "SELECT user_id, rating_before, rating_after, rating_delta FROM match_participants WHERE match_id = ? AND user_id IS NOT NULL",
+      input.matchId,
+    );
+    const rated = session.status === "finished" && session.rated === 1;
+    return {
+      rated,
+      alreadyRecorded: true,
+      changes: rated
+        ? rows.map((r) => ({ userId: r.user_id, before: r.rating_before ?? 0, after: r.rating_after ?? 0, delta: r.rating_delta ?? 0 }))
+        : [],
+    };
+  }
   const humans = input.participants.filter((p) => !p.isBot && p.userId);
   const humanIds = [...new Set(humans.map((h) => h.userId!))];
   const rated = humanIds.length >= LIMITS.rating.minHumansForRated;
@@ -131,7 +154,7 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
   const statements: D1PreparedStatement[] = [
     stmt(
       db,
-      "INSERT INTO game_sessions (id, room_id, game_type, status, rated, players, humans, started_at, finished_at, final_rev) VALUES (?, ?, ?, 'finished', ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = 'finished', rated = excluded.rated, finished_at = excluded.finished_at, final_rev = excluded.final_rev",
+      "INSERT INTO game_sessions (id, room_id, game_type, status, rated, players, humans, started_at, finished_at, final_rev) VALUES (?, ?, ?, 'finished', ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = 'finished', rated = excluded.rated, finished_at = excluded.finished_at, final_rev = excluded.final_rev WHERE game_sessions.status = 'active'",
       input.matchId,
       input.roomId,
       input.gameType,
@@ -194,30 +217,33 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
   }
   await db.batch(statements);
 
-  // Abnormal win-rate signal (investigation aid only, never an automatic punishment).
-  if (rated) {
-    const suspicious = await all<{ user_id: string; rated: number; wins: number }>(
-      db,
-      "SELECT user_id, rated, wins FROM game_ratings WHERE game_type = ? AND rated >= 30 AND wins * 100 >= rated * 90 AND user_id IN (SELECT value FROM json_each(?))",
-      input.gameType,
-      JSON.stringify(humanIds),
-    );
-    if (suspicious.length) {
-      await db.batch(
-        suspicious.map((s) =>
-          stmt(
-            db,
-            "INSERT INTO integrity_flags (id, match_id, user_id, kind, details_json, created_at) SELECT ?, ?, ?, 'abnormal_win_rate', ?, ? WHERE NOT EXISTS (SELECT 1 FROM integrity_flags WHERE user_id = ? AND kind = 'abnormal_win_rate' AND status = 'open')",
-            randomId("if"),
-            input.matchId,
-            s.user_id,
-            JSON.stringify({ rated: s.rated, wins: s.wins, gameType: input.gameType }),
-            input.finishedAt,
-            s.user_id,
-          ),
-        ),
-      );
-    }
-  }
+  // Abnormal win-rate signal (investigation aid only, never an automatic punishment). The match is
+  // recorded at this point, so a failure here must not make the caller think it was not.
+  if (rated) await flagAbnormalWinRates(db, input, humanIds).catch((e) => console.error(JSON.stringify({ level: "error", msg: "win_rate_flag_failed", match: input.matchId, error: String(e) })));
   return { rated, changes };
+}
+
+async function flagAbnormalWinRates(db: D1Database, input: FinalizeInput, humanIds: string[]): Promise<void> {
+  const suspicious = await all<{ user_id: string; rated: number; wins: number }>(
+    db,
+    "SELECT user_id, rated, wins FROM game_ratings WHERE game_type = ? AND rated >= 30 AND wins * 100 >= rated * 90 AND user_id IN (SELECT value FROM json_each(?))",
+    input.gameType,
+    JSON.stringify(humanIds),
+  );
+  if (suspicious.length) {
+    await db.batch(
+      suspicious.map((s) =>
+        stmt(
+          db,
+          "INSERT INTO integrity_flags (id, match_id, user_id, kind, details_json, created_at) SELECT ?, ?, ?, 'abnormal_win_rate', ?, ? WHERE NOT EXISTS (SELECT 1 FROM integrity_flags WHERE user_id = ? AND kind = 'abnormal_win_rate' AND status = 'open')",
+          randomId("if"),
+          input.matchId,
+          s.user_id,
+          JSON.stringify({ rated: s.rated, wins: s.wins, gameType: input.gameType }),
+          input.finishedAt,
+          s.user_id,
+        ),
+      ),
+    );
+  }
 }

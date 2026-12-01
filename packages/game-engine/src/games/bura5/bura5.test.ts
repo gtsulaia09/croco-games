@@ -448,12 +448,27 @@ describe("scoring and var", () => {
 });
 
 describe("Calls (davi … shashi)", () => {
-  it("calls are part of every game, also tables created as a normal game", () => {
-    for (const config of [{}, { gameType: "normal" }, { gameType: "partyDavi" }]) {
+  it("calls are part of a Party Davi game (the default) and never of a Normal game", () => {
+    for (const config of [{}, { gameType: "partyDavi" }]) {
       const s = withHands([["6H", "7H"], ["8D", "9D"]], { config });
       expect(E.legalActions(s, 0)).toContainEqual({ type: "offer" });
       expect(ok(act(s, 0, { type: "offer" })).offer).toMatchObject({ by: 0, to: 2, responder: 1 });
     }
+    const normal = withHands([["6H", "7H"], ["8D", "9D"]], { config: { gameType: "normal" } });
+    expect(E.legalActions(normal, 0).some((a) => a.type === "offer")).toBe(false);
+    expect(E.view(normal, 0).you!.canOffer).toBe(false);
+    expect(act(normal, 0, { type: "offer" })).toEqual({ ok: false, error: "normal_game" });
+  });
+
+  it("a new hand starts without the previous hand's last trick on the table", () => {
+    const s = withHands([["6H"], ["7D"]], { config: { targetPoints: 11 } });
+    s.stock = [];
+    s.captured = [["AH", "TH", "AS", "TS", "AC", "TC"], []];
+    const led = ok(act(s, 0, { type: "lead", cards: ["6H"] }));
+    const next = ok(act(led, 1, { type: "discard", cards: ["7D"] }));
+    expect(next.handNumber).toBeGreaterThan(s.handNumber);
+    expect(next.lastTrick ?? null).toBeNull();
+    expect(E.view(next, 0).lastTrick).toBeNull();
   });
 
   it("davi → se → chari → fanji → shashi in sequence, the accepting side offers next", () => {

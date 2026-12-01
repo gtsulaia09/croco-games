@@ -428,6 +428,7 @@ const enBase = {
     blinds: "Blinds {sb}/{bb}",
     handOf: "Hand {n}/{max}",
     busted: "Out",
+    mucked: "Mucked",
     won: "{name} wins {amount}",
     low: "low",
     toCall: "To call: {n}",

@@ -46,7 +46,7 @@ export const bura5: FragmentPair = {
         },
         hints: {
           normal: "No stake offers: every hand is worth 1 point.",
-          partyDavi: "Offer davi 2, se 3, chari 4, fanji 5, shashi 6 in turn. Refusing an offer loses the whole match.",
+          partyDavi: "Offer davi 2, se 3, chari 4, fanji 5, shashi 6 in turn. Refusing an offer loses the hand at the value before the offer.",
           outOfTurn: "A malutka may be shown even when it is not your turn.",
           byTurn: "A malutka may be shown only on your own turn. Bura is always allowed out of turn.",
         },
@@ -142,7 +142,7 @@ export const bura5: FragmentPair = {
         },
         hints: {
           normal: "შეთავაზებების გარეშე: ყოველი დარიგება 1 ქულა ღირს.",
-          partyDavi: "რიგრიგობით სთავაზობთ დავის (2), სეს (3), ჩარის (4), ფანჯის (5) და შაშს (6). შეთავაზებაზე უარი მთელ მატჩს აგებინებს.",
+          partyDavi: "რიგრიგობით სთავაზობთ დავის (2), სეს (3), ჩარის (4), ფანჯის (5) და შაშს (6). შეთავაზებაზე უარი დარიგებას აგებინებს შეთავაზებამდე არსებული ღირებულებით.",
           outOfTurn: "მალუტკის ჩვენება შეიძლება მაშინაც, როცა შენი სვლა არ არის.",
           byTurn: "მალუტკის ჩვენება შეიძლება მხოლოდ შენს სვლაზე. ბურა ყოველთვის შეიძლება რიგგარეშე.",
         },

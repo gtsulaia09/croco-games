@@ -184,6 +184,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
                   {p.allIn && <span className="seat-flag" data-tone="danger">{t("poker.allin")}</span>}
                   {p.busted && <span className="seat-flag">{t("poker.busted")}</span>}
                   {shownHand && view.board.length === 0 && <span className="seat-flag">{t(`poker.hands.${shownHand.category}`)}</span>}
+                  {last?.mucked?.includes(s) && view.board.length === 0 && <span className="seat-flag">{t("poker.mucked")}</span>}
                   {winnerSeats.has(s) && view.board.length === 0 && <Trophy size={13} className="text-[#e2c27a]" />}
                 </SeatTag>
               </div>

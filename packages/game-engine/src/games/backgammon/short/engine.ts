@@ -133,7 +133,9 @@ export function makeShortEngine(rules: ShortRules): GameEngine<ShortState, Backg
     events.push({ type: "no_moves", seat: state.toAct, dice: [...state.roll] });
     state.lastMove = { player: state.toAct, dice: [...state.roll], moves: [] };
     if (mutualLock(state.pos)) {
-      const winner = pipCount(state.pos, 0) <= pipCount(state.pos, 1) ? 0 : 1;
+      // The lower pip count wins; equal counts are drawn by the secure RNG (no seat is favoured).
+      const [p0, p1] = [pipCount(state.pos, 0), pipCount(state.pos, 1)];
+      const winner = p0 < p1 ? 0 : p1 < p0 ? 1 : ctx.rng.int(2);
       endGame(state, winner, "deadlock", ctx, events);
       return;
     }

@@ -33,12 +33,18 @@ still parse: those keys are accepted and ignored. In a game saved mid-match unde
 ## Placing tiles
 - A tile goes on an open end only when one of its halves matches that end. The tile is turned so the
   matching half touches the chain, and its other half becomes the new open end.
-- **Kept from the existing game:** the first double played in a hand is the stavka (spinner). It lies
-  across the line and opens two more ends, up and down. Doubles played later are ordinary tiles.
-- **Kept from the existing game:** after each move, if the open ends add up to a multiple of 5, the
-  player who moved scores that many points at once. While any side of an uncovered stavka is still
-  open, the stavka counts both of its halves, once. These points go into the match score and also
-  show as "hand points".
+- The first double played in a hand is the stavka (spinner). It lies across the line; its two more
+  ends, up and down, open only after **both of its sides in the line have been played on** (All
+  Fives, pagat.com — the owner chose standard All Fives counting on 2026-12-01).
+- After each move, if the open ends add up to a multiple of 5, the player who moved scores that many
+  points at once (All Fives). Counting:
+  - every end counts its open number; a **double lying at an end counts both halves** (a later 4-4
+    at the end of the line counts 8);
+  - the stavka counts both halves while one of its sides is still open; **once both sides are
+    covered it no longer counts**, and its up / down arms count only after a tile is played on them;
+  - a lone opening tile counts both ends (6-4 → 10, 5-5 → 10).
+  Examples: 3 | 5-5 | 2 with empty arms scores 5; 2 … 4-4 scores 10. These points go into the match
+  score and also show as "hand points".
 - The server checks every move: it must be your turn, you must hold the tile, the tile must fit the
   end you chose, and a tile cannot be played twice. A stale or duplicate action is rejected.
 
@@ -126,7 +132,9 @@ It never offers and never refuses.
 - **Rounding:** "rounded up to the next 5-point increment" is read as rounding up to a multiple of 5.
   The old game rounded a domino award to the *nearest* 5; that is now rounding up as well. The rounding
   can be configured in `ROUNDING`.
-- **In-play fives and the stavka** are kept from the existing game. The spec does not mention them.
+- **In-play fives and the stavka** are not in the spec; since 2026-12-01 they follow standard All
+  Fives (pagat.com "All Fives", "Muggins") by the owner's decision. Before, a stavka kept counting
+  while an arm was empty, its arms opened at once, and a later double at an end counted one half.
 - **Hands and target:** the match is at most N hands. It ends early at the target, the higher score
   wins after N hands, and ties lead to extra hands. A blocked hand never ends the match.
 - **Riba scenario 2:** the "next stage" is the next hand. Its winner gets the pot of combined pips,

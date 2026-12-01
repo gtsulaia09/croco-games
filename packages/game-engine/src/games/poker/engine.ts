@@ -27,7 +27,10 @@ export type Street = "preflop" | "flop" | "turn" | "river";
 export const HOLE_CARDS: Record<PokerVariant, number> = { holdem: 2, omaha: 4 };
 /** Default betting structure when a table does not choose one. */
 export const DEFAULT_STRUCTURE: Record<PokerVariant, BettingStructure> = { holdem: "no_limit", omaha: "pot_limit" };
-/** Fixed-Limit: at most this many bets per street (bet + 3 raises; the big blind is the first preflop). */
+/**
+ * Fixed-Limit: at most this many bets per street (bet + 3 raises; the big blind is the first
+ * preflop). The cap stays on heads-up until the whole match is down to two players (TDA rule 48).
+ */
 export const FIXED_LIMIT_MAX_BETS = 4;
 /** The first player to sit (seat 0, the table creator) takes the dealer button for the first hand. */
 export const FIRST_BUTTON_SEAT = 0;
@@ -82,6 +85,8 @@ export interface PokerPlayer {
   /** Current bet level when this player last acted (for re-raise rights after short all-ins). */
   lastActedBet: number;
   bustedAtHand: number | null;
+  /** Stack the player started the hand they busted in with (ranks players busting in the same hand). */
+  bustStack?: number;
 }
 
 export interface HandSummary {
@@ -96,6 +101,8 @@ export interface HandSummary {
   hands?: Record<number, { category: HandCategory; cards: Card[] }>;
   /** Order in which the hands were shown: last aggressor of the final round first, else the first player left of the button. */
   showOrder?: number[];
+  /** Players who reached the showdown but mucked a hand that could not win (cards never shown). */
+  mucked?: number[];
   refunded: Array<{ seat: number; amount: number }>;
   /** Won without showdown (everybody else folded). */
   uncontested?: boolean;
@@ -106,6 +113,7 @@ export interface PokerState {
   config: PokerConfig & { bettingStructure: BettingStructure };
   players: PokerPlayer[];
   dealer: number;
+  /** Small blind position of the current hand (a busted player's seat when the small blind is dead). */
   sbSeat?: number | null;
   bbSeat?: number | null;
   handNumber: number;
@@ -237,7 +245,7 @@ export function raiseRange(state: PokerState, seat: number): { min: number; max:
     const lastFull = state.lastFullBet ?? state.currentBet;
     // A player who already acted may raise again only after a full bet/raise since then.
     if (p.hasActed && lastFull <= p.lastActedBet) return null;
-    if (state.raisesThisStreet >= FIXED_LIMIT_MAX_BETS) return null;
+    if (state.raisesThisStreet >= FIXED_LIMIT_MAX_BETS && activeSeats(state).length > 2) return null;
     const target = Math.min(lastFull + fixedBetSize(state), allInTo);
     return { min: target, max: target };
   }
@@ -284,11 +292,32 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
   }
   state.board = [];
   state.deck = shuffle(DECK_52, ctx.rng);
-  // The button moves one seat clockwise after every hand (busted seats are skipped).
-  if (state.handNumber > 1 || state.players[state.dealer]!.busted) {
-    state.dealer = nextActive(state, state.dealer, (p) => !p.busted) ?? state.dealer;
-  }
   const active = activeSeats(state);
+  const headsUp = active.length === 2;
+  const alive = (p: PokerPlayer) => !p.busted;
+  const prevSb = state.sbSeat ?? null;
+  const prevBb = state.bbSeat ?? null;
+  let sb: number | null;
+  let bb: number;
+  if (state.handNumber === 1 || prevBb === null) {
+    // First hand (and games saved before blind positions were kept): the button moves one seat on.
+    if (state.handNumber > 1 || state.players[state.dealer]!.busted) state.dealer = nextActive(state, state.dealer, alive) ?? state.dealer;
+    sb = headsUp ? state.dealer : nextActive(state, state.dealer, alive)!;
+    bb = nextActive(state, sb, alive)!;
+  } else if (headsUp) {
+    // Heads-up the button posts the small blind, and nobody posts the big blind twice in a row
+    // (TDA rule 34, Robert's Rules 4.3): last hand's big blind takes the button.
+    state.dealer = state.players[prevBb]!.busted ? nextActive(state, state.dealer, alive)! : prevBb;
+    sb = state.dealer;
+    bb = nextActive(state, sb, alive)!;
+  } else {
+    // Dead button (TDA rule 32): the big blind moves on to the next player in line, so nobody skips
+    // it; the small blind goes to last hand's big blind seat and the button to last hand's small
+    // blind seat. Either may belong to a player who has just busted (dead small blind / button).
+    bb = nextActive(state, prevBb, alive)!;
+    sb = prevBb;
+    state.dealer = prevSb ?? state.dealer;
+  }
 
   // Antes (dead money, not part of the street bet).
   if (state.blinds.ante > 0) {
@@ -302,12 +331,9 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
   }
 
   state.phase = "preflop";
-  // Heads-up: the button posts the small blind (and acts first preflop, last after the flop).
-  const headsUp = active.length === 2;
-  const sb = headsUp ? state.dealer : nextActive(state, state.dealer, (p) => !p.busted)!;
-  const bb = nextActive(state, sb, (p) => !p.busted)!;
-  // A player who cannot cover a blind posts what he has and is all-in.
-  commit(state.players[sb]!, state.blinds.small);
+  // A player who cannot cover a blind posts what he has and is all-in. A dead small blind is not posted.
+  const sbLive = sb !== null && !state.players[sb]!.busted;
+  if (sbLive) commit(state.players[sb!]!, state.blinds.small);
   commit(state.players[bb]!, state.blinds.big);
   state.sbSeat = sb;
   state.bbSeat = bb;
@@ -325,7 +351,7 @@ function startHand(state: PokerState, ctx: EngineContext, events: PublicEvent[])
       if (!state.players[i]!.busted) state.players[i]!.hole.push(state.deck.pop()!);
     }
   }
-  events.push({ type: "hand_start", handNumber: state.handNumber, dealer: state.dealer, sb, bb });
+  events.push({ type: "hand_start", handNumber: state.handNumber, dealer: state.dealer, sb: sbLive ? sb : null, bb });
   // Preflop the player left of the big blind acts first (heads-up: the button / small blind).
   state.toAct = nextActive(state, bb, canAct);
   if (state.toAct === null || bettingDone(state)) advance(state, events);
@@ -439,9 +465,19 @@ function finishHand(state: PokerState, events: PublicEvent[]): void {
   } else {
     const hands = new Map(liveSeats.map((s) => [s, bestHand(state.variant, state.players[s]!.hole, state.board)] as const));
     summary.showOrder = showdownOrder(state, liveSeats);
+    summary.mucked = [];
+    // With a player all-in every hand is tabled (TDA rule 16). Otherwise hands are shown in order
+    // and a hand that cannot beat or tie one already shown is mucked unseen (owner's rules).
+    const allInShowdown = liveSeats.some((s) => state.players[s]!.allIn);
+    let bestShown = -Infinity;
     for (const s of summary.showOrder) {
-      summary.revealed[s] = [...state.players[s]!.hole];
       const h = hands.get(s)!;
+      if (!allInShowdown && h.value < bestShown) {
+        summary.mucked.push(s);
+        continue;
+      }
+      bestShown = Math.max(bestShown, h.value);
+      summary.revealed[s] = [...state.players[s]!.hole];
       summary.hands![s] = { category: h.category, cards: [...h.cards] };
     }
     // Every pot is awarded on its own, only among the players eligible for it.
@@ -463,6 +499,8 @@ function finishHand(state: PokerState, events: PublicEvent[]): void {
     if (!p.busted && p.chips === 0) {
       p.busted = true;
       p.bustedAtHand = state.handNumber;
+      // Everything a busted player had went into this hand (uncalled chips were returned above).
+      p.bustStack = p.total;
       state.bustOrder.push(i);
     }
     p.total = 0;
@@ -622,7 +660,7 @@ function makeEngine(type: PokerVariant): GameEngine<PokerState, PokerAction, Pok
         phase: state.phase,
         board: [...state.board],
         dealer: state.dealer,
-        sb: state.phase === "over" ? null : (state.sbSeat ?? null),
+        sb: state.phase === "over" || state.sbSeat == null || state.players[state.sbSeat]!.busted ? null : state.sbSeat,
         bb: state.phase === "over" ? null : (state.bbSeat ?? null),
         toAct: state.toAct,
         currentBet: state.currentBet,
@@ -674,12 +712,15 @@ function makeEngine(type: PokerVariant): GameEngine<PokerState, PokerAction, Pok
         else placements[alive[k]!.i] = place;
         place++;
       }
-      // Busted players: later bust = better; same hand = tie.
-      const busted = state.players.map((p, i) => ({ i, hand: p.bustedAtHand ?? 0 })).filter((x) => state.players[x.i]!.busted);
-      busted.sort((a, b) => b.hand - a.hand);
+      // Busted players: a later bust is better; in the same hand the larger starting stack finishes
+      // higher (Robert's Rules, tournaments 35); equal stacks share the place.
+      const busted = state.players
+        .map((p, i) => ({ i, hand: p.bustedAtHand ?? 0, stack: p.bustStack ?? 0 }))
+        .filter((x) => state.players[x.i]!.busted);
+      busted.sort((a, b) => b.hand - a.hand || b.stack - a.stack);
       for (let k = 0; k < busted.length; k++) {
         const prev = busted[k - 1];
-        if (prev && prev.hand === busted[k]!.hand) placements[busted[k]!.i] = placements[prev.i]!;
+        if (prev && prev.hand === busted[k]!.hand && prev.stack === busted[k]!.stack) placements[busted[k]!.i] = placements[prev.i]!;
         else placements[busted[k]!.i] = place;
         place++;
       }

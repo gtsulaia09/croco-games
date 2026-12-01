@@ -501,7 +501,7 @@ describe("betting validation", () => {
   });
 
   it("Fixed-Limit: small bets preflop/flop, big bets turn/river, four bets per street", () => {
-    let s = table(holdemEngine, 2, { bettingStructure: "fixed_limit" });
+    let s = table(holdemEngine, 3, { bettingStructure: "fixed_limit" }); // UTG 0, SB 1, BB 2
     const sizes: number[] = [];
     for (let i = 0; i < 6; i++) {
       const range = raiseRange(s, s.toAct!);
@@ -513,11 +513,24 @@ describe("betting validation", () => {
     expect(sizes).toEqual([20, 30, 40]); // BB is the first bet: 10 → 20 → 30 → 40 (cap)
     expect(holdemEngine.apply(s, s.toAct!, { type: "raise", to: 50 }, testCtx())).toEqual({ ok: false, error: "raise_not_allowed" });
     s = act(holdemEngine, s, { type: "call" });
+    s = act(holdemEngine, s, { type: "call" });
+    expect(s.phase).toBe("flop");
     expect(raiseRange(s, s.toAct!)).toEqual({ min: 10, max: 10 }); // flop: small bet
-    s = act(holdemEngine, s, { type: "check" });
-    s = act(holdemEngine, s, { type: "check" });
+    for (let i = 0; i < 3; i++) s = act(holdemEngine, s, { type: "check" });
     expect(s.phase).toBe("turn");
     expect(raiseRange(s, s.toAct!)).toEqual({ min: 20, max: 20 }); // turn: big bet
+  });
+
+  it("Fixed-Limit: no raise cap once the whole match is down to two players (TDA rule 48)", () => {
+    let s = table(holdemEngine, 2, { bettingStructure: "fixed_limit" });
+    const sizes: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const range = raiseRange(s, s.toAct!);
+      if (!range) break;
+      sizes.push(range.min);
+      s = act(holdemEngine, s, { type: "raise", to: range.min });
+    }
+    expect(sizes).toEqual([20, 30, 40, 50, 60, 70]);
   });
 
   it("Fixed-Limit: an all-in of at least half a bet is a full raise; less only lets others complete the bet", () => {
@@ -649,8 +662,11 @@ describe("showdown, split pots and side pots", () => {
   it("Omaha: four suited hole cards do not make a flush at showdown", () => {
     // Seat 0 has four hearts with one heart on board (no flush); seat 1 has a real pair of aces.
     const s = checkDown(omahaEngine, rig(table(omahaEngine, 2), ["KH QH JH 9H", "AC AD 3S 4S"], "2H 7C 3D TS 5C"));
-    expect(s.lastHand!.hands![0]!.category).not.toBe("flush");
+    expect(bestOmahaHand(cards("KH QH JH 9H"), cards("2H 7C 3D TS 5C")).category).not.toBe("flush");
     expect(wonBy(s, 1)).toBe(20);
+    // Seat 1 shows first (left of the button); seat 0 cannot beat it and mucks unseen.
+    expect(s.lastHand!.mucked).toEqual([0]);
+    expect(s.lastHand!.revealed[0]).toBeUndefined();
   });
 
   it("Omaha: multiple side pots with all-ins", () => {
@@ -730,4 +746,64 @@ describe("full matches with bots", () => {
       expect(outcome.scores.reduce((a, b) => a + b, 0)).toBe(initial);
     }
   }, 120_000);
+});
+
+describe("button, blinds, showdown and placements (TDA / Robert's Rules)", () => {
+  it("going heads-up: last hand's big blind takes the button, so nobody posts the big blind twice", () => {
+    let s = rig(table(holdemEngine, 3), ["2C 3D", "AH AD", "KH KD"], "9S 8S 4C JD QH");
+    expect([s.dealer, s.sbSeat, s.bbSeat]).toEqual([0, 1, 2]);
+    s = stacks(s, [50, 1000, 1000]);
+    s = act(holdemEngine, s, { type: "allin" }); // seat 0 (UTG)
+    s = checkDown(holdemEngine, s);
+    expect(s.players[0]!.busted).toBe(true);
+    // Seat 2 was the big blind: now it has the button (and the small blind); seat 1 posts the big blind.
+    expect([s.dealer, s.sbSeat, s.bbSeat]).toEqual([2, 2, 1]);
+  });
+
+  it("dead button: the big blind moves on to the next player, so nobody skips it after a bust", () => {
+    let s = rig(table(holdemEngine, 4), ["AH AD", "KH KD", "2C 3D", "QH QD"], "9S 8S 4C JD 7H");
+    expect([s.dealer, s.sbSeat, s.bbSeat, s.toAct]).toEqual([0, 1, 2, 3]);
+    s = stacks(s, [1000, 1000, 50, 1000]);
+    s = act(holdemEngine, s, { type: "call" }); // 3
+    s = act(holdemEngine, s, { type: "call" }); // 0
+    s = act(holdemEngine, s, { type: "call" }); // 1
+    s = act(holdemEngine, s, { type: "allin" }); // 2, the big blind
+    s = checkDown(holdemEngine, s);
+    expect(s.players[2]!.busted).toBe(true);
+    // Hand 2: big blind to seat 3 (the next player), dead small blind on seat 2, button on seat 1.
+    expect([s.dealer, s.sbSeat, s.bbSeat]).toEqual([1, 2, 3]);
+    expect(holdemEngine.view(s, null).sb).toBeNull();
+    expect(s.players.map((p) => p.street)).toEqual([0, 0, 0, 10]);
+    s = act(holdemEngine, s, { type: "fold" }); // 0
+    s = act(holdemEngine, s, { type: "fold" }); // 1
+    // Hand 3: dead button on seat 2, small blind seat 3, big blind seat 0.
+    expect([s.dealer, s.sbSeat, s.bbSeat]).toEqual([2, 3, 0]);
+  });
+
+  it("players busting in the same hand: the larger starting stack finishes higher", () => {
+    let s = rig(table(holdemEngine, 3), ["AH AD", "2C 3D", "4C 5D"], "9S 8S KC JD QH");
+    s = stacks(s, [1000, 100, 200]);
+    for (let i = 0; i < 3; i++) s = act(holdemEngine, s, { type: "allin" });
+    expect(s.phase).toBe("over");
+    expect(holdemEngine.outcome(s).placements).toEqual([1, 3, 2]);
+  });
+
+  it("an all-in showdown tables every hand; without an all-in a beaten hand is mucked", () => {
+    let s = rig(table(holdemEngine, 2), ["AH AD", "KH KD"], "9S 8S 4C JD 2H");
+    s = act(holdemEngine, s, { type: "allin" });
+    s = act(holdemEngine, s, { type: "call" });
+    expect(Object.keys(s.lastHand!.revealed).sort()).toEqual(["0", "1"]);
+    expect(s.lastHand!.mucked).toEqual([]);
+    // Checked down: seat 1 (left of the button) shows first. A weaker hand shown first stays shown…
+    const shownFirst = checkDown(holdemEngine, rig(table(holdemEngine, 2), ["AH AD", "KH KD"], "9S 8S 4C JD 2H"));
+    expect(shownFirst.lastHand!.showOrder).toEqual([1, 0]);
+    expect(shownFirst.lastHand!.mucked).toEqual([]);
+    // … but a hand that cannot beat the one already shown is mucked unseen.
+    const quiet = checkDown(holdemEngine, rig(table(holdemEngine, 2), ["KH KD", "AH AD"], "9S 8S 4C JD 2H"));
+    expect(Object.keys(quiet.lastHand!.revealed)).toEqual(["1"]);
+    expect(quiet.lastHand!.mucked).toEqual([0]);
+    const spectator = JSON.stringify(holdemEngine.view(quiet, null).lastHand);
+    expect(spectator).not.toContain('"KH"');
+    expect(spectator).not.toContain('"KD"');
+  });
 });

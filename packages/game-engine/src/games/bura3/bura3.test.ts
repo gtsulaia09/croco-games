@@ -34,6 +34,12 @@ function applyOk(s: Bura3State, seat: number, action: Bura3Action, ctx: EngineCo
 /** Shuffle-free context: Fisher–Yates with j = i keeps the pack in order, and int(2) is 1. */
 const identityCtx = (): EngineContext => ({ rng: { int: (n: number) => n - 1 }, now: 0 });
 
+/** A new match: the randomly drawn player calls a colour, then the first hand is dealt. */
+function dealt(config: Record<string, unknown> = {}, seed = 4, color: "red" | "black" = "red"): Bura3State {
+  const s = E.create(cfg(config), 2, testCtx(seed));
+  return ok(E.apply(s, s.chooser!, { type: "color", color }, testCtx(seed)));
+}
+
 /** A state mid-hand with chosen hands; seat 0 leads. */
 function bura3With(hands: [string[], string[]], trump = "S", stock: string[] = ["AD", "AC", "KD", "KC"], config: Record<string, unknown> = {}): Bura3State {
   const s = E.create(cfg(config), 2, testCtx(4));
@@ -105,15 +111,20 @@ describe("3-card Bura: deck and dealing", () => {
     expect(beats("AD", "JH", "S")).toBe(false); // another non-trump suit never beats
   });
 
-  it("deals at once when the match starts: three cards each, one at a time, alternating", () => {
-    const ctx = identityCtx();
-    const d = E.create(cfg(), 2, ctx);
+  it("deals after the colour call: three cards each, one at a time, alternating", () => {
+    const fresh = E.create(cfg(), 2, identityCtx());
+    // Nothing is dealt before the call; identityCtx draws seat 1 as the caller.
+    expect(fresh.phase).toBe("color");
+    expect(fresh.chooser).toBe(1);
+    expect(fresh.hands).toEqual([[], []]);
+    expect(fresh.trumpCard).toBeNull();
+    const d = ok(E.apply(fresh, 1, { type: "color", color: "red" }, identityCtx()));
     expect(d.phase).toBe("lead");
     expect(d.chooser).toBeNull();
     const deck = [...BURA_DECK_20];
-    // Popped from the top: the creator's opponent (seat 1) gets the 1st, 3rd and 5th card.
-    expect(d.hands[1]).toEqual([deck[19], deck[17], deck[15]]);
-    expect(d.hands[0]).toEqual([deck[18], deck[16], deck[14]]);
+    // Popped from the top: the caller's opponent (seat 0) gets the 1st, 3rd and 5th card.
+    expect(d.hands[0]).toEqual([deck[19], deck[17], deck[15]]);
+    expect(d.hands[1]).toEqual([deck[18], deck[16], deck[14]]);
     expect(d.trumpCard).toBe(deck[13]);
     expect(d.trump).toBe(deck[13]![1]);
     expect(d.stock[0]).toBe(d.trumpCard); // the trump card lies at the bottom of the stock
@@ -122,7 +133,7 @@ describe("3-card Bura: deck and dealing", () => {
 
   it("deals every card exactly once and turns the trump from the next card, for any shuffle", () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const s = E.create(cfg({ firstColor: "black" }), 2, testCtx(seed));
+      const s = dealt({}, seed, "black");
       if (s.phase === "over") continue;
       expect(s.hands.map((h) => h.length)).toEqual([3, 3]);
       expect(s.trump).toBe(s.trumpCard![1]);
@@ -136,34 +147,43 @@ describe("3-card Bura: deck and dealing", () => {
 });
 
 describe("3-card Bura: starting player", () => {
-  it("the creator's colour, chosen with the room, decides the first move of the first hand", () => {
+  it("a randomly drawn player calls the colour; a right call gives them the first move", () => {
+    const callers = new Set<number>();
     for (let seed = 1; seed <= 20; seed++) {
-      const red = E.create(cfg({ firstColor: "red" }), 2, testCtx(seed));
-      const black = E.create(cfg({ firstColor: "black" }), 2, testCtx(seed));
-      // Same deal either way: the colour does not influence the cards.
+      const fresh = E.create(cfg(), 2, testCtx(seed));
+      const caller = fresh.chooser!;
+      callers.add(caller);
+      expect(E.actors(fresh)).toEqual([caller]);
+      expect(E.legalActions(fresh, caller)).toEqual([{ type: "color", color: "red" }, { type: "color", color: "black" }]);
+      expect(E.legalActions(fresh, 1 - caller)).toEqual([]);
+      expect(E.apply(fresh, 1 - caller, { type: "color", color: "red" }, testCtx(seed))).toEqual({ ok: false, error: "not_your_turn" });
+      const red = ok(E.apply(fresh, caller, { type: "color", color: "red" }, testCtx(seed)));
+      const black = ok(E.apply(fresh, caller, { type: "color", color: "black" }, testCtx(seed)));
+      // Same deal either way: the call does not influence the cards.
       expect(red.trumpCard).toBe(black.trumpCard);
       const colour = colorOfSuit(red.trump!);
       const right = colour === "red" ? red : black;
       const wrong = colour === "red" ? black : red;
-      expect(right.colorPick).toMatchObject({ seat: 0, color: colour, correct: true, starter: 0 });
-      expect(wrong.colorPick).toMatchObject({ seat: 0, correct: false, starter: 1 });
+      expect(right.colorPick).toMatchObject({ seat: caller, color: colour, correct: true, starter: caller });
+      expect(wrong.colorPick).toMatchObject({ seat: caller, correct: false, starter: 1 - caller });
       if (right.phase !== "over") {
-        expect(E.actors(right)[0]).toBe(0);
-        expect(E.legalActions(right, 0).some((a) => a.type === "lead")).toBe(true);
+        expect(E.actors(right)[0]).toBe(caller);
+        expect(E.legalActions(right, caller).some((a) => a.type === "lead")).toBe(true);
       }
-      if (wrong.phase !== "over") expect(E.actors(wrong)[0]).toBe(1);
+      if (wrong.phase !== "over") expect(E.actors(wrong)[0]).toBe(1 - caller);
     }
+    expect(callers).toEqual(new Set([0, 1])); // either player can be drawn
   });
 
   it("hearts and diamonds are red, spades and clubs black", () => {
     expect(["H", "D", "S", "C"].map((s) => colorOfSuit(s as "H"))).toEqual(["red", "red", "black", "black"]);
   });
 
-  it("nobody is asked for a colour during play", () => {
-    const s = E.create(cfg(), 2, testCtx(3));
+  it("the colour is called once, before the first hand only", () => {
+    const s = dealt({}, 3);
     for (const seat of [0, 1]) expect(E.legalActions(s, seat).some((a) => a.type === "color")).toBe(false);
     expect(E.apply(s, 0, { type: "color", color: "red" }, testCtx())).toEqual({ ok: false, error: "color_not_available" });
-    expect(E.view(s, 0).colorPick).toMatchObject({ seat: 0 });
+    expect(E.view(s, 0).colorPick).toMatchObject({ seat: E.create(cfg(), 2, testCtx(3)).chooser });
   });
 
   it("the winner of a hand starts the next one; a drawn hand keeps the same starter", () => {
@@ -193,10 +213,13 @@ describe("3-card Bura: starting player", () => {
     expect(dr.starter).toBe(1);
   });
 
-  it("games saved during a per-hand colour call still finish that call (also on timeout)", () => {
+  it("with no call in time the starter is drawn at random (timeout and clock forfeit)", () => {
     const fresh = E.create(cfg(), 2, testCtx(5));
-    const saved: Bura3State = { ...fresh, phase: "color", chooser: 1, hands: [[], []], stock: [], trumpCard: null, trump: null, colorPick: null };
+    const saved: Bura3State = { ...fresh, chooser: 1 };
+    expect(saved.phase).toBe("color");
     expect(E.actors(saved)).toEqual([1]);
+    const f = E.forfeit!(saved, 1, testCtx(5));
+    expect(f.ok && f.state.phase !== "color" && f.state.matchEnd === null).toBe(true); // not a loss
     const t = ok(E.apply(saved, 1, E.timeoutAction(saved, 1, testCtx(5)), testCtx(5)));
     expect(t.phase).not.toBe("color");
     expect(t.colorPick).toMatchObject({ seat: 1, color: null, correct: null });
@@ -253,13 +276,13 @@ describe("3-card Bura: combinations", () => {
   it("royal bura can also come straight from the deal", () => {
     let found = 0;
     for (let seed = 1; seed <= 4000 && found < 3; seed++) {
-      const d = E.create(cfg({ royalBura: true }), 2, testCtx(seed));
+      const d = dealt({ royalBura: true }, seed);
       if (d.matchEnd?.reason !== "royal_bura") continue;
       found++;
       const w = d.matchEnd.winner;
       expect(isRoyalBura(d.lastHand!.shown!, d.trump, true)).toBe(true);
       // Same deal without the option: the match goes on.
-      const d2 = E.create(cfg({ royalBura: false }), 2, testCtx(seed));
+      const d2 = dealt({ royalBura: false }, seed);
       expect(d2.matchEnd).toBeNull();
       expect(d2.hands[w]).toEqual(d.lastHand!.shown);
     }
@@ -583,13 +606,46 @@ describe("3-card Bura: calls (davi … shashi)", () => {
     expect(MAX_VALUE).toBe(6);
   });
 
-  it("calls are part of every game, also tables created as a normal game", () => {
-    for (const gameType of [undefined, "normal", "partyDavi"]) {
+  it("calls are part of a Party Davi game (the default) and never of a Normal game", () => {
+    for (const gameType of [undefined, "partyDavi"]) {
       const s = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], gameType ? { gameType } : {});
       expect(E.legalActions(s, 0)).toContainEqual({ type: "offer" });
       expect(E.view(s, 0).you!.canOffer).toBe(true);
       expect(ok(E.apply(s, 0, { type: "offer" }, testCtx())).offer).toMatchObject({ by: 0, to: 2, responder: 1 });
     }
+    const normal = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], { gameType: "normal" });
+    expect(E.legalActions(normal, 0).some((a) => a.type === "offer")).toBe(false);
+    expect(E.view(normal, 0).you!.canOffer).toBe(false);
+    expect(E.apply(normal, 0, { type: "offer" }, testCtx())).toEqual({ ok: false, error: "normal_game" });
+  });
+
+  it("Crawford rule: no calls in the hand after a player first comes one point short of the target", () => {
+    // Seat 0 wins a hand to reach 10 of 11: the next hand is the Crawford hand.
+    let s = davi({ targetPoints: 11 });
+    s.scores = [9, 0];
+    s.captured[0] = ["AH", "TH", "TS"];
+    s = ok(E.apply(s, 0, { type: "var" }, testCtx(3)));
+    expect(s.scores).toEqual([10, 0]);
+    expect(s.crawford).toBe(true);
+    expect(E.view(s, 0).crawford).toBe(true);
+    const actor = E.actors(s)[0]!;
+    expect(E.legalActions(s, actor).some((a) => a.type === "offer")).toBe(false);
+    expect(E.apply(s, actor, { type: "offer" }, testCtx())).toEqual({ ok: false, error: "crawford_hand" });
+    // The hand after the Crawford hand allows calls again, even with a player still at 10 (once per match).
+    s.captured[actor] = ["AH", "TH", "TS"];
+    s.captured[1 - actor] = [];
+    s = ok(E.apply(s, actor, { type: "var" }, testCtx(4)));
+    expect(s.phase === "over" || s.crawford === false).toBe(true);
+    if (s.phase !== "over") expect(E.legalActions(s, E.actors(s)[0]!).some((a) => a.type === "offer")).toBe(true);
+  });
+
+  it("Crawford rule does not apply to a Normal game or to the first hand of a one-point match", () => {
+    let s = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], { gameType: "normal", targetPoints: 11 });
+    s.scores = [9, 0];
+    s.captured[0] = ["AH", "TH", "TS"];
+    s = ok(E.apply(s, 0, { type: "var" }, testCtx(3)));
+    expect(s.crawford).toBe(false);
+    expect(dealt({ targetPoints: 1 }).crawford ?? false).toBe(false);
   });
 
   it("all five levels in sequence; the accepting side offers next; acceptance does not end the hand", () => {
@@ -713,10 +769,10 @@ describe("3-card Bura: match, clock and settings", () => {
     expect(cfg({ targetPoints: 6 }).targetPoints).toBe(5);
     expect(cfg({ targetPoints: 21 }).targetPoints).toBe(11);
     expect(cfg({ deck: "36", closedDiscards: false, raises: true })).toEqual(cfg({ gameType: "partyDavi" }));
-    expect(cfg({ raises: false }).gameType).toBe("normal"); // accepted, but calls are always on
-    expect(cfg()).toEqual({ targetPoints: 11, gameType: "partyDavi", malutkaMode: "outOfTurn", royalBura: false, fast: false, memoryAid: false, firstColor: "red" });
-    expect(cfg({ firstColor: "black" }).firstColor).toBe("black");
-    expect(bura3ConfigSchema.safeParse({ firstColor: "green" }).success).toBe(false);
+    expect(cfg({ raises: false }).gameType).toBe("normal"); // an old "no raises" table is a Normal game
+    expect(cfg()).toEqual({ targetPoints: 11, gameType: "partyDavi", malutkaMode: "outOfTurn", royalBura: false, fast: false, memoryAid: false });
+    // The old room colour option is dropped: the colour is called live by a drawn player.
+    expect(cfg({ firstColor: "black" })).toEqual(cfg());
     expect(bura3ConfigSchema.safeParse({ wild: 1 }).success).toBe(false);
   });
 

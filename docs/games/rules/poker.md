@@ -39,11 +39,16 @@ when his turn time runs out he checks if possible, otherwise folds.
 
 ## Button and blinds
 
-- The first player seated (seat 0, the table creator) has the dealer button in hand 1; the button
-  then moves one seat clockwise every hand, skipping busted players.
-- The player left of the button posts the small blind, the next one the big blind.
+- The first player seated (seat 0, the table creator) has the dealer button in hand 1; the player
+  left of the button posts the small blind, the next one the big blind.
+- **Dead button (TDA rule 32):** after that the big blind moves on to the next player in line every
+  hand, so nobody ever skips the big blind; the small blind goes to last hand's big blind seat and
+  the button to last hand's small blind seat. If that player has just busted, the small blind is
+  dead (not posted) or the button lies on an empty seat.
 - **Heads-up (standard rule):** the button posts the small blind and acts first before the flop;
-  the other player posts the big blind and acts first on every later street.
+  the other player posts the big blind and acts first on every later street. When the table goes
+  heads-up, last hand's big blind takes the button, so nobody posts the big blind twice in a row
+  (TDA rule 34, Robert's Rules 4.3).
 - A player who cannot cover a blind or the ante posts what he has and is all-in. The amount to call
   is still the full big blind (except heads-up, where a big blind all-in for less than the small blind
   leaves the small blind nothing to call; the excess is returned).
@@ -74,7 +79,9 @@ more than the stack are rejected by the server.
   to 7. All-in is allowed when the stack is within that limit.
 - **Fixed-Limit:** bets and raises are exactly the small bet (= big blind) preflop and on the flop,
   and the big bet (= 2 × big blind) on the turn and river; at most 4 bets per street (bet + 3 raises;
-  the big blind counts as the first preflop bet). All-in is a call or a (possibly short) raise.
+  the big blind counts as the first preflop bet). The cap stays on heads-up until the whole match is
+  down to two players; from then on raising is unlimited (TDA rule 48). All-in is a call or a
+  (possibly short) raise.
 - **All-in for less / reopening:** an all-in that is less than a full raise does not change the
   minimum raise and does not reopen the betting for players who already acted (they may only call
   or fold) unless the raises since they acted add up to a full raise. Players who have not acted yet
@@ -92,11 +99,14 @@ from the first seat left of the button.
 
 ## Showdown
 
-If everyone else folds, the last player wins without showing. Otherwise the hands of every player
-still in the hand are shown, in this order: the last player who bet or raised on the final betting
-round first; if that round was checked (or nobody could bet), the first active player left of the
-button; then clockwise. The engine has no muck decision: every hand that reaches showdown is shown
-face up (cards speak). Hole cards of players who folded are never shown to anyone.
+If everyone else folds, the last player wins without showing. Otherwise hands are shown in this
+order: the last player who bet or raised on the final betting round first; if that round was checked
+(or nobody could bet), the first active player left of the button; then clockwise.
+- **All-in:** when a player still in the hand is all-in, every hand is tabled (TDA rule 16).
+- **Otherwise (muck, owner's spec):** a hand that cannot beat or tie a hand already shown is mucked
+  unseen (`mucked` in the hand summary); the winning hands are always shown. Pots are still decided
+  by the server from every hand (cards speak).
+Hole cards of players who folded are never shown to anyone.
 
 ## Hand rankings (both games, strongest first)
 
@@ -108,7 +118,9 @@ wrap (Q-K-A-2-3 is not a straight). Suits never break ties.
 ## Match result
 
 The match ends when one player holds all chips or after `maxHands`. Players still in are ranked by
-chips; busted players by the hand in which they busted (later is better; same hand = tie).
+chips; busted players by the hand in which they busted (later is better). Players busting in the
+same hand: the one who started that hand with more chips finishes higher; equal stacks share the
+place (Robert's Rules, tournaments 35).
 
 ## Ambiguities and interpretations
 
@@ -116,8 +128,9 @@ chips; busted players by the hand in which they busted (later is better; same ha
 - Source heads-up text (dealer posts the big blind) is incorrect → standard heads-up rule used.
 - "Pot Limit 85" → standard Pot-Limit; stakes are separate options.
 - First button: the source says the first player to sit → seat 0 (table creator).
-- Fixed-Limit cap of 4 bets applies also heads-up; half-bet all-in rule as in Robert's Rules.
-- No mucking choice at showdown (all showdown hands are shown); folded hands are never shown.
-- When players bust, the button simply moves to the next remaining player (no dead button), so a
-  player may occasionally post the big blind twice in a row when the table shrinks.
+- Fixed-Limit cap of 4 bets applies heads-up too, until the match is down to two players (TDA 48);
+  half-bet all-in rule as in Robert's Rules.
+- Mucking is automatic (a hand that cannot win is not shown); with an all-in every hand is shown.
+- Busts: dead button, and the heads-up switch never makes a player post the big blind twice in a
+  row (changed 2026-12-01; before, the button simply moved to the next remaining player).
 - Missed blinds, late joining, rebuys, add-ons: not possible on this platform (see above).

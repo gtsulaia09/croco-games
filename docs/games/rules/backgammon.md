@@ -150,4 +150,6 @@ mars 2. There is no cube. The whole turn is confirmed at once.
     is refused (`not_your_turn`), so there is no reroll request.
 13. **Locked board safeguard:** if both players have a checker on the bar and both entry boards are
     fully closed, no move is ever possible again. The game then ends, and the lower pip count wins 1×
-    the cube (kind `deadlock`). This is an engine safeguard, not an official rule.
+    the cube (kind `deadlock`); equal pip counts are decided by the server's secure random draw, so
+    no seat is favoured (Long Nardi's 40-stuck-turn guard works the same way). This is an engine
+    safeguard, not an official rule.

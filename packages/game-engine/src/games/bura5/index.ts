@@ -16,11 +16,12 @@
  *    always playable out of turn and wins the hand at once;
  *  - var: the side with 61+ captured points declares var on its lead and wins the hand; a false var
  *    (under 61) gives the hand to the opponents. 60 : 60 is a drawn hand;
- *  - calls in every game (parabura.ge rules): davi 2, se 3, chari 4, fanji 5, shashi 6 in sequence,
- *    on your own turn. The next opponent accepts, counter-calls the next level, or surrenders: the
- *    hand ends and the calling side wins the value from before the latest call (davi surrendered
- *    → 1). Crawford rule always on (the hand after a side first comes within one point of the
- *    target is played without calls);
+ *  - calls in a Party Davi game (the default; a Normal game has none): davi 2, se 3, chari 4,
+ *    fanji 5, shashi 6 in sequence, on your own turn. The next opponent accepts, counter-calls the
+ *    next level, or surrenders: the hand ends and the calling side wins the value from before the
+ *    latest call (davi surrendered → 1; the owner's decision: the hand is lost, not the match).
+ *    Crawford rule always on (the hand after a side first comes within one point of the target is
+ *    played without calls);
  *  - first side to the target (6 / 11 / 21 match points) wins the match.
  */
 import { z } from "zod";
@@ -74,13 +75,13 @@ export const BURA5_GAME_TYPES = ["normal", "partyDavi"] as const;
 
 export const bura5ConfigSchema = z.strictObject({
   targetPoints: z.union([z.literal(6), z.literal(11), z.literal(21)]).default(11),
-  /** Legacy option, accepted and ignored: calls (davi … shashi) are part of every game. */
+  /** "partyDavi": calls (davi … shashi) are allowed; "normal": a plain game without calls. */
   gameType: z.enum(BURA5_GAME_TYPES).default("partyDavi"),
   /** "outOfTurn": a malutka may be played when it is not your turn; "byTurn": only on your turn. */
   malutkaMode: z.enum(MALUTKA_MODES).default("outOfTurn"),
   /** Host option (parabura.ge): a malutka goes down against a lead of any size (1–4 cards) and need not beat it. */
   malutkaAnySuit: z.boolean().default(false),
-  /** Legacy keys of older tables; accepted and ignored (all cards are face up, davi is `gameType`). */
+  /** Legacy keys of older tables; accepted and ignored (all cards are face up; calls follow `gameType`). */
   closedDiscards: z.boolean().optional(),
   raises: z.boolean().optional(),
   malutka: z.boolean().optional(),
@@ -227,6 +228,9 @@ const handPoints = (state: Pick<Bura5State, "captured">): [number, number] => {
 };
 const IN_PLAY: readonly Bura5Phase[] = ["lead", "respond", "offer"];
 
+/** Calls exist only in a Party Davi game (tables saved without the option keep them). */
+const callsAllowed = (state: Pick<Bura5State, "config">) => state.config.gameType !== "normal";
+
 /** Start a hand: seat 1 calls the colour first; cards are dealt after the call. */
 function startHand(state: Bura5State, events: PublicEvent[]): void {
   state.handNumber += 1;
@@ -238,13 +242,15 @@ function startHand(state: Bura5State, events: PublicEvent[]): void {
   state.trumpCard = null;
   state.trump = null;
   state.trick = null;
+  state.lastTrick = null;
   state.color = null;
   state.value = 1;
   state.offer = null;
   state.lastOfferTeam = null;
   state.leader = CHOOSER_SEAT;
   const nearTarget = state.scores.some((p) => p === state.config.targetPoints - 1);
-  state.crawford = nearTarget && !(CRAWFORD_ONCE_PER_MATCH && state.crawfordUsed);
+  // A table without calls has nothing for the Crawford hand to suspend.
+  state.crawford = callsAllowed(state) && nearTarget && !(CRAWFORD_ONCE_PER_MATCH && state.crawfordUsed);
   if (state.crawford) state.crawfordUsed = true;
   events.push({ type: "hand_start", handNumber: state.handNumber, crawford: state.crawford });
 }
@@ -326,7 +332,7 @@ const hasBura = (state: Bura5State, seat: number) => state.trump !== null && isB
 const canBura = (state: Bura5State, seat: number) => IN_PLAY.includes(state.phase) && hasBura(state, seat);
 
 export function canOffer(state: Bura5State, seat: number): boolean {
-  if (state.crawford || state.value >= MAX_VALUE) return false;
+  if (!callsAllowed(state) || state.crawford || state.value >= MAX_VALUE) return false;
   if (state.phase !== "lead" && state.phase !== "respond") return false;
   if (currentActor(state) !== seat) return false;
   return state.lastOfferTeam !== teamOf(seat);
@@ -534,6 +540,7 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
         return { ok: true, state: next, events };
       }
       case "offer": {
+        if (!callsAllowed(next)) return fail("normal_game");
         if (next.crawford) return fail("crawford_hand");
         if (next.value >= MAX_VALUE) return fail("max_value");
         if (!canOffer(next, seat)) return fail("cannot_offer");

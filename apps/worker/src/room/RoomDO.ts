@@ -50,7 +50,8 @@ import { securityEvent } from "../audit";
 import { run, stmt } from "../db";
 import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";
-import { finalizeMatch } from "../ratings";
+import { finalizeMatch, type FinalizeResult } from "../ratings";
+import { forfeitAwarePlacements } from "./placements";
 import { chatMutedUntil } from "../users";
 import { emptyVoiceData, isVoiceMessage, RoomVoice, type VoiceData } from "../voice/roomVoice";
 
@@ -113,6 +114,14 @@ interface GameData {
   processed: string[];
   /** Rule-defined chess clock (games with `engine.clock`); missing in games saved before it existed. */
   clock?: ClockState | null;
+  /** Whether the current turn (`turnKey`) is played by a bot (a bot seat or a seat taken over by one). */
+  turnBot?: boolean;
+  /** Deadline given to the human owner of the current turn; kept while a bot holds the seat. */
+  humanDeadline?: number | null;
+  /** Failed attempts to record the finished match (D1 errors); retried from the alarm. */
+  finalizeAttempts?: number;
+  /** When the next attempt to record the finished match is due. */
+  finalizeRetryAt?: number | null;
 }
 
 /**
@@ -144,6 +153,12 @@ const MAX_EVENTS = 1000;
 const BOT_DELAY_MS = 900;
 const IDLE_BOT_DELAY_MS = 2500;
 const ABANDON_AFTER_MS = 30 * 60_000;
+/** A refused automatic move (bot / timeout) is tried again after this delay instead of freezing the table. */
+const AUTO_MOVE_RETRY_MS = 5_000;
+/** Recording a finished match: attempts per call, then retries from the alarm before giving up. */
+const FINALIZE_TRIES_PER_CALL = 3;
+const FINALIZE_MAX_CALLS = 5;
+const FINALIZE_RETRY_MS = 60_000;
 
 export class RoomDO extends DurableObject<Env> {
   private room: RoomData | null = null;
@@ -157,6 +172,8 @@ export class RoomDO extends DurableObject<Env> {
   private readonly voice: RoomVoice;
   /** Voice moderation rights per member, computed when their socket connects (UI hints only). */
   private voiceRights = new Map<string, VoiceRights>();
+  /** True while the finished match is being recorded (D1 I/O lets other events run meanwhile). */
+  private finishing = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -320,7 +337,31 @@ export class RoomDO extends DurableObject<Env> {
       if (/UNIQUE/i.test(String(e))) return { ok: false, error: "already_in_room" };
       throw e;
     }
+    // Only storage I/O holds a Durable Object's input gate: while D1 answered, other joins, a
+    // match start or a close may have run. Check everything again before taking the seat.
+    const joinedMeanwhile = room.members[user.id];
+    if (joinedMeanwhile) return { ok: true, seat: joinedMeanwhile.seat };
+    const requested = seat;
+    let refused: ErrorCode | null = null;
+    if (room.closed) refused = "room_closed";
+    else if (room.banned.includes(user.id)) refused = "forbidden";
+    else if (spectator) {
+      if (!room.settings.allowSpectators) refused = "forbidden";
+      else if (Object.values(room.members).filter((m) => m.spectator).length >= LIMITS.room.maxSpectators) refused = "room_full";
+    } else if (room.phase !== "waiting") refused = "room_full";
+    else if (room.seats[seat!]?.kind !== "empty") {
+      const free = room.seats.find((s) => s.kind === "empty");
+      if (free) seat = free.seat;
+      else refused = "room_full";
+    }
+    if (refused) {
+      await run(this.env.DB, "UPDATE room_members SET left_at = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", Date.now(), room.id, user.id);
+      return { ok: false, error: refused };
+    }
     if (seat !== null) room.seats[seat] = { ...emptySeat(seat), kind: "human", userId: user.id };
+    if (seat !== requested) {
+      this.ctx.waitUntil(run(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", seat, room.id, user.id).then(() => undefined));
+    }
     room.members[user.id] = { user, seat, spectator, muted: false, joinedAt: Date.now() };
     await this.save({ room: true });
     this.systemChat(spectator ? "spectator_joined" : "player_joined", { name: user.username });
@@ -380,6 +421,8 @@ export class RoomDO extends DurableObject<Env> {
     if (!room || room.closed) return { ok: false, error: "room_closed" };
     const game = this.game;
     if (!game || room.phase !== "playing") return { ok: false, error: "conflict" };
+    // The result is being written right now: a void would race it (the match counts as finished).
+    if (this.finishing) return { ok: false, error: "conflict" };
     const matchId = game.matchId;
     this.systemChat("match_voided", { reason: reason.slice(0, 120) });
     await this.save({ chat: true });
@@ -604,6 +647,10 @@ export class RoomDO extends DurableObject<Env> {
       }
       case "room.kick": {
         if (!canManage || msg.userId === userId) return "forbidden";
+        // Removing a player from a running match forfeits their seat (last place, rated). A host
+        // could use that to hand an opponent a loss, so during a match only site admins
+        // (moderation) may remove players.
+        if (room.phase === "playing" && !member.user.badges.admin) return "invalid_state";
         const target = room.members[msg.userId];
         if (!target) return "invalid_target";
         if (target.user.badges.admin) return "forbidden";
@@ -698,11 +745,20 @@ export class RoomDO extends DurableObject<Env> {
     // at seat 0: several games' rules name the creator (e.g. 5-Card Bura's colour choice).
     const hostAt = occupied.findIndex((s) => s.userId === room.hostId);
     const rotated = hostAt > 0 ? [...occupied.slice(hostAt), ...occupied.slice(0, hostAt)] : occupied;
-    room.seats = rotated.map((s, i) => ({ ...s, seat: i, ready: false }));
-    for (const m of Object.values(room.members)) {
-      if (m.seat !== null) m.seat = room.seats.findIndex((s) => s.userId === m.user.id);
-    }
     const now = Date.now();
+    // A player who joined but has no live socket yet counts as disconnected from the start, so
+    // the usual grace period hands the seat to a bot instead of waiting out every turn.
+    room.seats = rotated.map((s, i) => ({
+      ...s,
+      seat: i,
+      ready: false,
+      disconnectedAt: s.kind === "human" && !s.connected ? (s.disconnectedAt ?? now) : s.disconnectedAt,
+    }));
+    for (const m of Object.values(room.members)) {
+      if (m.seat === null) continue;
+      const index = room.seats.findIndex((s) => s.userId === m.user.id);
+      m.seat = index >= 0 ? index : null;
+    }
     let state: unknown;
     try {
       state = engine.create(config, occupied.length, { rng: cryptoRng(), now });
@@ -733,22 +789,29 @@ export class RoomDO extends DurableObject<Env> {
     this.systemChat("match_started", { number: room.matchNumber });
     await this.save({ room: true, game: true, events: true, chat: true });
     const humans = room.seats.filter((s) => s.kind === "human" && s.userId);
-    await this.env.DB.batch([
-      stmt(
-        this.env.DB,
-        "INSERT INTO game_sessions (id, room_id, game_type, status, rated, players, humans, started_at) VALUES (?, ?, ?, 'active', 0, ?, ?, ?)",
-        this.game.matchId,
-        room.id,
-        room.gameType,
-        occupied.length,
-        humans.length,
-        now,
-      ),
-      ...room.seats.map((s) =>
-        s.userId ? stmt(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", s.seat, room.id, s.userId) : null,
-      ).filter((x): x is D1PreparedStatement => x !== null),
-    ]);
-    await this.syncRoomRow();
+    const matchId = this.game.matchId;
+    try {
+      await this.env.DB.batch([
+        stmt(
+          this.env.DB,
+          "INSERT INTO game_sessions (id, room_id, game_type, status, rated, players, humans, started_at) VALUES (?, ?, ?, 'active', 0, ?, ?, ?)",
+          matchId,
+          room.id,
+          room.gameType,
+          occupied.length,
+          humans.length,
+          now,
+        ),
+        ...room.seats.map((s) =>
+          s.userId ? stmt(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", s.seat, room.id, s.userId) : null,
+        ).filter((x): x is D1PreparedStatement => x !== null),
+      ]);
+      await this.syncRoomRow();
+    } catch (e) {
+      // The match is already running (its state is saved above): a failed bookkeeping write must
+      // not leave it without timers or a first broadcast. The result is still recorded at the end.
+      console.error(JSON.stringify({ level: "error", msg: "start_match_db_failed", room: room.id, error: String(e) }));
+    }
     for (const h of humans) {
       this.ctx.waitUntil(this.setActivity(h.userId!, true));
       this.ctx.waitUntil(notify(this.env, h.userId!, "match_started", null, { roomId: room.id, gameType: room.gameType }));
@@ -775,15 +838,20 @@ export class RoomDO extends DurableObject<Env> {
       return;
     }
     const key = `${game.rev}:${actor}`;
-    if (!force && key === game.turnKey) return;
-    game.turnKey = key;
     const seat = room.seats[actor]!;
     const botTurn = seat.kind === "bot" || seat.botControlled;
+    const sameKey = key === game.turnKey;
+    // `force` re-times the turn only when its controller changed (a bot took the acting seat
+    // over, or its owner took it back). Events at other seats leave the running timer alone.
+    if (sameKey && (!force || game.turnBot === botTurn)) return;
+    game.turnKey = key;
+    game.turnBot = botTurn;
     if (clock) {
-      // A new turn starts when another seat (or a bot) has to act; the same human seat acting
-      // again (e.g. one nardi move after another) continues its running turn.
-      const sameTurn = clock.actor === actor && clock.turnStartedAt !== null && !botTurn;
-      if (!sameTurn) {
+      // A new turn starts when another seat (or a bot) has to act. The same human seat acting
+      // again (e.g. one nardi move after another) continues its running turn, and so does a
+      // turn whose seat a bot takes over (or hands back) before it is played.
+      const running = clock.actor === actor && clock.turnStartedAt !== null;
+      if (!(running && (!botTurn || sameKey))) {
         this.endClockTurn(clock, now);
         clock.actor = botTurn ? null : actor;
         clock.turnStartedAt = botTurn ? null : now;
@@ -793,12 +861,17 @@ export class RoomDO extends DurableObject<Env> {
       const humansOnline = room.seats.some((s) => s.kind === "human" && s.connected && !s.botControlled);
       game.botActAt = now + (humansOnline ? BOT_DELAY_MS : IDLE_BOT_DELAY_MS);
       game.deadline = null;
+      if (!sameKey) game.humanDeadline = null;
     } else {
       game.botActAt = null;
       game.deadline =
         clock && clock.turnStartedAt !== null
           ? clock.turnStartedAt + clock.turnMs + (clock.banks[actor] ?? 0)
-          : now + room.settings.turnSeconds * 1000;
+          : // An owner taking the seat back mid-turn keeps the deadline the turn already had.
+            sameKey && game.humanDeadline
+            ? game.humanDeadline
+            : now + room.settings.turnSeconds * 1000;
+      game.humanDeadline = game.deadline;
     }
   }
 
@@ -869,6 +942,10 @@ export class RoomDO extends DurableObject<Env> {
     this.events.push(...events);
     if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
     if (engine.isOver(game.state)) {
+      // Persist the final position before recording the result: after a restart the alarm
+      // finishes the match from it, and the last move can never be applied (and rated) twice.
+      this.rescheduleTurn(false);
+      await this.save({ game: true, events: true });
       this.broadcastGame(events);
       await this.finishMatch();
       return null;
@@ -882,39 +959,66 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private async finishMatch(): Promise<void> {
-    const room = this.room!;
-    const game = this.game!;
+    // One recording at a time: the alarm and a move can both find the game over while D1 works.
+    if (this.finishing || !this.game || !this.room || this.room.closed) return;
+    this.finishing = true;
+    try {
+      await this.recordFinishedMatch(this.room, this.game);
+    } finally {
+      this.finishing = false;
+    }
+  }
+
+  private async recordFinishedMatch(room: RoomData, game: GameData): Promise<void> {
     const engine = this.engine();
     const outcome = engine.outcome(game.state);
-    const n = room.seats.length;
+    const placements = forfeitAwarePlacements(
+      room.seats.map((s) => s.forfeited),
+      room.seats.map((_, i) => outcome.placements[i]!),
+    );
     const participants = room.seats.map((s, i) => ({
       seat: i,
       userId: s.kind === "human" ? (s.userId ?? null) : null,
       isBot: s.kind === "bot",
       forfeited: s.forfeited,
-      placement: s.forfeited ? n : outcome.placements[i]!,
+      placement: placements[i]!,
       score: outcome.scores[i] ?? 0,
     }));
-    const finishedAt = Date.now();
-    let rated = false;
-    let changes: Array<{ userId: string; delta: number }> = [];
-    try {
-      const r = await finalizeMatch(this.env.DB, {
-        matchId: game.matchId,
-        roomId: room.id,
-        gameType: room.gameType,
-        startedAt: game.startedAt,
-        finishedAt,
-        finalRev: game.rev,
-        participants,
-        eventsJson: JSON.stringify(this.events.slice(-500)),
-        eventsTruncated: this.events.length > 500,
-      });
-      rated = r.rated;
-      changes = r.changes;
-    } catch (e) {
-      console.error(JSON.stringify({ level: "error", msg: "finalize_match_failed", room: room.id, error: String(e) }));
+    let finishedAt = Date.now();
+    let recorded: FinalizeResult | null = null;
+    for (let attempt = 1; attempt <= FINALIZE_TRIES_PER_CALL && !recorded; attempt++) {
+      try {
+        finishedAt = Date.now();
+        recorded = await finalizeMatch(this.env.DB, {
+          matchId: game.matchId,
+          roomId: room.id,
+          gameType: room.gameType,
+          startedAt: game.startedAt,
+          finishedAt,
+          finalRev: game.rev,
+          participants,
+          eventsJson: JSON.stringify(this.events.slice(-500)),
+          eventsTruncated: this.events.length > 500,
+        });
+      } catch (e) {
+        console.error(JSON.stringify({ level: "error", msg: "finalize_match_failed", room: room.id, attempt, error: String(e) }));
+        if (attempt < FINALIZE_TRIES_PER_CALL) await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+      }
     }
+    if (this.game !== game || room.closed) return; // closed (e.g. voided) while D1 answered
+    if (!recorded) {
+      // Keep the finished game and try again from the alarm; give up only after several rounds.
+      game.finalizeAttempts = (game.finalizeAttempts ?? 0) + 1;
+      if (game.finalizeAttempts < FINALIZE_MAX_CALLS) {
+        game.finalizeRetryAt = Date.now() + FINALIZE_RETRY_MS;
+        await this.save({ game: true });
+        await this.scheduleAlarm();
+        return;
+      }
+      console.error(JSON.stringify({ level: "error", msg: "finalize_match_gave_up", room: room.id, match: game.matchId }));
+    }
+    const rated = recorded?.rated ?? false;
+    const changes = recorded?.changes ?? [];
     const result: MatchResult = {
       matchId: game.matchId,
       gameType: room.gameType,
@@ -936,7 +1040,8 @@ export class RoomDO extends DurableObject<Env> {
     // Everyone at the table (players and spectators) gets the final scores first …
     for (const ws of this.ctx.getWebSockets()) this.send(ws, { type: "match.end", seq: ++this.seq, result });
     for (const p of participants) {
-      if (!p.userId) continue;
+      // A match already recorded before a restart was announced then.
+      if (!p.userId || recorded?.alreadyRecorded) continue;
       this.ctx.waitUntil(notify(this.env, p.userId, "match_completed", null, { roomId: room.id, gameType: room.gameType, placement: p.placement }));
     }
     // … then the table closes: a finished game ends the table (the close frame follows the result).
@@ -1038,6 +1143,8 @@ export class RoomDO extends DurableObject<Env> {
     if (this.game?.botActAt) times.push(this.game.botActAt);
     if (this.game?.botChatAt && room.phase === "playing") times.push(this.game.botChatAt);
     if (room.phase === "playing") times.push(room.lastHumanSeenAt + ABANDON_AFTER_MS);
+    // A finished game whose result is not recorded yet (restart, D1 failure) is recorded by the alarm.
+    if (this.game && room.phase === "playing" && this.engine().isOver(this.game.state)) times.push(this.game.finalizeRetryAt ?? Date.now());
     const voiceTick = this.voice.nextTick();
     if (voiceTick !== null) times.push(voiceTick);
     if (!times.length) {
@@ -1079,10 +1186,17 @@ export class RoomDO extends DurableObject<Env> {
     }
     if (game && room.phase === "playing") {
       const engine = this.engine();
+      if (engine.isOver(game.state)) {
+        // The final position is saved but its result is not recorded yet (restart or D1 failure).
+        if ((game.finalizeRetryAt ?? 0) <= now) await this.finishMatch();
+        else await this.scheduleAlarm();
+        return;
+      }
       const actor = engine.actors(game.state)[0];
       if (actor !== undefined) {
         const seat = room.seats[actor]!;
         const botTurn = seat.kind === "bot" || seat.botControlled;
+        const rev = game.rev;
         if (botTurn && game.botActAt !== null && game.botActAt <= now) {
           const difficulty: BotDifficulty = seat.kind === "bot" ? (seat.difficulty ?? "medium") : "medium";
           const view = engine.botView ? engine.botView(game.state, actor) : engine.view(game.state, actor);
@@ -1094,6 +1208,7 @@ export class RoomDO extends DurableObject<Env> {
             const fallback = engine.timeoutAction(game.state, actor, { rng: cryptoRng(), now });
             await this.applyAction(actor, fallback, null, "bot");
           }
+          await this.retryIfRefused(game, rev);
           return;
         }
         if (!botTurn && game.deadline !== null && game.deadline <= now) {
@@ -1102,16 +1217,33 @@ export class RoomDO extends DurableObject<Env> {
             this.systemChat(engine.forfeit ? "clock_forfeit" : "clock_expired", { name });
             await this.save({ chat: true });
             await this.clockExpired(actor);
+            await this.retryIfRefused(game, rev);
             return;
           }
           const action = engine.timeoutAction(game.state, actor, { rng: cryptoRng(), now });
           this.systemChat("turn_timeout", { name });
           await this.save({ chat: true });
           await this.applyAction(actor, action, null, "timeout");
+          await this.retryIfRefused(game, rev);
           return;
         }
       }
     }
+    await this.scheduleAlarm();
+  }
+
+  /**
+   * An automatic move (bot, fallback or timeout) was refused, so the game did not move on. That
+   * should never happen; if it does, try again shortly instead of leaving the table without an
+   * alarm (which would also stop the abandonment check).
+   */
+  private async retryIfRefused(game: GameData, rev: number): Promise<void> {
+    if (this.game !== game || game.rev !== rev || this.room?.closed) return;
+    const at = Date.now() + AUTO_MOVE_RETRY_MS;
+    if (game.botActAt !== null) game.botActAt = at;
+    if (game.deadline !== null) game.deadline = at;
+    console.error(JSON.stringify({ level: "error", msg: "auto_move_refused", room: this.room?.id, rev }));
+    await this.save({ game: true });
     await this.scheduleAlarm();
   }
 

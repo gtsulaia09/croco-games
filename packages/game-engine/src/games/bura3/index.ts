@@ -3,11 +3,12 @@
  * implemented in docs/games/rules/bura3.md):
  *  - 20-card pack (T, J, Q, K, A in four suits), A 11 · T 10 · K 4 · Q 3 · J 2 = 120 card points;
  *    strength inside a suit A > T > K > Q > J, any trump beats any non-trump (strength ≠ points);
- *  - the table creator calls RED or BLACK once, when the room is created (`firstColor`); three
- *    cards each are dealt one at a time, alternating, and the next card is turned for trump (it
- *    lies at the bottom of the stock). In the first hand a correct call (colour of the trump card)
- *    gives the creator the first move, a wrong one gives it to the opponent. Every later hand is
- *    started by the winner of the previous hand (after a drawn hand, by the same starter);
+ *  - at the start of the match a randomly drawn player calls RED or BLACK (on the clock; with no
+ *    call in time the starter is drawn at random). Three cards each are dealt one at a time,
+ *    alternating, and the next card is turned for trump (it lies at the bottom of the stock). A
+ *    correct call (colour of the trump card) gives the caller the first move, a wrong one gives it
+ *    to the opponent. Every later hand is started by the winner of the previous hand (after a
+ *    drawn hand, by the same starter);
  *  - lead 1–3 cards of one suit; the opponent answers with the same number. The answer takes the
  *    trick only if every led card is beaten one-for-one by a distinct higher card of its suit or a
  *    trump; otherwise the leader takes it. Cards that do not beat are surrendered FACE DOWN: nobody
@@ -19,10 +20,13 @@
  *  - malutka (three cards of one suit): "byTurn" — only as an ordinary three-card lead on your own
  *    turn; "outOfTurn" — also laid over a one- or two-card lead (the leader tops up to three and
  *    takes the trick only by beating all three);
- *  - calls (every game, parabura.ge rules): davi 2 → se 3 → chari 4 → fanji 5 → shashi 6, made on
- *    your own turn in sequence. The opponent accepts (the value rises; the accepting side calls
- *    next), counter-calls the next level (the caller must answer in turn), or surrenders: the hand
- *    ends and the caller wins the value from before the latest call (davi surrendered → 1);
+ *  - calls (Party Davi game type; a Normal game has none): davi 2 → se 3 → chari 4 → fanji 5 →
+ *    shashi 6, made on your own turn in sequence. The opponent accepts (the value rises; the
+ *    accepting side calls next), counter-calls the next level (the caller must answer in turn), or
+ *    surrenders: the hand ends and the caller wins the value from before the latest call (davi
+ *    surrendered → 1; the owner's decision: a surrender loses the hand, not the match);
+ *  - Crawford rule: when a player first comes one match point short of the target, the next hand
+ *    is played without calls (once per match);
  *  - a won hand scores its current value (1 or the called value); first to the target
  *    (1/3/5/7/9/11) wins the match. Clock: 30 s per turn (15 s fast) + a 60 s bank; a player
  *    whose turn time and bank run out loses the match.
@@ -81,7 +85,7 @@ const LEGACY_TARGET: Record<number, number> = { 6: 5, 21: 11 };
 const configObject = z.strictObject({
   /** Match target in match points (hands won × their value). */
   targetPoints: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(9), z.literal(11)]).default(11),
-  /** Legacy option, accepted and ignored: calls (davi … shashi) are part of every game. */
+  /** "partyDavi": calls (davi … shashi) are allowed; "normal": a plain game without calls. */
   gameType: z.enum(["normal", "partyDavi"]).default("partyDavi"),
   /** "byTurn": a malutka is only an ordinary lead; "outOfTurn": it may also answer a shorter lead. */
   malutkaMode: z.enum(["byTurn", "outOfTurn"]).default("outOfTurn"),
@@ -91,11 +95,6 @@ const configObject = z.strictObject({
   fast: z.boolean().default(false),
   /** Show players the known points in their own pile (hidden cards are never counted). */
   memoryAid: z.boolean().default(false),
-  /**
-   * The table creator's colour call, made once when the room is created: if the first hand's trump
-   * card has this colour the creator (seat 0) moves first, otherwise the opponent does.
-   */
-  firstColor: z.enum(["red", "black"]).default("red"),
 });
 
 export const bura3ConfigSchema = z.preprocess((raw) => {
@@ -106,6 +105,8 @@ export const bura3ConfigSchema = z.preprocess((raw) => {
   delete o["raises"];
   delete o["deck"];
   delete o["closedDiscards"];
+  // The colour is now called live by a randomly drawn player; the old room option is dropped.
+  delete o["firstColor"];
   return o;
 }, configObject);
 export type Bura3Config = z.output<typeof configObject>;
@@ -204,6 +205,10 @@ export interface Bura3State {
   offer: Bura3Offer | null;
   /** Who may make the next offer: the side that accepted the last one (null = either). */
   offerRight: number | null;
+  /** Crawford hand: no calls (a player has just come one match point short of the target). */
+  crawford?: boolean;
+  /** The Crawford hand has been played (it happens at most once per match). */
+  crawfordUsed?: boolean;
   /** The last finished trick (presentation only). */
   lastTrick?: { plays: Trick["plays"]; winner: number } | null;
   scores: number[];
@@ -233,6 +238,8 @@ export interface Bura3View {
   value: number;
   offer: Omit<Bura3Offer, "resume"> | null;
   offerRight: number | null;
+  /** Crawford hand: no calls this hand. */
+  crawford: boolean;
   players: Array<{ seat: number; handCount: number; capturedCount: number; hiddenCount: number; tricksWon: number }>;
   trick: { leader: number; count: number; bestSeat: number; plays: ViewPlay[] } | null;
   lastTrick: { winner: number; plays: ViewPlay[] } | null;
@@ -251,7 +258,7 @@ export interface Bura3View {
 }
 
 const other = (s: number) => 1 - s;
-/** The table creator always sits at engine seat 0 (the room rotates the table at match start). */
+/** Seat that called the colour in games saved before the call moved into the match. */
 const CREATOR_SEAT = 0;
 
 function clockFor(config: Pick<Bura3Config, "fast">): GameClock {
@@ -263,8 +270,9 @@ function clockFor(config: Pick<Bura3Config, "fast">): GameClock {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * A new hand. The first hand's starter comes from the creator's colour call (a room option); every
- * later hand is started by the winner of the previous one (a drawn hand: the same starter again).
+ * A new hand. Before the first hand a randomly drawn player calls the colour (nothing is dealt
+ * until then); every later hand is started by the winner of the previous one (a drawn hand: the
+ * same starter again).
  */
 function startHand(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
   state.handNumber += 1;
@@ -283,17 +291,19 @@ function startHand(state: Bura3State, ctx: EngineContext, events: PublicEvent[])
   state.offerRight = null;
   state.colorPick = null;
   state.chooser = null;
-  events.push({ type: "hand_start", handNumber: state.handNumber, chooser: null });
+  // Crawford rule: once per match, the hand after a player first comes one point short of the
+  // target is played without calls. A table without calls has nothing to suspend.
+  const nearTarget = state.handNumber > 1 && state.scores.some((p) => p === state.config.targetPoints - 1);
+  state.crawford = state.config.gameType === "partyDavi" && nearTarget && !state.crawfordUsed;
+  if (state.crawford) state.crawfordUsed = true;
   if (state.handNumber === 1) {
-    deal(state, CREATOR_SEAT, ctx, events, (trumpColor) => {
-      const color = state.config.firstColor;
-      const correct = color === trumpColor;
-      const starter = correct ? CREATOR_SEAT : other(CREATOR_SEAT);
-      state.colorPick = { seat: CREATOR_SEAT, color, trumpColor, correct, starter };
-      return starter;
-    });
+    // The secure RNG draws who calls the colour; the call itself is the chooser's move.
+    state.chooser = ctx.rng.int(PLAYERS);
+    state.phase = "color";
+    events.push({ type: "hand_start", handNumber: state.handNumber, chooser: state.chooser, crawford: false });
     return;
   }
+  events.push({ type: "hand_start", handNumber: state.handNumber, chooser: null, crawford: state.crawford });
   const previous = state.lastHand?.winner ?? null;
   const starter = previous ?? state.starter ?? state.leader;
   deal(state, starter, ctx, events, () => starter);
@@ -323,8 +333,8 @@ function deal(state: Bura3State, receivesLast: number, ctx: EngineContext, event
 }
 
 /**
- * Games saved while a per-hand colour call was pending: the chooser's call (or, with no call in
- * time, a random draw) still decides that hand's starter.
+ * The colour call before the first hand: the chooser's call (or, with no call in time, a secure
+ * random draw) decides the starter; then the cards are dealt.
  */
 function resolveColor(state: Bura3State, color: Bura3Color | null, ctx: EngineContext, events: PublicEvent[]): void {
   const chooser = state.chooser ?? CREATOR_SEAT;
@@ -473,8 +483,9 @@ const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state
 /** "Var" is declared only on your own turn (leading or answering). */
 const canVar = (state: Bura3State, seat: number) => inPlay(state) && currentActor(state) === seat;
 
-/** Calls: own turn, next level in sequence, the accepting side calls next. Every game type. */
+/** Calls (Party Davi only, never in the Crawford hand): own turn, next level, the accepting side calls next. */
 function canOffer(state: Bura3State, seat: number): boolean {
+  if (state.config.gameType !== "partyDavi" || state.crawford) return false;
   if (state.value >= MAX_VALUE) return false;
   if (!inPlay(state) || currentActor(state) !== seat) return false;
   return state.offerRight === null || state.offerRight === seat;
@@ -616,6 +627,8 @@ function applyAction(state: Bura3State, seat: number, action: Bura3Action, ctx: 
   if (next.phase === "offer") return fail("offer_pending");
 
   if (action.type === "offer") {
+    if (next.config.gameType !== "partyDavi") return fail("normal_game");
+    if (next.crawford) return fail("crawford_hand");
     if (!canOffer(next, seat)) return fail("cannot_offer");
     next.offer = { by: seat, to: next.value + 1, responder: other(seat), resume: next.phase as "lead" | "respond" };
     next.phase = "offer";
@@ -771,6 +784,7 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
       value: state.value,
       offer: state.offer ? { by: state.offer.by, to: state.offer.to, responder: state.offer.responder } : null,
       offerRight: state.offerRight,
+      crawford: state.crawford ?? false,
       players: state.hands.map((h, i) => ({
         seat: i,
         handCount: h.length,
@@ -887,5 +901,9 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
   },
 
   stage: (state) =>
-    state.phase === "over" ? "finished" : state.phase === "color" ? `hand ${state.handNumber} · colour call` : `hand ${state.handNumber} · x${state.value ?? 1} · ${state.stock.length} in stock`,
+    state.phase === "over"
+      ? "finished"
+      : state.phase === "color"
+        ? `hand ${state.handNumber} · colour call`
+        : `hand ${state.handNumber} · x${state.value ?? 1}${state.crawford ? " · crawford" : ""} · ${state.stock.length} in stock`,
 };

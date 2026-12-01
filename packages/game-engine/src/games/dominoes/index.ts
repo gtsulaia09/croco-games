@@ -212,37 +212,44 @@ export const handPips = (tiles: readonly Tile[]) => tiles.reduce((s, t) => s + p
 
 type Board = Pick<DominoesState, "line" | "spinner" | "up" | "down">;
 
-/** Open ends of the layout (up / down exist once there is a stavka). */
+/** Both sides of the stavka in the main line have been played on (All Fives: only then its arms open). */
+const stavkaCovered = (board: Board) =>
+  board.spinner !== null && board.line.length > 0 && board.line[0]!.tile !== board.spinner && board.line[board.line.length - 1]!.tile !== board.spinner;
+
+/**
+ * Open ends of the layout. The stavka's up / down arms open only after both of its sides in the
+ * line are covered (All Fives, pagat.com); an arm that already holds tiles stays open.
+ */
 export function openEnds(board: Board): DominoEnds | null {
   if (!board.line.length) return null;
   const ends: DominoEnds = { left: board.line[0]!.left, right: board.line[board.line.length - 1]!.right };
   if (board.spinner) {
     const v = tileValues(board.spinner)[0];
-    ends.up = board.up.length ? board.up[board.up.length - 1]!.outer : v;
-    ends.down = board.down.length ? board.down[board.down.length - 1]!.outer : v;
+    const covered = stavkaCovered(board);
+    if (covered || board.up.length) ends.up = board.up.length ? board.up[board.up.length - 1]!.outer : v;
+    if (covered || board.down.length) ends.down = board.down.length ? board.down[board.down.length - 1]!.outer : v;
   }
   return ends;
 }
 
-/** Sum of the open ends used for scoring. */
+/**
+ * Sum of the open ends used for scoring (All Fives, pagat.com): every end counts its open number;
+ * a double lying at an end (the stavka while one of its sides is open, or any later double) counts
+ * both halves. Once both sides of the stavka are covered it no longer counts; its arms count only
+ * when a tile has been played on them.
+ */
 export function openSum(board: Board): number {
-  const { line, spinner, up, down } = board;
+  const { line, up, down } = board;
   if (!line.length) return 0;
   if (line.length === 1 && !up.length && !down.length) return line[0]!.left + line[0]!.right;
-  let sum = 0;
-  let spinnerOpen = false;
+  const atEnd = (tile: Tile, value: number) => (isDouble(tile) ? 2 * value : value);
   const first = line[0]!;
   const last = line[line.length - 1]!;
-  if (first.tile === spinner) spinnerOpen = true;
-  else sum += first.left;
-  if (last.tile === spinner) spinnerOpen = true;
-  else sum += last.right;
-  if (spinner) {
-    if (!up.length || !down.length) spinnerOpen = true;
-    if (up.length) sum += up[up.length - 1]!.outer;
-    if (down.length) sum += down[down.length - 1]!.outer;
-    if (spinnerOpen) sum += pips(spinner);
-  }
+  let sum = atEnd(first.tile, first.left) + atEnd(last.tile, last.right);
+  const upEnd = up[up.length - 1];
+  const downEnd = down[down.length - 1];
+  if (upEnd) sum += atEnd(upEnd.tile, upEnd.outer);
+  if (downEnd) sum += atEnd(downEnd.tile, downEnd.outer);
   return sum;
 }
 

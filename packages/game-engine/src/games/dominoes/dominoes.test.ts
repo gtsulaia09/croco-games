@@ -179,17 +179,46 @@ describe("tile placement", () => {
     expect(dominoesEngine.apply(s, 0, { type: "play", tile: "2-3", end: "left" }, testCtx())).toEqual({ ok: false, error: "tile_not_in_hand" });
   });
 
-  it("the first double is the stavka: it opens up and down; arms extend outwards", () => {
-    let s = custom([["5-5", "5-2", "6-6"], ["5-1", "5-3", "5-0"]]);
+  it("the first double is the stavka: its up / down arms open only after both of its sides are covered", () => {
+    let s = custom([["5-5", "5-2", "6-6", "1-4"], ["5-1", "5-3", "5-0", "1-6"]]);
     s = play(s, 0, "5-5", "left").state;
     expect(s.spinner).toBe("5-5");
-    expect(openEnds(s)).toEqual({ left: 5, right: 5, up: 5, down: 5 });
+    expect(openEnds(s)).toEqual({ left: 5, right: 5 });
     expect(s.scores[0]).toBe(10); // a lone stavka counts both halves
-    s = play(s, 1, "5-1", "up").state;
-    expect(s.up).toEqual([{ tile: "5-1", inner: 5, outer: 1, by: 1 }]);
+    const armPlays = (seat: number) => dominoesEngine.legalActions(s, seat).filter((a) => a.type === "play" && (a.end === "up" || a.end === "down"));
+    expect(armPlays(1)).toEqual([]);
+    expect(dominoesEngine.apply(s, 1, { type: "play", tile: "5-1", end: "up" }, testCtx())).toEqual({ ok: false, error: "tile_does_not_fit" });
+    s = play(s, 1, "5-1", "left").state;
+    // One side covered: the stavka is still an end and counts both halves (1 + 10).
+    expect(openEnds(s)).toEqual({ left: 1, right: 5 });
     expect(openSum(s)).toBe(11);
-    s = play(s, 0, "5-2", "down").state;
-    expect(openEnds(s)).toEqual({ left: 5, right: 5, up: 1, down: 2 });
+    s = play(s, 0, "5-2", "right").state;
+    // Both sides covered: the stavka no longer counts; its arms are open now (1 + 2).
+    expect(openEnds(s)).toEqual({ left: 1, right: 2, up: 5, down: 5 });
+    expect(openSum(s)).toBe(3);
+    s = play(s, 1, "5-3", "up").state;
+    expect(s.up).toEqual([{ tile: "5-3", inner: 5, outer: 3, by: 1 }]);
+    expect(openSum(s)).toBe(6); // 1 + 2 + 3; the empty down arm counts nothing
+  });
+
+  it("All Fives counting: a double at an end counts both halves, a covered stavka counts nothing", () => {
+    const t = (tile: string, left: number, right: number) => ({ tile: tile as Tile, left, right, by: 0 });
+    // 3 | 5-5 | 2 with both sides of the stavka covered and empty arms: 3 + 2 = 5 (scores 5).
+    expect(openSum({ line: [t("3-5", 3, 5), t("5-5", 5, 5), t("5-2", 5, 2)], spinner: "5-5", up: [], down: [] })).toBe(5);
+    // A later double at an end lies crosswise and counts both halves: 2 + 4-4 = 10 (scores 10).
+    expect(openSum({ line: [t("1-2", 2, 1), t("1-1", 1, 1), t("1-4", 1, 4), t("4-4", 4, 4)], spinner: "1-1", up: [], down: [] })).toBe(10);
+    // A double at the end of an arm counts both halves too: 2 + 4 + 6-6.
+    expect(
+      openSum({
+        line: [t("1-2", 2, 1), t("1-1", 1, 1), t("1-4", 1, 4)],
+        spinner: "1-1",
+        up: [{ tile: "1-6", inner: 1, outer: 6, by: 0 }, { tile: "6-6", inner: 6, outer: 6, by: 1 }],
+        down: [],
+      }),
+    ).toBe(18);
+    // A lone opening tile counts both ends: 6-4 → 10, 5-5 → 10.
+    expect(openSum({ line: [t("4-6", 6, 4)], spinner: null, up: [], down: [] })).toBe(10);
+    expect(openSum({ line: [t("5-5", 5, 5)], spinner: "5-5", up: [], down: [] })).toBe(10);
   });
 
   it("later doubles are ordinary tiles; fives on the open ends score at once", () => {

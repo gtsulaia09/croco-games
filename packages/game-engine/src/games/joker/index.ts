@@ -136,6 +136,8 @@ export interface JokerView {
   bonuses: JokerState["bonuses"];
   /** The table's scoring rules, shown on the score sheet. */
   rules: { hist: JokerConfig["hist"]; setBonus: JokerConfig["setBonus"] };
+  /** Table option: does a trump beat a high joker led in a plain suit (public, needed to play it right)? */
+  ledJokerTrumped: JokerConfig["ledJokerTrumped"];
   handCounts: number[];
   /** Team index per seat in a pairs game ([0, 1, 0, 1]), or null when everyone plays alone. */
   teams: number[] | null;
@@ -507,6 +509,7 @@ export const jokerEngine: GameEngine<JokerState, JokerAction, JokerConfig, Joker
       history: deepClone(state.history),
       bonuses: deepClone(state.bonuses),
       rules: { hist: state.config.hist, setBonus: state.config.setBonus },
+      ledJokerTrumped: state.config.ledJokerTrumped,
       handCounts: state.hands.map((h) => h.length),
       teams: jokerTeams(state.config),
       teamTotals: state.config.pairs ? teamTotals(state.totals, oppositeTeams(PLAYERS)) : null,
@@ -558,7 +561,7 @@ export const jokerEngine: GameEngine<JokerState, JokerAction, JokerConfig, Joker
     const wouldWin = (p: Extract<JokerAction, { type: "play" }>) => {
       const trick = [...view.trick, { seat: you.seat, card: p.card, ...(p.joker ? { joker: p.joker } : {}) }];
       // Assume remaining players cannot beat if we are last; otherwise use the current winner.
-      return trickWinner(trick, trump, "trumpWins") === you.seat;
+      return trickWinner(trick, trump, view.ledJokerTrumped ?? "trumpWins") === you.seat;
     };
     const value = (p: Extract<JokerAction, { type: "play" }>) => (isJoker(p.card) ? 20 : rankValue(p.card) + (trump && suitOf(p.card) === trump ? 9 : 0));
     if (view.trick.length === 0) {

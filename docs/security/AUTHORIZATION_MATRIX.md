@@ -132,7 +132,7 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `room.ready` | seated member | phase = waiting |
 | `room.start` | host | phase = waiting; min players satisfied (bots count) |
 | `room.addBot` / `room.removeBot` | host | phase = waiting; bots allowed; seat free |
-| `room.kick` | host (not admin/self) | phase = waiting, or bot will take seat during match |
+| `room.kick` | host (not admin/self) | phase = waiting; during a match only a site admin at the table (the seat is forfeited and a bot finishes it) |
 | `room.mute` | host | target is member; target not admin |
 | `room.transferHost` | host | target is human member |
 | `room.updateSettings` | host | phase = waiting; settings validated by game config schema |

@@ -235,8 +235,10 @@ function autoPassIfStuck(state: LongNardiState, ctx: EngineContext, events: Publ
   state.stuckTurns += 1;
   state.hadTurn[state.toAct] = true;
   if (state.stuckTurns >= 40) {
-    // Theoretical mutual deadlock: the lower pip count wins a single game.
-    const winner = pipCount(state.pos, 0) <= pipCount(state.pos, 1) ? 0 : 1;
+    // Theoretical mutual deadlock: the lower pip count wins a single game; equal counts are drawn
+    // by the secure RNG (no seat is favoured).
+    const [p0, p1] = [pipCount(state.pos, 0), pipCount(state.pos, 1)];
+    const winner = p0 < p1 ? 0 : p1 < p0 ? 1 : ctx.rng.int(2);
     endGame(state, winner, "deadlock", ctx, events);
     return;
   }

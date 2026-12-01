@@ -192,6 +192,7 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             <HudFact value={t("game.hand", { n: view.handNumber })} optional />
             <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[me]} : ${view.scores[opp]}`} tone="gold" />
             <HudFact label={t("gx.bura3.value")} value={`×${value} · ${level(value)}`} tone={value > 1 ? "warn" : undefined} />
+            {view.crawford && view.phase !== "over" && <HudFact value={t("gx.bura3.crawford")} tone="danger" title={t("gx.bura3.crawfordHint")} />}
             <TrumpFact suit={view.trump} pending={view.trump === null} />
             {clock && <HudFact value={<><Timer size={12} aria-hidden="true" /> {clock}</>} optional />}
             <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />

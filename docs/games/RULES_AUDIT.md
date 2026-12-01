@@ -204,3 +204,32 @@ Nardi's cube / hit-and-cover rules. For these the owner's specification is the o
 **Known limitation**: the room server's multiplayer tests (reconnection, concurrent actions, bot
 takeover) live in `apps/worker/test` and need a working `workerd`; they should be run in CI before
 release. The engine-level guarantees they rely on are covered here.
+
+## 8. Second audit and fixes (2026-12-01, branch `fix/rules-audit-findings`)
+
+An independent audit (rules researched again from published sources, code read again, all tests
+run including the worker tests) found problems mostly in the room server and in conformance with
+the owner's spec. The owner approved every fix below and made two rule decisions.
+
+**Owner's decisions:** refusing davi in Bura loses the **hand**, not the match (as Betlive's rules);
+Dominoes in-play fives follow standard **All Fives** counting.
+
+| Severity | Finding | Fix |
+|---|---|---|
+| CRITICAL | A host could kick an opponent mid-match: forfeit, last place, rated loss and ban. | `room.kick` during a match only for site admins (`RoomDO.ts`); the in-match Players dialog is admin-only. |
+| HIGH | `join()` did not re-check the room after its D1 write: two players could share a seat, or a join overlapping the start could take a playing seat (and see its cards). | Phase, ban, membership and seat are checked again after the await; the D1 row is rolled back on refusal. |
+| MEDIUM | Finishing a match was not idempotent (restart or retry could rate it twice) and a staff void could be overwritten. | Final position saved before recording; `finalizeMatch` skips finished / voided matches; one recording at a time; void refused while recording; the alarm records a finished game after a restart. |
+| MEDIUM | A player who left got a draw if the bot on their seat won. | `forfeitAwarePlacements`: forfeited seats always rank last (`room/placements.ts`). |
+| MEDIUM | Bura: no Normal game (calls always on). | `gameType` works again in both Bura games; room forms offer it. |
+| MEDIUM | 3-Card Bura: no Crawford rule (Betlive, BuraStars). | Crawford hand once per match, Party Davi only. |
+| MEDIUM | 3-Card Bura: colour fixed by a creator's room option instead of a live call by a random player (owner's spec). | A secure-RNG-drawn player calls red/black at the start; timeout → random starter. |
+| MEDIUM | Dominoes fives differed from All Fives (stavka counted with empty arms; arms open at once; end doubles counted one half). | `openEnds` / `openSum` follow pagat All Fives. |
+| LOW | Lost results on a D1 error; never-connected seats never handed to a bot; a refused automatic move froze the table; unrelated events reset the turn timer; a failed start write left no timers. | Retries (3 per call, then from the alarm), disconnect time set at start, retry alarm, timer re-timed only when the acting seat's controller changes, start write failure logged and play continues. |
+| LOW | Poker: BB twice in a row on going heads-up; BB skipped after busts; Fixed-Limit cap kept with two players left; same-hand busts tied; no muck. | Heads-up rule (TDA 34), dead button (TDA 32), cap lifted at two players (TDA 48), larger starting stack ranks higher (Robert's 35), automatic muck unless all-in (TDA 16). |
+| LOW | 5-Card Bura kept the previous hand's last trick; backgammon deadlock tie favoured seat 0; Joker bot ignored `jokerWins`. | Cleared at hand start; equal pips drawn by RNG; rule exposed in the view and used by the bot. |
+
+Sources used: Betlive Bura rules (PDF), pagat.com (Bura, Durak, Joker, Pasur, All Fives, Muggins),
+Poker TDA 2019, Robert's Rules of Poker v11, bkgm.com, Russian Ministry of Sport nardy rules,
+Wikipedia (en/ru/ka). Still open for the owner: Japanese Joker doubling penalty and 2 v 2; Joker
+ხიშტი / პრემია defaults; Durak throw-in rights; no published source for Georgian Nardi, the Georgian
+domino targets / riba / Party Davi, or Japanese Joker.

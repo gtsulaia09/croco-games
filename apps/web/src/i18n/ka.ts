@@ -439,6 +439,7 @@ const kaBase: Dictionary = {
     blinds: "ბლაინდები {sb}/{bb}",
     handOf: "დარიგება {n}/{max}",
     busted: "გავარდა",
+    mucked: "კარტი არ აჩვენა",
     won: "{name} იგებს {amount} ჩიპს",
     low: "ლოუ",
     toCall: "ქოლი: {n}",

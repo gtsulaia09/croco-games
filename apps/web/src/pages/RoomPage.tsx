@@ -169,7 +169,8 @@ export default function RoomPage() {
             {conn.status === "open" ? <Wifi size={12} aria-label="online" /> : <WifiOff size={12} aria-label="offline" />}
             <span className="hidden sm:inline">{conn.status === "open" ? t("common.online") : t("room.reconnecting")}</span>
           </span>
-          {you.canManage && playing && (
+          {/* Removing a player mid-match forfeits their seat, so only site admins (moderation) get it. */}
+          {you.canManage && playing && me?.profile?.badges.admin && (
             <button className="btn-secondary btn-sm" onClick={() => setPlayersOpen(true)} aria-label={t("room.players")}>
               <Users size={14} /> <span className="hidden sm:inline">{t("room.players")}</span>
             </button>
@@ -268,7 +269,7 @@ function resultRows(result: MatchResult, seats: SeatInfo[], myUserId: string | u
 
 type You = NonNullable<ReturnType<typeof useRoom>["you"]>;
 
-/** During a match the table's creator (or a site admin) can remove players; a bot finishes the seat. */
+/** During a match a site admin sitting at the table can remove players; a bot finishes the seat. */
 function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onClose(): void; room: RoomSnapshot; you: You; send(m: Record<string, unknown>): void }) {
   const t = useT();
   return (

@@ -9,8 +9,8 @@ published sources, and its open questions, is in [`RULES_AUDIT.md`](RULES_AUDIT.
 |---|---|---|---|---|---|
 | 1 | Joker — ჯოკერი | `joker` | 4 (alone or 2 v 2) | standard (24 deals) / nines (16 deals); nine-card trump: declared or dealer's last card; ხიშტი; პრემია; led-joker-trumped | [rules/joker.md](rules/joker.md) |
 | 2 | Japanese Joker — იაპონური ჯოკერი | `japanese_joker` | 2 | target 1/3/7/11/21; Party Doubling off/×2/×3/×4; house rules `jokerLow`, `lastPileToHand` | [rules/japanese_joker.md](rules/japanese_joker.md) |
-| 3 | 3-Card Bura — ბურა 3 კარტით | `bura3` | 2 | target 1–11; first colour; malutka out of turn / by turn; royal bura; fast clock | [rules/bura3.md](rules/bura3.md) |
-| 4 | 5-Card Bura — ბურა 5 კარტით | `bura5` | 2 or 4 (2 v 2) | target 6/11/21; malutka out of turn / by turn; malutka against any lead | [rules/bura5.md](rules/bura5.md) |
+| 3 | 3-Card Bura — ბურა 3 კარტით | `bura3` | 2 | target 1–11; Normal / Party Davi; live colour call; Crawford; malutka out of turn / by turn; royal bura; fast clock | [rules/bura3.md](rules/bura3.md) |
+| 4 | 5-Card Bura — ბურა 5 კარტით | `bura5` | 2 or 4 (2 v 2) | target 6/11/21; Normal / Party Davi; malutka out of turn / by turn; malutka against any lead | [rules/bura5.md](rules/bura5.md) |
 | 5 | Texas Hold'em — ტეხას ჰოლდემი | `holdem` | 2–10 | No-Limit (default) / Pot-Limit / Fixed-Limit; blinds, ante, blind levels | [rules/poker.md](rules/poker.md) |
 | 6 | Omaha | `omaha` | 2–10 | Pot-Limit (default) / No-Limit / Fixed-Limit | [rules/poker.md](rules/poker.md) |
 | 7 | Dominoes — დომინო | `dominoes` | 2 | target 75/175/255/355; 1–3 hands; normal / Party Davi | [rules/dominoes.md](rules/dominoes.md) |

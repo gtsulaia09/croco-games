@@ -63,16 +63,18 @@ Board: `apps/web/src/games/Bura5Board.tsx`. Source: `game-rulesPrompt.md`, "5-Ca
 - A won hand scores its current value in match points (1, or the accepted davi value).
 
 ## Calls: Davi, Se, Chari, Fanji, Shashi (parabura.ge rules)
-- Part of every game (the old Normal / Party Davi option is accepted from old tables and ignored).
+- **Game type** (`gameType`): **Party Davi** (default) has calls; a **Normal** game has none (server-rejected:
+  `normal_game`) — every hand is worth 1 and there is no Crawford hand (owner's spec).
 - On your own turn (lead or answer) you may call the next value: Davi 2 → Se 3 → Chari 4 → Fanji 5 → Shashi 6, strictly in
   sequence. The next opponent clockwise answers:
   - **Accept**: the value rises and play resumes; the accepting side gets the next call (the same side never calls twice in a row).
   - **Counter-call**: the call stands and the next level is called back; the original caller answers it the same way.
   - **Surrender**: the hand ends at once and the calling side wins the value from before the latest call
-    (Davi surrendered → 1; Davi, counter Se, surrendered → 2). Card points no longer matter. Only the hand is lost, not the match.
+    (Davi surrendered → 1; Davi, counter Se, surrendered → 2). Card points no longer matter. Only the hand is lost, not the match
+    (the owner's decision of 2026-12-01; it matches the Betlive rules — the owner's spec had "loses the match").
 - A timed-out answer accepts (a timeout never surrenders).
 
-## Crawford rule (always on)
+## Crawford rule (always on in a Party Davi game)
 - When a side first comes exactly one match point from the target, the next hand is the Crawford hand: no davi offers
   (server-rejected: `crawford_hand`), shown as a "Crawford hand" badge. It happens once per match; davi resumes from the next hand.
 

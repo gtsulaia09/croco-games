@@ -11,15 +11,16 @@ board: `apps/web/src/games/Bura3Board.tsx` · source: `game-rulesPrompt.md`, "3-
   non-trump. A card of another non-trump suit never beats.
 
 ## Who starts: one colour call per match
-1. The table creator calls RED or BLACK once, when creating the room (`firstColor`). Nobody is
-   asked again during the match.
+1. At the start of the match the server's secure RNG draws one player, who calls RED or BLACK
+   (owner's spec, game-rulesPrompt.md "3-Card Bura" §1). Nothing is dealt before the call. With no
+   call within the turn time (and time bank) the starter is drawn at random instead — not a loss.
+   Nobody is asked again during the match.
 2. Every hand: the pack is shuffled; three cards each are dealt one at a time, alternating (the
-   opponent of the hand's starter first; in the first hand the creator's opponent first). The next
+   opponent of the hand's starter first; in the first hand the caller's opponent first). The next
    card is turned face up: its suit is trump. It lies at the bottom of the stock and is the last
    card drawn.
-3. First hand: the creator's colour is checked against the colour of that trump card
-   (hearts/diamonds red, spades/clubs black). Correct → the creator makes the first move.
-   Wrong → the opponent does.
+3. First hand: the call is checked against the colour of that trump card (hearts/diamonds red,
+   spades/clubs black). Correct → the caller makes the first move. Wrong → the opponent does.
 4. Every later hand is started by the winner of the previous hand. After a drawn hand the same
    player starts again.
 All of this is decided by the server from the room's configuration.
@@ -67,33 +68,41 @@ All of this is decided by the server from the room's configuration.
 ## Calls and match
 - Match target: 1, 3, 5, 7, 9 or 11 match points (31 is only the hand threshold).
 - A won hand scores its current value: 1, or the called value.
-- **Calls** (parabura.ge rules, part of every game; the old `gameType` option is ignored): on your
+- **Game type** (`gameType`): **Party Davi** (default) has calls; a **Normal** game has none — every
+  hand is worth 1 (owner's spec).
+- **Calls** (Party Davi only): on your
   own turn you may call the next level, strictly in sequence: davi 2 → se 3 → chari 4 → fanji 5 →
   shashi 6 (დავი, სე, ჩარი, ფანჯი, შაში). The opponent answers:
   - **accept**: the value rises, play resumes, and the accepting side gets the next call;
   - **counter-call**: the call stands and the next level is called back to the caller;
   - **surrender**: the hand ends and the caller wins the value from before the latest call
-    (davi surrendered → 1). Only the hand is lost, not the match.
+    (davi surrendered → 1). Only the hand is lost, not the match — the owner's decision of
+    2026-12-01 (it matches the licensed Georgian operator rules, Betlive; the owner's spec had
+    "loses the match").
   The value applies to the current hand; every new hand starts at 1.
+- **Crawford rule** (Party Davi only; Betlive rules, BuraStars): when a player first comes one
+  match point short of the target, the next hand is played without calls. Once per match; never
+  in the first hand (so a 1-point match has none).
 - The match ends when a player reaches the target, on royal bura, or on time.
 
 ## Clock
 - 30 s per turn (15 s with "fast game") plus one 60 s time bank per player for the whole match;
   time beyond the turn allowance drains the bank, which is never reset.
-- When turn time and bank are both used up the player loses the match (`forfeit`). (Games saved
-  during the old per-hand colour call still finish it: its timeout is the random starter draw.)
+- When turn time and bank are both used up the player loses the match (`forfeit`) — except during
+  the colour call, where it only draws the starter at random.
 - Without the rule clock (current room timer) a timeout plays a conservative move: random
   starter, accept an offer, show a bura, cheapest face-down answer, or the cheapest single lead.
 
 ## Table options
-`targetPoints` (1/3/5/7/9/11), `firstColor` (red / black, the creator's colour call), `malutkaMode` (outOfTurn / byTurn),
+`targetPoints` (1/3/5/7/9/11), `gameType` (partyDavi / normal), `malutkaMode` (outOfTurn / byTurn),
 `royalBura`, `fast`, `memoryAid` (shows the points of the face-up cards in your own pile; hidden
-cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `gameType` and `raises` are ignored (calls are always on);
-`deck` and `closedDiscards` are ignored (20-card pack and face-down surrender are the rule).
+cards are never counted). Old configs are accepted: targets 6 → 5, 21 → 11; `raises: false` means a
+Normal game; `firstColor` (the old creator's colour option), `deck` and `closedDiscards` are
+ignored (live colour call, 20-card pack and face-down surrender are the rule).
 
 ## Ambiguities and interpretations
-- **Colour call target**: the creator's colour is checked against the first hand's turned trump card.
-- **Deal order**: the opponent of the hand's starter receives the first card (first hand: the creator's opponent).
+- **Colour call target**: the call is checked against the first hand's turned trump card.
+- **Deal order**: the opponent of the hand's starter receives the first card (first hand: the caller's opponent).
 - **Drawn hand**: the player who started it starts the next one.
 - **Hidden cards and the thrower**: hidden from all views, the thrower's included (strictest reading).
 - **Var timing**: allowed whenever it is your turn (leading or answering), not only after a won trick.

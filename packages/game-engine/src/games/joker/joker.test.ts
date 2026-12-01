@@ -86,6 +86,14 @@ describe("play rules", () => {
     expect(trickWinner([{ seat: 0, card: "X1", joker: { mode: "low", suit: "D" } }, { seat: 1, card: "7D" }, { seat: 2, card: "KC" }, { seat: 3, card: "8C" }], "S", "trumpWins")).toBe(1);
   });
 
+  it("the table's led-joker rule is public in every view, so bots judge tricks by the table's rule", () => {
+    for (const ledJokerTrumped of ["trumpWins", "jokerWins"] as const) {
+      const s = jokerEngine.create(cfg({ ledJokerTrumped }), 4, testCtx(2));
+      expect(jokerEngine.view(s, 0).ledJokerTrumped).toBe(ledJokerTrumped);
+      expect(jokerEngine.view(s, null).ledJokerTrumped).toBe(ledJokerTrumped);
+    }
+  });
+
   it("rejects illegal plays and malformed joker declarations", () => {
     const s = jokerEngine.create(cfg(), 4, testCtx(2));
     s.phase = "play";
