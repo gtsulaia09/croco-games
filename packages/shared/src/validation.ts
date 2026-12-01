@@ -210,3 +210,18 @@ export function safeInternalPath(candidate: unknown, fallback = "/"): string {
 // Compile-time check that the zod-free DTO stays in sync with the schema.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 export const PLATFORM_SETTINGS_DTO_IN_SYNC: Same<PlatformSettings, PlatformSettingsDto> = true;
+
+/** UTF-8 size of a string in bytes (WebSocket frame limits are byte limits, not character counts). */
+export function utf8ByteLength(s: string): number {
+  let bytes = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) bytes += 1;
+    else if (c < 0x800) bytes += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      bytes += 4;
+      i++;
+    } else bytes += 3;
+  }
+  return bytes;
+}

@@ -167,6 +167,38 @@ describe("players who leave a match", () => {
     expect(forfeitAwarePlacements([false, false], [1, 2])).toEqual([1, 2]);
     expect(forfeitAwarePlacements([false, true, false, false], [1, 1, 2, 2])).toEqual([1, 4, 2, 2]);
     expect(forfeitAwarePlacements([false, true, false, true], [2, 1, 2, 1])).toEqual([1, 3, 1, 3]);
+    // With leave times, the first to leave is last among the forfeited seats.
+    expect(forfeitAwarePlacements([false, true, false, true], [2, 1, 2, 1], [null, 100, null, 200])).toEqual([1, 4, 1, 3]);
+  });
+
+  // Audit CG-07: walking away after a forfeit must not void the match and erase the loss.
+  it("records the match when every player has left, ordered by who left first", async () => {
+    const { a, b, roomId } = await twoPlayerMatch("ragequit");
+    const matchId = await inside(roomId, (r) => r.game!.matchId);
+    expect((await b.json("POST", `/api/rooms/${roomId}/leave`)).status).toBe(200);
+    expect((await a.json("POST", `/api/rooms/${roomId}/leave`)).status).toBe(200);
+    const session = await env.DB.prepare("SELECT status, rated FROM game_sessions WHERE id = ?").bind(matchId).first<{ status: string; rated: number }>();
+    expect(session).toMatchObject({ status: "finished", rated: 1 });
+    const rows = await env.DB.prepare("SELECT user_id, placement, rating_delta FROM match_participants WHERE match_id = ?").bind(matchId).all<{ user_id: string; placement: number; rating_delta: number }>();
+    const byUser = Object.fromEntries(rows.results.map((r) => [r.user_id, r]));
+    expect(byUser[a.userId]!.placement).toBeLessThan(byUser[b.userId]!.placement);
+    expect(byUser[b.userId]!.rating_delta).toBeLessThan(0);
+  });
+
+  // Audit CG-05: leaving or being removed mid-match ends access to the room.
+  it("a player who left or was removed mid-match cannot reconnect", async () => {
+    const { a, b, roomId } = await twoPlayerMatch("noreturn");
+    expect((await b.json("POST", `/api/rooms/${roomId}/leave`)).status).toBe(200);
+    expect((await b.json("POST", `/api/rooms/${roomId}/ticket`)).status).not.toBe(200);
+    expect((await b.json("POST", `/api/rooms/${roomId}/join`, {})).status).not.toBe(200);
+
+    const c = await twoPlayerMatch("kicked");
+    const ticket = (await c.b.json("POST", `/api/rooms/${c.roomId}/ticket`)).body.ticket as string;
+    await inside(c.roomId, (r) => (r as unknown as { adminKick(id: string): Promise<unknown> }).adminKick(c.b.userId));
+    expect((await c.b.json("POST", `/api/rooms/${c.roomId}/ticket`)).status).toBe(403);
+    // A ticket issued before the kick no longer opens a socket either.
+    expect((await openRoomSocket(c.b, c.roomId, { ticket })).res.status).toBe(401);
+    void a;
   });
 });
 

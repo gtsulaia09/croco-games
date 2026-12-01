@@ -19,9 +19,13 @@ import {
   type GameType,
   type PublicUser,
   type ServerGameChatMessage,
+  utf8ByteLength,
 } from "@croco/shared";
 import { loadConfig, type Env } from "../env";
-import { chatMutedUntil } from "../users";
+import { blockedEitherWay, chatStanding } from "../users";
+
+/** How long a user's block list is reused before it is read from D1 again. */
+const BLOCKS_CACHE_MS = 60_000;
 
 interface Attachment {
   user: PublicUser;
@@ -43,6 +47,29 @@ export class GameChatDO extends DurableObject<Env> {
   private buckets = new Map<WebSocket, TokenBucket>();
   private limiter = new SlidingWindowCounter(LIMITS.chat.burst, LIMITS.chat.perSeconds * 1000);
   private seq = 0;
+  private blockCache = new Map<string, { at: number; blocked: Set<string> }>();
+
+  /** Users blocked by or blocking `userId` (cached briefly; blocks apply to game chats too). */
+  private async blocksOf(userId: string): Promise<Set<string>> {
+    const hit = this.blockCache.get(userId);
+    if (hit && Date.now() - hit.at < BLOCKS_CACHE_MS) return hit.blocked;
+    const blocked = await blockedEitherWay(this.env.DB, userId);
+    if (this.blockCache.size > 2000) this.blockCache.clear();
+    this.blockCache.set(userId, { at: Date.now(), blocked });
+    return blocked;
+  }
+
+  /** Closes a user's sockets (suspension, revoked sessions, deleted account). */
+  async disconnectUser(userId: string, code: number = WS_CLOSE.unauthorized, reason = "session ended"): Promise<void> {
+    this.blockCache.delete(userId);
+    for (const ws of this.sockets(userId)) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        /* already closed */
+      }
+    }
+  }
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -105,11 +132,12 @@ export class GameChatDO extends DurableObject<Env> {
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server, [entry.user.id]);
     server.serializeAttachment({ user: entry.user, since: Date.now() } satisfies Attachment);
+    const blocked = await this.blocksOf(entry.user.id);
     this.send(server, {
       type: "hello",
       seq: ++this.seq,
       gameType: this.gameType!,
-      chat: this.history.slice(-LIMITS.chat.restoreOnReconnect),
+      chat: this.history.filter((m) => !(m.user && blocked.has(m.user.id))).slice(-LIMITS.chat.restoreOnReconnect),
       online: this.onlineCount(),
     });
     this.broadcastOnline();
@@ -117,7 +145,7 @@ export class GameChatDO extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== "string" || message.length > LIMITS.ws.maxFrameBytes) return ws.close(WS_CLOSE.policy, "invalid frame");
+    if (typeof message !== "string" || utf8ByteLength(message) > LIMITS.ws.maxFrameBytes) return ws.close(WS_CLOSE.policy, "invalid frame");
     let bucket = this.buckets.get(ws);
     if (!bucket) {
       bucket = new TokenBucket(LIMITS.ws.msgBurst, LIMITS.ws.msgPerSecond);
@@ -143,8 +171,13 @@ export class GameChatDO extends DurableObject<Env> {
       return;
     }
     this.limiter.hit(user.id);
-    // Platform-wide mute set by staff in the admin panel: reading stays possible, sending does not.
-    if ((await chatMutedUntil(this.env.DB, user.id)) > Date.now()) {
+    // A suspension while the socket was open ends it; a platform-wide mute stops sending only.
+    const standing = await chatStanding(this.env.DB, user.id);
+    if (!standing.active) {
+      await this.disconnectUser(user.id, WS_CLOSE.unauthorized, "account not active");
+      return;
+    }
+    if (standing.mutedUntil > Date.now()) {
       this.send(ws, { type: "error", seq: ++this.seq, id: msg.id, code: "muted" });
       return;
     }
@@ -152,7 +185,11 @@ export class GameChatDO extends DurableObject<Env> {
     this.history.push(chat);
     if (this.history.length > LIMITS.chat.historySize) this.history.splice(0, this.history.length - LIMITS.chat.historySize);
     await this.ctx.storage.put("history", this.history);
-    for (const s of this.sockets()) this.send(s, { type: "chat", seq: ++this.seq, message: chat });
+    const blocked = await this.blocksOf(user.id);
+    for (const s of this.sockets()) {
+      if (blocked.has((s.deserializeAttachment() as Attachment).user.id)) continue;
+      this.send(s, { type: "chat", seq: ++this.seq, message: chat });
+    }
     this.send(ws, { type: "ack", seq: ++this.seq, id: msg.id });
   }
 

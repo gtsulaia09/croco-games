@@ -288,6 +288,11 @@ socialRoutes.post("/notifications/read", async (c) => {
   return c.json({ ok: true });
 });
 
+async function blockedByHost(db: D1Database, roomId: string, userId: string): Promise<boolean> {
+  const room = await one<{ host_id: string }>(db, "SELECT host_id FROM rooms WHERE id = ?", roomId);
+  return Boolean(room && room.host_id !== userId && (await isBlockedEitherWay(db, room.host_id, userId)));
+}
+
 socialRoutes.get("/invitations", async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "read", "invitations", user.id);
@@ -320,6 +325,9 @@ socialRoutes.post("/invitations", requireVerified, async (c) => {
   if (!member) throw new ApiError("not_in_room");
   const check = await stub.inviteCheck(user.id);
   if (!check.ok) throw new ApiError(check.error);
+  // The table's host decides who may sit with them: someone the host blocked (or who blocked the
+  // host) cannot be brought in through another member's invitation.
+  if (await blockedByHost(c.env.DB, roomId, toUserId)) throw new ApiError("forbidden");
   const id = randomId("inv");
   const now = Date.now();
   await run(c.env.DB, "UPDATE invitations SET status = 'expired' WHERE room_id = ? AND to_user = ? AND status = 'pending' AND expires_at <= ?", roomId, toUserId, now);
@@ -358,6 +366,8 @@ socialRoutes.post("/invitations/:id/accept", requireVerified, async (c) => {
     await run(c.env.DB, "UPDATE invitations SET status = 'expired' WHERE id = ?", id);
     throw new ApiError("invitation_expired");
   }
+  // Same rule as joining directly: no seat at the table of a host you blocked or who blocked you.
+  if (await blockedByHost(c.env.DB, inv.room_id, user.id)) throw new ApiError("forbidden");
   const me = await publicUser(c.env.DB, user.id);
   const stub = c.env.ROOM.get(c.env.ROOM.idFromName(inv.room_id));
   const result = await stub.join(me!, { inviteGrant: true, asSpectator: false });

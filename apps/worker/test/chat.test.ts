@@ -66,6 +66,27 @@ describe("game chat rooms", () => {
     expect(late.hello.chat.some((m: { text: string }) => m.text === text)).toBe(true);
   });
 
+  // Audit CG-24 / CG-06: blocks apply to game chats; a suspension ends open chat sockets.
+  it("hides messages between blocked players and closes the socket of a suspended account", async () => {
+    const a = await player("chat_blk_a");
+    const b = await player("chat_blk_b");
+    const c = await player("chat_blk_c");
+    expect((await a.json("POST", "/api/blocks", { userId: b.userId })).status).toBe(201);
+    const A = await join(a, "durak");
+    const B = await join(b, "durak");
+    const C = await join(c, "durak");
+    const text = `from b ${msgId()}`;
+    B.h.send({ type: "chat.send", id: msgId(), text });
+    await C.h.next((m) => m.type === "chat" && m.message.text === text);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(A.h.messages.some((m) => m.type === "chat" && m.message.text === text)).toBe(false);
+
+    await env.DB.prepare("UPDATE users SET status = 'suspended' WHERE id = ?").bind(c.userId).run();
+    const closed = new Promise<number>((resolve) => C.h.ws.addEventListener("close", (e) => resolve((e as CloseEvent).code)));
+    C.h.send({ type: "chat.send", id: msgId(), text: "still here?" });
+    expect(await closed).toBe(4004);
+  });
+
   it("sanitises text, rejects unknown message types and rate-limits bursts", async () => {
     const p = await player("chat_rl");
     const { h } = await join(p, "japanese_joker");

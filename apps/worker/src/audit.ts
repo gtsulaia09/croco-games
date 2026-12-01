@@ -99,7 +99,7 @@ export async function verifyAuditChain(env: Env, maxRows = 5000): Promise<{ chec
   return { checked, brokenAt: null };
 }
 
-const NOISY = new Set(["ratelimit.exceeded", "auth.invalid_token", "ws.rejected", "authz.denied"]);
+const NOISY = new Set(["ratelimit.exceeded", "auth.invalid_token", "ws.rejected", "authz.denied", "game.illegal_action"]);
 const recent = new Map<string, number>();
 
 /** Structured security event. Noisy kinds are sampled (1/min per key per isolate) to protect D1 quotas. */

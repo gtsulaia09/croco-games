@@ -102,3 +102,30 @@ describe("invitations", () => {
     expect((await friend.json("GET", "/api/me/active-game")).body.active.roomId).toBe(roomId);
   });
 });
+
+// Audit CG-13: an invitation from another member cannot seat someone the host blocked.
+describe("invitations and blocks", () => {
+  it("refuses to invite, or seat through an invitation, a player the host blocked", async () => {
+    const { env } = await import("cloudflare:test");
+    const host = await player("inv_host");
+    const friend = await player("inv_friend");
+    const blocked = await player("inv_blocked");
+    const room = await host.json("POST", "/api/rooms", {
+      gameType: "joker", name: "Invite table", visibility: "public", maxPlayers: 4, allowSpectators: true, bots: 0,
+      botDifficulty: "easy", turnSeconds: 30, autoStart: false, chatEnabled: true, allowInvites: true, gameConfig: {},
+    });
+    expect(room.status).toBe(201);
+    const roomId = room.body.id as string;
+    expect((await friend.json("POST", `/api/rooms/${roomId}/join`, {})).status).toBe(200);
+    const [x, y] = friend.userId < blocked.userId ? [friend.userId, blocked.userId] : [blocked.userId, friend.userId];
+    await env.DB.prepare("INSERT INTO friends (user_a, user_b, created_at) VALUES (?, ?, ?)").bind(x, y, Date.now()).run();
+    expect((await host.json("POST", "/api/blocks", { userId: blocked.userId })).status).toBe(201);
+    expect((await friend.json("POST", "/api/invitations", { roomId, toUserId: blocked.userId })).status).toBe(403);
+    // An invitation that already existed is refused at acceptance as well.
+    const id = `inv_${"A".repeat(20)}`;
+    await env.DB.prepare("INSERT INTO invitations (id, room_id, from_user, to_user, status, created_at, expires_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)")
+      .bind(id, roomId, friend.userId, blocked.userId, Date.now(), Date.now() + 600_000)
+      .run();
+    expect((await blocked.json("POST", `/api/invitations/${id}/accept`)).status).toBe(403);
+  });
+});

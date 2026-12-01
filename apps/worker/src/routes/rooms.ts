@@ -86,7 +86,8 @@ const ACCESS_CLAUSE = `(r.visibility <> 'invite'
 roomRoutes.use("/rooms", authenticate, requireProfile);
 roomRoutes.use("/rooms/*", async (c, next) => {
   // The WebSocket endpoint authenticates with a one-time ticket instead of a bearer token.
-  if (c.req.path.endsWith("/ws")) return next();
+  // Exact match: any other path ending in /ws still needs a bearer token.
+  if (/^\/api\/rooms\/r_[A-Za-z0-9]{16,32}\/ws$/.test(c.req.path)) return next();
   return authenticate(c, async () => {
     await requireProfile(c, next);
   });
@@ -289,7 +290,9 @@ roomRoutes.get("/rooms/:id/ws", async (c) => {
 roomRoutes.post("/lobby/ticket", authenticate, requireProfile, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "ticket", "lobby_ticket", user.id);
-  return c.json(await lobbyStub(c.env).issueTicket(user.id));
+  const ticket = await lobbyStub(c.env).issueTicket(user.id);
+  if (!ticket) throw new ApiError("service_unavailable");
+  return c.json(ticket);
 });
 
 roomRoutes.get("/lobby/ws", async (c) => {
@@ -306,6 +309,11 @@ roomRoutes.post("/reports", authenticate, requireProfile, async (c) => {
   const today = await one<{ n: number }>(c.env.DB, "SELECT COUNT(*) AS n FROM reports WHERE reporter_id = ? AND created_at > ?", user.id, Date.now() - 86_400_000);
   if ((today?.n ?? 0) >= LIMITS.report.perDay) throw new ApiError("rate_limited");
   if (input.roomId && input.chatGame) throw new ApiError("bad_request");
+  const target = await one(c.env.DB, "SELECT 1 AS ok FROM users WHERE id = ? AND status <> 'deleted'", input.targetUserId);
+  if (!target) throw new ApiError("not_found");
+  // A report is filed against a room only by someone who was at that table (it decides which
+  // game's moderators see it).
+  if (input.roomId && !(await one(c.env.DB, "SELECT 1 AS ok FROM room_members WHERE room_id = ? AND user_id = ?", input.roomId, user.id))) throw new ApiError("forbidden");
   let snapshot: string | null = null;
   if (input.roomId && input.messageId) {
     const stub = roomStub(c, input.roomId);

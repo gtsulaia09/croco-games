@@ -21,6 +21,7 @@ import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { getSettings } from "../settings";
 import { publicUser } from "../users";
+import { disconnectUserEverywhere } from "../sessions";
 
 export const meRoutes = new Hono<AppEnv>();
 
@@ -155,6 +156,13 @@ meRoutes.delete("/me", authenticate, async (c) => {
     stmt(c.env.DB, "DELETE FROM roles WHERE user_id = ?", user.id),
     stmt(c.env.DB, "DELETE FROM game_ratings WHERE user_id = ?", user.id),
     stmt(c.env.DB, "UPDATE room_members SET left_at = ? WHERE user_id = ? AND left_at IS NULL", now, user.id),
+    // Staff access ends with the account; internal notes, voice sessions and connection data go.
+    stmt(c.env.DB, "UPDATE staff_assignments SET revoked_at = ?, revoked_by = 'account_deleted' WHERE user_id = ? AND revoked_at IS NULL", now, user.id),
+    stmt(c.env.DB, "UPDATE staff_permission_grants SET revoked_at = ?, revoked_by = 'account_deleted' WHERE user_id = ? AND revoked_at IS NULL", now, user.id),
+    stmt(c.env.DB, "DELETE FROM staff_notes WHERE user_id = ?", user.id),
+    stmt(c.env.DB, "DELETE FROM voice_sessions WHERE user_id = ?", user.id),
+    stmt(c.env.DB, "UPDATE security_events SET ip_hash = NULL, country = NULL WHERE user_id = ?", user.id),
+    stmt(c.env.DB, "UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?", user.id),
     stmt(
       c.env.DB,
       "UPDATE users SET status = 'deleted', email = NULL, firebase_uid = 'deleted:' || id, sessions_valid_after = ?, last_seen_at = ? WHERE id = ?",
@@ -163,7 +171,8 @@ meRoutes.delete("/me", authenticate, async (c) => {
       user.id,
     ),
   ]);
-  await securityEvent(c.env, "account.deleted", { userId: user.id, ipHash: c.get("ipHash") });
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, user.id));
+  await securityEvent(c.env, "account.deleted", { userId: user.id });
   return c.json({ ok: true });
 });
 
@@ -195,6 +204,8 @@ meRoutes.post("/me/sessions/revoke", authenticate, async (c) => {
   // Ownership enforced in the WHERE clause (IDOR protection).
   const res = await run(c.env.DB, "UPDATE user_sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL", Date.now(), sessionId, user.id);
   if (res.meta.changes !== 1) throw new ApiError("not_found");
+  // Sockets are not bound to one device: close them all; the devices still signed in reconnect.
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, user.id));
   await securityEvent(c.env, "session.revoked", { userId: user.id, ipHash: c.get("ipHash"), details: { sessionId } });
   return c.json({ ok: true });
 });
@@ -208,6 +219,7 @@ meRoutes.post("/me/sessions/revoke-all", authenticate, async (c) => {
     stmt(c.env.DB, "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", Date.now(), user.id),
     stmt(c.env.DB, "DELETE FROM admin_step_up WHERE user_id = ?", user.id),
   ]);
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, user.id));
   await securityEvent(c.env, "session.revoked_all", { userId: user.id, ipHash: c.get("ipHash") });
   return c.json({ ok: true });
 });

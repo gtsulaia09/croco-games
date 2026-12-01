@@ -45,6 +45,7 @@ import { rateLimit } from "../http/ratelimit";
 import { lobbyStub } from "../notify";
 import { getSettings, invalidateSettings } from "../settings";
 import { publicUsers } from "../users";
+import { disconnectUserEverywhere } from "../sessions";
 
 export const adminRoutes = new Hono<AppEnv>();
 adminRoutes.use("/admin/*", authenticate, requireProfile);
@@ -320,6 +321,8 @@ adminRoutes.post("/admin/users/:id/suspend", staffGuard, async (c) => {
     target.id,
   );
   if (target.roomId) await c.env.ROOM.get(c.env.ROOM.idFromName(target.roomId)).adminKick(target.id);
+  // Lobby and game-chat sockets that are already open end too (WS_CLOSE.kicked).
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, target.id, 4002, "suspended"));
   await audit(c, input.permanent ? "user.banned_permanently" : "user.suspended", "user", target.id, { days: input.permanent ? null : input.days, reason: input.reason });
   return c.json({ ok: true, until });
 });
@@ -350,6 +353,7 @@ adminRoutes.post("/admin/users/:id/revoke-sessions", perm("users.revoke_sessions
     stmt(c.env.DB, "UPDATE users SET sessions_valid_after = ? WHERE id = ?", Math.floor(Date.now() / 1000) + 1, target.id),
     stmt(c.env.DB, "DELETE FROM admin_step_up WHERE user_id = ?", target.id),
   ]);
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, target.id));
   await audit(c, "user.sessions_revoked", "user", target.id);
   return c.json({ ok: true });
 });
