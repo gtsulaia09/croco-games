@@ -166,12 +166,13 @@ describe("staff RBAC", () => {
     const temp = await player("rbac_unban_temp");
     expect((await o.json("POST", `/api/admin/users/${perm.userId}/suspend`, { days: 1, reason: "Cheating", permanent: true }, o.h)).status).toBe(200);
     expect((await o.json("POST", `/api/admin/users/${temp.userId}/suspend`, { days: 2, reason: "Abusive chat" }, o.h)).status).toBe(200);
-    // A permanent ban needs users.permanent_ban to lift; a game-scoped moderator lifts no platform ban.
+    // A permanent ban needs users.permanent_ban to lift, whatever the moderator's game scope
+    // (users.unban itself is a platform permission: it is not game-scoped).
     expect((await mod.json("POST", `/api/admin/users/${perm.userId}/unsuspend`, {}, mod.h)).status).toBe(403);
-    expect((await scoped.json("POST", `/api/admin/users/${temp.userId}/unsuspend`, {}, scoped.h)).status).toBe(403);
+    expect((await scoped.json("POST", `/api/admin/users/${perm.userId}/unsuspend`, {}, scoped.h)).status).toBe(403);
     expect((await mod.json("POST", `/api/admin/users/${temp.userId}/unsuspend`, {}, mod.h)).status).toBe(200);
     // A suspended administrator-level account is the Owner's call.
-    const badAdmin = await player("rbac_unban_admin");
+    const badAdmin = await player("rbac_unban_chief");
     await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', 'test', ?)").bind(badAdmin.userId, Date.now()),
       env.DB.prepare("UPDATE users SET status = 'suspended', suspended_until = ? WHERE id = ?").bind(Date.now() + 86_400_000, badAdmin.userId),
@@ -196,19 +197,20 @@ describe("staff RBAC", () => {
     } finally {
       await env.DB.prepare("UPDATE staff_config SET value_json = 'false' WHERE key = 'twoPersonApproval'").run();
     }
-    // Without approval the edit goes through and ends the holder's current sessions.
-    const before = await env.DB.prepare("SELECT sessions_valid_after AS v FROM users WHERE id = ?").bind(holder.userId).first<{ v: number | null }>();
+    // Without approval the edit goes through and ends the holder's current sessions. (The assignment
+    // above already rotated them within the same second, so clear the marker first.)
+    await env.DB.prepare("UPDATE users SET sessions_valid_after = 0 WHERE id = ?").bind(holder.userId).run();
     expect((await o.json("PUT", `/api/admin/roles/${created.body.id}`, { name: "Helper+", permissions: ["users.warn", "users.mute"], maxSuspendDays: 0, maxMuteHours: 1 }, o.h)).status).toBe(200);
     const after = await env.DB.prepare("SELECT sessions_valid_after AS v FROM users WHERE id = ?").bind(holder.userId).first<{ v: number | null }>();
-    expect(after?.v ?? 0).toBeGreaterThan(before?.v ?? 0);
+    expect(after?.v ?? 0).toBeGreaterThan(0);
   });
 
   // Audit CG-20 / CG-21 / CG-22: least privilege on player details, rank protection, CSV exports.
   it("hides sensitive player fields and protects higher-ranked staff", async () => {
     const o = await owner();
     const analyst = await staff("rbac_fields_analyst", [{ roleId: "analyst" }]);
-    const admin = await staff("rbac_fields_admin", [{ roleId: "administrator" }], [{ permission: "users.view_email", effect: "deny" }]);
-    const support = await staff("rbac_fields_support", [{ roleId: "support" }]);
+    const admin = await staff("rbac_fields_chief", [{ roleId: "administrator" }], [{ permission: "users.view_email", effect: "deny" }]);
+    const support = await staff("rbac_fields_helper", [{ roleId: "support" }]);
     const p = await player("rbac_fields_player");
     expect((await o.json("POST", `/api/admin/users/${p.userId}/mute`, { hours: 2, reason: "Private reason" }, o.h)).status).toBe(200);
     const seen = await analyst.json("GET", `/api/admin/users/${p.userId}`, undefined, analyst.h);

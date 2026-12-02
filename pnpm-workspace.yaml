@@ -5,6 +5,9 @@ packages:
 # (dev tooling), whose range ^7.0.6 accepts the patched release. Drop this once eslint resolves ≥ 7.1.0.
 overrides:
   cross-spawn: 7.1.2
+  # Security: ws < 8.23.0 (GHSA-37g9-w4hg-h9qr, memory exhaustion via automatic pong replies). It only
+  # comes in through miniflare (local dev / Worker tests). Drop this once miniflare resolves ≥ 8.23.0.
+  ws: 8.23.1
 # Supply-chain hardening: only these packages may run install scripts.
 onlyBuiltDependencies:
   - esbuild

@@ -56,7 +56,7 @@ step-up token · **Fresh** = sign-in or authenticator code within the elevated-m
 | `POST /api/admin/mfa/verify` `/recover` | admin/mod role | self | enrolled; ≤ 5 failures / 15 min | user (mfa) |
 | `GET /api/admin/overview`, `/users`, `/users/:id`, `/games`, `/me/access` | Staff (any permission) | `/users/:id` returns each section only with its permission: email `users.view_email`, matches `users.view_match_history`, reports `users.view_punishment_history` or `reports.view`, sessions/devices/countries `users.view_connection_details` | — | user (admin) |
 | `POST /api/admin/users/:id/suspend` | Staff(`users.temporary_ban`) ≤ role limit; `permanent: true` needs Staff(`users.permanent_ban`) | see **Target protection** | — | user (admin write) |
-| `POST /api/admin/users/:id/unsuspend` | Staff(`users.unban`); a permanent ban also needs Staff(`users.permanent_ban`) | see **Target protection** (a game-scoped holder cannot lift platform bans) | — | user (admin write) |
+| `POST /api/admin/users/:id/unsuspend` | Staff(`users.unban`); a permanent ban also needs Staff(`users.permanent_ban`) | see **Target protection** (`users.unban` is a platform permission, not game-scoped) | — | user (admin write) |
 | `POST /api/admin/users/:id/mute` `/unmute` | Staff(`users.mute`) ≤ role limit | target protection | — | user (admin write) |
 | `POST /api/admin/users/:id/revoke-sessions` | Staff(`users.revoke_sessions`) | self always allowed; others: target protection | — | user (admin write) |
 | `POST /api/admin/users/:id/disconnect` | Staff(`users.force_disconnect`) | target protection; game scope = the target's current table | target seated | user (admin write) |

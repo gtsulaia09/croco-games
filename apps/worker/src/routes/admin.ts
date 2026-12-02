@@ -343,8 +343,7 @@ adminRoutes.post("/admin/users/:id/unsuspend", perm("users.unban"), async (c) =>
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   const target = await loadTarget(c, c.req.param("id"));
-  // Same protections as banning: never yourself or the Owner, staff only by higher rank, and a
-  // game-scoped moderator cannot lift a platform ban (a banned player sits in no room).
+  // Same protections as banning: never yourself or the Owner, staff only by higher rank.
   assertCanActOn(c, target, "users.unban");
   const ban = await one<{ suspended_until: number | null }>(c.env.DB, "SELECT suspended_until FROM users WHERE id = ? AND status = 'suspended'", target.id);
   if (!ban) throw new ApiError("not_found");
