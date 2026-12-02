@@ -9,7 +9,8 @@ name: Encrypted D1 Backup and Restore Verification
 # useless without that key. Without the variable the older passphrase method (BACKUP_ENCRYPTION_KEY,
 # AES-256-CBC, not authenticated) is used, with a warning: set BACKUP_AGE_RECIPIENT.
 # Workflow artifacts of a public repository can be downloaded by any signed-in GitHub user, so the
-# encryption is what protects them. Token: CLOUDFLARE_BACKUP_TOKEN (D1 read/export only) if set.
+# encryption is what protects them. Token: CLOUDFLARE_BACKUP_TOKEN (D1 export only), stored as a secret
+# of the backup-production environment (backup-staging for staging).
 
 on:
   schedule:
@@ -32,7 +33,10 @@ jobs:
   backup:
     name: Export, Verify Restore & Encrypt (${{ inputs.environment || 'production' }})
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'production' }}
+    # Its own GitHub Environment: the production environment requires a reviewer for every deploy,
+    # which would hold the nightly backup until someone approves it. This one holds only the
+    # read-only backup token (CLOUDFLARE_BACKUP_TOKEN) and needs no approval.
+    environment: backup-${{ inputs.environment || 'production' }}
     steps:
       # Until BACKUP_ENCRYPTION_KEY is set, the nightly run is skipped (with a notice) instead of
       # failing every day. Keep a copy of that key safe: without it the backups cannot be decrypted.
