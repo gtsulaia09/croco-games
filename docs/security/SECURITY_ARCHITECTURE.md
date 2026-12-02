@@ -81,9 +81,9 @@ application-level revocation achieve the required properties with fewer secrets.
   Replay prevention: last accepted time-step stored; codes for steps ≤ last are rejected.
   Attempts limited to 5 per 15 minutes per admin (counted from `security_events`).
   10 recovery codes, 80 bits each, stored as HMAC-SHA-256 with `RECOVERY_CODE_PEPPER`.
-* **Step-up:** a successful TOTP verification returns a random 256-bit step-up token held only in
-  memory by the SPA and sent as `X-Admin-Step-Up`. Stored as SHA-256 hash bound to
-  `(user_id, auth_time)`, 15-minute lifetime. Every admin route requires: role + MFA enrolled +
+* **Step-up:** a successful TOTP verification returns a random 256-bit step-up token kept in the
+  tab's `sessionStorage` by the SPA and sent as `X-Admin-Step-Up`. Stored as SHA-256 hash bound to
+  `(user_id, auth_time)`, 2-hour lifetime. Every admin route requires: role + MFA enrolled +
   valid step-up. Role changes and settings additionally require recent authentication.
 * **Least privilege:** `moderator` (reports, kicks, ≤ 7-day suspensions) vs `admin` (everything,
   roles, settings). Moderators can only be appointed by an admin. Admins cannot be created via API.
@@ -143,7 +143,7 @@ application-level revocation achieve the required properties with fewer secrets.
 | D1 | 5 M rows read/day, 100 k rows written/day, 500 MB/database, Time Travel 7 days | Write quota DoS; limited backup window | Bounded writes per match; chat not stored in D1; scheduled encrypted export |
 | Rate Limiting binding | GA; per-location counters, periods of 10 s or 60 s | Not globally exact | Combined with DO-local exact limits for critical paths (room passwords, MFA uses D1 counts) |
 | Firebase Auth (Spark) | Email/password, Google, Facebook free; **TOTP MFA requires paid Identity Platform** | Admin MFA | Application-level TOTP (§4) |
-| GitHub Pages | No custom response headers | No CSP header, no frame-ancestors | Demo only; meta CSP; production on Cloudflare Pages `_headers` |
+| GitHub Pages | No custom response headers | No CSP header, no frame-ancestors | Demo only; meta CSP; production is a Cloudflare static-assets Worker serving `_headers` |
 
 These limits are **not** a guarantee of availability under attack. The project does not claim
 protection against volumetric DDoS beyond what Cloudflare's free plan provides.

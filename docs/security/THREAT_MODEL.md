@@ -14,7 +14,7 @@ repository; "manual" means a manual verification step in `SECURITY_TEST_REPORT.m
 | Component | Technology | Trust level |
 |---|---|---|
 | Browser client (SPA) | React, Vite, Firebase JS SDK | **Untrusted** |
-| Static hosting | Cloudflare Pages (production/staging), GitHub Pages (demo) | Trusted to serve the published bundle only |
+| Static hosting | Cloudflare static-assets Worker (production), Cloudflare Pages (staging), GitHub Pages (demo) | Trusted to serve the published bundle only |
 | API Worker | Cloudflare Worker (Hono, Zod, jose) | Trusted |
 | RoomDO | Durable Object, one per room — authoritative game state, chat, tickets | Trusted |
 | LobbyDO | Durable Object singleton — presence and push notifications | Trusted |
@@ -141,21 +141,21 @@ Legend — **Sev**: inherent severity before controls. **Det**: detection. **Rec
 | 20 | Path traversal | Static/API | File read | Low | No filesystem; route params validated as ids | — | Schema tests | — |
 | 21 | Insecure file upload | — | RCE/XSS | N/A | **No uploads** — preset avatar selection only | — | — | — |
 | 22 | API abuse / scraping | Worker | Data harvesting | Medium | Auth for all user data, search min 3 chars + 20 results + rate limits | rate events | Ratelimit tests | — |
-| 23 | WebSocket hijacking | DO | Session hijack | High | One-time 30 s tickets, user-bound, single use | `ws.ticket_invalid` | WS tests | — |
-| 24 | Cross-Site WebSocket Hijacking | DO | Actions from attacker site | High | Origin allowlist at upgrade + ticket (not cookies) | `ws.origin_denied` | CSWSH test with foreign Origin | — |
-| 25 | Unauthorized room access | DO | Join/spectate private rooms | High | Join checks in DO; ticket issued only to members | `room.join_denied` | Room isolation tests | Kick + rotate password |
+| 23 | WebSocket hijacking | DO | Session hijack | High | One-time 30 s tickets, user-bound, room-bound, single use; open sockets closed on suspension / session revocation | `ws.rejected` (reason `ticket`) | WS tests | — |
+| 24 | Cross-Site WebSocket Hijacking | DO | Actions from attacker site | High | Origin allowlist at upgrade + ticket (not cookies) | `ws.rejected` (reason `origin`) | CSWSH test with foreign Origin | — |
+| 25 | Unauthorized room access | DO | Join/spectate private rooms | High | Join checks in DO; tickets only for active members (not departed, not banned); invitations respect the host's blocks | 403 responses; `room.password_failed` | Room isolation tests | Kick + rotate password |
 | 26 | Room password disclosure | DO/API | Access | Medium | Hash only in DO storage; never in responses/logs | — | Response-shape tests | — |
 | 27 | Private card disclosure | Engines/DO | Cheating | Critical | Per-seat views; spectators see public view only | — | View redaction tests for every game | IR §6 |
 | 28 | Game-state manipulation | DO | Cheating | Critical | Server-authoritative engines; no client state accepted | `game.illegal_action` | Illegal-action tests per engine | Void match |
 | 29 | Poker chip manipulation | Engine | Unfair results | High | Chips only changed by engine; conservation invariant tests (sum of stacks + pots constant) | invariant failure event | Property tests | Void hand |
-| 30 | Leaderboard manipulation | Ratings | Fake rank | High | Ratings computed only from DO-finalized matches; ≥2 humans for rated play; pair farming caps | `integrity.flag` | Rating tests | Recompute ratings |
-| 31 | Replay attacks | DO | Duplicate actions | High | Action `id` dedupe + `rev` check | `game.stale_action` | Replay tests | — |
+| 30 | Leaderboard manipulation | Ratings | Fake rank | High | Ratings computed only from DO-finalized matches; ≥2 humans and no guest accounts for rated play; guests never on boards; pair farming caps; leaving after a forfeit cannot void the match | `integrity.flag` | Rating tests | Recompute ratings |
+| 31 | Replay attacks | DO | Duplicate actions | High | Action `id` dedupe + `rev` check | — (stale revisions answered with `stale_revision`, not logged) | Replay tests | — |
 | 32 | Race conditions | DO/D1 | Double join, double accept | Medium | DO single-threaded input gate; D1 unique constraints + conditional updates | — | Concurrency tests | — |
 | 33 | Duplicate actions | DO | Double moves | Medium | Same as 31 | — | Tests | — |
 | 34 | Bot manipulation | Engines | Predictable bots exploited | Low | Bots receive only seat view; randomized tie-breaks | — | Bot view tests | — |
 | 35 | Automated account creation | Firebase/Worker | Spam accounts | Medium | Firebase quotas, Turnstile on profile creation, rate limits | security events | Manual | Bulk suspend |
 | 36 | Scraping | Worker | Privacy | Low | Same as 22 | — | — | — |
-| 37 | Spam (chat/invites/friend requests) | DO/Worker | Abuse | Medium | Rate limits, blocks, reports, mute | reports | Ratelimit tests | Suspend |
+| 37 | Spam (chat/invites/friend requests) | DO/Worker | Abuse | Medium | Rate limits, blocks (enforced in table chat, game chat, voice and invitations), reports, mute | reports | Ratelimit tests | Suspend |
 | 38 | Resource exhaustion | Worker/DO/D1 | Outage | High | Size limits, bounded queries, CPU-bounded handlers, connection caps, graceful 503 on quota | Cloudflare analytics | Load notes in PERFORMANCE.md | Wait for quota reset; IR §9 |
 | 39 | DoS | Edge | Outage | High | Cloudflare automatic DDoS mitigation (free) | Cloudflare | — | IR §9 (documented free-plan limits) |
 | 40 | Malicious dependency injection | Build | Backdoor | High | Lockfile, OSV, audit, install-script allowlist | CI | CI | IR §10 |
@@ -163,6 +163,18 @@ Legend — **Sev**: inherent severity before controls. **Det**: detection. **Rec
 | 42 | Secret leakage | Repo/bundle | Infra takeover | Critical | No secrets in Vite env (only public Firebase config), Gitleaks, bundle scan (`scripts/security-checks.mjs`) | Gitleaks | CI + `scripts/security-checks.mjs` | IR §2.3 |
 | 43 | Misconfigured deployment environments | Infra | Demo hits prod | High | Per-environment `wrangler.toml` envs, separate D1 + origins; Worker refuses to start with missing/invalid config (fail closed) | Startup error | `apps/worker/test/security-hardening.test.ts` (`loadConfig`) | Redeploy |
 | 44 | Information disclosure via logs/errors | Worker | Leaks | Medium | Generic error bodies with correlation id; structured logs with redaction of tokens/passwords | — | Error-shape + redaction tests | — |
+
+## 3b. Scenarios added after the 2026-12 internal review
+
+| # | Scenario | Preventive controls |
+|---|---|---|
+| 45 | Staff lateral movement (a moderator lifting bans, role edits bypassing two-person approval, rank-blind actions) | Rank and scope checks on every target-bearing staff route; elevated additions to held roles refused while approval is on; per-permission field gating |
+| 46 | Ban evasion through already-open sockets or a reconnect after being kicked | Sockets closed on suspension / revocation / deletion; departed and banned members get no tickets |
+| 47 | Forfeit erasure (every player leaves so the match is voided) | Match recorded with leave-order placements |
+| 48 | Guest-account abuse (rating farming, password guessing, report flooding) | Guests unrated, off leaderboards; password attempts limited per network; reports validated |
+| 49 | Voice relay / budget abuse | No TURN credentials for a member alone; audio-only publish; analytics-based correction |
+| 50 | Deploy token read by dependency code in CI | Build/test jobs hold no secrets; token only on wrangler steps; enforced by `scripts/security-checks.mjs` |
+| 51 | Backup artifact exposure | age encryption to an offline key; no data in public logs |
 
 ## 4. Abuse cases specific to free infrastructure
 
@@ -174,10 +186,10 @@ Legend — **Sev**: inherent severity before controls. **Det**: detection. **Rec
 
 | ID | Risk | Severity | Status |
 |---|---|---|---|
-| R1 | Volumetric DoS / quota exhaustion on free plan | Medium | Accepted pending owner sign-off |
-| R2 | Firebase refresh tokens are JS-accessible (IndexedDB); XSS would expose them | Medium | Mitigated by CSP; accepted |
+| R1 | Volumetric DoS / quota exhaustion on free plan (cheap guest accounts make it easier; voice relay traffic counts only with analytics configured) | Medium | Accepted pending owner sign-off |
+| R2 | Firebase refresh tokens are JS-accessible (IndexedDB), and an admin's step-up token sits in the tab's sessionStorage (2 h); XSS would expose both | Medium | Mitigated by CSP (checked on the build output); accepted |
 | R3 | TOTP is phishable; WebAuthn not yet implemented | Medium | Open (planned) |
-| R4 | GitHub Pages demo cannot send security headers (no `frame-ancestors`, HSTS controlled by GitHub) | Low | Accepted for demo; production uses Cloudflare Pages |
-| R5 | Cloudflare account holders can modify D1 data incl. audit rows | Medium | Hash chain gives tamper evidence, not prevention |
-| R6 | Collusion between human players in multi-player games (e.g. Bura soft-play) | Medium | Detection signals only |
-| R7 | Room password hashing uses reduced PBKDF2 iterations due to Worker CPU limits | Low | Compensated by online attempt limits and room-scoped lifetime |
+| R4 | GitHub Pages demo cannot send security headers (no `frame-ancestors`, HSTS controlled by GitHub) | Low | Accepted for demo (manual workflow, currently not deployed); production is a Cloudflare static-assets Worker with `_headers` |
+| R5 | Cloudflare account holders can modify D1 data incl. audit rows; the plain SHA-256 chain can be recomputed by someone with write access, and removing the newest rows is not detectable | Medium | Chain verified over the whole log; anchoring the head hash outside D1 is the next step |
+| R6 | Collusion between human players, and rating farming with several verified accounts (guest accounts are excluded from rated play) | Medium | Detection signals only |
+| R7 | Room password hashing uses reduced PBKDF2 iterations due to Worker CPU limits | Low | Compensated by 8-character minimum for new rooms, per-account and per-network attempt limits, room-wide hourly cap and room-scoped lifetime |

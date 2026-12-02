@@ -31,7 +31,7 @@ import {
 } from "@croco/shared";
 import { assertRecentAuth, authenticate, requireProfile } from "../auth";
 import { securityEvent, verifyAuditChain } from "../audit";
-import { assertCan, assertCanActOn, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "../admin/common";
+import { assertCan, assertCanActOn, assertTargetRank, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "../admin/common";
 import { adminAvatarSchema, adminReportAssignSchema } from "../admin/schemas";
 import { registerAdminTools } from "../admin/tools";
 import { registerStaffRoutes } from "../admin/staff";
@@ -45,6 +45,7 @@ import { rateLimit } from "../http/ratelimit";
 import { lobbyStub } from "../notify";
 import { getSettings, invalidateSettings } from "../settings";
 import { publicUsers } from "../users";
+import { disconnectUserEverywhere } from "../sessions";
 
 export const adminRoutes = new Hono<AppEnv>();
 adminRoutes.use("/admin/*", authenticate, requireProfile);
@@ -95,7 +96,7 @@ adminRoutes.post("/admin/mfa/enroll/start", async (c) => {
   const existing = await one<{ enrolled_at: number | null }>(c.env.DB, "SELECT enrolled_at FROM admin_mfa WHERE user_id = ?", user.id);
   if (existing?.enrolled_at) throw new ApiError("conflict");
   const secret = generateTotpSecret();
-  const blob = await aesGcmEncrypt(c.get("config").admin.mfaKey!, secret, TOTP_AAD(user.id));
+  const blob = await aesGcmEncrypt(c.get("config").admin.mfaKey!, secret, TOTP_AAD(user.id), c.get("config").admin.mfaKeyVersion);
   await run(
     c.env.DB,
     "INSERT INTO admin_mfa (user_id, secret_enc, key_version, enrolled_at, last_used_step, created_at) VALUES (?, ?, ?, NULL, NULL, ?) ON CONFLICT(user_id) DO UPDATE SET secret_enc = excluded.secret_enc, key_version = excluded.key_version, created_at = excluded.created_at WHERE admin_mfa.enrolled_at IS NULL",
@@ -111,13 +112,25 @@ adminRoutes.post("/admin/mfa/enroll/start", async (c) => {
 
 async function loadSecret(c: Ctx): Promise<{ secret: Uint8Array; lastStep: number | null; enrolled: boolean }> {
   const { user } = c.get("auth");
-  const row = await one<{ secret_enc: string; last_used_step: number | null; enrolled_at: number | null }>(
+  const row = await one<{ secret_enc: string; key_version: number; last_used_step: number | null; enrolled_at: number | null }>(
     c.env.DB,
-    "SELECT secret_enc, last_used_step, enrolled_at FROM admin_mfa WHERE user_id = ?",
+    "SELECT secret_enc, key_version, last_used_step, enrolled_at FROM admin_mfa WHERE user_id = ?",
     user.id,
   );
   if (!row) throw new ApiError("mfa_not_enrolled");
-  const secret = await aesGcmDecrypt(c.get("config").admin.mfaKey!, row.secret_enc, TOTP_AAD(user.id));
+  const { mfaKey, mfaKeyVersion, mfaPreviousKey } = c.get("config").admin;
+  let secret: Uint8Array;
+  if (row.key_version === mfaKeyVersion) {
+    secret = await aesGcmDecrypt(mfaKey!, row.secret_enc, TOTP_AAD(user.id));
+  } else if (mfaPreviousKey) {
+    // Key rotation: decrypt with the previous key and store the secret under the current one.
+    secret = await aesGcmDecrypt(mfaPreviousKey, row.secret_enc, TOTP_AAD(user.id));
+    const blob = await aesGcmEncrypt(mfaKey!, secret, TOTP_AAD(user.id), mfaKeyVersion);
+    await run(c.env.DB, "UPDATE admin_mfa SET secret_enc = ?, key_version = ? WHERE user_id = ? AND key_version = ?", blob.data, blob.keyVersion, user.id, row.key_version);
+  } else {
+    // Encrypted under a key this deployment does not have: fail closed (re-enrollment needed).
+    throw new ApiError("service_unavailable");
+  }
   return { secret, lastStep: row.last_used_step, enrolled: row.enrolled_at !== null };
 }
 
@@ -291,8 +304,9 @@ adminRoutes.get("/admin/users", staffGuard, async (c) => {
   );
   // Least privilege: emails only with users.view_email.
   const showEmail = staffAccess(c).can("users.view_email");
+  const showLastSeen = staffAccess(c).can("users.view_connection_details");
   return c.json({
-    items: rows.map((r) => ({ ...r, guest: r.is_guest === 1, email: showEmail ? r.email : null, roles: r.roles ? r.roles.split(",") : [] })),
+    items: rows.map((r) => ({ ...r, guest: r.is_guest === 1, email: showEmail ? r.email : null, last_seen_at: showLastSeen ? r.last_seen_at : null, roles: r.roles ? r.roles.split(",") : [] })),
     nextCursor: nextOffsetCursor(offset, 50, rows.length),
   });
 });
@@ -319,6 +333,8 @@ adminRoutes.post("/admin/users/:id/suspend", staffGuard, async (c) => {
     target.id,
   );
   if (target.roomId) await c.env.ROOM.get(c.env.ROOM.idFromName(target.roomId)).adminKick(target.id);
+  // Lobby and game-chat sockets that are already open end too (WS_CLOSE.kicked).
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, target.id, 4002, "suspended"));
   await audit(c, input.permanent ? "user.banned_permanently" : "user.suspended", "user", target.id, { days: input.permanent ? null : input.days, reason: input.reason });
   return c.json({ ok: true, until });
 });
@@ -327,7 +343,12 @@ adminRoutes.post("/admin/users/:id/unsuspend", perm("users.unban"), async (c) =>
   const { user } = c.get("auth");
   await rateLimit(c, "write", "admin_write", user.id);
   const target = await loadTarget(c, c.req.param("id"));
-  if (target.id === user.id) throw new ApiError("forbidden");
+  // Same protections as banning: never yourself or the Owner, staff only by higher rank.
+  assertCanActOn(c, target, "users.unban");
+  const ban = await one<{ suspended_until: number | null }>(c.env.DB, "SELECT suspended_until FROM users WHERE id = ? AND status = 'suspended'", target.id);
+  if (!ban) throw new ApiError("not_found");
+  // Lifting a permanent ban needs the right to impose one.
+  if (ban.suspended_until === null) assertCanActOn(c, target, "users.permanent_ban");
   await run(c.env.DB, "UPDATE users SET status = 'active', suspended_until = NULL, suspension_reason = NULL WHERE id = ? AND status = 'suspended'", target.id);
   await audit(c, "user.unsuspended", "user", target.id);
   return c.json({ ok: true });
@@ -343,6 +364,7 @@ adminRoutes.post("/admin/users/:id/revoke-sessions", perm("users.revoke_sessions
     stmt(c.env.DB, "UPDATE users SET sessions_valid_after = ? WHERE id = ?", Math.floor(Date.now() / 1000) + 1, target.id),
     stmt(c.env.DB, "DELETE FROM admin_step_up WHERE user_id = ?", target.id),
   ]);
+  c.executionCtx.waitUntil(disconnectUserEverywhere(c.env, target.id));
   await audit(c, "user.sessions_revoked", "user", target.id);
   return c.json({ ok: true });
 });
@@ -390,9 +412,21 @@ adminRoutes.get("/admin/users/:id", staffGuard, async (c) => {
   const p = profile!.results[0] as Record<string, unknown> & { email: string | null; is_guest: number };
   const counts = reportCounts!.results[0] as { against: number; filed: number };
   const seeReports = access.can("users.view_punishment_history") || access.hasAny("reports.view");
+  // Least privilege: each sensitive field needs its own permission.
+  const seePunishments = access.can("users.view_punishment_history");
+  const seeConnection = access.can("users.view_connection_details");
+  const seeRoom = access.hasAny("rooms.view_active") || access.hasAny("users.force_disconnect");
   return c.json({
-    user: { ...p, guest: p.is_guest === 1, email: access.can("users.view_email") ? p.email : null, roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role) },
-    roomId: target.roomId,
+    user: {
+      ...p,
+      guest: p.is_guest === 1,
+      email: access.can("users.view_email") ? p.email : null,
+      suspension_reason: seePunishments ? p["suspension_reason"] : null,
+      chat_mute_reason: seePunishments ? p["chat_mute_reason"] : null,
+      last_seen_at: seeConnection ? p["last_seen_at"] : null,
+      roles: (roleRows!.results as Array<{ role: string }>).map((r) => r.role),
+    },
+    roomId: seeRoom ? target.roomId : null,
     isOwner: target.isOwner,
     ratings: ratings!.results,
     matches: access.can("users.view_match_history") ? matches!.results : null,
@@ -467,7 +501,7 @@ adminRoutes.post("/admin/users/:id/rating", perm("users.modify_rating"), async (
   const target = await loadTarget(c, c.req.param("id"));
   const input = await readJson(c, adminRatingSchema);
   assertCan(c, "users.modify_rating", input.gameType);
-  if (target.id === user.id) throw new ApiError("forbidden");
+  assertTargetRank(c, target, "users.modify_rating");
   const before = await one<{ rating: number }>(c.env.DB, "SELECT rating FROM game_ratings WHERE user_id = ? AND game_type = ?", target.id, input.gameType);
   await run(
     c.env.DB,
@@ -549,7 +583,7 @@ adminRoutes.post("/admin/rooms/:id/kick", perm("rooms.kick_players"), async (c) 
   assertCan(c, "rooms.kick_players", await roomGame(c, roomId));
   const input = await readJson(c, adminKickSchema);
   const target = await loadTarget(c, input.userId);
-  if (target.isOwner || target.tier === "admin" || target.id === c.get("auth").user.id) throw new ApiError("forbidden");
+  assertTargetRank(c, target, "rooms.kick_players");
   const res = await c.env.ROOM.get(c.env.ROOM.idFromName(roomId)).adminKick(input.userId);
   if (!res.ok) throw new ApiError(res.error);
   await audit(c, "room.kick", "room", roomId, { userId: input.userId, reason: input.reason });
@@ -688,8 +722,11 @@ adminRoutes.get("/admin/audit", perm("audit.view"), async (c) => {
 });
 
 adminRoutes.get("/admin/audit/verify", perm("audit.view"), async (c) => {
-  await rateLimit(c, "auth", "audit_verify", c.get("auth").user.id);
-  return c.json(await verifyAuditChain(c.env));
+  const from = Number.parseInt(query(c)["from"] ?? "0", 10);
+  const fromId = Number.isSafeInteger(from) && from > 0 ? from : 0;
+  // Starting a check is limited; the follow-up pages of the same check are ordinary reads.
+  await rateLimit(c, fromId === 0 ? "auth" : "read", "audit_verify", c.get("auth").user.id);
+  return c.json(await verifyAuditChain(c.env, fromId));
 });
 
 adminRoutes.get("/admin/security-events", perm("security.view_events"), async (c) => {

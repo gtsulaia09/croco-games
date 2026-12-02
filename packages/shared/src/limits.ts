@@ -14,7 +14,8 @@ export const LIMITS = {
   },
   username: { min: 3, max: 20 },
   roomName: { min: 3, max: 40 },
-  roomPassword: { min: 4, max: 64 },
+  /** New room passwords need `min` characters; joining accepts any password an older room may have. */
+  roomPassword: { min: 8, joinMin: 1, max: 64 },
   chat: {
     maxLength: 300,
     burst: 5,
@@ -57,7 +58,8 @@ export const LIMITS = {
   },
   admin: {
     /** An authenticator check keeps the admin panel open for a day, until "Lock panel" or sign-out. */
-    stepUpTtlMs: 24 * 60 * 60_000,
+    /** Admin panel session after an authenticator code (sensitive actions also need a fresh one). */
+    stepUpTtlMs: 2 * 60 * 60_000,
     recentAuthMs: 10 * 60_000,
     mfaFailuresPer15Min: 5,
     recoveryCodes: 10,

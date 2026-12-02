@@ -7,7 +7,7 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { budgetBytes, VOICE, voicePeriod } from "@croco/shared";
 import { attach, msgId, openRoomSocket, player, type Client, type SocketHandle } from "./helpers";
 
-const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n";
+const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
 const REALTIME = "https://rtc.live.cloudflare.com/v1";
 
 const baseRoom = {
@@ -253,6 +253,20 @@ describe("voice chat signaling", () => {
     await request(A.h, { type: "voice.moderate", userId: B.hello.you.userId, action: "remove" }, "ack");
     expect((await B.h.next((m) => m.type === "voice.ended")).reason).toBe("removed");
     expect((await joinVoice(B.h)).code).toBe("voice_removed");
+  });
+
+  // Audit CG-10: voice is for talking to someone, and carries one microphone only.
+  it("gives no relay credentials to a member alone at the table and publishes audio only", async () => {
+    const host = await player("vc_alone");
+    const roomId = await createRoom(host);
+    const solo = await connect(host, roomId);
+    expect((await joinVoice(solo.h)).code).toBe("voice_not_allowed");
+    const { A, B } = await table();
+    await joinVoice(A.h);
+    await joinVoice(B.h);
+    const video = SDP + "m=video 9 UDP/TLS/RTP/SAVPF 96\r\n";
+    expect((await request(A.h, { type: "voice.publish", sdp: video, mid: "0" }, "voice.sdp")).code).toBe("bad_message");
+    expect((await request(A.h, { type: "voice.publish", sdp: SDP, mid: "0" }, "voice.sdp")).sdpType).toBe("answer");
   });
 
   it("rejects oversized or malformed voice frames", async () => {

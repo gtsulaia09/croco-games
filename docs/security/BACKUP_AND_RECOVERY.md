@@ -17,15 +17,18 @@
    - Imports `backup-raw.sql` into a clean scratch `sqlite3` database.
    - Asserts `PRAGMA integrity_check` returns `ok`.
    - Asserts `PRAGMA foreign_key_check` returns empty.
-   - Logs non-sensitive table counts (`users`, `game_sessions`, `admin_audit_logs`).
-3. **Compression & encryption**: compresses with `gzip -9` and encrypts with `openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt` using the environment-specific `BACKUP_ENCRYPTION_KEY` secret.
-4. **Integrity & round-trip check**: computes a `.sha256` checksum and verifies decryption round-trips byte-for-byte to the original SQL hash.
-5. **Private storage**: deletes plaintext SQL from the runner and uploads only the encrypted `.sql.gz.enc` + `.sha256` as a private GitHub Actions artifact (30-day retention, accessible only to authenticated repository maintainers — **never** committed to Git and **never** placed on a public URL).
+   - Logs only pass/fail (no row counts: run logs of a public repository are public).
+3. **Compression & encryption**: compresses with `gzip -9` and encrypts with **age** to the public key in the `BACKUP_AGE_RECIPIENT` variable (X25519 + ChaCha20-Poly1305, authenticated). The matching private key is kept **offline** by the owner: CI can write backups but never read them. Generate the pair once with `age-keygen -o croco-backup.key` (keep the file offline, set the printed `age1…` public key as the variable). Without the variable the older passphrase method (`openssl enc -aes-256-cbc -pbkdf2 -iter 600000`, `BACKUP_ENCRYPTION_KEY`, not authenticated) is used and the run shows a warning.
+4. **Integrity**: age authenticates the ciphertext (a modified file fails to decrypt). The passphrase fallback still writes a `.sha256` and checks a decryption round-trip.
+5. **Storage**: deletes plaintext SQL from the runner and uploads only the encrypted file as a GitHub Actions artifact (30-day retention). **Artifacts of a public repository can be downloaded by any signed-in GitHub user**; the encryption is what protects them. Never committed to Git and never placed on a public URL. For stronger isolation keep the repository private or move backups to a private R2 bucket.
+6. **Token**: the export uses `CLOUDFLARE_BACKUP_TOKEN` (D1 read/export only) when set, otherwise `CLOUDFLARE_API_TOKEN`.
+
+**Restore**: `age --decrypt -i croco-backup.key croco-d1-production-<stamp>.sql.gz.age | gunzip > restore.sql`.
 
 ## 3. Environment Separation
 
 - Development (`croco-games-dev`) and demo (`croco-games-demo`) databases are **never** backed up with production keys or mixed with production archives.
-- `staging` and `production` use distinct GitHub Environments, distinct D1 database IDs, and distinct `BACKUP_ENCRYPTION_KEY` secrets.
+- `staging` and `production` use distinct GitHub Environments and should use distinct backup keys. Staging is not provisioned yet (its D1 id in `wrangler.toml` is a placeholder).
 
 ## 4. Recovery Procedures
 

@@ -2,7 +2,14 @@ name: Encrypted D1 Backup and Restore Verification
 
 # Scheduled encrypted export of Cloudflare D1 with automated local restore verification.
 # Backups are NEVER committed to Git and are NEVER served from public URLs.
-# Artifacts are encrypted with AES-256 (PBKDF2 600k iterations) using BACKUP_ENCRYPTION_KEY.
+#
+# Encryption: with the BACKUP_AGE_RECIPIENT variable set (an age public key, "age1…"), backups are
+# encrypted with age (X25519 + ChaCha20-Poly1305, authenticated). The matching private key is kept
+# OFFLINE by the owner: CI can write backups but can never read them, and a downloaded artifact is
+# useless without that key. Without the variable the older passphrase method (BACKUP_ENCRYPTION_KEY,
+# AES-256-CBC, not authenticated) is used, with a warning: set BACKUP_AGE_RECIPIENT.
+# Workflow artifacts of a public repository can be downloaded by any signed-in GitHub user, so the
+# encryption is what protects them. Token: CLOUDFLARE_BACKUP_TOKEN (D1 read/export only) if set.
 
 on:
   schedule:
@@ -33,10 +40,11 @@ jobs:
         id: settings
         env:
           BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -z "$BACKUP_KEY" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::notice::Backup skipped: add the BACKUP_ENCRYPTION_KEY and CLOUDFLARE_API_TOKEN secrets to enable it."
+          if { [ -z "$BACKUP_KEY" ] && [ -z "$AGE_RECIPIENT" ]; } || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Backup skipped: set the BACKUP_AGE_RECIPIENT variable (or the BACKUP_ENCRYPTION_KEY secret) and a Cloudflare token to enable it."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -52,7 +60,7 @@ jobs:
           TARGET_ENV: ${{ inputs.environment || 'production' }}
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ secrets.CLOUDFLARE_BACKUP_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'fb1c0b054c0d53dd3b816809024e4021' }}
           workingDirectory: apps/worker
           command: d1 export DB --remote --env ${{ inputs.environment || 'production' }} --output ../../backup-raw.sql
@@ -67,19 +75,30 @@ jobs:
           test "$INTEGRITY" = "ok"
           FK=$(sqlite3 restore-check.db "PRAGMA foreign_key_check;")
           test -z "$FK"
-          echo "Restore check passed. Table counts:"
-          sqlite3 restore-check.db "SELECT 'users=' || count(*) FROM users; SELECT 'game_sessions=' || count(*) FROM game_sessions; SELECT 'admin_audit_logs=' || count(*) FROM admin_audit_logs;"
+          # No row counts in the log: run logs of a public repository are public.
+          echo "Restore check passed."
           rm -f restore-check.db
 
-      - name: Compress, encrypt (AES-256-CBC + PBKDF2-SHA256) and checksum
+      - name: Compress and encrypt (age to an offline key; passphrase fallback)
         if: steps.settings.outputs.ready == 'true'
         env:
           BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
           TARGET_ENV: ${{ inputs.environment || 'production' }}
         run: |
           set -euo pipefail
-          test -n "$BACKUP_KEY"
           STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          mkdir -p backup-out
+          if [ -n "$AGE_RECIPIENT" ]; then
+            case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::BACKUP_AGE_RECIPIENT must be an age public key (age1...)."; exit 1 ;; esac
+            sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq age >/dev/null
+            OUT="croco-d1-${TARGET_ENV}-${STAMP}.sql.gz.age"
+            gzip -9 -c backup-raw.sql | age --encrypt --recipient "$AGE_RECIPIENT" --output "backup-out/$OUT"
+            rm -f backup-raw.sql
+            exit 0
+          fi
+          echo "::warning::Backups use the passphrase method (no authentication, key held by CI). Set the BACKUP_AGE_RECIPIENT variable to switch to age."
+          test -n "$BACKUP_KEY"
           OUT="croco-d1-${TARGET_ENV}-${STAMP}.sql.gz.enc"
           gzip -9 -c backup-raw.sql | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:BACKUP_KEY -out "$OUT"
           sha256sum "$OUT" > "${OUT}.sha256"
@@ -88,10 +107,9 @@ jobs:
           ROUND_HASH=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass env:BACKUP_KEY -in "$OUT" | gunzip -c | sha256sum | awk '{print $1}')
           test "$ORIG_HASH" = "$ROUND_HASH"
           rm -f backup-raw.sql
-          mkdir -p backup-out
           mv "$OUT" "${OUT}.sha256" backup-out/
 
-      - name: Upload encrypted backup artifact (private to repository maintainers)
+      - name: Upload encrypted backup artifact
         if: steps.settings.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -401,7 +401,7 @@ function PasswordDialog({ room, onClose, onJoin }: { room: RoomSummary | null; o
         <label className="label" htmlFor="room-password">{t("rooms.enterPassword")}</label>
         <input id="room-password" className="input" type="password" autoComplete="off" maxLength={64} value={password} onChange={(e) => setPassword(e.target.value)} />
         <ErrorText error={error} />
-        <button className="btn-primary h-11" disabled={password.length < 4}>
+        <button className="btn-primary h-11" disabled={password.length < 1}>
           {t("rooms.join")}
         </button>
       </form>
@@ -488,7 +488,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
           {form.visibility !== "invite" && (
             <div>
               <label className="label" htmlFor="create-password">{t("create.password")}</label>
-              <input id="create-password" className="input" type="password" autoComplete="new-password" minLength={4} maxLength={64} required={form.visibility === "private"} value={form.password} onChange={(e) => set("password", e.target.value)} />
+              <input id="create-password" className="input" type="password" autoComplete="new-password" minLength={8} maxLength={64} required={form.visibility === "private"} value={form.password} onChange={(e) => set("password", e.target.value)} />
             </div>
           )}
         </div>

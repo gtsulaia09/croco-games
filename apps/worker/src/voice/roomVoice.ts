@@ -74,7 +74,7 @@ export interface VoiceRoomView {
   gameType: string;
   hostId: string;
   closed: boolean;
-  members: Record<string, { user: PublicUser; seat: number | null; spectator: boolean }>;
+  members: Record<string, { user: PublicUser; seat: number | null; spectator: boolean; departed?: boolean }>;
 }
 
 /** What RoomDO lends the voice controller. */
@@ -88,6 +88,17 @@ export interface VoiceHost {
   broadcast(msg: Outbound): void;
   systemChat(key: string, params: Record<string, string | number>): void;
   scheduleAlarm(): Promise<void>;
+  /** Whether a and b blocked each other (either direction): they never hear each other. */
+  blocked(a: string, b: string): Promise<boolean>;
+}
+
+/**
+ * A browser publishes exactly one microphone: one audio m-line and nothing else (no video, no
+ * data channel), so a modified client cannot push other media through the shared voice budget.
+ */
+export function isSingleAudioOffer(sdp: string): boolean {
+  const lines = sdp.split(/\r?\n/).filter((l) => l.startsWith("m="));
+  return lines.length === 1 && lines[0]!.startsWith("m=audio ");
 }
 
 interface StaffVoice extends VoiceRights {
@@ -226,7 +237,8 @@ export class RoomVoice {
   private member(userId: string) {
     const room = this.host.room();
     if (!room || room.closed) return null;
-    return room.members[userId] ?? null;
+    const m = room.members[userId];
+    return m && !m.departed ? m : null;
   }
 
   private async dispatch(userId: string, msg: VoiceClientMessage): Promise<string | null> {
@@ -246,6 +258,7 @@ export class RoomVoice {
           if (v.serverMuted.includes(userId)) return "voice_server_muted";
           this.clearStalePending(m, Date.now());
           if (m.publishMid !== null || m.pendingAnswer) return "invalid_state";
+          if (!isSingleAudioOffer(msg.sdp)) return "bad_message";
           const trackName = trackNameFor(m.publishGen + 1);
           const answer = await client.publish(m.sessionId, msg.sdp, msg.mid, trackName);
           if (v.members[userId] !== m) return "voice_not_joined";
@@ -279,7 +292,10 @@ export class RoomVoice {
           if (stale.length) this.host.waitUntil(client.forceClose(m.sessionId, stale).catch(() => undefined));
           const already = new Set(Object.values(m.pulled));
           // Each live track at most once per member: pulling a track twice would double its egress.
-          const targets = [...new Set(msg.userIds)].filter((t) => t !== userId && v.members[t]?.publishMid && v.members[t]?.trackName && !already.has(key(t)));
+          const candidates = [...new Set(msg.userIds)].filter((t) => t !== userId && v.members[t]?.publishMid && v.members[t]?.trackName && !already.has(key(t)));
+          // Blocks apply to voice: a blocked pair never hears each other.
+          const targets: string[] = [];
+          for (const t of candidates) if (!(await this.host.blocked(userId, t))) targets.push(t);
           if (targets.length === 0) return "voice_no_tracks";
           const bySession = new Map(targets.map((t) => [v.members[t]!.sessionId, t]));
           const res = await client.pull(
@@ -398,6 +414,9 @@ export class RoomVoice {
     if (v.removed.includes(userId)) return "voice_removed";
     if (!v.enabled) return "voice_room_disabled";
     if ((member.spectator || member.seat === null) && !v.spectators && !(await this.staffRights(userId, false)).join) return "voice_not_allowed";
+    // Voice needs someone to talk to: no relay credentials for a member alone at the table.
+    const others = Object.entries(room.members).filter(([id, m]) => id !== userId && !m.departed).length;
+    if (others === 0) return "voice_not_allowed";
     const gate = await this.refreshGate(true);
     if (!gate || gate.blocked) {
       this.broadcastState();

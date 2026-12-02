@@ -33,8 +33,8 @@ Every control listed below is **implemented in the current codebase** and mapped
 | Server-side Firebase ID token verification | `packages/security/src/firebase-token.ts` using `jose.jwtVerify` + `createRemoteJWKSet` (RS256 only, `kid` required, `iss`, `aud`, `sub`, `exp`, `iat`, `auth_time`, max lifetime 1h, provider allowlist) | `packages/security/src/security.test.ts`, `hardening.test.ts`, `apps/worker/test/auth.test.ts` |
 | Application-level session visibility & revocation | `user_sessions` table + `users.sessions_valid_after`; single-device revoke & sign-out-everywhere (`apps/worker/src/routes/me.ts`, `auth.ts`) | `apps/worker/test/auth.test.ts` |
 | Session rotation on privilege change & suspension | `sessions_valid_after = now + 1` and `DELETE FROM admin_step_up` on role grant/revoke or suspension (`apps/worker/src/routes/admin.ts`) | `apps/worker/test/admin.test.ts` |
-| Email verification enforcement for sensitive actions | `requireVerified` middleware on social/room writes (`apps/worker/src/auth.ts`) | `apps/worker/test/auth.test.ts` |
-| Recent authentication check (≤ 10 min) | `assertRecentAuth` on account deletion, MFA enrollment, recovery code regeneration, role changes, platform settings (`apps/worker/src/auth.ts`) | `apps/worker/test/auth.test.ts`, `apps/worker/test/admin.test.ts` |
+| Email verification enforcement for sensitive actions | `requireVerified` on social writes (friend requests, invitations, invite links); room create/join use `requirePlayer`, which admits guests when `guestAccess` is on (`apps/worker/src/auth.ts`) | `apps/worker/test/auth.test.ts` |
+| Recent authentication check (≤ 10 min) | `assertRecentAuth` on account deletion and MFA enrollment (`apps/worker/src/auth.ts`); `assertRecentStaffProof` (recent sign-in **or** authenticator code) on recovery-code regeneration, staff/role changes and platform settings (`apps/worker/src/staff/access.ts`) | `apps/worker/test/auth.test.ts`, `apps/worker/test/admin.test.ts` |
 | Anti-impersonation usernames | NFC normalization, Latin/Georgian allowlist, homoglyph skeleton (`usernameSkeleton`), reserved word filter (`packages/shared/src/username.ts`) | `packages/shared/src/validation.test.ts`, `apps/worker/test/auth.test.ts` |
 | Generic auth errors & email enumeration protection | Frontend `Login.tsx` returns generic errors and silent reset confirmation; Firebase Email Enumeration Protection is **Operator-configured** | `apps/web/src/lib/firebase.ts`, `apps/web/src/pages/Login.tsx` |
 
@@ -46,8 +46,8 @@ Every control listed below is **implemented in the current codebase** and mapped
 | Ownership & IDOR/BOLA scoping | SQL `WHERE` clauses scope sessions, friend requests, notifications, invitations, and profiles to `auth.user.id` | `apps/worker/test/auth.test.ts`, `apps/worker/test/social.test.ts` |
 | Trusted Admin bootstrap | Requires verified `sub === ADMIN_FIREBASE_UID` AND `emailVerified === true` AND `email === ADMIN_BOOTSTRAP_EMAIL` (`apps/worker/src/auth.ts`) | `apps/worker/test/admin.test.ts` |
 | Mandatory Admin/Moderator TOTP MFA | `@oslojs/otp` RFC 6238 TOTP; AES-256-GCM encrypted secret bound with user AAD; monotonic `last_used_step` replay guard; 5 failures / 15 min lockout; 10 HMAC-peppered one-time recovery codes (`packages/security/src/totp.ts`, `apps/worker/src/routes/admin.ts`) | `packages/security/src/security.test.ts`, `apps/worker/test/admin.test.ts` |
-| In-memory bound step-up tokens | 256-bit random token stored as SHA-256 hash in `admin_step_up`, bound to `(user_id, auth_time)`, 15-min TTL, sent via `X-Admin-Step-Up` | `apps/worker/test/admin.test.ts` |
-| Staff least privilege (`moderator` vs `admin`) | `requireStaff(["admin"])` vs `requireStaff(["admin", "moderator"])`; moderators cannot view user emails, suspend > 7 days, manage roles, edit settings, or access audit/security logs | `apps/worker/test/security-hardening.test.ts` |
+| Bound step-up tokens | 256-bit random token stored as SHA-256 hash in `admin_step_up`, bound to `(user_id, auth_time)`, 2-hour TTL, kept in the tab's `sessionStorage`, sent via `X-Admin-Step-Up` | `apps/worker/test/admin.test.ts` |
+| Staff least privilege (RBAC) | `staffGuard` + `perm(...)` + `assertCan` / `assertCanActOn` / `assertTargetRank` (`apps/worker/src/staff/access.ts`); game-scoped roles; target protection on ban/unban, rating, kick, notes; sensitive profile fields and CSV columns gated per permission; role edits cannot add elevated permissions to held roles while two-person approval is on | `apps/worker/test/security-hardening.test.ts` |
 
 ## Layer 5 — Realtime & Game Integrity
 
@@ -68,7 +68,7 @@ Every control listed below is **implemented in the current codebase** and mapped
 | Prepared SQL statements only | Every D1 query uses `.prepare(...).bind(...)` via `apps/worker/src/db.ts`; static check forbids non-constant `${}` SQL interpolation | `scripts/security-checks.mjs`, `apps/worker/test/social.test.ts` |
 | XSS & DOM injection prevention | Plain-text React rendering; ESLint bans `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval`, `new Function`, `javascript:` URLs | `eslint.config.js`, `packages/shared/src/validation.test.ts`, `apps/worker/test/rooms.test.ts` |
 | Pseudonymised IP & data minimization | Raw IPs are never persisted (truncated `HMAC-SHA-256` with `IP_HASH_KEY`); no account passwords stored; room password hashes live only in RoomDO storage (`PBKDF2-SHA-256`) | `apps/worker/src/http/app.ts`, `database/migrations/0001_initial_schema.sql` |
-| Open-redirect protection | Hash router with no server redirects; `safeInternalPath` allowlist | `packages/shared/src/validation.test.ts` |
+| Open-redirect protection | Hash router with no server redirects; notification targets validated (`apps/web/src/notify/meta.ts`). `safeInternalPath` exists in `@croco/shared` but is not used by the app | `packages/shared/src/validation.test.ts` |
 
 ## Layer 7 — Monitoring, Audit & Supply Chain
 
@@ -76,4 +76,4 @@ Every control listed below is **implemented in the current codebase** and mapped
 |---|---|---|
 | Append-only, hash-chained Admin audit log | `admin_audit_logs` with SHA-256 `prev_hash` chain (`apps/worker/src/audit.ts`), SQLite `BEFORE UPDATE` & 365-day `BEFORE DELETE` triggers, `GET /api/admin/audit/verify` | `apps/worker/test/admin.test.ts`, `apps/worker/test/security-hardening.test.ts` |
 | Structured security event logging with redaction | `security_events` table + `redact()` deep sanitizer stripping tokens, passwords, tickets, recovery codes | `packages/security/src/security.test.ts`, `hardening.test.ts` |
-| Supply-chain CI pipeline | Frozen lockfile, SHA-pinned GitHub Actions, `pnpm audit`, OSV-Scanner, Gitleaks, Semgrep SAST, CycloneDX 1.5 SBOM, Trojan Source bidi check | `.github/workflows/ci.yml`, `scripts/security-checks.mjs`, `scripts/generate-sbom.mjs` |
+| Supply-chain CI pipeline | Frozen lockfile, SHA-pinned GitHub Actions, `pnpm audit`, OSV-Scanner, Gitleaks, Semgrep SAST, CycloneDX 1.5 SBOM, Trojan Source bidi check, CI secret isolation (deploy tokens only in step-level env of deploy-only jobs; never in `$GITHUB_ENV`; jobs holding secrets run no tests/builds) | `.github/workflows/ci.yml`, `scripts/security-checks.mjs`, `scripts/generate-sbom.mjs` |

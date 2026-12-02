@@ -24,7 +24,7 @@ import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { publicUsers } from "../users";
 import { invalidateStaffSessions, loadStaffAccess, staffConfig, syncStaffTier } from "../staff/access";
-import { assertCan, assertRecentStaffProof, audit, loadTarget, perm, staffAccess, staffGuard, USER_ID_RE } from "./common";
+import { assertCan, assertRecentStaffProof, assertTargetRank, audit, loadTarget, perm, staffAccess, staffGuard, USER_ID_RE } from "./common";
 import { staffAssignSchema, staffConfigSchema, staffDecisionSchema, staffGrantSchema, staffNoteSchema, staffRoleSchema } from "./schemas";
 
 const APPROVAL_TTL_MS = 3 * 86_400_000;
@@ -296,15 +296,21 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
     const err = delegationError(staffAccess(c), input.permissions, null, "role");
     if (err) throw new ApiError("forbidden", { permissions: err });
     const holders = await all<{ user_id: string }>(c.env.DB, "SELECT DISTINCT user_id FROM staff_assignments WHERE role_id = ? AND revoked_at IS NULL", id);
+    const added = input.permissions.filter((p) => !role.permissions.includes(p));
+    const removed = role.permissions.filter((p) => !input.permissions.includes(p as Permission));
+    // Adding administrator-level permissions to a role people already hold would hand them out
+    // without the second person. With two-person approval on, create a new role and assign it
+    // (assignments of elevated roles go through approval) instead.
+    if (holders.length > 0 && (await needsApproval(c, added.some((p) => isElevatedPermission(p))))) {
+      throw new ApiError("validation_failed", { permissions: "elevated_change_to_held_role_needs_approval" });
+    }
     await c.env.DB.batch([
       stmt(c.env.DB, "UPDATE staff_roles SET name = ?, description = ?, max_suspend_days = ?, max_mute_hours = ?, updated_at = ? WHERE id = ?", input.name, input.description || null, input.maxSuspendDays, input.maxMuteHours, Date.now(), id),
       stmt(c.env.DB, "DELETE FROM staff_role_permissions WHERE role_id = ?", id),
       ...[...new Set(input.permissions)].map((p) => stmt(c.env.DB, "INSERT INTO staff_role_permissions (role_id, permission) VALUES (?, ?)", id, p)),
-      ...holders.map((h) => invalidateStaffSessions(c.env.DB, h.user_id)),
     ]);
-    for (const h of holders) await syncStaffTier(c.env.DB, h.user_id);
-    const added = input.permissions.filter((p) => !role.permissions.includes(p));
-    const removed = role.permissions.filter((p) => !input.permissions.includes(p as Permission));
+    // Every holder's access changed: rotate their sessions like any other access change.
+    for (const h of holders) await afterAccessChange(c, h.user_id, { action: "role_updated", roleId: id });
     await audit(c, "staff.role_updated", "role", id, { name: input.name, added, removed, maxSuspendDays: input.maxSuspendDays, maxMuteHours: input.maxMuteHours, holders: holders.length });
     return c.json({ ok: true });
   });
@@ -321,9 +327,8 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
     await c.env.DB.batch([
       stmt(c.env.DB, "UPDATE staff_roles SET archived_at = ?, updated_at = ? WHERE id = ?", now, now, role.id),
       stmt(c.env.DB, "UPDATE staff_assignments SET revoked_at = ?, revoked_by = ? WHERE role_id = ? AND revoked_at IS NULL", now, user.id, role.id),
-      ...holders.map((h) => invalidateStaffSessions(c.env.DB, h.user_id)),
     ]);
-    for (const h of holders) await syncStaffTier(c.env.DB, h.user_id);
+    for (const h of holders) await afterAccessChange(c, h.user_id, { action: "role_archived", roleId: role.id });
     await audit(c, "staff.role_archived", "role", role.id, { name: role.name, holders: holders.length });
     return c.json({ ok: true });
   });
@@ -523,6 +528,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
   app.get("/admin/users/:id/notes", perm("users.manage_internal_notes"), async (c) => {
     await rateLimit(c, "read", "admin", c.get("auth").user.id);
     const target = await loadTarget(c, c.req.param("id"));
+    assertTargetRank(c, target, "users.manage_internal_notes");
     const rows = await all<{ id: string; author_id: string; body: string; created_at: number; updated_at: number }>(
       c.env.DB,
       "SELECT id, author_id, body, created_at, updated_at FROM staff_notes WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
@@ -536,6 +542,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
     const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
     const target = await loadTarget(c, c.req.param("id"));
+    assertTargetRank(c, target, "users.manage_internal_notes");
     const { body } = await readJson(c, staffNoteSchema);
     const id = randomId("nt");
     const now = Date.now();
@@ -547,6 +554,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
   app.put("/admin/users/:id/notes/:nid", perm("users.manage_internal_notes"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
+    assertTargetRank(c, await loadTarget(c, c.req.param("id")), "users.manage_internal_notes");
     const { body } = await readJson(c, staffNoteSchema);
     // Staff edit their own notes; the Owner may edit any.
     const res = await run(
@@ -567,6 +575,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
   app.delete("/admin/users/:id/notes/:nid", perm("users.manage_internal_notes"), async (c) => {
     const { user } = c.get("auth");
     await rateLimit(c, "write", "admin_write", user.id);
+    assertTargetRank(c, await loadTarget(c, c.req.param("id")), "users.manage_internal_notes");
     const res = await run(
       c.env.DB,
       "UPDATE staff_notes SET deleted_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND (author_id = ? OR ? = 1)",

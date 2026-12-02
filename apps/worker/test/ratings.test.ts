@@ -108,3 +108,28 @@ describe("match finalisation and leaderboards", () => {
     expect((await p.json("GET", "/api/leaderboards/joker?period=decade")).status).toBe(400);
   });
 });
+
+// Audit CG-08: fresh guest accounts are no supply of opponents to farm rating from.
+describe("guest accounts", () => {
+  it("never make a match rated and never appear on leaderboards", async () => {
+    const member = await player("rt_member");
+    const guest = await player("rt_guest", { provider: "anonymous", email: "", emailVerified: false });
+    await env.DB.prepare("UPDATE users SET is_guest = 1 WHERE id = ?").bind(guest.userId).run();
+    const r = await finalizeMatch(env.DB, {
+      matchId: `m_GUEST${String(Date.now()).padStart(15, "0")}`,
+      roomId: "r_GUESTROOM0000000000",
+      gameType: "phurti",
+      startedAt: Date.now() - 60_000,
+      finishedAt: Date.now(),
+      finalRev: 3,
+      eventsJson: "[]",
+      eventsTruncated: false,
+      participants: [
+        { seat: 0, userId: member.userId, isBot: false, forfeited: false, placement: 1, score: 10 },
+        { seat: 1, userId: guest.userId, isBot: false, forfeited: false, placement: 2, score: 0 },
+      ],
+    });
+    expect(r.rated).toBe(false);
+    expect(r.changes.every((c) => c.delta === 0)).toBe(true);
+  });
+});

@@ -45,6 +45,7 @@ import {
   type ServerRoomMessage,
   type VoiceRights,
   pickBotLine,
+  utf8ByteLength,
 } from "@croco/shared";
 import { securityEvent } from "../audit";
 import { run, stmt } from "../db";
@@ -52,7 +53,7 @@ import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";
 import { finalizeMatch, type FinalizeResult } from "../ratings";
 import { forfeitAwarePlacements } from "./placements";
-import { chatMutedUntil } from "../users";
+import { blockedPairsAmong, chatStanding, isAdminNow } from "../users";
 import { emptyVoiceData, isVoiceMessage, RoomVoice, type VoiceData } from "../voice/roomVoice";
 
 interface SeatData {
@@ -65,6 +66,8 @@ interface SeatData {
   botControlled: boolean;
   disconnectedAt: number | null;
   forfeited: boolean;
+  /** When the seat was forfeited (leave order decides placements when every human left). */
+  forfeitedAt?: number | null;
   ready: boolean;
 }
 
@@ -74,6 +77,11 @@ interface MemberData {
   spectator: boolean;
   muted: boolean;
   joinedAt: number;
+  /**
+   * Left (or was removed from) a running match. The record stays for the result, but the member
+   * has no access to the room any more: no tickets, no socket, no invitations.
+   */
+  departed?: boolean;
 }
 
 interface RoomData {
@@ -118,6 +126,11 @@ interface GameData {
   turnBot?: boolean;
   /** Deadline given to the human owner of the current turn; kept while a bot holds the seat. */
   humanDeadline?: number | null;
+  /**
+   * Result fixed by the server when every human left a running match (placements by leave order).
+   * Recorded like a finished game, including retries from the alarm.
+   */
+  forcedResult?: { placements: number[] } | null;
   /** Failed attempts to record the finished match (D1 errors); retried from the alarm. */
   finalizeAttempts?: number;
   /** When the next attempt to record the finished match is due. */
@@ -174,6 +187,10 @@ export class RoomDO extends DurableObject<Env> {
   private voiceRights = new Map<string, VoiceRights>();
   /** True while the finished match is being recorded (D1 I/O lets other events run meanwhile). */
   private finishing = false;
+  /** Blocked pairs among the members ("a|b"), loaded on demand; null = reload before use. */
+  private blockPairs: Set<string> | null = null;
+  /** Live admin checks for members whose cached badge says admin (userId → [isAdmin, checkedAt]). */
+  private adminChecks = new Map<string, [boolean, number]>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -203,6 +220,7 @@ export class RoomDO extends DurableObject<Env> {
       },
       systemChat: (key, params) => this.systemChat(key, params),
       scheduleAlarm: () => this.scheduleAlarm(),
+      blocked: async (a, b) => (await this.loadBlocks()).has(`${a}|${b}`),
     });
   }
 
@@ -274,34 +292,41 @@ export class RoomDO extends DurableObject<Env> {
   async inviteCheck(userId: string, requireHost = false): Promise<RoomResult<{ name: string; gameType: GameType }>> {
     const room = this.room;
     if (!room || room.closed) return { ok: false, error: "room_closed" };
-    if (!room.members[userId]) return { ok: false, error: "not_in_room" };
+    const member = this.activeMember(userId);
+    if (!member) return { ok: false, error: "not_in_room" };
     // "Host" rights: the table's creator, or a site admin sitting at the table.
-    if (requireHost && room.hostId !== userId && !room.members[userId]!.user.badges.admin) return { ok: false, error: "forbidden" };
+    if (requireHost && room.hostId !== userId && !(await this.isSiteAdmin(member))) return { ok: false, error: "forbidden" };
     if (!room.settings.allowInvites && room.hostId !== userId) return { ok: false, error: "forbidden" };
     return { ok: true, name: room.name, gameType: room.gameType };
   }
 
   async join(
     user: PublicUser,
-    opts: { password?: string; inviteGrant?: boolean; asSpectator?: boolean },
+    opts: { password?: string; inviteGrant?: boolean; asSpectator?: boolean; ipHash?: string | null },
   ): Promise<RoomResult<{ seat: number | null }>> {
     const room = this.room;
     if (!room || room.closed) return { ok: false, error: "room_closed" };
     if (room.banned.includes(user.id)) return { ok: false, error: "forbidden" };
     const existing = room.members[user.id];
+    // Leaving a running match is final for that match (the seat was forfeited).
+    if (existing?.departed) return { ok: false, error: "forbidden" };
     if (existing) return { ok: true, seat: existing.seat };
     if (room.visibility === "invite" && !opts.inviteGrant) return { ok: false, error: "forbidden" };
 
     if (room.passwordHash && !opts.inviteGrant) {
       const now = Date.now();
       const userKey = `u:${user.id}`;
+      // Per account and per network: throwaway guest accounts do not buy extra guesses.
+      const ipKey = opts.ipHash ? `ip:${opts.ipHash}` : null;
       const fails = (room.pwFails[userKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs);
+      const ipFails = ipKey ? (room.pwFails[ipKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs) : [];
       const roomFails = (room.pwFails["room"] ?? []).filter((t) => now - t < 60 * 60_000);
-      if (fails.length >= LIMITS.room.passwordFailuresPerUser || roomFails.length >= LIMITS.room.passwordFailuresPerRoomPerHour) {
+      if (fails.length >= LIMITS.room.passwordFailuresPerUser || ipFails.length >= LIMITS.room.passwordFailuresPerUser || roomFails.length >= LIMITS.room.passwordFailuresPerRoomPerHour) {
         return { ok: false, error: "room_password_locked" };
       }
       if (!opts.password || !(await pbkdf2Verify(opts.password, room.passwordHash))) {
         room.pwFails[userKey] = [...fails, now];
+        if (ipKey) room.pwFails[ipKey] = [...ipFails, now];
         room.pwFails["room"] = [...roomFails, now];
         await this.save({ room: true });
         this.ctx.waitUntil(securityEvent(this.env, "room.password_failed", { userId: user.id, details: { roomId: room.id, attempts: fails.length + 1 } }));
@@ -363,6 +388,7 @@ export class RoomDO extends DurableObject<Env> {
       this.ctx.waitUntil(run(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", seat, room.id, user.id).then(() => undefined));
     }
     room.members[user.id] = { user, seat, spectator, muted: false, joinedAt: Date.now() };
+    this.blockPairs = null;
     await this.save({ room: true });
     this.systemChat(spectator ? "spectator_joined" : "player_joined", { name: user.username });
     await this.save({ chat: true });
@@ -386,7 +412,8 @@ export class RoomDO extends DurableObject<Env> {
   async issueTicket(userId: string): Promise<RoomResult<{ ticket: string; expiresIn: number }>> {
     const room = this.room;
     if (!room || room.closed) return { ok: false, error: "room_closed" };
-    if (!room.members[userId]) return { ok: false, error: "not_in_room" };
+    // Kicked, banned or departed members get no new connection.
+    if (!this.activeMember(userId)) return { ok: false, error: room.banned.includes(userId) ? "forbidden" : "not_in_room" };
     const now = Date.now();
     for (const [h, t] of Object.entries(room.tickets)) if (t.exp <= now) delete room.tickets[h];
     const outstanding = Object.values(room.tickets).filter((t) => t.userId === userId).length;
@@ -405,10 +432,58 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   async adminKick(userId: string): Promise<RoomResult> {
-    if (!this.room?.members[userId]) return { ok: false, error: "not_in_room" };
-    this.room.banned.push(userId);
+    const member = this.room?.members[userId];
+    if (!this.room || !member) return { ok: false, error: "not_in_room" };
+    if (!this.room.banned.includes(userId)) this.room.banned.push(userId);
+    if (member.departed) {
+      await this.save({ room: true });
+      this.closeSockets(userId, WS_CLOSE.kicked, "kicked");
+      return { ok: true };
+    }
     await this.removeMember(userId, "kicked");
     return { ok: true };
+  }
+
+  /**
+   * Closes the user's sockets without changing membership (sessions revoked, account suspended):
+   * a member with a valid session reconnects with a fresh ticket.
+   */
+  async disconnectUser(userId: string, code: number = WS_CLOSE.unauthorized, reason = "session ended"): Promise<void> {
+    if (this.room?.voice?.members[userId]) await this.voice.end(userId, "left", { notify: false });
+    this.closeSockets(userId, code, reason);
+  }
+
+  private closeSockets(userId: string, code: number, reason: string): void {
+    for (const ws of this.ctx.getWebSockets(userId)) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        /* already closed */
+      }
+    }
+  }
+
+  /** A member who still belongs to the room (not departed from a running match, not banned). */
+  private activeMember(userId: string): MemberData | null {
+    const room = this.room;
+    const m = room?.members[userId];
+    return m && !m.departed && !room!.banned.includes(userId) ? m : null;
+  }
+
+  /** Site-admin table rights: the cached badge, confirmed live (cached 30 s). */
+  private async isSiteAdmin(member: MemberData): Promise<boolean> {
+    if (!member.user.badges.admin) return false;
+    const cached = this.adminChecks.get(member.user.id);
+    if (cached && Date.now() - cached[1] < 30_000) return cached[0];
+    const live = await isAdminNow(this.env.DB, member.user.id);
+    this.adminChecks.set(member.user.id, [live, Date.now()]);
+    if (!live) member.user = { ...member.user, badges: { ...member.user.badges, admin: false } };
+    return live;
+  }
+
+  private async loadBlocks(): Promise<Set<string>> {
+    if (!this.blockPairs) this.blockPairs = await blockedPairsAmong(this.env.DB, Object.keys(this.room?.members ?? {}));
+    return this.blockPairs;
   }
 
   /**
@@ -457,7 +532,7 @@ export class RoomDO extends DurableObject<Env> {
     const entry = room.tickets[hash];
     delete room.tickets[hash]; // single use, even when invalid/expired
     await this.save({ room: true });
-    if (!entry || entry.exp <= Date.now() || !room.members[entry.userId]) {
+    if (!entry || entry.exp <= Date.now() || !this.activeMember(entry.userId)) {
       this.ctx.waitUntil(securityEvent(this.env, "ws.rejected", { details: { reason: "ticket", room: room.id } }));
       return new Response("Unauthorized", { status: 401 });
     }
@@ -495,6 +570,7 @@ export class RoomDO extends DurableObject<Env> {
     await this.save({ room: true, chat: true, game: true });
     await this.voice.refreshGate();
     this.voiceRights.set(userId, await this.voice.rightsFor(userId));
+    await this.loadBlocks();
     this.sendHello(server, userId);
     this.broadcastRoom();
     await this.scheduleAlarm();
@@ -506,7 +582,8 @@ export class RoomDO extends DurableObject<Env> {
     if (typeof message !== "string") return ws.close(WS_CLOSE.policy, "binary frames are not accepted");
     // Voice signaling frames carry SDP and may be larger; everything else keeps the small limit.
     const limit = message.startsWith('{"type":"voice.') ? LIMITS.ws.voiceMaxFrameBytes : LIMITS.ws.maxFrameBytes;
-    if (message.length > limit) return ws.close(WS_CLOSE.tooLarge, "frame too large");
+    const bytes = message.length * 3 <= limit ? message.length : utf8ByteLength(message);
+    if (bytes > limit) return ws.close(WS_CLOSE.tooLarge, "frame too large");
     let bucket = this.buckets.get(ws);
     if (!bucket) {
       bucket = new TokenBucket(LIMITS.ws.msgBurst, LIMITS.ws.msgPerSecond);
@@ -521,7 +598,7 @@ export class RoomDO extends DurableObject<Env> {
       const result = clientRoomMessageSchema.safeParse(JSON.parse(message));
       if (!result.success) throw new Error("schema");
       parsed = result.data;
-      if (message.length > LIMITS.ws.maxFrameBytes && !parsed.type.startsWith("voice.")) throw new Error("size");
+      if (bytes > LIMITS.ws.maxFrameBytes && !parsed.type.startsWith("voice.")) throw new Error("size");
     } catch {
       const bad = (this.badFrames.get(ws) ?? 0) + 1;
       this.badFrames.set(ws, bad);
@@ -530,7 +607,7 @@ export class RoomDO extends DurableObject<Env> {
       return;
     }
     const room = this.room;
-    if (!room || room.closed || !room.members[userId]) return ws.close(WS_CLOSE.roomClosed, "not a member");
+    if (!room || room.closed || !this.activeMember(userId)) return ws.close(WS_CLOSE.roomClosed, "not a member");
     room.lastHumanSeenAt = Date.now();
     const result = await this.handle(userId, parsed);
     if (result) this.send(ws, { type: "error", seq: ++this.seq, id: parsed.id, code: result });
@@ -574,7 +651,8 @@ export class RoomDO extends DurableObject<Env> {
     const member = room.members[userId]!;
     const isHost = room.hostId === userId;
     // The table's creator (host) and site admins sitting at the table manage players and bots.
-    const canManage = isHost || member.user.badges.admin;
+    const siteAdmin = await this.isSiteAdmin(member);
+    const canManage = isHost || siteAdmin;
     if (isVoiceMessage(msg)) return this.voice.handle(userId, msg);
     switch (msg.type) {
       case "ping": {
@@ -582,16 +660,24 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "sync": {
+        await this.loadBlocks();
         for (const ws of this.ctx.getWebSockets(userId)) this.sendHello(ws, userId);
         return null;
       }
       case "chat.send": {
         if (!room.settings.chatEnabled) return "chat_disabled";
         if (member.muted) return "muted";
-        // Platform-wide mute set by staff in the admin panel.
-        if ((await chatMutedUntil(this.env.DB, userId)) > Date.now()) return "muted";
+        // The limiter runs before any D1 read, so a flood cannot turn into database load.
         if (this.chatLimiter.isLimited(userId)) return "rate_limited";
         this.chatLimiter.hit(userId);
+        // Platform-wide mute set by staff, and a suspension that happened while the socket was open.
+        const standing = await chatStanding(this.env.DB, userId);
+        if (!standing.active) {
+          this.closeSockets(userId, WS_CLOSE.unauthorized, "account not active");
+          return "forbidden";
+        }
+        if (standing.mutedUntil > Date.now()) return "muted";
+        await this.loadBlocks();
         const message: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user: member.user, text: msg.text };
         this.pushChat(message);
         await this.save({ chat: true });
@@ -650,7 +736,7 @@ export class RoomDO extends DurableObject<Env> {
         // Removing a player from a running match forfeits their seat (last place, rated). A host
         // could use that to hand an opponent a loss, so during a match only site admins
         // (moderation) may remove players.
-        if (room.phase === "playing" && !member.user.badges.admin) return "invalid_state";
+        if (room.phase === "playing" && !siteAdmin) return "invalid_state";
         const target = room.members[msg.userId];
         if (!target) return "invalid_target";
         if (target.user.badges.admin) return "forbidden";
@@ -682,6 +768,8 @@ export class RoomDO extends DurableObject<Env> {
         if (!isHost) return "forbidden";
         if (room.phase !== "waiting") return "invalid_state";
         const next = { ...room.settings, ...msg.settings } as RoomSettings;
+        // Changed terms need everyone's consent again: nobody stays "ready" for different rules.
+        for (const s of room.seats) s.ready = false;
         if (msg.settings.gameConfig) {
           const parsed = this.engine().configSchema.safeParse(msg.settings.gameConfig);
           if (!parsed.success) return "validation_failed";
@@ -971,11 +1059,15 @@ export class RoomDO extends DurableObject<Env> {
 
   private async recordFinishedMatch(room: RoomData, game: GameData): Promise<void> {
     const engine = this.engine();
-    const outcome = engine.outcome(game.state);
-    const placements = forfeitAwarePlacements(
-      room.seats.map((s) => s.forfeited),
-      room.seats.map((_, i) => outcome.placements[i]!),
-    );
+    const forced = game.forcedResult ?? null;
+    const outcome = forced ? { placements: forced.placements, scores: room.seats.map(() => 0) } : engine.outcome(game.state);
+    const placements = forced
+      ? forced.placements
+      : forfeitAwarePlacements(
+          room.seats.map((s) => s.forfeited),
+          room.seats.map((_, i) => outcome.placements[i]!),
+          room.seats.map((s) => s.forfeitedAt ?? null),
+        );
     const participants = room.seats.map((s, i) => ({
       seat: i,
       userId: s.kind === "human" ? (s.userId ?? null) : null,
@@ -1048,6 +1140,20 @@ export class RoomDO extends DurableObject<Env> {
     await this.closeRoom("match_finished");
   }
 
+  /**
+   * Every human left a running match. Humans are placed by leave order (whoever stayed longest
+   * ranks highest, the first to leave last); bots come after them and never affect ratings.
+   */
+  private async finishForfeitedByAll(game: GameData): Promise<void> {
+    const room = this.room!;
+    const humans = room.seats.filter((s) => s.kind === "human").sort((a, b) => (b.forfeitedAt ?? 0) - (a.forfeitedAt ?? 0));
+    const placements = room.seats.map(() => humans.length + 1);
+    humans.forEach((s, i) => (placements[s.seat] = i + 1));
+    game.forcedResult = { placements };
+    await this.save({ room: true, chat: true, game: true });
+    await this.finishMatch();
+  }
+
   private async removeMember(userId: string, reason: string): Promise<void> {
     const room = this.room!;
     const member = room.members[userId];
@@ -1061,6 +1167,7 @@ export class RoomDO extends DurableObject<Env> {
       if (room.phase === "playing") {
         // Leaving a running match forfeits: a bot finishes the seat; the result counts as last place.
         seat.forfeited = true;
+        seat.forfeitedAt = now;
         seat.botControlled = true;
         seat.connected = false;
         member.seat = null;
@@ -1070,7 +1177,7 @@ export class RoomDO extends DurableObject<Env> {
       }
     }
     if (room.phase !== "playing" || member.spectator) delete room.members[userId];
-    else room.members[userId] = { ...member, seat: null };
+    else room.members[userId] = { ...member, seat: null, departed: true };
     for (const ws of this.ctx.getWebSockets(userId)) {
       try {
         ws.close(reason === "kicked" ? WS_CLOSE.kicked : WS_CLOSE.normal, reason);
@@ -1084,6 +1191,13 @@ export class RoomDO extends DurableObject<Env> {
 
     const humansLeft = room.seats.filter((s) => s.kind === "human" && !s.forfeited).length + Object.values(room.members).filter((m) => m.spectator).length;
     if (humansLeft === 0) {
+      // Every player left a running match: record it (leave order decides) instead of voiding it,
+      // so walking away after a forfeit can never erase the forfeit.
+      if (room.phase === "playing" && this.game && room.seats.some((s) => s.kind === "human" && s.forfeited)) {
+        // A result being recorded right now closes the room itself when it is done.
+        if (!this.finishing) await this.finishForfeitedByAll(this.game);
+        return;
+      }
       await this.closeRoom("empty");
       return;
     }
@@ -1144,7 +1258,7 @@ export class RoomDO extends DurableObject<Env> {
     if (this.game?.botChatAt && room.phase === "playing") times.push(this.game.botChatAt);
     if (room.phase === "playing") times.push(room.lastHumanSeenAt + ABANDON_AFTER_MS);
     // A finished game whose result is not recorded yet (restart, D1 failure) is recorded by the alarm.
-    if (this.game && room.phase === "playing" && this.engine().isOver(this.game.state)) times.push(this.game.finalizeRetryAt ?? Date.now());
+    if (this.game && room.phase === "playing" && (this.game.forcedResult || this.engine().isOver(this.game.state))) times.push(this.game.finalizeRetryAt ?? Date.now());
     const voiceTick = this.voice.nextTick();
     if (voiceTick !== null) times.push(voiceTick);
     if (!times.length) {
@@ -1162,7 +1276,7 @@ export class RoomDO extends DurableObject<Env> {
     let changed = false;
     if (room.phase === "playing") {
       const anyoneConnected = room.seats.some((s) => s.kind === "human" && s.connected);
-      if (!anyoneConnected && now - room.lastHumanSeenAt >= ABANDON_AFTER_MS) {
+      if (!anyoneConnected && !this.game?.forcedResult && now - room.lastHumanSeenAt >= ABANDON_AFTER_MS) {
         await this.closeRoom("abandoned");
         return;
       }
@@ -1186,7 +1300,7 @@ export class RoomDO extends DurableObject<Env> {
     }
     if (game && room.phase === "playing") {
       const engine = this.engine();
-      if (engine.isOver(game.state)) {
+      if (game.forcedResult || engine.isOver(game.state)) {
         // The final position is saved but its result is not recorded yet (restart or D1 failure).
         if ((game.finalizeRetryAt ?? 0) <= now) await this.finishMatch();
         else await this.scheduleAlarm();
@@ -1285,7 +1399,7 @@ export class RoomDO extends DurableObject<Env> {
         ...(this.voice.configured ? { voice: this.voiceRights.get(userId) ?? { manageRoom: false, mute: false, remove: false } } : {}),
       },
       room: this.buildSnapshot(),
-      chat: this.chat.slice(-LIMITS.chat.restoreOnReconnect),
+      chat: this.chat.filter((m) => !this.hiddenFrom(m, userId)).slice(-LIMITS.chat.restoreOnReconnect),
       game: this.gameFrame(userId),
       voice: this.voice.state(),
     });
@@ -1319,7 +1433,17 @@ export class RoomDO extends DurableObject<Env> {
   private pushChat(message: ChatMessage): void {
     this.chat.push(message);
     if (this.chat.length > LIMITS.chat.historySize) this.chat.splice(0, this.chat.length - LIMITS.chat.historySize);
-    for (const ws of this.ctx.getWebSockets()) this.send(ws, { type: "chat", seq: ++this.seq, message });
+    for (const ws of this.ctx.getWebSockets()) {
+      const { userId } = ws.deserializeAttachment() as { userId: string };
+      if (this.hiddenFrom(message, userId)) continue;
+      this.send(ws, { type: "chat", seq: ++this.seq, message });
+    }
+  }
+
+  /** Blocks apply to table chat too: neither side sees the other's messages. */
+  private hiddenFrom(message: ChatMessage, userId: string): boolean {
+    const sender = message.kind === "user" ? message.user?.id : undefined;
+    return Boolean(sender && sender !== userId && this.blockPairs?.has(`${sender}|${userId}`));
   }
 
   /**

@@ -14,6 +14,7 @@ import {
   type NotificationDto,
   type PresenceStatus,
   type ServerLobbyMessage,
+  utf8ByteLength,
 } from "@croco/shared";
 import { all, one } from "../db";
 import { loadConfig, type Env } from "../env";
@@ -38,6 +39,9 @@ export interface PresenceEntry {
   roomId: string | null;
   gameType: string | null;
 }
+
+const MAX_TICKETS_PER_USER = 5;
+const MAX_TICKETS = 5000;
 
 export class LobbyDO extends DurableObject<Env> {
   private activity = new Map<string, Activity>();
@@ -65,15 +69,30 @@ export class LobbyDO extends DurableObject<Env> {
     return statuses.includes("online") ? "online" : "away";
   }
 
-  async issueTicket(userId: string): Promise<{ ticket: string; expiresIn: number }> {
+  async issueTicket(userId: string): Promise<{ ticket: string; expiresIn: number } | null> {
     const now = Date.now();
     // Tickets are persisted so that they survive eviction between issue and connect.
     const stored = (await this.ctx.storage.get<Record<string, { userId: string; exp: number }>>("tickets")) ?? {};
     for (const [h, t] of Object.entries(stored)) if (t.exp <= now) delete stored[h];
+    // Bound outstanding tickets per user (and in all) so the map cannot be inflated.
+    const mine = Object.entries(stored).filter(([, t]) => t.userId === userId);
+    if (mine.length >= MAX_TICKETS_PER_USER) delete stored[mine[0]![0]];
+    if (Object.keys(stored).length >= MAX_TICKETS) return null;
     const ticket = randomToken(32);
     stored[await sha256Hex(ticket)] = { userId, exp: now + LIMITS.ws.ticketTtlMs };
     await this.ctx.storage.put("tickets", stored);
     return { ticket, expiresIn: LIMITS.ws.ticketTtlMs };
+  }
+
+  /** Closes a user's sockets (suspension, revoked sessions, deleted account). */
+  async disconnectUser(userId: string, code: number = WS_CLOSE.unauthorized, reason = "session ended"): Promise<void> {
+    for (const ws of this.sockets(userId)) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        /* already closed */
+      }
+    }
   }
 
   async push(userId: string, notification: NotificationDto): Promise<void> {
@@ -153,7 +172,7 @@ export class LobbyDO extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== "string" || message.length > LIMITS.ws.lobbyMaxFrameBytes) return ws.close(WS_CLOSE.policy, "invalid frame");
+    if (typeof message !== "string" || utf8ByteLength(message) > LIMITS.ws.lobbyMaxFrameBytes) return ws.close(WS_CLOSE.policy, "invalid frame");
     let bucket = this.buckets.get(ws);
     if (!bucket) {
       bucket = new TokenBucket(6, 0.1);
