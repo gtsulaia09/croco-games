@@ -95,9 +95,13 @@ jobs:
           mkdir -p backup-out
           if [ -n "$AGE_RECIPIENT" ]; then
             case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::BACKUP_AGE_RECIPIENT must be an age public key (age1...)."; exit 1 ;; esac
-            sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq age >/dev/null
+            # age 1.4.0 from its GitHub release, checked against the published SHA-256. (Ubuntu's
+            # package is too old for post-quantum "age1pq1..." keys, the default since age 1.3.)
+            curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+            echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
+            tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
             OUT="croco-d1-${TARGET_ENV}-${STAMP}.sql.gz.age"
-            gzip -9 -c backup-raw.sql | age --encrypt --recipient "$AGE_RECIPIENT" --output "backup-out/$OUT"
+            gzip -9 -c backup-raw.sql | "$RUNNER_TEMP/age/age" --encrypt --recipient "$AGE_RECIPIENT" --output "backup-out/$OUT"
             rm -f backup-raw.sql
             exit 0
           fi
