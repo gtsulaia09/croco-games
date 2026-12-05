@@ -1344,6 +1344,98 @@ html[lang="ka"] .parlor-title {
   color: var(--color-gold);
 }
 
+/* In-app confirm dialog (ConfirmDialog) */
+.confirm-message {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-2);
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.confirm-actions > button {
+  justify-content: center;
+  min-height: 42px;
+}
+
+@media (min-width: 640px) {
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .confirm-actions > button {
+    min-width: 120px;
+  }
+}
+
+/* Rooms page: the call to action to create a room or join one with a code */
+.rooms-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 45%, var(--color-line-strong));
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-panel);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 60%),
+    var(--color-surface);
+}
+
+.rooms-cta-text h2 {
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.6vw + 10px, 22px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.rooms-cta-text p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-2);
+}
+
+.rooms-cta-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.rooms-cta-actions > .btn-lg {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.rooms-cta-create {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 8px 22px -8px color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+
+@media (min-width: 560px) {
+  .rooms-cta-actions {
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+}
+
+@media (min-width: 900px) {
+  .rooms-cta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 18px 22px;
+  }
+
+  .rooms-cta-actions > .btn-lg {
+    min-width: 180px;
+  }
+}
+
 /* Divided Ledger Mode Rows (zero nested floating boxes) */
 .lobby-modes {
   display: grid;

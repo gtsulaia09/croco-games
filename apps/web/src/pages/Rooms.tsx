@@ -94,17 +94,27 @@ function RoomBrowser({ game }: { game: GameType }) {
           <p className="doc-head-sub">{t(`games.${game}.desc`)}</p>
         </div>
         <div className="doc-head-actions">
-          <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("rooms.joinWithCode")} title={t("rooms.joinWithCode")}>
-            <KeyRound size={14} /> <span className="hidden sm:inline">{t("rooms.joinWithCode")}</span>
-          </button>
           <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
             <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
           </button>
-          <button className="btn-primary btn-sm" onClick={() => setCreating(true)}>
-            <Plus size={14} /> {t("rooms.create")}
-          </button>
         </div>
       </header>
+
+      {/* The two ways to start: a clear, large call to action on every screen size */}
+      <section className="rooms-cta" aria-label={t("rooms.ctaTitle")}>
+        <div className="rooms-cta-text">
+          <h2>{t("rooms.ctaTitle")}</h2>
+          <p>{t("rooms.ctaText")}</p>
+        </div>
+        <div className="rooms-cta-actions">
+          <button className="btn-primary btn-lg rooms-cta-create" onClick={() => setCreating(true)}>
+            <Plus size={18} strokeWidth={2.6} /> {t("rooms.create")}
+          </button>
+          <button className="btn-secondary btn-lg" onClick={() => setInviteOpen(true)}>
+            <KeyRound size={16} /> {t("rooms.joinWithCode")}
+          </button>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid grid-cols-1 gap-3.5 min-w-0">

@@ -46,6 +46,8 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       // opponent's Party Davi offer (refusing would lose the match).
       if (await clickFirst(page.getByRole("button", { name: "Red", exact: true }))) return;
       if (await clickFirst(page.getByRole("button", { name: "Accept", exact: true }))) return;
+      // After taking a trick with 31+ points: keep playing instead of calling var.
+      if (await clickFirst(page.getByRole("button", { name: "Continue", exact: true }))) return;
       const lead = page.getByRole("button", { name: "Lead", exact: true });
       if (await lead.isVisible()) {
         await clickFirst(hand(page).locator("button.pcard"));
@@ -111,10 +113,11 @@ test.describe("practice mode", () => {
 
   for (const game of GAMES) {
     test(`plays ${game} against bots`, async ({ guarded: page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(game === "durak" ? 240_000 : 90_000);
       await page.goto(`./#/practice/${game}`);
       await expect(page.getByText("Practice mode: runs entirely in your browser")).toBeVisible();
-      if (game === "joker") {
+      // Joker and Bura open on the table-rules screen first.
+      if (game === "joker" || game === "bura3" || game === "bura5") {
         const start = page.getByRole("button", { name: "Start game" });
         await expect(start).toBeVisible();
         await start.click();
@@ -123,7 +126,8 @@ test.describe("practice mode", () => {
       const finished = page.getByText(/Match finished|You are out of chips/).first();
       let turns = 0;
       for (let guard = 0; turns < HUMAN_TURNS && guard < 60; guard++) {
-        await expect(yourTurn.or(finished)).toBeVisible({ timeout: 20_000 });
+        // A Duraka battle between two bots (attack, covers, throw-ins) can take a while to animate.
+        await expect(yourTurn.or(finished)).toBeVisible({ timeout: game === "durak" ? 60_000 : 20_000 });
         if (await finished.isVisible()) break;
         await step(page, game);
         // Our input either ends the turn or (multi-step turns) keeps it; give the UI a moment.
@@ -146,7 +150,8 @@ test.describe("practice mode", () => {
 test.describe("offline (PWA)", () => {
   test("practice keeps working offline after one visit", async ({ guarded: page, context }) => {
     await page.addInitScript(() => localStorage.setItem("croco.locale", "en"));
-    await page.goto("./#/practice/bura3");
+    // A game without a table-rules screen, so the table is live right after each load.
+    await page.goto("./#/practice/phurti");
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     // Second visit runs through the now-controlling service worker and fills its cache.
     await page.reload();

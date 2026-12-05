@@ -201,14 +201,17 @@
   letter-spacing: 0.02em;
 }
 
+/* Suit badge: a small white card face with the classic deck's ink (black spades and clubs, red
+   hearts and diamonds), readable on every felt and in the dark HUD. */
 .suit-chip {
   display: inline-grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border-radius: 5px;
-  background-color: #faf7f0;
-  color: #141418;
+  background-color: #ffffff;
+  color: #16161a;
+  box-shadow: 0 0 0 1px rgba(12, 12, 14, 0.35);
 }
 
 .suit-chip.suit-chip-trump {
@@ -220,20 +223,15 @@
     0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-.suit-chip[data-suit="C"] {
-  color: #7dcfab;
-}
-
+.suit-chip[data-suit="C"],
 .suit-chip[data-suit="S"] {
-  color: #e8e6e0;
+  color: #16161a;
 }
 
-.suit-chip[data-suit="D"] {
-  color: #e07a45;
-}
-
+.suit-chip[data-suit="H"],
+.suit-chip[data-suit="D"],
 .suit-chip[data-red="true"] {
-  color: #c82838;
+  color: #c8202c;
 }
 
 .phud-actions {
