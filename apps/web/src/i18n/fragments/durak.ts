@@ -9,11 +9,11 @@ export const durak: FragmentPair = {
     games: {
       durak: {
         name: "Duraka",
-        desc: "Russian Durak: attack, cover with higher cards or trumps, throw in and transfer — the last player holding cards is the durak.",
+        desc: "Attack and defend — the last player holding cards is the durak.",
         tag: "2–6 players · 36 cards",
       },
     },
-    lobby: { durakCombined: "Throw-in + transfer", durakClassic: "Classic · 6 cards" },
+    lobby: { durakCombined: "Throw-in + transfer", durakClassic: "Classic" },
     gx: {
       durak: {
         opt: { variant: "Rules" },
@@ -119,11 +119,11 @@ export const durak: FragmentPair = {
     games: {
       durak: {
         name: "დურაკა",
-        desc: "რუსული დურაკა: შეუტიე, გადაფარე უფროსი კარტით ან კოზირით, მიუმატე და გადააწოდე — ვისაც ბოლოს დარჩება კარტი, ის არის დურაკა.",
+        desc: "შეუტიე და მოიგერიე — ვისაც ბოლოს დარჩება კარტი, ის არის დურაკა.",
         tag: "2–6 მოთამაშე · 36 კარტი",
       },
     },
-    lobby: { durakCombined: "მიმატებით + გადაწოდებით", durakClassic: "კლასიკური · 6 კარტი" },
+    lobby: { durakCombined: "მიმატებით + გადაწოდებით", durakClassic: "კლასიკური" },
     gx: {
       durak: {
         opt: { variant: "წესები" },

@@ -9,11 +9,11 @@ export const uno: FragmentPair = {
     games: {
       uno: {
         name: "Uno",
-        desc: "Match the colour, number or symbol of the top card, hit the next player with Skip, Reverse and Draw cards — and call “uno!” when one card is left.",
+        desc: "Match the colour or number — call “uno!” on your last card.",
         tag: "2–10 players · 108 cards",
       },
     },
-    lobby: { unoClassic: "Classic · to 500", unoTeams: "Two against two", unoElimination: "Elimination" },
+    lobby: { unoClassic: "Classic", unoTeams: "Two against two", unoElimination: "Elimination" },
     gx: {
       uno: {
         opt: { mode: "Mode", target: "Points", specialWild: "Newer wild card", customWild: "Customizable wild cards", customCount: "Customizable cards used" },
@@ -112,11 +112,11 @@ export const uno: FragmentPair = {
     games: {
       uno: {
         name: "უნო",
-        desc: "ჩამოდი ზედა კარტის ფერით, ციფრით ან ნიშნით, შემდეგ მოთამაშეს გამოტოვება, შემობრუნება და აღება დაახვედრე — ბოლო კარტზე კი თქვი „უნო!“.",
+        desc: "დაამთხვიე ფერი ან ციფრი — ბოლო კარტზე თქვი „უნო!“.",
         tag: "2–10 მოთამაშე · 108 კარტი",
       },
     },
-    lobby: { unoClassic: "კლასიკური · 500-მდე", unoTeams: "ორი ორის წინააღმდეგ", unoElimination: "გავარდნით" },
+    lobby: { unoClassic: "კლასიკური", unoTeams: "ორი ორის წინააღმდეგ", unoElimination: "გავარდნით" },
     gx: {
       uno: {
         opt: { mode: "რეჟიმი", target: "ქულები", specialWild: "ახალი ჯოკერი", customWild: "თავისუფალი ჯოკერები", customCount: "თავისუფალი ჯოკერების რაოდენობა" },

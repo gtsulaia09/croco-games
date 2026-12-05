@@ -1353,14 +1353,15 @@ html[lang="ka"] .parlor-title {
   border-top: 1px solid var(--color-line);
 }
 
+/* Name on the left, actions pinned right and centred: the same position on every card and width */
 .lobby-mode {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
+  gap: 10px;
   min-width: 0;
-  padding: 9px 0 2px;
+  min-height: 48px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -1369,8 +1370,21 @@ html[lang="ka"] .parlor-title {
   padding-bottom: 0;
 }
 
-.lobby-mode + .lobby-mode {
-  padding-top: 9px;
+.lobby-mode-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.lobby-mode-actions > a {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Main action keeps one width, so buttons line up across rows and cards */
+.lobby-mode-actions > .btn-primary {
+  min-width: 96px;
 }
 
 .lobby-mode-name {
@@ -1378,6 +1392,7 @@ html[lang="ka"] .parlor-title {
   font-weight: 700;
   color: var(--color-text);
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .lobby-mode-note {

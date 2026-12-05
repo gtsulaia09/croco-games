@@ -52,7 +52,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
       description: t("games.japanese_joker.desc"),
       art: <JapaneseJokerArt />,
       leader: leaders["japanese_joker"],
-      modes: [{ label: t("lobby.jjTarget"), note: t("lobby.jjTable"), playTo: online ? "/games/japanese_joker" : undefined, practiceTo: "/practice/japanese_joker" }],
+      modes: [{ label: t("lobby.jjTarget"), playTo: online ? "/games/japanese_joker" : undefined, practiceTo: "/practice/japanese_joker" }],
     },
     {
       id: "bura",
@@ -79,7 +79,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
       leader: leaders["phurti"],
       modes: [
         { label: t("lobby.phurtiDuel"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti" },
-        { label: t("lobby.phurtiTeams"), note: t("lobby.phurtiTeamsNote"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti?players=4" },
+        { label: t("lobby.phurtiTeams"), playTo: online ? "/games/phurti" : undefined, practiceTo: "/practice/phurti?players=4" },
       ],
     },
     {
@@ -107,7 +107,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
       leader: leaders["uno"],
       modes: [
         { label: t("lobby.unoClassic"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno" },
-        { label: t("lobby.unoTeams"), note: t("gx.uno.values.teams"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno?mode=teams" },
+        { label: t("lobby.unoTeams"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno?mode=teams" },
         { label: t("lobby.unoElimination"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno?mode=elimination" },
       ],
     },
@@ -145,7 +145,11 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
       description: t("games.backgammon.desc"),
       art: <BackgammonArt />,
       leader: leaders["backgammon"],
-      modes: [{ label: t("lobby.nardiModes"), playTo: online ? "/games/backgammon" : undefined, practiceTo: "/practice/backgammon" }],
+      modes: (["georgian", "international", "long"] as const).map((v) => ({
+        label: t(`gx.backgammon.values.${v}`),
+        playTo: online ? "/games/backgammon" : undefined,
+        practiceTo: v === "georgian" ? "/practice/backgammon" : `/practice/backgammon?variant=${v}`,
+      })),
     },
   ];
 

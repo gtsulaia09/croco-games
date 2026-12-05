@@ -10,11 +10,11 @@ export const bura5: FragmentPair = {
     games: {
       bura5: {
         name: "Bura (5 Cards)",
-        desc: "Five-card Bura one against one or two against two: call the colour, beat card for card, declare var at 61, show malutka or bura.",
+        desc: "Bura with five cards, 1 v 1 or 2 v 2.",
         tag: "1 v 1 · 2 v 2 · 61 points",
       },
     },
-    lobby: { bura5Mode: "Five cards · 1 v 1 · 2 v 2" },
+    lobby: { bura5Mode: "Five cards" },
     errors: {
       card_not_in_hand: "That card is not in your hand.",
       invalid_lead: "That lead is not allowed: play cards of one suit.",
@@ -105,10 +105,6 @@ export const bura5: FragmentPair = {
         targetHint: "A won hand scores 1 point, or 2–6 when a stake is called. The match ends at this score, so a low number can finish on the first hand.",
         players: "Table",
         modes: { duel: "One against one", teams: "Two against two" },
-        modeHints: {
-          duel: "You against one opponent.",
-          teams: "Partners sit opposite. Score, var and davi belong to the team.",
-        },
         heads: {
           length: "Match length",
           color: "Who leads",
@@ -134,11 +130,11 @@ export const bura5: FragmentPair = {
     games: {
       bura5: {
         name: "ბურა (5 კარტი)",
-        desc: "ხუთკარტიანი ბურა ერთი ერთზე ან ორი ორზე: გამოიცანი ფერი, გაჭერი კარტი კარტზე, 61 ქულით გამოაცხადე ვარ, აჩვენე მალუტკა ან ბურა.",
+        desc: "ბურა ხუთი კარტით, ერთი ერთზე ან ორი ორზე.",
         tag: "1x1 · 2x2 · 61 ქულა",
       },
     },
-    lobby: { bura5Mode: "ხუთკარტიანი · 1 × 1 · 2 × 2" },
+    lobby: { bura5Mode: "ხუთკარტიანი" },
     errors: {
       card_not_in_hand: "ეს კარტი შენს ხელში არ არის.",
       invalid_lead: "ასეთი სვლა არ შეიძლება: ჩამოდი ერთი მასტის კარტებით.",
@@ -229,10 +225,6 @@ export const bura5: FragmentPair = {
         targetHint: "მოგებული ხელი 1 ქულაა, დავის შემთხვევაში კი 2–6. მატჩი ამ ქულაზე მთავრდება, ამიტომ მცირე რიცხვი პირველ ხელშივე შეიძლება დამთავრდეს.",
         players: "მაგიდა",
         modes: { duel: "ერთი ერთზე", teams: "ორი ორზე" },
-        modeHints: {
-          duel: "შენ ერთი მეტოქის წინააღმდეგ.",
-          teams: "პარტნიორები პირისპირ სხედან. ქულა, ვარი და დავი გუნდისაა.",
-        },
         heads: {
           length: "მატჩის სიგრძე",
           color: "ვინ იწყებს",

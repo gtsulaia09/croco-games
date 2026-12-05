@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import type { Color } from "@croco/game-engine/games/uno";
 import { useT } from "../i18n";
 import { PlayingCard, type CardSize } from "./cards";
+import "./unoCards.css";
 
 // Card ids are parsed here without the engine module, so the lobby art never pulls the rules
 // (and zod) into its chunk. Same format as the engine: "R7-2", "GS-1", "W4-3", "WS-1" …
@@ -12,21 +13,21 @@ const valueOf = (card: string): string => {
 };
 
 /**
- * Erti card faces, drawn in the platform's own idiom: the ivory card stock of every table, a flat
- * mineral-toned colour plate inside a hairline frame, the salon's diamond emblem in the middle and
- * large Fraunces indices in the corners (readable in an overlapping fan). Wild cards use the ink
- * plate of the card back with a diamond quartered in the four colours.
+ * Uno card faces in the familiar shedding-card look: bright flat colour fields inside a white
+ * border, a big white tilted badge in the middle carrying a heavy outlined numeral, small white
+ * outlined indices in the corners, and black wild cards with a badge split into the four colours.
  */
 
-/** Plate colours: the platform's vermilion, brass, emerald and a matching cobalt. */
+/** Field colours (bright, flat) and a darker ink for outlines/shadows. */
 export const UNO_HUES: Record<Color, { plate: string; ink: string }> = {
-  R: { plate: "#c2463d", ink: "#8c2a23" },
-  Y: { plate: "#d29e3a", ink: "#8a6116" },
-  G: { plate: "#2e9466", ink: "#1c6043" },
-  B: { plate: "#2f6aa8", ink: "#1d4672" },
+  R: { plate: "#e3262e", ink: "#8f1219" },
+  Y: { plate: "#f5c518", ink: "#9a7600" },
+  G: { plate: "#3aa548", ink: "#1d6b29" },
+  B: { plate: "#1f6fd1", ink: "#0f3f80" },
 };
-const WILD_PLATE = "#141418";
-const IVORY = "#faf7f0";
+const WILD_PLATE = "#121214";
+const WHITE = "#ffffff";
+const OUTLINE = "#121214";
 
 /** Index text for the corners and the centre. */
 function glyphText(v: string): string {
@@ -36,78 +37,106 @@ function glyphText(v: string): string {
 }
 
 /** Symbol cards: Skip, Reverse, Swap Hands, Shuffle Hands, Customizable (drawn, never typed). */
-function Symbol({ v, color, size }: { v: string; color: string; size: number }) {
+function Symbol({ v, color, size, outline }: { v: string; color: string; size: number; outline?: string }) {
   const s = size;
-  switch (v) {
-    case "S":
-      return (
-        <g fill="none" stroke={color} strokeWidth={s * 0.14} strokeLinecap="round">
-          <circle r={s * 0.42} />
-          <path d={`M${-s * 0.29} ${s * 0.29}L${s * 0.29} ${-s * 0.29}`} />
-        </g>
-      );
-    case "R":
-      return (
-        <g fill={color}>
-          <path d={`M${-s * 0.46} ${-s * 0.08}L${-s * 0.1} ${-s * 0.42}L${-s * 0.1} ${-s * 0.22}L${s * 0.36} ${-s * 0.22}L${s * 0.36} ${s * 0.06}L${-s * 0.1} ${s * 0.06}L${-s * 0.1} ${s * 0.26}Z`} />
-          <path d={`M${s * 0.46} ${s * 0.08}L${s * 0.1} ${s * 0.42}L${s * 0.1} ${s * 0.22}L${-s * 0.36} ${s * 0.22}L${-s * 0.36} ${-s * 0.06}L${s * 0.1} ${-s * 0.06}L${s * 0.1} ${-s * 0.26}Z`} opacity="0.78" />
-        </g>
-      );
-    case "WS":
-      return (
-        <g fill="none" stroke={color} strokeWidth={s * 0.11} strokeLinecap="round" strokeLinejoin="round">
-          <path d={`M${-s * 0.4} ${-s * 0.16}H${s * 0.36}M${s * 0.18} ${-s * 0.34}L${s * 0.38} ${-s * 0.16}L${s * 0.18} ${s * 0.02}`} />
-          <path d={`M${s * 0.4} ${s * 0.2}H${-s * 0.36}M${-s * 0.18} ${s * 0.02}L${-s * 0.38} ${s * 0.2}L${-s * 0.18} ${s * 0.38}`} />
-        </g>
-      );
-    case "WH":
-      return (
-        <g fill="none" stroke={color} strokeWidth={s * 0.11} strokeLinecap="round" strokeLinejoin="round">
-          <path d={`M${-s * 0.42} ${-s * 0.24}C${-s * 0.05} ${-s * 0.24} ${s * 0.05} ${s * 0.24} ${s * 0.4} ${s * 0.24}M${s * 0.24} ${s * 0.08}L${s * 0.42} ${s * 0.24}L${s * 0.24} ${s * 0.4}`} />
-          <path d={`M${-s * 0.42} ${s * 0.24}C${-s * 0.05} ${s * 0.24} ${s * 0.05} ${-s * 0.24} ${s * 0.4} ${-s * 0.24}M${s * 0.24} ${-s * 0.4}L${s * 0.42} ${-s * 0.24}L${s * 0.24} ${-s * 0.08}`} />
-        </g>
-      );
-    case "WC":
-      return <path fill={color} d={`M0 ${-s * 0.44}L${s * 0.12} ${-s * 0.12}L${s * 0.44} 0L${s * 0.12} ${s * 0.12}L0 ${s * 0.44}L${-s * 0.12} ${s * 0.12}L${-s * 0.44} 0L${-s * 0.12} ${-s * 0.12}Z`} />;
-    default:
-      return null;
-  }
-}
-
-const SYMBOLS = new Set(["S", "R", "WS", "WH", "WC"]);
-
-/** The diamond quartered in the four colours (wild cards). */
-function QuarteredDiamond({ r }: { r: number }) {
+  const shape = (() => {
+    switch (v) {
+      case "S":
+        return (
+          <g fill="none" strokeLinecap="round">
+            <circle r={s * 0.38} />
+            <path d={`M${-s * 0.26} ${s * 0.26}L${s * 0.26} ${-s * 0.26}`} />
+          </g>
+        );
+      case "R":
+        // Two bent arrows pointing opposite ways, kept apart so each reads on its own
+        return (
+          <g strokeLinejoin="round" transform="rotate(-20)">
+            <path d={`M${-0.42 * s} ${-0.05 * s}L${-0.42 * s} ${-0.31 * s}L${0.1 * s} ${-0.31 * s}L${0.1 * s} ${-0.42 * s}L${0.45 * s} ${-0.225 * s}L${0.1 * s} ${-0.03 * s}L${0.1 * s} ${-0.14 * s}L${-0.25 * s} ${-0.14 * s}L${-0.25 * s} ${-0.05 * s}Z`} />
+            <path d={`M${0.42 * s} ${0.05 * s}L${0.42 * s} ${0.31 * s}L${-0.1 * s} ${0.31 * s}L${-0.1 * s} ${0.42 * s}L${-0.45 * s} ${0.225 * s}L${-0.1 * s} ${0.03 * s}L${-0.1 * s} ${0.14 * s}L${0.25 * s} ${0.14 * s}L${0.25 * s} ${0.05 * s}Z`} />
+          </g>
+        );
+      case "WS":
+        return (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={`M${-s * 0.4} ${-s * 0.16}H${s * 0.36}M${s * 0.18} ${-s * 0.34}L${s * 0.38} ${-s * 0.16}L${s * 0.18} ${s * 0.02}`} />
+            <path d={`M${s * 0.4} ${s * 0.2}H${-s * 0.36}M${-s * 0.18} ${s * 0.02}L${-s * 0.38} ${s * 0.2}L${-s * 0.18} ${s * 0.38}`} />
+          </g>
+        );
+      case "WH":
+        return (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={`M${-s * 0.42} ${-s * 0.24}C${-s * 0.05} ${-s * 0.24} ${s * 0.05} ${s * 0.24} ${s * 0.4} ${s * 0.24}M${s * 0.24} ${s * 0.08}L${s * 0.42} ${s * 0.24}L${s * 0.24} ${s * 0.4}`} />
+            <path d={`M${-s * 0.42} ${s * 0.24}C${-s * 0.05} ${s * 0.24} ${s * 0.05} ${-s * 0.24} ${s * 0.4} ${-s * 0.24}M${s * 0.24} ${-s * 0.4}L${s * 0.42} ${-s * 0.24}L${s * 0.24} ${-s * 0.08}`} />
+          </g>
+        );
+      case "WC":
+        return <path strokeLinejoin="round" d={`M0 ${-s * 0.44}L${s * 0.12} ${-s * 0.12}L${s * 0.44} 0L${s * 0.12} ${s * 0.12}L0 ${s * 0.44}L${-s * 0.12} ${s * 0.12}L${-s * 0.44} 0L${-s * 0.12} ${-s * 0.12}Z`} />;
+      default:
+        return null;
+    }
+  })();
+  const filled = v === "R" || v === "WC";
+  const line = s * (v === "S" ? 0.13 : 0.11);
   return (
     <g>
-      <path d={`M0 ${-r}L${r * 0.78} 0H0Z`} fill={UNO_HUES.R.plate} />
-      <path d={`M${r * 0.78} 0L0 ${r}V0Z`} fill={UNO_HUES.Y.plate} />
-      <path d={`M0 ${r}L${-r * 0.78} 0H0Z`} fill={UNO_HUES.G.plate} />
-      <path d={`M${-r * 0.78} 0L0 ${-r}V0Z`} fill={UNO_HUES.B.plate} />
-      <path d={`M0 ${-r}L${r * 0.78} 0L0 ${r}L${-r * 0.78} 0Z`} fill="none" stroke={IVORY} strokeWidth="1.6" />
+      {outline && (
+        <g fill={filled ? outline : "none"} stroke={outline} strokeWidth={filled ? s * 0.1 : line + s * 0.1}>
+          {shape}
+        </g>
+      )}
+      <g fill={filled ? color : "none"} stroke={filled ? "none" : color} strokeWidth={line}>
+        {shape}
+      </g>
     </g>
   );
 }
 
-/** Corner index: value (or symbol) in ivory on the plate. */
-function Corner({ v, wild }: { v: string; wild: boolean }) {
+const SYMBOLS = new Set(["S", "R", "WS", "WH", "WC"]);
+
+/** The centre badge: a rounded rhombus tilted like a dealt card. */
+const BADGE = "M0 -46C4 -46 6 -44 8.5 -40.5L30.5 -6C33 -2.5 33 2.5 30.5 6L8.5 40.5C6 44 4 46 0 46C-4 46 -6 44 -8.5 40.5L-30.5 6C-33 2.5 -33 -2.5 -30.5 -6L-8.5 -40.5C-6 -44 -4 -46 0 -46Z";
+
+/** The badge split into the four colours (wild cards and the back). */
+function QuarteredBadge({ scale = 1, stroke = WHITE }: { scale?: number; stroke?: string }) {
+  const id = useId();
+  return (
+    <g transform={`scale(${scale})`}>
+      <defs>
+        <clipPath id={id}>
+          <path d={BADGE} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id})`}>
+        <rect x={-40} y={-50} width={40} height={50} fill={UNO_HUES.R.plate} />
+        <rect x={0} y={-50} width={40} height={50} fill={UNO_HUES.B.plate} />
+        <rect x={0} y={0} width={40} height={50} fill={UNO_HUES.G.plate} />
+        <rect x={-40} y={0} width={40} height={50} fill={UNO_HUES.Y.plate} />
+      </g>
+      <path d={BADGE} fill="none" stroke={stroke} strokeWidth={3 / scale} />
+    </g>
+  );
+}
+
+/** Corner index: value (or symbol) in white with a dark outline. */
+function Corner({ v }: { v: string }) {
   if (SYMBOLS.has(v)) {
     return (
-      <g transform="translate(19 21)">
-        <Symbol v={v} color={IVORY} size={20} />
+      <g transform="translate(17 19)">
+        <Symbol v={v} color={WHITE} size={17} outline={OUTLINE} />
       </g>
     );
   }
   if (v === "W") {
     return (
-      <g transform="translate(19 22) scale(0.55)">
-        <QuarteredDiamond r={18} />
+      <g transform="translate(17 20) rotate(28)">
+        <QuarteredBadge scale={0.24} />
       </g>
     );
   }
   const text = glyphText(v);
   return (
-    <text x={19} y={31} textAnchor="middle" className="er-index" fill={IVORY} {...(text.length > 1 ? { textLength: 24, lengthAdjust: "spacingAndGlyphs" } : {})} data-wild={wild || undefined}>
+    <text x={17} y={26.5} textAnchor="middle" className="er-index" fill={WHITE} stroke={OUTLINE} strokeWidth={2.2} {...(text.length > 1 ? { textLength: 19, lengthAdjust: "spacingAndGlyphs" } : {})}>
       {text}
     </text>
   );
@@ -118,29 +147,41 @@ export function UnoFace({ card }: { card: string }) {
   const v = valueOf(card);
   const wild = color === null;
   const plate = wild ? WILD_PLATE : UNO_HUES[color].plate;
-  const ink = wild ? "#1f1f26" : UNO_HUES[color].ink;
   const centreText = SYMBOLS.has(v) || v === "W" ? null : glyphText(v);
   return (
     <svg viewBox="0 0 100 140" className="pc-face er-face" aria-hidden="true" data-color={color ?? "W"}>
-      <rect x="6" y="6" width="88" height="128" rx="7" fill={plate} />
-      <rect x="9.5" y="9.5" width="81" height="121" rx="5" fill="none" stroke={IVORY} strokeOpacity="0.38" strokeWidth="1" />
-      {/* The salon diamond */}
+      <rect x="6" y="6" width="88" height="128" rx="8" fill={plate} />
+      <g transform="translate(50 70) rotate(28)">
+        {wild && (v === "W" || v === "W4") ? <QuarteredBadge /> : <path d={BADGE} fill={WHITE} />}
+      </g>
       <g transform="translate(50 70)">
-        <path d="M0 -44L34 0L0 44L-34 0Z" fill={wild ? "none" : IVORY} stroke={IVORY} strokeOpacity={wild ? 0.5 : 1} strokeWidth="1.4" />
-        {!wild && <path d="M0 -37L28.5 0L0 37L-28.5 0Z" fill="none" stroke={ink} strokeOpacity="0.28" strokeWidth="0.9" />}
-        {wild && (v === "W" || v === "W4" ? <QuarteredDiamond r={v === "W" ? 40 : 30} /> : <path d="M0 -40L31 0L0 40L-31 0Z" fill={IVORY} />)}
         {centreText !== null && (
-          <text y={v === "W4" ? 1 : 0} dy="0.35em" textAnchor="middle" className="er-glyph" fill={wild ? IVORY : plate} stroke={wild ? WILD_PLATE : "none"} strokeWidth={wild ? 3 : 0} {...(centreText.length > 1 ? { textLength: 46, lengthAdjust: "spacingAndGlyphs" } : {})}>
+          <text dy="0.36em" textAnchor="middle" className="er-glyph" fill={wild ? WHITE : plate} stroke={OUTLINE} strokeWidth={4} {...(centreText.length > 1 ? { textLength: 50, lengthAdjust: "spacingAndGlyphs" } : {})}>
             {centreText}
           </text>
         )}
-        {SYMBOLS.has(v) && <Symbol v={v} color={wild ? WILD_PLATE : plate} size={40} />}
-        {(v === "6" || v === "9") && <rect x="-9" y="22" width="18" height="2.6" rx="1.3" fill={plate} />}
+        {SYMBOLS.has(v) && <Symbol v={v} color={wild ? WILD_PLATE : plate} size={44} outline={wild ? undefined : OUTLINE} />}
+        {(v === "6" || v === "9") && <rect x="-9" y="22" width="18" height="3.2" rx="1.6" fill={plate} stroke={OUTLINE} strokeWidth="1" />}
       </g>
-      <Corner v={v} wild={wild} />
+      <Corner v={v} />
       <g transform="rotate(180 50 70)">
-        <Corner v={v} wild={wild} />
+        <Corner v={v} />
       </g>
+    </svg>
+  );
+}
+
+/** Uno card back: black field, white border, the four-colour badge and the game name (Uno). */
+export function UnoBack() {
+  return (
+    <svg viewBox="0 0 100 140" className="pc-face er-face" aria-hidden="true">
+      <rect x="6" y="6" width="88" height="128" rx="8" fill={WILD_PLATE} />
+      <g transform="translate(50 70) rotate(28)">
+        <QuarteredBadge scale={0.95} />
+      </g>
+      <text x="50" y="70" dy="0.36em" textAnchor="middle" className="er-back-name" fill={WHITE} stroke={OUTLINE} strokeWidth={2} transform="rotate(-16 50 70)">
+        UNO
+      </text>
     </svg>
   );
 }
@@ -159,7 +200,7 @@ export function useErtiCardName() {
 /** One Erti card, face up (or the platform back). */
 export function UnoCard({ card, size = "pile", back, className, style, highlight }: { card?: string; size?: CardSize; back?: boolean; className?: string; style?: CSSProperties; highlight?: "latest" | "winner" | false }) {
   const name = useErtiCardName();
-  if (back || !card) return <PlayingCard back size={size} className={className} style={style} />;
+  if (back || !card) return <PlayingCard back size={size} className={className} style={style} backFace={<UnoBack />} />;
   return <PlayingCard card={card} size={size} className={className} style={style} highlight={highlight} face={<UnoFace card={card} />} label={name(card)} />;
 }
 

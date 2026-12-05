@@ -9,7 +9,7 @@ export const dominoes: FragmentPair = {
   en: {
     games: {
       dominoes: {
-        desc: "Georgian dominoes for two: the stavka opens four ways, fives score during play, domino, pusta-pusta and riba. Play to 75–355 points.",
+        desc: "Georgian dominoes for two.",
       },
     },
     dominoes: {
@@ -75,7 +75,7 @@ export const dominoes: FragmentPair = {
   ka: {
     games: {
       dominoes: {
-        desc: "ქართული დომინო ორისთვის: სტავკა ოთხ მიმართულებას ხსნის, თამაშისას 5-ის ჯერადი ქულაა, დომინო, პუსტა-პუსტა და რიბა. პარტია 75–355 ქულამდე.",
+        desc: "ქართული დომინო ორისთვის.",
       },
     },
     dominoes: {

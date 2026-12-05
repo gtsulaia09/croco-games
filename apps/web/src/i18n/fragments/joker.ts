@@ -12,10 +12,6 @@ export const joker: FragmentPair = {
         opt: { pairs: "Play in pairs (2 v 2)" },
         players: "Players",
         modes: { solo: "Every player alone", pairs: "Pairs (2 v 2)" },
-        modeHints: {
-          solo: "Four players, each for themselves.",
-          pairs: "Partners sit opposite each other. Every rule applies to each player; the team score is the sum of both partners' scores.",
-        },
         teams: { "0": "Team A", "1": "Team B" },
         teamScore: "Team score",
         partner: "Partner",
@@ -31,10 +27,6 @@ export const joker: FragmentPair = {
         opt: { pairs: "წყვილებში თამაში (ორი ორზე)" },
         players: "მოთამაშეები",
         modes: { solo: "ყველა თავისთვის", pairs: "წყვილებში (ორი ორზე)" },
-        modeHints: {
-          solo: "ოთხი მოთამაშე, თითოეული თავისთვის.",
-          pairs: "პარტნიორები ერთმანეთის პირისპირ სხედან. ყველა წესი თითოეულ მოთამაშეზე ვრცელდება; გუნდის ქულა ორივე პარტნიორის ქულების ჯამია.",
-        },
         teams: { "0": "გუნდი ა", "1": "გუნდი ბ" },
         teamScore: "გუნდის ქულა",
         partner: "პარტნიორი",

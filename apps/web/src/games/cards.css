@@ -66,11 +66,10 @@
   margin: 0;
   font: inherit;
   color: inherit;
-  border-radius: calc(var(--cw) * 0.09);
-  background-color: #faf7f0;
+  border-radius: calc(var(--cw) * 0.065);
+  background-color: #ffffff;
   box-shadow:
-    0 0 0 1px rgba(12, 12, 14, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(12, 12, 14, 0.22),
     0 6px 16px -4px rgba(0, 0, 0, 0.48);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -90,37 +89,25 @@
   pointer-events: none;
 }
 
+/* Printed-deck index: plain grotesque numerals, slightly condensed */
 .pc-rank {
-  font: 800 25px/1 "Fraunces Variable", Georgia, serif;
-  font-variation-settings: "SOFT" 15, "WONK" 0;
-  letter-spacing: -0.03em;
-  paint-order: stroke fill;
-  stroke: rgba(250, 247, 240, 0.55);
-  stroke-width: 2.4px;
+  font: 500 19px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  letter-spacing: -0.04em;
 }
 
 .pc-joker-index {
-  font: 800 9.4px/1 "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font: 700 8.4px/1 Georgia, "Times New Roman", serif;
 }
 
-/* Card back: flat matte onyx panel with burnished champagne frame and crest */
+.pc-joker-title {
+  font: 700 12.5px/1 Georgia, "Times New Roman", serif;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+/* Card back: drawn entirely by the SVG (white margin, lattice, medallion) */
 .pc-back {
-  background-color: #faf7f0;
-}
-
-.pc-back::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--cw) * 0.06);
-  border-radius: calc(var(--cw) * 0.05);
-  background-color: #141418;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(223, 184, 107, 0.78),
-    inset 0 0 0 3px #141418;
-}
-
-.pc-back > .pc-face {
-  z-index: 1;
+  background-color: #ffffff;
 }
 
 .pc-slot {
@@ -174,32 +161,6 @@ button.pcard:focus-visible {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141008' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7'/%3E%3C/svg%3E") center / 13px no-repeat,
     #dfb86b;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-
-/* Suit edge cues (helps at small sizes when pips are hard to parse) */
-.pcard[data-suit="H"],
-.pcard[data-suit="D"] {
-  box-shadow:
-    0 0 0 1px rgba(12, 12, 14, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 2.5px rgba(196, 30, 50, 0.22),
-    0 6px 16px -4px rgba(0, 0, 0, 0.48);
-}
-
-.pcard[data-suit="C"] {
-  box-shadow:
-    0 0 0 1px rgba(12, 12, 14, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 2.5px rgba(26, 61, 46, 0.28),
-    0 6px 16px -4px rgba(0, 0, 0, 0.48);
-}
-
-.pcard[data-suit="S"] {
-  box-shadow:
-    0 0 0 1px rgba(12, 12, 14, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 2.5px rgba(18, 18, 22, 0.2),
-    0 6px 16px -4px rgba(0, 0, 0, 0.48);
 }
 
 /* Trick highlights */
