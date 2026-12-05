@@ -8,8 +8,8 @@ export interface TrickLike<P> {
 export type TrickStage = "live" | "won" | "collect" | "idle";
 
 /** How long a finished trick stays on the felt before it is swept to the winner. */
-export const TRICK_HOLD_MS = 1100;
-export const TRICK_SWEEP_MS = 480;
+export const TRICK_HOLD_MS = 1250;
+export const TRICK_SWEEP_MS = 520;
 
 /**
  * Decides which trick the felt shows (presentation only):

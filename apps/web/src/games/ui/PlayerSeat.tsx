@@ -1,9 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Bot, WifiOff } from "lucide-react";
 import type { SeatInfo } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { AdminBadge, Avatar, useCountdown } from "../../components/ui";
 import { useSeatName } from "../common";
+import { ACTED_FLASH_MS, paced } from "./pace";
 
 /**
  * Seconds left on the current move and the share of the move time still remaining. The total is
@@ -60,12 +61,27 @@ export function PlayerSeat({
   const offline = Boolean(s && !s.connected && s.occupant === "human");
   const { left, progress } = useTurnClock(active ? (deadline ?? null) : null);
   const urgent = left !== null && left <= 5;
+  // Flash the seat that just finished acting so bot/remote plays are easy to follow.
+  const wasActive = useRef(Boolean(active));
+  const [acted, setActed] = useState(false);
+  useEffect(() => {
+    const now = Boolean(active);
+    if (wasActive.current && !now) {
+      setActed(true);
+      const id = setTimeout(() => setActed(false), paced(ACTED_FLASH_MS));
+      wasActive.current = now;
+      return () => clearTimeout(id);
+    }
+    wasActive.current = now;
+    return undefined;
+  }, [active]);
 
   return (
     <div
       className={`pseat ${className}`}
       data-layout={layout}
       data-active={active ? "true" : "false"}
+      data-acted={acted ? "true" : "false"}
       data-offline={offline ? "true" : "false"}
       data-you={you ? "true" : "false"}
       style={style}

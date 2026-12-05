@@ -9,18 +9,18 @@
  * ============================================================================ */
 
 .pboard {
-  --teal: #dfb86b;
-  --teal-hi: #f3efe6;
-  --lime: #52b788;
-  --gold: #dfb86b;
-  --gold-hi: #ebd096;
-  --red: #dc5353;
-  --warn: #e0a346;
-  --ink: #f5f2eb;
-  --ink-2: #c9c5bc;
-  --muted: #87837b;
-  --glass: #151519;
-  --glass-line: #282832;
+  --teal: #38b87c;
+  --teal-hi: #f3eee3;
+  --lime: #38b87c;
+  --gold: #d6ab56;
+  --gold-hi: #e3bc6d;
+  --red: #d95348;
+  --warn: #df9b3e;
+  --ink: #f3eee3;
+  --ink-2: #c2bdb2;
+  --muted: #878379;
+  --glass: #151917;
+  --glass-line: #252c28;
 
   /*
    * Card sizes: follow the board width (cqi), capped by the height of the stage the board is
@@ -73,30 +73,30 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 6px 8px;
-  border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid #25252d;
+  gap: 6px 8px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background-color: #121514;
+  border: 1px solid #252c28;
 }
 
 .phud-turn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 14px 0 12px;
-  border-radius: 9px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--ink-2);
-  background-color: #0e0e11;
-  border: 1px solid #25252d;
+  color: var(--ink);
+  background-color: #0a0c0b;
+  border: 1px solid #252c28;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .phud-turn > i {
@@ -107,13 +107,13 @@
 }
 
 .phud-turn[data-state="mine"] {
-  color: #0c0c0e;
-  background-color: #f3efe6;
-  border-color: #f3efe6;
+  color: #07160f;
+  background-color: #38b87c;
+  border-color: #55cc94;
 }
 
 .phud-turn[data-state="mine"] > i {
-  background-color: #0c0c0e;
+  background-color: #081810;
   animation: turn-pulse 1.4s ease-in-out infinite;
 }
 
@@ -123,6 +123,7 @@
 
 .phud-turn[data-state="over"] {
   color: var(--gold);
+  border-color: rgba(226, 183, 99, 0.4);
 }
 
 .phud-title {
@@ -146,12 +147,12 @@
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
+  padding: 0 10px;
+  border-radius: 4px;
   font-size: 12.5px;
   color: var(--ink);
-  background-color: #0e0e11;
-  border: 1px solid #25252d;
+  background-color: #0a0c0b;
+  border: 1px solid #252c28;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -185,6 +186,21 @@
   color: var(--red);
 }
 
+/* Trump HUD badge: larger, higher contrast — easy to spot on mobile */
+.phud-chip.phud-trump {
+  height: 36px;
+  padding: 0 12px 0 10px;
+  gap: 8px;
+  border-color: rgba(214, 171, 86, 0.6);
+  background-color: #171a17;
+}
+
+.phud-chip.phud-trump .phud-chip-label {
+  color: #dfb86b;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .suit-chip {
   display: inline-grid;
   place-items: center;
@@ -193,6 +209,27 @@
   border-radius: 5px;
   background-color: #faf7f0;
   color: #141418;
+}
+
+.suit-chip.suit-chip-trump {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px rgba(223, 184, 107, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.suit-chip[data-suit="C"] {
+  color: #7dcfab;
+}
+
+.suit-chip[data-suit="S"] {
+  color: #e8e6e0;
+}
+
+.suit-chip[data-suit="D"] {
+  color: #e07a45;
 }
 
 .suit-chip[data-red="true"] {
@@ -208,14 +245,14 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 9px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-  background-color: #1c1c22;
-  border: 1px solid #2e2e38;
+  background-color: #1c211e;
+  border: 1px solid #36403a;
   transition:
     border-color 0.14s ease,
     background-color 0.14s ease,
@@ -223,8 +260,8 @@
 }
 
 .phud-btn:hover {
-  background-color: #25252e;
-  border-color: #464655;
+  background-color: #232a26;
+  border-color: #4b5850;
   color: #ffffff;
 }
 
@@ -326,7 +363,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Table: flat matte warm-onyx rail, champagne inlay, botanical hunter baize
+ * Table: club-night onyx rail, brass inlay, textured hunter baize
  * ------------------------------------------------------------------------- */
 .ptable {
   --rail: clamp(8px, 1.3cqi, 15px);
@@ -334,13 +371,22 @@
   position: relative;
   padding: var(--rail);
   border-radius: calc(var(--felt-r) + var(--rail));
-  background-color: #16161a;
-  border: 1px solid #282832;
-  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.72);
+  background:
+    linear-gradient(180deg, #271e16 0%, #1a1511 52%, #13100d 100%);
+  border: 1px solid #413426;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 183, 99, 0.22),
+    0 24px 52px -18px rgba(0, 0, 0, 0.78);
 }
 
 .ptable::before {
-  content: none;
+  content: "";
+  position: absolute;
+  inset: calc(var(--rail) * 0.35);
+  border-radius: calc(var(--felt-r) + var(--rail) * 0.35);
+  border: 1px solid rgba(226, 183, 99, 0.26);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .ptable[data-shape="duel"] {
@@ -351,19 +397,29 @@
   position: relative;
   min-width: 0;
   border-radius: var(--felt-r);
-  background-color: #142820;
+  background-color: #122a20;
+  background-image:
+    radial-gradient(ellipse 74% 60% at 50% 34%, rgba(32, 76, 56, 0.92), transparent 72%),
+    linear-gradient(180deg, rgba(255, 250, 235, 0.04), transparent 42%);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 2px rgba(223, 184, 107, 0.32);
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(226, 183, 99, 0.3),
+    inset 0 20px 44px rgba(0, 0, 0, 0.3);
   isolation: isolate;
 }
 
 .ptable-felt[data-felt="sapphire"] {
-  background-color: #162230;
+  background-color: #152230;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(28, 48, 68, 0.85), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
 }
 
 .ptable-felt[data-felt="wine"] {
-  background-color: #2e161d;
+  background-color: #2a151c;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(58, 28, 36, 0.85), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
 }
 
 /* Embossed emblem in the middle of the felt (behind everything) */
@@ -453,31 +509,45 @@
   gap: 10px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 16px 5px 5px;
+  padding: 5px 14px 5px 5px;
   border-radius: 999px;
-  background: var(--glass);
-  border: 1px solid var(--glass-line);
-  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.45);
+  background-color: #151917;
+  border: 1px solid #2d3631;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
   transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    opacity 0.25s ease;
-  animation: seat-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    opacity 0.22s ease;
+  animation: seat-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .pseat[data-layout="column"] {
   flex-direction: column;
   gap: 6px;
-  padding: 10px 10px 9px;
-  border-radius: 20px;
+  padding: 10px 11px 9px;
+  border-radius: 18px;
   text-align: center;
 }
 
 .pseat[data-active="true"] {
-  border-color: #dfb86b;
+  border-color: #34c785;
   box-shadow:
-    0 0 0 1px rgba(223, 184, 107, 0.28),
+    0 0 0 1px rgba(52, 199, 133, 0.35),
+    0 10px 24px -6px rgba(0, 0, 0, 0.52);
+}
+
+/* Seat that just played — visible for bot/remote sequences even after turn advances */
+.pseat[data-acted="true"] {
+  border-color: #f3efe6;
+  box-shadow:
+    0 0 0 1px rgba(243, 239, 230, 0.45),
     0 10px 22px -6px rgba(0, 0, 0, 0.48);
+}
+
+.pseat[data-acted="true"] .pseat-ring {
+  opacity: 1;
+  animation: none;
+  background: conic-gradient(from 0deg, #f3efe6, rgba(243, 239, 230, 0.12) 70%, #f3efe6);
 }
 
 .pseat[data-offline="true"] {
@@ -575,37 +645,38 @@
   background-color: var(--red);
 }
 
-/* Declaration bubble beside the avatar */
+/* Declaration bubble cleanly perched outside the avatar so it never covers the portrait */
 .pseat-bubble {
   position: absolute;
-  top: -9px;
-  right: -15px;
+  top: -12px;
+  right: -20px;
   z-index: 2;
-  min-width: 32px;
-  height: 30px;
-  padding: 0 8px;
+  min-width: 28px;
+  height: 25px;
+  padding: 0 7px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  font: 700 16px/1 var(--font-display, Georgia), serif;
+  font: 700 14px/1 var(--font-display, Georgia), serif;
   font-variant-numeric: tabular-nums;
-  color: #141418;
-  background-color: #faf7f0;
+  color: #151008;
+  background-color: #faf6ec;
   box-shadow:
-    0 0 0 2px #151519,
-    0 4px 10px rgba(0, 0, 0, 0.45);
+    0 0 0 2px #181512,
+    0 4px 10px rgba(0, 0, 0, 0.48);
   animation: bubble-pop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 .pseat[data-layout="row"] .pseat-bubble {
   right: auto;
-  left: -13px;
+  left: -6px;
+  top: -16px;
 }
 
 .pseat-bubble[data-pass="true"] {
-  font: 700 12.5px/1 var(--font-sans, system-ui), sans-serif;
-  color: #141008;
-  background-color: #dfb86b;
+  font: 700 11.5px/1 var(--font-sans, system-ui), sans-serif;
+  color: #151008;
+  background: linear-gradient(180deg, #ebd091 0%, #dca94c 100%);
 }
 
 .pseat-body {
@@ -819,8 +890,8 @@
   min-width: 0;
   padding: 7px 14px 7px 12px;
   border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid #25252d;
+  background-color: #181512;
+  border: 1px solid #302921;
 }
 
 .plt-head {
@@ -1000,7 +1071,7 @@
 .pj-declared-trump {
   display: grid;
   place-items: center;
-  width: var(--cw-pile);
+  width: calc(var(--cw-pile) * 1.08);
   aspect-ratio: 5 / 7;
   border-radius: 9px;
   font: 700 13px/1.1 var(--font-sans, system-ui), sans-serif;
@@ -1008,7 +1079,8 @@
   color: #141418;
   background-color: #faf7f0;
   box-shadow:
-    0 0 0 1.5px rgba(223, 184, 107, 0.8),
+    0 0 0 3px rgba(223, 184, 107, 0.95),
+    0 0 0 5px rgba(14, 14, 17, 0.75),
     0 8px 18px -6px rgba(0, 0, 0, 0.55);
   animation: rise-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -1158,11 +1230,13 @@
   justify-items: center;
   gap: 11px;
   max-width: min(100%, 460px);
-  padding: 16px 18px 17px;
+  padding: 16px 20px 18px;
   border-radius: 18px;
-  background-color: #151519;
-  border: 1px solid #2b2b34;
-  box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, rgba(28, 24, 19, 0.96) 0%, rgba(20, 17, 14, 0.96) 100%);
+  border: 1px solid rgba(226, 183, 99, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 183, 99, 0.14),
+    0 22px 48px -10px rgba(0, 0, 0, 0.72);
   animation: rise-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1218,32 +1292,36 @@
   display: grid;
   place-items: center;
   min-width: 50px;
-  height: 48px;
+  height: 46px;
   padding: 0 12px;
   border-radius: 11px;
   font: 700 19px/1 var(--font-display, Georgia), serif;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background-color: #1c1c22;
-  border: 1px solid #2e2e38;
+  background-color: #241f19;
+  border: 1px solid #3f362c;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.06);
   transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
     translate 0.12s ease;
 }
 
 .pbid[data-pass="true"] {
-  min-width: 74px;
+  min-width: 76px;
   font: 700 13.5px/1 var(--font-sans, system-ui), sans-serif;
   color: var(--gold);
+  border-color: rgba(226, 183, 99, 0.32);
 }
 
 .pbid:hover:not(:disabled),
 .pbid:focus-visible {
-  color: #0c0c0e;
-  background-color: #f3efe6;
-  border-color: #f3efe6;
+  color: #151008;
+  background: linear-gradient(180deg, #ebd091 0%, #dca94c 100%);
+  border-color: #f7e4b4;
+  box-shadow: 0 6px 16px -6px rgba(226, 183, 99, 0.45);
   translate: 0 -2px;
   outline: none;
 }
@@ -1253,7 +1331,10 @@
 }
 
 .pbid:disabled {
-  opacity: 0.32;
+  opacity: 0.36;
+  background-color: #15120f;
+  border-style: dashed;
+  border-color: #362e26;
   text-decoration: line-through;
   text-decoration-thickness: 2px;
   cursor: not-allowed;
@@ -1338,13 +1419,13 @@
   z-index: 2;
   display: grid;
   gap: 2px;
-  margin-top: calc(var(--cw-hand) * -0.3);
+  margin-top: calc(var(--cw-hand) * -0.18);
 }
 
 .pdock-hint {
   position: absolute;
   left: 50%;
-  top: 2px;
+  top: -4px;
   z-index: 3;
   translate: -50% 0;
   /* Never wider than the board: a long hint wraps (and is cut with an ellipsis after 2 lines) */
@@ -1355,9 +1436,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   text-align: center;
-  padding: 2px 12px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  padding: 3px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--muted);
   transition: color 0.2s ease;
@@ -1368,8 +1449,10 @@
 }
 
 .pdock-hint[data-on="true"] {
-  color: var(--teal-hi);
-  background: rgba(11, 18, 32, 0.8);
+  color: var(--ink);
+  background: rgba(24, 21, 18, 0.92);
+  border: 1px solid rgba(226, 183, 99, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
 }
 
 .phand-wrap {
@@ -2573,6 +2656,16 @@
     display: none;
   }
 
+  /* Keep the trump label visible — trump must stay readable on phones */
+  .phud-chip.phud-trump {
+    height: 34px;
+    padding: 0 10px;
+  }
+
+  .phud-chip.phud-trump .phud-chip-label {
+    display: inline;
+  }
+
   .phud-btn {
     height: 32px;
     padding: 0 9px;
@@ -3091,15 +3184,16 @@
 .pjj-trump {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  font: 700 22px/1 var(--font-sans, system-ui), sans-serif;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font: 700 24px/1 var(--font-sans, system-ui), sans-serif;
   color: #141418;
   background-color: #faf7f0;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.25),
-    0 6px 14px -4px rgba(0, 0, 0, 0.55);
+    0 0 0 3px rgba(223, 184, 107, 0.95),
+    0 0 0 5px rgba(14, 14, 17, 0.8),
+    0 8px 18px -4px rgba(0, 0, 0, 0.6);
 }
 
 .pjj-trump[data-red="true"] {
@@ -3411,12 +3505,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 8px;
+  gap: 4px 8px;
   min-width: 0;
-  padding: 4px 5px;
-  border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid var(--color-line, #25252d);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background-color: #121514;
+  border: 1px solid #252c28;
+}
+
+.room-bar-lobby {
+  box-shadow: none;
 }
 
 .gbar-btn,
@@ -3427,16 +3525,16 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 36px;
-  min-width: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 13px;
+  height: 33px;
+  min-width: 33px;
+  padding: 0 11px;
+  border-radius: 4px;
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--color-text, #f5f2eb);
-  background-color: #1c1c22;
-  border: 1px solid #2e2e38;
+  color: var(--color-text, #f3eee3);
+  background-color: #1c211e;
+  border: 1px solid #36403a;
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease;
@@ -3444,8 +3542,8 @@
 
 .gbar-btn:hover,
 .gchat-btn:hover {
-  background-color: #25252e;
-  border-color: #464655;
+  background-color: #232a26;
+  border-color: #4b5850;
 }
 
 .gbar-btn:focus-visible,
@@ -3513,22 +3611,22 @@
   justify-content: center;
   gap: 6px;
   min-width: 34px;
-  height: 32px;
+  height: 31px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-2, #c9c5bc);
-  background-color: #1d1912;
-  border: 1px solid rgba(223, 184, 107, 0.28);
+  color: var(--color-text-2, #c2bdb2);
+  background-color: #0a0c0b;
+  border: 1px solid #36403a;
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease;
 }
 
 .gbar-rules:hover {
-  background-color: #262015;
-  border-color: rgba(223, 184, 107, 0.45);
+  background-color: #1c211e;
+  border-color: var(--color-primary, #d6ab56);
 }
 
 .gbar-rules-text {
@@ -3611,6 +3709,13 @@
   }
 }
 
+@container gbar (max-width: 539px) {
+  .gbar-note {
+    font-size: 10.5px;
+    padding: 1px 4px 0;
+  }
+}
+
 @container gbar (max-width: 479px) {
   .gbar-rules {
     padding: 0;
@@ -3666,21 +3771,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 7px 10px 7px 14px;
-  border-radius: 14px;
-  font-size: 13.5px;
-  background-color: #151519;
-  border: 1px solid var(--color-line, #25252d);
+  padding: 7px 10px 7px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  background-color: #151917;
+  border: 1px solid #36403a;
+  border-left-width: 3px;
 }
 
 .gbanner[data-tone="danger"] {
-  background-color: rgba(220, 83, 83, 0.1);
-  border-color: rgba(220, 83, 83, 0.45);
+  background-color: #191414;
+  border-color: rgba(217, 83, 72, 0.4);
+  border-left-color: #d95348;
 }
 
 .gbanner[data-tone="gold"] {
-  background-color: rgba(223, 184, 107, 0.1);
-  border-color: rgba(223, 184, 107, 0.5);
+  background-color: #181a14;
+  border-color: rgba(214, 171, 86, 0.45);
+  border-left-color: #d6ab56;
 }
 
 /*
@@ -3759,7 +3867,7 @@
  * of the card games (Bura, Phurti, Duraka) move beside the hand instead of stacking above it;
  * the hand keeps the full height of the dock and overlaps the table's bottom rail.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard {
     gap: 4px;
   }
@@ -3912,7 +4020,7 @@
  * the trick, and the last trick in a slim column on the right (it scrolls inside, never adds
  * height). The scores are on the seats; the full sheet is the HUD button.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard[data-game="joker"] .pj-layout {
     grid-template-columns: minmax(0, 1fr) 150px;
     align-items: start;
@@ -4146,7 +4254,7 @@
  * their table stacks beside them (opponent above, you below), then the trump, the trick and a
  * compact score. The legend steps aside; the hand hint stays on one or two short lines.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard[data-game="japanese_joker"] > * {
     --cw-pile: 34px;
     --cw-trick: max(42px, calc(44px * var(--fit, 1)));
@@ -4322,7 +4430,7 @@
   }
 
   .pboard[data-game="joker"] .phand-wrap {
-    padding-top: 20px;
+    padding-top: 28px;
   }
 
   .pboard[data-game="joker"] .plt {

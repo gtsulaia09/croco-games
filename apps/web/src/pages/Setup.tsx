@@ -84,20 +84,24 @@ export default function Setup() {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="max-w-lg w-full mx-auto mt-2 sm:mt-6 card overflow-hidden fade-in">
-      <div className="hero-surface px-6 py-5 border-b border-line flex items-center gap-3.5">
-        <BrandMark size={40} />
-        <div>
-          <h1 className="text-xl font-black text-white">{t("setup.title")}</h1>
-          <p className="text-xs text-muted mt-0.5">{t("app.tagline")}</p>
+    <form onSubmit={(e) => void submit(e)} className="auth-stage border-t-2 border-t-primary fade-in">
+      <div className="auth-stage-head">
+        <div className="flex items-center gap-3">
+          <BrandMark size={36} />
+          <div className="min-w-0">
+            <p className="auth-brand">
+              Croco <span>Games</span>
+            </p>
+            <h1 className="text-sm font-semibold text-text-2 mt-1">{t("setup.title")}</h1>
+          </div>
         </div>
       </div>
-      <div className="p-4 sm:p-6 grid grid-cols-1 gap-5">
-        <div className="flex items-center gap-3.5 rounded-2xl bg-surface-3 border border-line p-3.5">
-          <Avatar id={avatar} size={50} ring="primary" />
+      <div className="auth-stage-body grid grid-cols-1 gap-4">
+        <div className="flex items-center gap-3.5 panel-inset p-3.5">
+          <Avatar id={avatar} size={46} ring="primary" />
           <div className="min-w-0">
-            <div className="font-bold text-white truncate">{username.trim() || t("setup.username")}</div>
-            <div className="text-xs text-muted">{locale === "ka" ? "ქართული" : "English"}</div>
+            <div className="font-bold text-text truncate">{username.trim() || t("setup.username")}</div>
+            <div className="font-mono text-xs text-muted">{locale === "ka" ? "ქართული" : "English"}</div>
           </div>
         </div>
         <div>
@@ -108,7 +112,7 @@ export default function Setup() {
         </div>
         <fieldset>
           <legend className="label">{t("setup.avatar")}</legend>
-          <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl bg-surface-3 border border-line justify-items-center">
+          <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2 p-2.5 panel-inset justify-items-center">
             {AVATAR_IDS.map((id) => (
               <button
                 type="button"
@@ -117,7 +121,7 @@ export default function Setup() {
                 className={`rounded-full p-0.5 transition-transform hover:scale-105 ${avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
                 aria-pressed={avatar === id}
               >
-                <Avatar id={id} size={36} />
+                <Avatar id={id} size={34} />
               </button>
             ))}
           </div>

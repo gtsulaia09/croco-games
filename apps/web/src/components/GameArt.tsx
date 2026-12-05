@@ -75,17 +75,19 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
 };
 
-/** Signature flat matte-onyx & burnished-champagne crest with crowned spade mark. */
+/** Playing-card stamp: a crocodile in profile on baize, snout to the right. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="2" y="2" width="32" height="32" rx="9" fill="#151519" stroke="#DFB86B" strokeWidth="1.4" />
-      <rect x="4.5" y="4.5" width="27" height="27" rx="6.8" stroke="#282832" strokeWidth="0.9" />
-      <path
-        d="M18 7.6C18 7.6 9.6 15.2 9.6 19.9C9.6 22.6 11.7 24.5 14.3 24.5C15.7 24.5 16.8 23.9 17.6 22.8C17.4 24.4 16.6 25.9 15.2 27H20.8C19.4 25.9 18.6 24.4 18.4 22.8C19.2 23.9 20.3 24.5 21.7 24.5C24.3 24.5 26.4 22.6 26.4 19.9C26.4 15.2 18 7.6 18 7.6Z"
-        fill="#F5F2EB"
-      />
-      <path d="M13.8 16.4L15.8 18.7L18 15.5L20.2 18.7L22.2 16.4L21.3 20.6H14.7L13.8 16.4Z" fill="#DFB86B" />
+      <rect x="1" y="1" width="34" height="34" rx="4" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
+      <rect x="3.5" y="3.5" width="29" height="29" rx="2" fill="#132C21" stroke="#D6AB56" strokeOpacity="0.65" strokeWidth="0.9" />
+      <path fill="#38B87C" d="M5.6 22.8c1.6-3.4 5.2-5.2 9.6-4.8 1.6.15 3.1.7 4.2 1.5 1.2-2.2 3.6-3.6 6.2-3.3l7.2 1.5c.7.15 1.15.7 1.2 1.25l-.9.55.7 1.15-6.4.7c-2.4 2.3-6.6 3.3-11.2 2.9-4-.35-8.2-1.7-10.6-3.45z" />
+      <path fill="#38B87C" d="M8.1 18.7 9.5 15.6 11.1 18.6zM12.4 18.2 14.1 14.6 16 18.1zM16.8 17.6 18.7 13.6 20.7 17.5z" />
+      <path fill="#132C21" d="M24.8 18.55h6.3l-.7.7h-5.2z" />
+      <path fill="#F3EEE3" d="M26.3 19.15 27.15 21.05 25.5 19.35zM28.7 19.05 29.6 21.15 27.85 19.25z" />
+      <circle cx="23.15" cy="17.15" r="1.15" fill="#0E100F" />
+      <circle cx="23.45" cy="17" r="0.4" fill="#D6AB56" />
+      <circle cx="30.7" cy="17.55" r="0.38" fill="#0E100F" />
     </svg>
   );
 }

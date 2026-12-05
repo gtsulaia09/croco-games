@@ -24,14 +24,29 @@ export const SUIT_PATH: Record<string, string> = {
   C: "M12 3.1A4.3 4.3 0 0 1 15.9 9.2A4.3 4.3 0 1 1 13.1 16C13.3 18.2 14 20 15.2 21.6H8.8C10 20 10.7 18.2 10.9 16A4.3 4.3 0 1 1 8.1 9.2A4.3 4.3 0 0 1 12 3.1Z",
 };
 
-const RED = "#c82838";
-const BLACK = "#141418";
+/** Suit ink: hearts/diamonds split warm reds; clubs use deep baize green so black suits differ. */
+const SUIT_INK: Record<string, string> = {
+  H: "#c41e32",
+  D: "#c2410c",
+  S: "#121216",
+  C: "#1a3d2e",
+};
+const RED = SUIT_INK.H!;
+const BLACK = SUIT_INK.S!;
 const GOLD = "#dfb86b";
 const GOLD_DARK = "#8c6b2d";
 const NAVY = "#1d222c";
 const CRIMSON = "#a62230";
 const SKIN = "#f3d4b8";
 const RANK_TEXT: Record<string, string> = { T: "10" };
+
+function suitInk(suit: string): string {
+  return SUIT_INK[suit] ?? BLACK;
+}
+
+function isRedSuit(suit: string): boolean {
+  return suit === "H" || suit === "D";
+}
 
 const L = 34;
 const C = 50;
@@ -63,12 +78,13 @@ function Pip({ suit, x, y, size, flip, fill }: { suit: string; x: number; y: num
 /** Corner index: rank over suit, sized to stay legible in an overlapping fan. */
 function CornerIndex({ rank, suit }: { rank: string; suit: string }) {
   const text = RANK_TEXT[rank] ?? rank;
+  const ink = suitInk(suit);
   return (
-    <g>
-      <text x={12.5} y={25} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 21, lengthAdjust: "spacingAndGlyphs" } : {})}>
+    <g fill={ink}>
+      <text x={12.5} y={26} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 22, lengthAdjust: "spacingAndGlyphs" } : {})}>
         {text}
       </text>
-      <Pip suit={suit} x={12.5} y={36.5} size={13} />
+      <Pip suit={suit} x={12.5} y={39} size={15.5} fill={ink} />
     </g>
   );
 }
@@ -137,7 +153,7 @@ function CourtHalf({ rank, suit, robe, trim }: { rank: string; suit: string; rob
       <path d="M45.6 57V70M54.4 57V70" stroke={GOLD} strokeWidth={0.8} />
       <path d="M44 49.4L50 57L56 49.4" stroke={GOLD} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
       <circle cx={50} cy={64} r={3.6} fill="#fffaf0" />
-      <Pip suit={suit} x={50} y={64} size={5.4} fill={suit === "H" || suit === "D" ? RED : BLACK} />
+      <Pip suit={suit} x={50} y={64} size={5.4} fill={suitInk(suit)} />
       <circle cx={30} cy={60} r={0.9} fill={GOLD} />
       <circle cx={70} cy={60} r={0.9} fill={GOLD} />
       <circle cx={36} cy={64} r={0.9} fill={GOLD} />
@@ -156,13 +172,13 @@ function CourtHalf({ rank, suit, robe, trim }: { rank: string; suit: string; rob
 }
 
 function CourtFace({ rank, suit }: { rank: string; suit: string }) {
-  const red = suit === "H" || suit === "D";
-  const color = red ? RED : BLACK;
-  const robe = red ? CRIMSON : NAVY;
+  const red = isRedSuit(suit);
+  const color = suitInk(suit);
+  const robe = red ? CRIMSON : suit === "C" ? "#1a3328" : NAVY;
   const trim = red ? NAVY : CRIMSON;
   return (
     <g>
-      <rect x={19.5} y={15.5} width={61} height={109} rx={3} fill={red ? "#fdf3ee" : "#f0f3f8"} stroke={color} strokeWidth={1.1} />
+      <rect x={19.5} y={15.5} width={61} height={109} rx={3} fill={red ? "#fdf3ee" : suit === "C" ? "#eef5f1" : "#f0f3f8"} stroke={color} strokeWidth={1.15} />
       <CourtHalf rank={rank} suit={suit} robe={robe} trim={trim} />
       <g transform="rotate(180 50 70)">
         <CourtHalf rank={rank} suit={suit} robe={robe} trim={trim} />
@@ -227,16 +243,18 @@ function CardFace({ card }: { card: string }) {
   }
   const rank = card[0]!;
   const suit = card[1]!;
-  const color = suit === "H" || suit === "D" ? RED : BLACK;
+  const color = suitInk(suit);
   const court = rank === "J" || rank === "Q" || rank === "K";
+  const wash = isRedSuit(suit) ? "rgba(196, 30, 50, 0.055)" : suit === "C" ? "rgba(26, 61, 46, 0.07)" : "rgba(18, 18, 22, 0.04)";
   return (
-    <svg viewBox="0 0 100 140" className="pc-face" aria-hidden="true" fill={color}>
+    <svg viewBox="0 0 100 140" className="pc-face" aria-hidden="true" fill={color} data-suit={suit}>
+      <rect x={2} y={2} width={96} height={136} rx={6} fill={wash} />
       {court ? (
         <CourtFace rank={rank} suit={suit} />
       ) : rank === "A" ? (
-        <Pip suit={suit} x={50} y={70} size={suit === "S" ? 52 : 42} />
+        <Pip suit={suit} x={50} y={70} size={suit === "S" ? 56 : 46} fill={color} />
       ) : (
-        (PIPS[rank] ?? []).map(([x, y, flip], i) => <Pip key={i} suit={suit} x={x} y={y} size={20} flip={flip} />)
+        (PIPS[rank] ?? []).map(([x, y, flip], i) => <Pip key={i} suit={suit} x={x} y={y} size={22} flip={flip} fill={color} />)
       )}
       <CornerIndex rank={rank} suit={suit} />
       <g transform="rotate(180 50 70)">
@@ -291,12 +309,14 @@ export function PlayingCard({ card, onClick, selected, playable = true, size = "
       </span>
     );
   }
+  const suit = card.length > 1 && card[0] !== "X" ? card[1] : undefined;
   const common = {
     className: `pcard ${anim} ${className}`,
     "data-size": size,
     "data-selected": selected ? "true" : "false",
     "data-playable": playable ? "true" : "false",
     "data-highlight": highlight || undefined,
+    "data-suit": suit,
     "data-card": card,
     title: title ?? cardLabel(card),
     style,

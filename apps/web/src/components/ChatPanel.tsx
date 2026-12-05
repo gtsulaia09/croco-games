@@ -63,8 +63,9 @@ function writeHideBots(value: boolean): void {
 }
 
 /**
- * A chat: a table's room chat (`roomId`) or a game's chat room (`chatGame`). Messages are rendered
- * as text only; reports carry the message id so moderators get a server-side snapshot.
+ * Parlor chat ledger: a table's room chat (`roomId`) or a game's chat room (`chatGame`).
+ * Messages are rendered as clean typographic ledger lines (plain text only); reports carry
+ * the message id so moderators get a server-side snapshot.
  */
 export function ChatPanel({
   messages,
@@ -151,18 +152,18 @@ export function ChatPanel({
   }
 
   return (
-    <div className={`card flex flex-col h-full min-h-72 overflow-hidden ${className}`}>
-      <div className="px-4 py-3 border-b border-line bg-surface-2/75 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-extrabold text-white min-w-0">
-          <MessageSquare size={15} className="text-primary shrink-0" />
+    <div className={`card border-line-strong flex flex-col h-full min-h-72 overflow-hidden ${className}`}>
+      <div className="px-3.5 py-2.5 border-b border-line bg-bg-elevated flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text min-w-0">
+          <MessageSquare size={14} className="text-primary shrink-0" />
           <span className="truncate">{title ?? t("chat.title")}</span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {meta ?? <span className="chip bg-surface-3 border border-line text-muted tabular-nums">{visible.length}</span>}
+          {meta ?? <span className="chip bg-surface-3 border border-line text-muted font-mono tabular-nums">{visible.length}</span>}
           {hasBots && (
             <button
               type="button"
-              className="btn-ghost btn-sm size-7.5 px-0 rounded-full"
+              className="btn-ghost btn-sm size-7 px-0"
               aria-pressed={hideBots}
               title={hideBots ? t("chat.showBots") : t("chat.hideBots")}
               aria-label={hideBots ? t("chat.showBots") : t("chat.hideBots")}
@@ -177,7 +178,7 @@ export function ChatPanel({
             </button>
           )}
           {onClose && (
-            <button type="button" className="btn-ghost btn-sm size-7.5 px-0 rounded-full" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
+            <button type="button" className="btn-ghost btn-sm size-7 px-0" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
               <X size={15} />
             </button>
           )}
@@ -186,49 +187,56 @@ export function ChatPanel({
 
       {voice}
 
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 flex flex-col gap-2 text-sm [&>*]:shrink-0" aria-live="polite">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 flex flex-col gap-1 text-sm [&>*]:shrink-0" aria-live="polite">
         {visible.map((m) =>
           m.kind === "system" ? (
-            <div key={m.id} className="text-[11px] font-medium text-muted bg-surface-3/85 border border-line/65 rounded-full px-3 py-1 text-center self-center max-w-full truncate" title={m.key ? t(`chat.system.${m.key}`, m.params) : m.text}>
+            <div
+              key={m.id}
+              className="font-mono text-[10.5px] text-muted py-1 px-2 text-center border-y border-line/60 my-0.5 truncate"
+              title={m.key ? t(`chat.system.${m.key}`, m.params) : m.text}
+            >
               {m.key ? t(`chat.system.${m.key}`, m.params) : m.text}
             </div>
           ) : m.kind === "bot" ? (
-            <div key={m.id} className="flex gap-2.5 items-start rounded-2xl px-3 py-2 border bg-accent/8 border-accent/22">
-              <span className="size-6 rounded-full bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0" aria-hidden="true">
-                <Bot size={13} />
+            <div key={m.id} className="flex gap-2 items-start px-2.5 py-1.5 border-l-2 border-l-accent bg-accent/6">
+              <span className="size-5 rounded-[3px] bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                <Bot size={12} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[11px]">
                   <span className="font-bold text-text-2">
                     {t("common.bot")} {m.bot?.name}
                   </span>
-                  <time className="text-muted/80 ml-auto tabular-nums whitespace-nowrap shrink-0">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="font-mono text-[10px] text-muted ml-auto tabular-nums whitespace-nowrap shrink-0">
+                    {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </time>
                 </div>
-                <p className="break-words text-[13px] text-white/90 mt-0.5 leading-snug italic">{t(`botChat.${m.key}`)}</p>
+                <p className="break-words text-[12.5px] text-text mt-0.5 leading-snug italic">{t(`botChat.${m.key}`)}</p>
               </div>
             </div>
           ) : (
             <div
               key={m.id}
-              className={`group flex gap-2.5 items-start rounded-2xl px-3 py-2 border ${
-                m.user?.id === myUserId ? "bg-primary/10 border-primary/25" : "bg-surface-2/80 border-line/65"
+              className={`group flex gap-2 items-start px-2.5 py-1.5 border-l-2 transition-colors ${
+                m.user?.id === myUserId ? "border-l-primary bg-primary/7" : "border-l-transparent hover:bg-surface-2/65"
               }`}
             >
-              <Avatar id={m.user?.avatar} size={25} />
+              <Avatar id={m.user?.avatar} size={22} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[11px] min-w-0">
                   <UserName user={m.user} you={m.user?.id === myUserId} className="font-bold text-text-2" />
-                  <time className="text-muted/80 ml-auto tabular-nums whitespace-nowrap shrink-0">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="font-mono text-[10px] text-muted ml-auto tabular-nums whitespace-nowrap shrink-0">
+                    {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </time>
                 </div>
-                {/* Rendered as text: React escapes everything, no HTML is interpreted. */}
-                <p className="break-words whitespace-pre-wrap text-[13px] text-white/95 mt-0.5 leading-snug">{m.text}</p>
+                <p className="break-words whitespace-pre-wrap text-[13px] text-text mt-0.5 leading-snug">{m.text}</p>
               </div>
               {canReport && m.user && m.user.id !== myUserId && (
                 <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-70 flex shrink-0 -mr-1">
-                  <button className="btn-ghost btn-sm size-7 [@media(pointer:coarse)]:size-8 px-0" title={t("chat.muteLocal")} aria-label={t("chat.muteLocal")} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
+                  <button className="btn-ghost btn-sm size-6.5 [@media(pointer:coarse)]:size-8 px-0" title={t("chat.muteLocal")} aria-label={t("chat.muteLocal")} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
                     <EyeOff size={12} />
                   </button>
-                  <button className="btn-ghost btn-sm size-7 [@media(pointer:coarse)]:size-8 px-0 hover:text-danger" title={t("chat.report")} aria-label={t("chat.report")} onClick={() => void report(m)}>
+                  <button className="btn-ghost btn-sm size-6.5 [@media(pointer:coarse)]:size-8 px-0 hover:text-danger" title={t("chat.report")} aria-label={t("chat.report")} onClick={() => void report(m)}>
                     <Flag size={12} />
                   </button>
                 </div>
@@ -238,16 +246,16 @@ export function ChatPanel({
         )}
       </div>
 
-      {notice && <p className="px-4 py-1.5 text-xs font-semibold text-primary bg-primary/10 border-t border-primary/25">{notice}</p>}
+      {notice && <p className="px-3.5 py-1.5 text-xs font-semibold text-primary bg-primary/10 border-t border-primary/25">{notice}</p>}
 
       {enabled && !muted ? (
-        <div className="p-2.5 border-t border-line bg-surface-2/60 grid gap-2">
+        <div className="p-2.5 border-t border-line bg-bg-elevated grid gap-2">
           <div className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
                 type="button"
-                className="h-7 [@media(pointer:coarse)]:h-8 min-w-8 px-2.5 rounded-full bg-surface-3 border border-line text-[11px] font-bold text-text-2 hover:border-primary/45 hover:text-white transition-colors shrink-0"
+                className="h-6.5 [@media(pointer:coarse)]:h-8 min-w-7.5 px-2 rounded-[3px] bg-surface border border-line-strong text-[11px] font-mono font-bold text-text-2 hover:border-primary hover:text-text transition-colors shrink-0"
                 onClick={() => insert(`${text && !text.endsWith(" ") ? " " : ""}${e}`)}
                 aria-label={e}
               >
@@ -257,7 +265,7 @@ export function ChatPanel({
           </div>
           {picker && <EmojiPicker onPick={insert} />}
           <form
-            className="flex gap-2"
+            className="flex gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
@@ -265,17 +273,17 @@ export function ChatPanel({
           >
             <button
               type="button"
-              className={`btn-secondary h-9.5 w-9.5 px-0 shrink-0 ${picker ? "border-primary/60 text-primary" : ""}`}
+              className={`btn-secondary h-9 w-9 px-0 shrink-0 ${picker ? "border-primary text-primary" : ""}`}
               onClick={() => setPicker((v) => !v)}
               aria-expanded={picker}
               aria-label={t("chat.emoji")}
               title={t("chat.emoji")}
             >
-              <Smile size={16} />
+              <Smile size={15} />
             </button>
             <input
               ref={inputRef}
-              className="input h-9.5 text-xs"
+              className="input h-9 text-xs"
               value={text}
               maxLength={MAX_TEXT}
               placeholder={t("chat.placeholder")}
@@ -283,13 +291,13 @@ export function ChatPanel({
               onKeyDown={(e) => e.key === "Escape" && picker && (e.stopPropagation(), setPicker(false))}
               aria-label={t("chat.placeholder")}
             />
-            <button className="btn-primary h-9.5 px-3.5" aria-label={t("common.send")}>
+            <button className="btn-primary h-9 px-3" aria-label={t("common.send")}>
               <Send size={14} />
             </button>
           </form>
         </div>
       ) : (
-        <p className="p-3 text-xs text-muted border-t border-line bg-surface-2/60">{disabledText ?? t("chat.disabled")}</p>
+        <p className="p-3 text-xs text-muted border-t border-line bg-bg-elevated">{disabledText ?? t("chat.disabled")}</p>
       )}
     </div>
   );

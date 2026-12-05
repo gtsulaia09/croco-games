@@ -1,4 +1,4 @@
-import { Play, ScrollText } from "lucide-react";
+import { Play } from "lucide-react";
 import { useT } from "../i18n";
 import { JOKER_KHISHTI, JOKER_NINE_TRUMP, JOKER_PREMIA, type JokerKhishti, type JokerNineTrump, type JokerPremia } from "./options";
 
@@ -38,26 +38,44 @@ export function jokerRulesToParams(rules: JokerTableRules): Record<string, strin
   return out;
 }
 
-function Choice<T extends string>({ name, legend, value, options, label, hint, onChange }: { name: string; legend: string; value: T; options: readonly T[]; label(v: T): string; hint?(v: T): string; onChange(v: T): void }) {
+function Choice<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  label,
+  hint,
+  onChange,
+  span = false,
+}: {
+  name: string;
+  legend: string;
+  value: T;
+  options: readonly T[];
+  label(v: T): string;
+  hint?(v: T): string;
+  onChange(v: T): void;
+  span?: boolean;
+}) {
   return (
-    <fieldset className="jsetup-group">
+    <fieldset className={`jsetup-group${span ? " jsetup-span" : ""}`}>
       <legend>{legend}</legend>
       <div className="jsetup-options" data-count={options.length}>
         {options.map((v) => (
           <label key={v} className="jsetup-option" data-checked={v === value ? "true" : "false"}>
             <input type="radio" name={name} value={v} checked={v === value} onChange={() => onChange(v)} />
             <b>{label(v)}</b>
-            {hint && <span>{hint(v)}</span>}
           </label>
         ))}
       </div>
+      {hint && <p className="jsetup-hint">{hint(value)}</p>}
     </fieldset>
   );
 }
 
 /**
- * Before a Joker practice game: clean, effortless rule cards for format, players (alone or in
- * pairs), premia, nine-card trump declaration, and khishti penalty.
+ * Tournament Joker Rule Sheet: numbered 2-column architectural ledger so every option and the
+ * single primary Start action stay comfortable above the fold.
  */
 export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRules; onChange(patch: Partial<JokerTableRules>): void; onStart(): void }) {
   const t = useT();
@@ -71,62 +89,64 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
     >
       <div className="jsetup-head">
         <div className="jsetup-head-main">
-          <span className="jsetup-icon">
-            <ScrollText size={20} />
-          </span>
-          <div className="min-w-0">
-            <h2>{t("joker.setupTitle")}</h2>
-            <p>{t("joker.setupText")}</p>
-          </div>
+          <h2>{t("joker.setupTitle")}</h2>
+          <p>{t("joker.setupText")}</p>
         </div>
       </div>
-      <Choice
-        name="ruleset"
-        legend={t("opt.ruleset")}
-        value={rules.ruleset}
-        options={["standard", "nines"] as const}
-        label={(v) => t(`joker.rulesets.${v}`)}
-        onChange={(ruleset) => onChange({ ruleset })}
-      />
-      <Choice
-        name="players"
-        legend={t("gx.joker.players")}
-        value={rules.pairs ? "pairs" : "solo"}
-        options={["solo", "pairs"] as const}
-        label={(v) => t(`gx.joker.modes.${v}`)}
-        hint={(v) => t(`gx.joker.modeHints.${v}`)}
-        onChange={(v) => onChange({ pairs: v === "pairs" })}
-      />
-      <Choice
-        name="premia"
-        legend={t("opt.setBonus")}
-        value={rules.setBonus}
-        options={JOKER_PREMIA}
-        label={(v) => t(`opt.values.${v}`)}
-        hint={(v) => t(`opt.hints.${v}`)}
-        onChange={(setBonus) => onChange({ setBonus })}
-      />
-      <Choice
-        name="nineTrump"
-        legend={t("opt.nineTrump")}
-        value={rules.nineTrump}
-        options={JOKER_NINE_TRUMP}
-        label={(v) => t(`opt.values.${v}`)}
-        hint={(v) => t(`opt.hints.${v}`)}
-        onChange={(nineTrump) => onChange({ nineTrump })}
-      />
-      <Choice
-        name="khishti"
-        legend={t("opt.hist")}
-        value={rules.hist}
-        options={JOKER_KHISHTI}
-        label={(v) => t(`opt.values.${v}`)}
-        onChange={(hist) => onChange({ hist })}
-      />
-      <p className="jsetup-note">{t(`opt.hints.${rules.hist}`)}</p>
-      <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:justify-self-end sm:px-9">
-        <Play size={16} className="fill-current" /> {t("joker.start")}
-      </button>
+
+      <div className="jsetup-grid">
+        <Choice
+          name="ruleset"
+          legend={t("opt.ruleset")}
+          value={rules.ruleset}
+          options={["standard", "nines"] as const}
+          label={(v) => t(`joker.rulesets.${v}`)}
+          onChange={(ruleset) => onChange({ ruleset })}
+        />
+        <Choice
+          name="players"
+          legend={t("gx.joker.players")}
+          value={rules.pairs ? "pairs" : "solo"}
+          options={["solo", "pairs"] as const}
+          label={(v) => t(`gx.joker.modes.${v}`)}
+          hint={(v) => t(`gx.joker.modeHints.${v}`)}
+          onChange={(v) => onChange({ pairs: v === "pairs" })}
+        />
+        <Choice
+          name="premia"
+          legend={t("opt.setBonus")}
+          value={rules.setBonus}
+          options={JOKER_PREMIA}
+          label={(v) => t(`opt.values.${v}`)}
+          hint={(v) => t(`opt.hints.${v}`)}
+          onChange={(setBonus) => onChange({ setBonus })}
+        />
+        <Choice
+          name="nineTrump"
+          legend={t("opt.nineTrump")}
+          value={rules.nineTrump}
+          options={JOKER_NINE_TRUMP}
+          label={(v) => t(`opt.values.${v}`)}
+          hint={(v) => t(`opt.hints.${v}`)}
+          onChange={(nineTrump) => onChange({ nineTrump })}
+        />
+        <Choice
+          name="khishti"
+          legend={t("opt.hist")}
+          value={rules.hist}
+          options={JOKER_KHISHTI}
+          label={(v) => t(`opt.values.${v}`)}
+          hint={(v) => t(`opt.hints.${v}`)}
+          onChange={(hist) => onChange({ hist })}
+          span
+        />
+      </div>
+
+      <div className="jsetup-footer">
+        <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:px-8 shrink-0">
+          <Play size={14} className="fill-current" /> {t("joker.start")}
+        </button>
+      </div>
     </form>
   );
 }

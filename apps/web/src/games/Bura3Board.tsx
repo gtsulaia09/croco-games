@@ -6,6 +6,7 @@ import { PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";
 import { BuraTrick, CapturedPile, Meter, OpponentHand, owedCards, rememberSelection, Stock } from "./buraParts";
 import { useSeatName, type BoardProps } from "./common";
+import { BuraRulesButton } from "./BuraRules";
 import { GameHud, HudFact, TrumpFact } from "./ui/GameHud";
 import { GameNotification, type TableNotice } from "./ui/GameNotification";
 import { GameTable } from "./ui/GameTable";
@@ -18,8 +19,8 @@ type Play = NonNullable<Bura3View["trick"]>["plays"][number];
 
 /**
  * Three-card Bura, one against one: colour call for the first move, the turned trump under the
- * stock, face-down surrender, var on your own turn, bura (any time), royal bura, malutka modes
- * and calls (davi … shashi: accept, counter-call or surrender).
+ * stock, face-down surrender, var right after a trick (before refill), bura (any time), royal
+ * bura, malutka modes and calls (davi … shashi: accept, counter-call or surrender).
  */
 export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura3View>) {
   const t = useT();
@@ -164,9 +165,11 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             ))}
           </div>
         )}
-        <div className="pstage-wait" data-tone={view.chooser === mySeat ? "teal" : undefined}>
-          {view.chooser === mySeat ? t("gx.bura3.colorTitle") : t("gx.bura3.colorWait", { name: name(view.chooser ?? 0) })}
-        </div>
+        {view.chooser !== mySeat && (
+          <div className="pstage-wait">
+            {t("gx.bura3.colorWait", { name: name(view.chooser ?? 0) })}
+          </div>
+        )}
       </div>
     );
   } else if (view.toAct !== null) {
@@ -198,6 +201,17 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />
             {view.royalBura && <HudFact value={t("gx.bura3.royal")} tone="gold" optional />}
           </>
+        }
+        actions={
+          <BuraRulesButton
+            kind="bura3"
+            rules={{
+              targetPoints: view.targetPoints,
+              gameType: view.gameType,
+              malutkaMode: view.malutkaMode,
+              royalBura: view.royalBura,
+            }}
+          />
         }
       />
 
@@ -281,6 +295,22 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             </div>
           )}
 
+          {view.phase === "var" && (you.canVar || myTurn) && (
+            <div className="pactions" role="group" aria-label={t("gx.bura3.varWindow")}>
+              <span className="pactions-hint">{t("gx.bura3.varWindow")}</span>
+              {you.canVar && (
+                <button className="btn-gold btn-lg px-6" title={t("gx.bura3.varHint")} onClick={() => onAction({ type: "var" })}>
+                  <Trophy size={15} /> {t("gx.bura3.var")}
+                </button>
+              )}
+              {myTurn && (
+                <button className="btn-secondary btn-lg px-6" title={t("gx.bura3.varContinueHint")} onClick={() => onAction({ type: "pass" })}>
+                  {t("gx.bura3.varContinue")}
+                </button>
+              )}
+            </div>
+          )}
+
           {myTurn && (view.phase === "lead" || view.phase === "respond") && (
             <div className="pactions" role="group" aria-label={t("table.selectHint")}>
               {view.phase === "lead" && (
@@ -322,11 +352,6 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
               {you.canOffer && (
                 <button className="btn-secondary btn-lg px-6" onClick={() => onAction({ type: "offer" })}>
                   <Handshake size={15} /> {t("gx.bura3.offer", { level: level(value + 1), n: value + 1 })}
-                </button>
-              )}
-              {you.canVar && (
-                <button className="btn-gold btn-lg px-6" title={t("gx.bura3.varHint")} onClick={() => onAction({ type: "var" })}>
-                  <Trophy size={15} /> {t("gx.bura3.var")}
                 </button>
               )}
             </div>

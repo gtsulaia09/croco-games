@@ -13,21 +13,21 @@ export const durak: FragmentPair = {
         tag: "2–6 players · 36 cards",
       },
     },
-    lobby: { durakCombined: "Throw-in + transfer", durakClassic: "Classic · 5 cards" },
+    lobby: { durakCombined: "Throw-in + transfer", durakClassic: "Classic · 6 cards" },
     gx: {
       durak: {
         opt: { variant: "Rules" },
         values: {
-          classic: "Classic (5 cards)",
+          classic: "Classic (6 cards)",
           throwIn: "Throw-in",
           transfer: "Transfer",
           combined: "Throw-in + transfer",
         },
         hints: {
-          classic: "2–5 players, 5 cards each. Only the opening attack is played: no throw-ins, no transfers.",
-          throwIn: "2–6 players, 6 cards each. Everyone but the defender may throw in cards of the ranks on the table.",
+          classic: "2–5 players, 6 cards each. Only the opening attack is played: no throw-ins, no transfers. Lowest trump opens.",
+          throwIn: "2–6 players, 6 cards each. The attacker throws in first; neighbours of the defender may throw in after the attacker passes.",
           transfer: "2–6 players, 6 cards each. Before covering anything, the defender may pass the attack on with a card of the same rank.",
-          combined: "2–6 players, 6 cards each. Throw-ins and transfers are both allowed.",
+          combined: "2–6 players, 6 cards each. Throw-ins (attacker first, then neighbours) and transfers are both allowed.",
         },
         trumpUnder: "Trump card — it lies under the deck and is drawn last",
         trumpRevealed: "Trump suit (named by the last dealt card)",
@@ -123,21 +123,21 @@ export const durak: FragmentPair = {
         tag: "2–6 მოთამაშე · 36 კარტი",
       },
     },
-    lobby: { durakCombined: "მიმატებით + გადაწოდებით", durakClassic: "კლასიკური · 5 კარტი" },
+    lobby: { durakCombined: "მიმატებით + გადაწოდებით", durakClassic: "კლასიკური · 6 კარტი" },
     gx: {
       durak: {
         opt: { variant: "წესები" },
         values: {
-          classic: "კლასიკური (5 კარტი)",
+          classic: "კლასიკური (6 კარტი)",
           throwIn: "მიმატებით",
           transfer: "გადაწოდებით",
           combined: "მიმატებით და გადაწოდებით",
         },
         hints: {
-          classic: "2–5 მოთამაშე, თითოს 5 კარტი. თამაშდება მხოლოდ საწყისი შეტევა: მიმატება და გადაწოდება არ არის.",
-          throwIn: "2–6 მოთამაშე, თითოს 6 კარტი. დამცველის გარდა ყველას შეუძლია მიუმატოს მაგიდაზე არსებული მნიშვნელობის კარტი.",
+          classic: "2–5 მოთამაშე, თითოს 6 კარტი. თამაშდება მხოლოდ საწყისი შეტევა: მიმატება და გადაწოდება არ არის. იწყებს უმცირესი კოზირის მფლობელი.",
+          throwIn: "2–6 მოთამაშე, თითოს 6 კარტი. ჯერ შემტევი უმატებს; დამცველის მეზობლებს — მხოლოდ შემტევის პასის შემდეგ.",
           transfer: "2–6 მოთამაშე, თითოს 6 კარტი. სანამ რამეს გადაფარავს, დამცველს შეუძლია შეტევა შემდეგ მოთამაშეს გადააწოდოს იმავე მნიშვნელობის კარტით.",
-          combined: "2–6 მოთამაშე, თითოს 6 კარტი. დაშვებულია როგორც მიმატება, ისე გადაწოდება.",
+          combined: "2–6 მოთამაშე, თითოს 6 კარტი. დაშვებულია მიმატება (ჯერ შემტევი, შემდეგ მეზობლები) და გადაწოდება.",
         },
         trumpUnder: "კოზირი — დასტის ქვეშ დევს და ყველაზე ბოლოს აიღება",
         trumpRevealed: "კოზირი (ბოლოს დარიგებული კარტის მასტი)",

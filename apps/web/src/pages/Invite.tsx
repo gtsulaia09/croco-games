@@ -4,7 +4,31 @@ import { isGameType, type GameType, type PublicUser } from "@croco/shared/client
 import { get, post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, ErrorText, Spinner, UserName } from "../components/ui";
-import { GAME_THEMES, GameArtwork } from "../components/GameArt";
+import { GAME_THEMES } from "../components/GameArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
+
+function InviteArt({ game }: { game: GameType }) {
+  switch (game) {
+    case "joker":
+      return <JokerArt cw={56} className="w-full h-full" />;
+    case "japanese_joker":
+      return <JapaneseJokerArt cw={48} className="w-full h-full" />;
+    case "bura3":
+    case "bura5":
+      return <BuraArt cw={52} className="w-full h-full" />;
+    case "phurti":
+      return <PhurtiArt cw={50} className="w-full h-full" />;
+    case "durak":
+      return <DurakArt cw={52} className="w-full h-full" />;
+    case "holdem":
+    case "omaha":
+      return <PokerArt cw={52} className="w-full h-full" />;
+    case "dominoes":
+      return <DominoesArt className="w-full h-full" />;
+    case "backgammon":
+      return <BackgammonArt className="w-full h-full" />;
+  }
+}
 
 export default function Invite() {
   const { code = "" } = useParams();
@@ -30,19 +54,22 @@ export default function Invite() {
   const theme = GAME_THEMES[validGame];
 
   return (
-    <div className="card overflow-hidden max-w-md mx-auto mt-8 fade-in">
-      <div className={`relative h-30 ${theme.headerBg} border-b border-line`}>
-        <GameArtwork game={validGame} className="w-full h-full" />
-        <span className={`chip absolute top-3.5 left-3.5 ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
+    <div className="ledger-sheet border-t-2 border-t-primary max-w-md mx-auto mt-8 fade-in">
+      <div className="px-4 py-2.5 bg-bg-elevated border-b border-line flex items-center justify-between">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-muted">{t("room.invite")}</span>
+        <span className={`chip ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
+      </div>
+      <div className="relative h-36 border-b border-line">
+        <InviteArt game={validGame} />
       </div>
       <div className="p-6 grid gap-4 text-center">
-        <h1 className="text-xl font-black text-white break-words">{room.name}</h1>
-        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-full px-3.5 py-1.5 mx-auto max-w-full min-w-0">
-          <Avatar id={room.host.avatar} size={24} />
+        <h1 className="text-xl font-bold text-text break-words">{room.name}</h1>
+        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-[4px] px-3 py-1.5 mx-auto max-w-full min-w-0">
+          <Avatar id={room.host.avatar} size={22} />
           <UserName user={room.host} />
         </div>
         <button
-          className="btn-primary h-11.5 w-full"
+          className="btn-primary h-11 w-full"
           onClick={() =>
             post(`/api/rooms/${room.id}/join`, { inviteCode: code })
               .then(() => navigate(`/room/${room.id}`))

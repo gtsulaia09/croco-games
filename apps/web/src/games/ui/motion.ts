@@ -6,6 +6,8 @@
  * when the user prefers reduced motion or the tab is hidden.
  */
 
+import { CARD_FLY_MS, paced } from "./pace";
+
 const rects = new Map<string, DOMRect>();
 
 export function motionAllowed(): boolean {
@@ -50,13 +52,19 @@ export function flyIn(el: HTMLElement | null, card: string, fallback?: DOMRect):
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.85 },
       { transform: "translate(0, 0) scale(1)", opacity: 1 },
     ],
-    { duration: 420, easing: EASE },
+    { duration: paced(CARD_FLY_MS), easing: EASE },
   );
+  // Brief settle pulse so the landed card stays easy to spot amid multi-bot sequences.
+  el.animate([{ offset: 0, boxShadow: "0 0 0 0 rgba(243, 239, 230, 0)" }, { offset: 0.35, boxShadow: "0 0 0 3px rgba(243, 239, 230, 0.95)" }, { offset: 1, boxShadow: "0 0 0 0 rgba(243, 239, 230, 0)" }], {
+    duration: paced(CARD_FLY_MS + 280),
+    easing: "ease-out",
+  });
 }
 
 /** Sweep the cards of a finished trick toward the winner's seat. */
-export function sweepTo(els: HTMLElement[], target: DOMRect | undefined, duration = 460): void {
+export function sweepTo(els: HTMLElement[], target: DOMRect | undefined, duration = 520): void {
   if (!target || !motionAllowed()) return;
+  const ms = paced(duration);
   els.forEach((el, i) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0) return;
@@ -67,7 +75,7 @@ export function sweepTo(els: HTMLElement[], target: DOMRect | undefined, duratio
         { transform: "translate(0, 0) scale(1)", opacity: 1 },
         { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
       ],
-      { duration, delay: i * 35, easing: "cubic-bezier(0.55, 0, 0.45, 1)", fill: "forwards" },
+      { duration: ms, delay: i * 40, easing: "cubic-bezier(0.55, 0, 0.45, 1)", fill: "forwards" },
     );
   });
 }

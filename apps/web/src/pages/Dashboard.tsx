@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Trophy, Users } from "lucide-react";
 import type { FriendDto, GameLeaderDto, GameType, MatchHistoryDto, PresenceStatus, PublicUser } from "@croco/shared/client";
 import { get } from "../lib/api";
 import { useSession } from "../store/session";
 import { useT } from "../i18n";
-import { AdminBadge, Avatar, Section, StatusDot, UserName } from "../components/ui";
+import { AdminBadge, Avatar, StatusDot, UserName } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
 import { HeroArt } from "../components/lobby/LobbyArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
@@ -45,103 +45,115 @@ export default function Dashboard() {
 
   return (
     <div className="grid grid-cols-1 gap-6 fade-in">
-      {/* Honest demo notice when no game server is configured */}
       {status === "unconfigured" && (
-        <div className="notice-pill border-warning/30 bg-warning/8 text-text-2">
+        <div className="notice-pill text-text-2">
           <span className="flex items-center gap-2.5 min-w-0">
-            <Info size={15} className="text-warning shrink-0" />
+            <Info size={14} className="text-primary shrink-0" />
             <span>{t("demo.notConfigured")}</span>
           </span>
-          <Link to="/practice" className="btn-primary btn-sm shrink-0">
-            <Dumbbell size={13} /> {t("ui.quickPractice")}
-          </Link>
         </div>
       )}
 
       {ready && me?.activeRoomId && (
-        <div className="notice-pill border-primary/40 bg-primary/10">
-          <span className="flex items-center gap-2.5 font-bold text-white min-w-0">
-            <span className="size-2.5 rounded-full bg-primary turn-dot" />
+        <div className="notice-pill border-l-lime">
+          <span className="flex items-center gap-2.5 font-bold text-text min-w-0">
+            <span className="size-2 rounded-full bg-lime turn-dot" />
             {t("dashboard.activeGame")}
           </span>
-          <Link to={`/room/${me.activeRoomId}`} className="btn-primary btn-sm">
+          <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-sm">
             <PlayCircle size={14} /> {t("dashboard.returnToGame")}
           </Link>
         </div>
       )}
 
-      {/* Bento Hero */}
-      <section className="lobby-hero">
-        <div className="lobby-hero-copy">
-          {ready && me?.profile ? (
-            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-4 p-1.5 pr-3 rounded-[22px] bg-surface-3/85 border border-line/80 max-w-full">
-              <Avatar id={me.profile.avatar} size={32} ring={me.profile.badges.admin ? "gold" : "primary"} />
-              <span className="text-xs sm:text-sm font-bold text-white min-w-0 break-words">{t("dashboard.hello", { name: me.profile.username })}</span>
-              {me.profile.badges.admin && <AdminBadge />}
-              <span className="chip bg-primary/12 border border-primary/25 text-primary">
-                <StatusDot status="online" />
-                <b className="tabular-nums">{online.length}</b> {t("common.online")}
-              </span>
-            </div>
-          ) : (
-            <span className="lobby-eyebrow">{t("lobby.eyebrow")}</span>
-          )}
-          <h1 className="lobby-hero-title">{t("lobby.heroTitle")}</h1>
-          <p className="lobby-hero-text">{t("lobby.heroText")}</p>
-          <div className="flex flex-wrap gap-3 mt-6 [&>a]:max-w-full">
+      {/* Open Broadsheet Masthead — Editorial Typography + Framed Wool-Baize Specimen */}
+      <section className="parlor-masthead">
+        <div className="parlor-masthead-copy">
+          <div className="parlor-index-line">
+            <span className="parlor-index-rule" aria-hidden="true" />
+            <span>{t("lobby.eyebrow")}</span>
+            {ready && me?.profile && (
+              <>
+                <span className="text-line-strong" aria-hidden="true">/</span>
+                <span className="inline-flex items-center gap-1.5 font-sans normal-case tracking-normal text-xs text-text">
+                  <Avatar id={me.profile.avatar} size={18} ring={me.profile.badges.admin ? "gold" : "none"} />
+                  <span className="font-semibold truncate max-w-36">{me.profile.username}</span>
+                  {me.profile.badges.admin && <AdminBadge />}
+                </span>
+              </>
+            )}
+          </div>
+          <h1 className="parlor-title">{t("lobby.heroTitle")}</h1>
+          <p className="parlor-lead">{t("lobby.heroText")}</p>
+          <div className="parlor-cta-row">
             {ready ? (
               me?.activeRoomId ? (
                 <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                  <PlayCircle size={18} /> {t("dashboard.returnToGame")}
+                  <PlayCircle size={16} /> {t("dashboard.returnToGame")}
                 </Link>
               ) : (
                 <Link to="/games/joker" className="btn-primary btn-lg">
-                  <Play size={16} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+                  <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
                 </Link>
               )
             ) : (
               <Link to="/practice/joker" className="btn-primary btn-lg">
-                <Play size={16} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+                <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
               </Link>
             )}
-            <Link to="/practice" className="btn-secondary btn-lg">
-              <Dumbbell size={16} /> {t("lobby.practice")}
-            </Link>
+            {ready && (
+              <Link to="/practice" className="btn-secondary btn-lg">
+                <Dumbbell size={15} /> {t("lobby.practice")}
+              </Link>
+            )}
           </div>
         </div>
-        <HeroArt className="lobby-hero-art" />
+
+        <div className="parlor-specimen">
+          <div className="parlor-specimen-bar">
+            <span>♠ ♥ ♦ ♣ · CROCO PARLOR</span>
+            {ready ? (
+              <span className="inline-flex items-center gap-1.5 text-lime font-bold tabular-nums">
+                <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
+              </span>
+            ) : (
+              <span className="tabular-nums">08 {t("dashboard.games")}</span>
+            )}
+          </div>
+          <div className="parlor-specimen-stage">
+            <HeroArt />
+          </div>
+        </div>
       </section>
 
-      <div className={`grid grid-cols-1 gap-6 ${ready ? "xl:grid-cols-[minmax(0,1fr)_304px] 2xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="size-8 rounded-xl bg-primary/12 border border-primary/25 text-primary inline-flex items-center justify-center">
-              <Sparkles size={15} />
-            </span>
-            <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">{t("lobby.choose")}</h2>
-          </div>
-          <LobbyGrid online={ready} leaders={leaders} />
+      <div className={`grid grid-cols-1 gap-6 items-start ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+        <div className="min-w-0">
+          <LobbyGrid
+            online={ready}
+            leaders={leaders}
+            header={<h2 className="text-lg sm:text-xl font-bold text-text tracking-tight">{t("lobby.choose")}</h2>}
+          />
         </div>
 
-        {/* Live Social & Activity Rail (Authenticated) */}
+        {/* Unified Parlor Activity Ledger (Authenticated) */}
         {ready && (
-          <aside className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 content-start min-w-0">
-            <Section
-              title={t("dashboard.friendsOnline")}
-              icon={<Users size={15} />}
-              action={
-                <Link to="/friends" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
-                  {t("nav.friends")} <ArrowRight size={12} />
+          <aside className="ledger-sheet min-w-0">
+            <section className="ledger-block">
+              <div className="ledger-head">
+                <span className="ledger-head-title">
+                  <Users size={13} className="text-primary" /> {t("dashboard.friendsOnline")}
+                </span>
+                <Link to="/friends" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                  {t("nav.friends")} <ArrowRight size={11} />
                 </Link>
-              }
-            >
+              </div>
               {friends.length ? (
-                <ul className="grid grid-cols-1 gap-2">
+                <ul className="divide-y divide-line">
                   {friends.map((f) => (
-                    <li key={f.user.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2/80 border border-line/60 px-3 py-2 text-sm">
-                      <Avatar id={f.user.avatar} size={30} />
+                    <li key={f.user.id} className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm">
+                      <Avatar id={f.user.avatar} size={28} />
                       <div className="min-w-0 flex-1">
-                        <UserName user={f.user} className="font-bold text-xs text-white" />
+                        <UserName user={f.user} className="font-bold text-xs text-text" />
                         <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
                           <StatusDot status={f.status} />
                           <span className="truncate">
@@ -154,51 +166,53 @@ export default function Dashboard() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-muted">{t("friends.empty")}</p>
+                <p className="px-3.5 py-4 text-xs text-muted">{t("friends.empty")}</p>
               )}
-            </Section>
+            </section>
 
-            <Section
-              title={t("dashboard.online")}
-              icon={<StatusDot status="online" />}
-              action={<span className="chip bg-surface-3 border border-line text-text-2 tabular-nums">{online.length}</span>}
-            >
+            <section className="ledger-block">
+              <div className="ledger-head">
+                <span className="ledger-head-title">
+                  <StatusDot status="online" /> {t("dashboard.online")}
+                </span>
+                <span className="font-mono text-xs font-bold text-text-2 tabular-nums">{online.length}</span>
+              </div>
               {online.length ? (
-                <ul className="grid grid-cols-1 gap-1 max-h-56 overflow-y-auto pr-1">
+                <ul className="divide-y divide-line max-h-56 overflow-y-auto">
                   {online.map((o) => (
-                    <li key={o.user.id} className="flex items-center gap-2 text-xs py-1.5 px-2.5 rounded-xl hover:bg-surface-2 transition-colors min-w-0">
+                    <li key={o.user.id} className="flex items-center gap-2 text-xs py-2 px-3.5 hover:bg-surface-2 transition-colors min-w-0">
                       <StatusDot status={o.status} />
-                      <Avatar id={o.user.avatar} size={22} />
+                      <Avatar id={o.user.avatar} size={20} />
                       <UserName user={o.user} you={o.user.id === me?.profile?.id} />
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-muted">{t("dashboard.nobodyOnline")}</p>
+                <p className="px-3.5 py-4 text-xs text-muted">{t("dashboard.nobodyOnline")}</p>
               )}
-            </Section>
+            </section>
 
             {recentMatches.length > 0 && (
-              <Section
-                title={t("settings.matches")}
-                icon={<Trophy size={15} />}
-                action={
-                  <Link to="/settings" className="text-xs font-bold text-primary hover:underline">
+              <section className="ledger-block">
+                <div className="ledger-head">
+                  <span className="ledger-head-title">
+                    <Trophy size={13} className="text-gold" /> {t("settings.matches")}
+                  </span>
+                  <Link to="/settings" className="text-xs font-semibold text-primary hover:underline">
                     {t("nav.settings")}
                   </Link>
-                }
-              >
-                <ul className="grid grid-cols-1 gap-1.5">
+                </div>
+                <ul className="divide-y divide-line">
                   {recentMatches.map((m) => (
-                    <li key={m.matchId} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 border border-line/60 px-3 py-2 text-xs">
+                    <li key={m.matchId} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
-                        <GameBadgeIcon game={m.gameType as GameType} size={15} />
+                        <GameBadgeIcon game={m.gameType as GameType} size={14} />
                         <span className="font-semibold text-text-2 truncate">{t(`games.${m.gameType}.name`)}</span>
-                        <span className="text-muted">#{m.placement}/{m.players}</span>
+                        <span className="font-mono text-muted">#{m.placement}/{m.players}</span>
                       </div>
                       <span
-                        className={`font-bold tabular-nums ${
-                          m.ratingDelta && m.ratingDelta > 0 ? "text-primary" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"
+                        className={`font-mono font-bold tabular-nums ${
+                          m.ratingDelta && m.ratingDelta > 0 ? "text-lime" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"
                         }`}
                       >
                         {m.ratingDelta === null ? "—" : m.ratingDelta > 0 ? `+${m.ratingDelta}` : m.ratingDelta}
@@ -206,7 +220,7 @@ export default function Dashboard() {
                     </li>
                   ))}
                 </ul>
-              </Section>
+              </section>
             )}
           </aside>
         )}

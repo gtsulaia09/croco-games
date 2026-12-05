@@ -19,7 +19,8 @@ const cardSchema = z.enum(DECK_36 as unknown as [string, ...string[]]);
  * Actions:
  *  - attack:   open a battle with one card or several cards of one rank (attacker, empty table);
  *  - cover:    the defender covers one or more uncovered attack cards, each with its own card;
- *  - throwIn:  any thrower adds cards whose ranks are already on the table (throw-in variants);
+ *  - throwIn:  the attacker side throws in first; neighbours of the defender may throw in after
+ *              the lead has passed (or has no cards). Ranks must already be on the table;
  *  - transfer: the defender lays card(s) of the attacking rank and passes the attack on (transfer variants);
  *  - take:     the defender picks up every card on the table;
  *  - pass:     the primary thrower adds nothing more ("Beaten" / "Done").
@@ -38,8 +39,8 @@ export type DurakAction = z.infer<typeof durakActionSchema>;
 export const MAX_ATTACK = 6;
 /** Most attacking cards in the very first battle of the game. */
 export const FIRST_BATTLE_MAX_ATTACK = 5;
-/** Cards per hand: Classic 5, every other variant 6. */
-export const HAND_SIZE: Record<DurakVariant, number> = { classic: 5, throwIn: 6, transfer: 6, combined: 6 };
+/** Cards per hand: 6 in every variant (Pagat-style / classic included). */
+export const HAND_SIZE: Record<DurakVariant, number> = { classic: 6, throwIn: 6, transfer: 6, combined: 6 };
 /** Seats allowed per variant. */
 export const SEAT_LIMITS: Record<DurakVariant, { min: number; max: number }> = {
   classic: { min: 2, max: 5 },

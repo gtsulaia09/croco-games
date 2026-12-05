@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DECK_52 } from "../../core/cards";
 import { simulate, testCtx } from "../../testing";
 import {
+  jackTakes,
   layTable,
   optionsFor,
   phurtiActionSchema,
@@ -127,19 +128,47 @@ describe("Phurti captures", () => {
     expect(resolvePlay(["KH"], "KS", [["KH"]])).toMatchObject({ ok: true, kind: "pair" });
   });
 
-  it("a jack (phurti) sweeps everything except kings and queens, other jacks included", () => {
-    let s = rig([["JS", "4C"], ["4D"]], ["JH", "AC", "9D", "KH", "QC", "5S"]);
+  it("a jack (phurti) on an odd table takes numbers/aces/jacks but leaves kings and queens", () => {
+    // 5 cards on the table → odd → K/Q stay; JH is taken.
+    let s = rig([["JS", "4C"], ["4D"]], ["JH", "AC", "9D", "KH", "QC"]);
+    expect(jackTakes(["JH", "AC", "9D", "KH", "QC"]).sort()).toEqual(["9D", "AC", "JH"].sort());
     s = ok(s, 0, { card: "JS" });
     expect(s.table.sort()).toEqual(["KH", "QC"]);
-    expect(s.piles[0]!.sort()).toEqual(["5S", "9D", "AC", "JH", "JS"].sort());
+    expect(s.piles[0]!.sort()).toEqual(["9D", "AC", "JH", "JS"].sort());
     expect(s.lastPlay?.kind).toBe("sweep");
   });
 
-  it("a jack with nothing it may take stays on the table", () => {
-    let s = rig([["JS", "4C"], ["4D"]], ["KH", "QC"]);
+  it("a jack on an even table sweeps everything, including kings and queens", () => {
+    let s = rig([["JS", "4C"], ["4D"]], ["AC", "9D", "KH", "QC"]);
+    expect(jackTakes(["AC", "9D", "KH", "QC"]).sort()).toEqual(["9D", "AC", "KH", "QC"].sort());
     s = ok(s, 0, { card: "JS" });
-    expect(s.table).toContain("JS");
+    expect(s.table).toEqual([]);
+    expect(s.piles[0]!.sort()).toEqual(["9D", "AC", "JS", "KH", "QC"].sort());
+    expect(s.lastPlay?.kind).toBe("sweep");
+  });
+
+  it("a jack on the table is always taken by another jack (odd or even)", () => {
+    let odd = rig([["JS", "4C"], ["4D"]], ["JH", "5S", "KH"]);
+    odd = ok(odd, 0, { card: "JS" });
+    expect(odd.piles[0]).toEqual(expect.arrayContaining(["JH", "JS", "5S"]));
+    expect(odd.table).toEqual(["KH"]);
+    let even = rig([["JS", "4C"], ["4D"]], ["JH", "KH"]);
+    even = ok(even, 0, { card: "JS" });
+    expect(even.table).toEqual([]);
+    expect(even.piles[0]!.sort()).toEqual(["JH", "JS", "KH"].sort());
+  });
+
+  it("a jack with nothing it may take stays on the table", () => {
+    // Single king (odd): K stays, jack has nothing to take.
+    let s = rig([["JS", "4C"], ["4D"]], ["KH"]);
+    s = ok(s, 0, { card: "JS" });
+    expect(s.table.sort()).toEqual(["JS", "KH"].sort());
     expect(s.lastCapture).toBeNull();
+    // Two face cards (even): full sweep — jack does take them.
+    let even = rig([["JS", "4C"], ["4D"]], ["KH", "QC"]);
+    even = ok(even, 0, { card: "JS" });
+    expect(even.table).toEqual([]);
+    expect(even.piles[0]!.sort()).toEqual(["JS", "KH", "QC"].sort());
     expect(play(rig([["JS"], ["4D"]], ["5H"]), 0, { card: "JS", captures: [["5H"]] })).toEqual({ ok: false, error: "jack_takes_all" });
   });
 

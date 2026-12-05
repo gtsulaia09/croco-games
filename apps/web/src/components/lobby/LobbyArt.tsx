@@ -2,15 +2,16 @@ import type { CSSProperties } from "react";
 import { PlayingCard } from "../../games/cards";
 
 /**
- * Lobby illustrations: the game's real cards (the same SVG cards as at the table) laid on an
- * emerald felt under a soft spotlight. No raster images, sharp at every DPI.
+ * Lobby illustrations: real SVG playing cards and bespoke salon tabletop art laid on
+ * game-specific baize & walnut surfaces. Zero raster images, sharp at every DPI.
  */
 
+type FeltTone = "emerald" | "indigo" | "wine" | "jade" | "walnut";
 type Placed = { card?: string; back?: boolean; x: number; y: number; r: number; z?: number };
 
-function Scene({ cards, cw, className = "" }: { cards: Placed[]; cw: number; className?: string }) {
+function Scene({ cards, cw, felt = "emerald", className = "" }: { cards: Placed[]; cw: number; felt?: FeltTone; className?: string }) {
   return (
-    <div className={`lobby-art ${className}`} aria-hidden="true">
+    <div className={`lobby-art ${className}`} data-felt={felt} aria-hidden="true">
       <div className="lobby-art-felt" />
       {cards.map((c, i) => (
         <span
@@ -25,50 +26,53 @@ function Scene({ cards, cw, className = "" }: { cards: Placed[]; cw: number; cla
   );
 }
 
-export function JokerArt({ className, cw = 74 }: { className?: string; cw?: number }) {
+export function JokerArt({ className, cw = 72 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="emerald"
       cw={cw}
       cards={[
-        { card: "AS", x: 34, y: 54, r: -18 },
-        { card: "KH", x: 44, y: 49, r: -6 },
+        { card: "AS", x: 33, y: 55, r: -18 },
+        { card: "KH", x: 44, y: 50, r: -6 },
         { card: "X1", x: 55, y: 47, r: 6, z: 5 },
-        { card: "QD", x: 66, y: 52, r: 18 },
+        { card: "QD", x: 67, y: 53, r: 18 },
       ]}
     />
   );
 }
 
-export function JapaneseJokerArt({ className, cw = 62 }: { className?: string; cw?: number }) {
+export function JapaneseJokerArt({ className, cw = 60 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="indigo"
       cw={cw}
       cards={[
-        { back: true, x: 27, y: 50, r: -4 },
-        { card: "TS", x: 29.5, y: 45, r: 2 },
-        { back: true, x: 50, y: 50, r: 3 },
-        { card: "X2", x: 52.5, y: 45, r: -3, z: 4 },
-        { back: true, x: 73, y: 50, r: -2 },
-        { card: "AH", x: 75.5, y: 45, r: 4 },
+        { back: true, x: 27, y: 52, r: -4 },
+        { card: "TS", x: 29.5, y: 46, r: 2 },
+        { back: true, x: 50, y: 52, r: 3 },
+        { card: "X2", x: 52.5, y: 46, r: -3, z: 4 },
+        { back: true, x: 73, y: 52, r: -2 },
+        { card: "AH", x: 75.5, y: 46, r: 4 },
       ]}
     />
   );
 }
 
-export function BuraArt({ className, cw = 70 }: { className?: string; cw?: number }) {
+export function BuraArt({ className, cw = 66 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="wine"
       cw={cw}
       cards={[
-        { card: "KC", x: 30, y: 50, r: 90, z: 0 },
-        { back: true, x: 27, y: 48, r: -3 },
-        { back: true, x: 28, y: 47, r: -1 },
-        { card: "AH", x: 57, y: 52, r: -12 },
-        { card: "TH", x: 67, y: 49, r: 0 },
-        { card: "KH", x: 77, y: 52, r: 12 },
+        { card: "KC", x: 30, y: 52, r: 90, z: 0 },
+        { back: true, x: 26, y: 50, r: -3 },
+        { back: true, x: 27, y: 49, r: -1 },
+        { card: "AH", x: 57, y: 53, r: -12 },
+        { card: "TH", x: 67, y: 50, r: 0 },
+        { card: "KH", x: 77, y: 53, r: 12 },
       ]}
     />
   );
@@ -78,60 +82,143 @@ export function HeroArt({ className }: { className?: string }) {
   return (
     <Scene
       className={className}
-      cw={86}
+      felt="emerald"
+      cw={82}
       cards={[
-        { back: true, x: 22, y: 56, r: -24 },
-        { card: "AS", x: 35, y: 50, r: -14 },
-        { card: "X1", x: 50, y: 46, r: -2, z: 6 },
-        { card: "KH", x: 64, y: 50, r: 11 },
-        { card: "TD", x: 77, y: 57, r: 23 },
+        { back: true, x: 21, y: 57, r: -24 },
+        { card: "AS", x: 35, y: 51, r: -13 },
+        { card: "X1", x: 50, y: 47, r: -1, z: 6 },
+        { card: "KH", x: 65, y: 51, r: 12 },
+        { card: "TD", x: 79, y: 58, r: 23 },
       ]}
     />
   );
 }
 
-export function PhurtiArt({ className, cw = 64 }: { className?: string; cw?: number }) {
+export function PhurtiArt({ className, cw = 62 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="jade"
       cw={cw}
       cards={[
-        { card: "7H", x: 26, y: 50, r: -6 },
-        { card: "2C", x: 40, y: 47, r: 3 },
-        { card: "TD", x: 54, y: 50, r: -2 },
-        { card: "JC", x: 72, y: 54, r: 14, z: 5 },
+        { card: "7H", x: 26, y: 52, r: -6 },
+        { card: "2C", x: 40, y: 48, r: 3 },
+        { card: "TD", x: 54, y: 51, r: -2 },
+        { card: "JC", x: 72, y: 55, r: 14, z: 5 },
       ]}
     />
   );
 }
 
-export function DurakArt({ className, cw = 66 }: { className?: string; cw?: number }) {
+export function DurakArt({ className, cw = 64 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="wine"
       cw={cw}
       cards={[
-        { back: true, x: 22, y: 50, r: 90, z: 0 },
-        { back: true, x: 24, y: 48, r: -4 },
-        { card: "7H", x: 50, y: 50, r: -8 },
-        { card: "9H", x: 56, y: 44, r: 6, z: 4 },
-        { card: "QS", x: 76, y: 52, r: 12 },
+        { back: true, x: 22, y: 52, r: 90, z: 0 },
+        { back: true, x: 24, y: 50, r: -4 },
+        { card: "7H", x: 50, y: 51, r: -8 },
+        { card: "9H", x: 57, y: 45, r: 6, z: 4 },
+        { card: "QS", x: 76, y: 53, r: 12 },
       ]}
     />
   );
 }
 
-export function PokerArt({ className, cw = 66 }: { className?: string; cw?: number }) {
+export function PokerArt({ className, cw = 64 }: { className?: string; cw?: number }) {
   return (
     <Scene
       className={className}
+      felt="indigo"
       cw={cw}
       cards={[
-        { card: "AS", x: 30, y: 52, r: -14 },
-        { card: "AH", x: 41, y: 48, r: -4 },
-        { card: "KD", x: 59, y: 48, r: 4 },
-        { card: "QC", x: 70, y: 52, r: 14 },
+        { card: "AS", x: 30, y: 53, r: -14 },
+        { card: "AH", x: 41, y: 49, r: -4 },
+        { card: "KD", x: 59, y: 49, r: 4 },
+        { card: "QC", x: 70, y: 53, r: 14 },
       ]}
     />
+  );
+}
+
+export function DominoesArt({ className = "" }: { className?: string }) {
+  return (
+    <div className={`lobby-art ${className}`} data-felt="walnut" aria-hidden="true">
+      <div className="lobby-art-felt" />
+      <svg viewBox="0 0 280 160" className="w-full h-full relative z-10">
+        <g transform="translate(54 58) rotate(-11)" filter="drop-shadow(0 10px 14px rgba(0,0,0,0.48))">
+          <rect width="106" height="52" rx="8" fill="#FAF6EC" stroke="#D5CCB8" strokeWidth="1.5" />
+          <line x1="53" y1="7" x2="53" y2="45" stroke="#8A7E6B" strokeWidth="1.5" />
+          <circle cx="53" cy="26" r="3.4" fill="#E2B763" stroke="#A67E31" strokeWidth="0.9" />
+          {[
+            [15, 14], [26.5, 14], [38, 14],
+            [15, 38], [26.5, 38], [38, 38],
+            [68, 14], [90, 14], [79, 26], [68, 38], [90, 38],
+          ].map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r="3.5" fill="#181512" />
+          ))}
+        </g>
+        <g transform="translate(178 24) rotate(13)" filter="drop-shadow(0 12px 16px rgba(0,0,0,0.52))">
+          <rect width="52" height="106" rx="8" fill="#FAF6EC" stroke="#E2B763" strokeWidth="1.5" />
+          <line x1="7" y1="53" x2="45" y2="53" stroke="#8A7E6B" strokeWidth="1.5" />
+          <circle cx="26" cy="53" r="3.4" fill="#E2B763" stroke="#A67E31" strokeWidth="0.9" />
+          {[
+            [15, 15], [37, 37],
+            [15, 69], [37, 69], [15, 91], [37, 91],
+          ].map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r="3.5" fill="#181512" />
+          ))}
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+export function BackgammonArt({ className = "" }: { className?: string }) {
+  return (
+    <div className={`lobby-art ${className}`} data-felt="walnut" aria-hidden="true">
+      <div className="lobby-art-felt" />
+      <svg viewBox="0 0 280 160" className="w-full h-full relative z-10">
+        <g transform="translate(46 22)" filter="drop-shadow(0 12px 18px rgba(0,0,0,0.52))">
+          <rect width="188" height="116" rx="10" fill="#2A1A11" stroke="#E2B763" strokeOpacity="0.55" strokeWidth="2" />
+          <rect x="8" y="8" width="172" height="100" rx="5" fill="#132920" />
+          <rect x="90" y="8" width="8" height="100" fill="#2A1A11" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <polygon
+              key={`t${i}`}
+              points={`${10 + i * 16},8 ${26 + i * 16},8 ${18 + i * 16},52`}
+              fill={i % 2 ? "#E5D5B5" : "#9E2A3B"}
+            />
+          ))}
+          {[0, 1, 2, 3, 4].map((i) => (
+            <polygon
+              key={`b${i}`}
+              points={`${100 + i * 16},108 ${116 + i * 16},108 ${108 + i * 16},64`}
+              fill={i % 2 ? "#9E2A3B" : "#E5D5B5"}
+            />
+          ))}
+          <circle cx="18" cy="18" r="6.5" fill="#FAF6EC" stroke="#B6AB95" strokeWidth="1.2" />
+          <circle cx="18" cy="31" r="6.5" fill="#FAF6EC" stroke="#B6AB95" strokeWidth="1.2" />
+          <circle cx="108" cy="98" r="6.5" fill="#181512" stroke="#E2B763" strokeWidth="1.3" />
+          <circle cx="108" cy="85" r="6.5" fill="#181512" stroke="#E2B763" strokeWidth="1.3" />
+          <g transform="translate(132 22) rotate(-12)">
+            <rect width="24" height="24" rx="5" fill="#FAF6EC" stroke="#D5CCB8" strokeWidth="1.2" />
+            <circle cx="7" cy="7" r="2" fill="#181512" />
+            <circle cx="12" cy="12" r="2" fill="#181512" />
+            <circle cx="17" cy="17" r="2" fill="#181512" />
+          </g>
+          <g transform="translate(148 48) rotate(15)">
+            <rect width="22" height="22" rx="4.5" fill="#FAF6EC" stroke="#D5CCB8" strokeWidth="1.2" />
+            <circle cx="6.5" cy="6.5" r="1.8" fill="#181512" />
+            <circle cx="15.5" cy="6.5" r="1.8" fill="#181512" />
+            <circle cx="6.5" cy="15.5" r="1.8" fill="#181512" />
+            <circle cx="15.5" cy="15.5" r="1.8" fill="#181512" />
+          </g>
+        </g>
+      </svg>
+    </div>
   );
 }

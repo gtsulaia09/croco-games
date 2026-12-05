@@ -159,74 +159,74 @@ export default function Admin() {
   return (
     <StaffContext.Provider value={staff}>
       <div className="grid grid-cols-1 gap-4 fade-in">
-        <div className="card hero-surface p-4 sm:p-5 border-gold/35 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <span className="size-11 rounded-2xl bg-gold/14 border border-gold/40 text-gold flex items-center justify-center shrink-0">
+        <div className="admin-rail">
+          <div className="page-hero border-gold/35">
+            <span className="page-hero-icon" data-tone="gold">
               <ShieldCheck size={22} />
             </span>
-            <div>
-              <h1 className="text-xl font-black text-white tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="page-hero-copy">
+              <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {t("admin.title")} {staff.access.elevated && <AdminBadge />}
                 {staff.access.isOwner && <span className="chip bg-gold/15 text-gold border border-gold/40">{t("staff.owner")}</span>}
               </h1>
-              <p className="text-xs text-muted mt-0.5">{t("ui.staffConsole")}</p>
+              <p>{t("ui.staffConsole")}</p>
+            </div>
+            <div className="page-hero-actions">
+              <label className="flex items-center gap-1.5 text-xs text-muted" title={t("admin.modes.note")}>
+                <span className="sr-only sm:not-sr-only">{t("admin.modes.label")}</span>
+                <select className="input h-8.5 py-0 text-xs w-auto" value={mode} onChange={(e) => void changeMode(e.target.value as AdminMode)} aria-label={t("admin.modes.label")}>
+                  {ADMIN_MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {t(`admin.modes.${m}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="chip bg-primary/14 text-primary border border-primary/35">
+                <Lock size={11} /> {t("admin.mfaVerified")}
+              </span>
+              <button className="btn-ghost btn-sm" onClick={lockPanel}>
+                <LogOut size={14} /> {t("admin.lockPanel")}
+              </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs text-muted" title={t("admin.modes.note")}>
-              <span className="sr-only sm:not-sr-only">{t("admin.modes.label")}</span>
-              <select className="input h-8.5 py-0 text-xs w-auto" value={mode} onChange={(e) => void changeMode(e.target.value as AdminMode)} aria-label={t("admin.modes.label")}>
-                {ADMIN_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {t(`admin.modes.${m}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="chip bg-primary/14 text-primary border border-primary/35">
-              <Lock size={11} /> {t("admin.mfaVerified")}
-            </span>
-            <button className="btn-ghost btn-sm" onClick={lockPanel}>
-              <LogOut size={14} /> {t("admin.lockPanel")}
-            </button>
-          </div>
-        </div>
-        {mode === "read_only" && (
-          <p role="status" className="text-sm rounded-2xl border border-line bg-surface-2 px-4 py-2.5 text-text-2 flex items-center gap-2">
-            <Eye size={15} className="text-muted shrink-0" /> {t("admin.modes.readOnlyBanner")}
-          </p>
-        )}
-        {mode === "elevated" && elevatedUntil && (
-          <p role="status" className="text-sm rounded-2xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Timer size={15} className="shrink-0" /> <strong>{t("admin.modes.elevatedLeft", { minutes: elevatedLeft })}</strong>
-            <span className="text-text-2 text-xs">{t("admin.modes.elevatedHint")}</span>
-          </p>
-        )}
-        {confirming && (
-          <ConfirmCode
-            onDone={(ok) => {
-              confirming.resolve(ok);
-              setConfirming(null);
-            }}
-          />
-        )}
-
-        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] scroll-px-3" role="tablist">
-          {tabs.map((x) => (
-            <button
-              key={x}
-              role="tab"
-              aria-selected={current === x}
-              data-tone="gold"
-              className={`seg-pill border shrink-0 ${current === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
-              onClick={(e) => {
-                setTab(x);
-                e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+          {mode === "read_only" && (
+            <p role="status" className="text-sm rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-text-2 flex items-center gap-2">
+              <Eye size={15} className="text-muted shrink-0" /> {t("admin.modes.readOnlyBanner")}
+            </p>
+          )}
+          {mode === "elevated" && elevatedUntil && (
+            <p role="status" className="text-sm rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Timer size={15} className="shrink-0" /> <strong>{t("admin.modes.elevatedLeft", { minutes: elevatedLeft })}</strong>
+              <span className="text-text-2 text-xs">{t("admin.modes.elevatedHint")}</span>
+            </p>
+          )}
+          {confirming && (
+            <ConfirmCode
+              onDone={(ok) => {
+                confirming.resolve(ok);
+                setConfirming(null);
               }}
-            >
-              {t(`admin.tabs.${x}`)}
-            </button>
-          ))}
+            />
+          )}
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] scroll-px-3" role="tablist">
+            {tabs.map((x) => (
+              <button
+                key={x}
+                role="tab"
+                aria-selected={current === x}
+                data-tone="gold"
+                className={`seg-pill border shrink-0 ${current === x ? "border-transparent" : "bg-surface border-line text-text-2 hover:border-line-strong"}`}
+                onClick={(e) => {
+                  setTab(x);
+                  e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }}
+              >
+                {t(`admin.tabs.${x}`)}
+              </button>
+            ))}
+          </div>
         </div>
 
         {current === "overview" && <Overview guard={guard} />}
@@ -686,7 +686,7 @@ function Users({ guard }: { guard: Guard }) {
       {profileId && <PlayerModal id={profileId} guard={guard} onClose={() => setProfileId(null)} onChanged={reload} />}
       {suspend && (
         <form
-          className="card p-4 border-danger/40 grid sm:grid-cols-[6rem_1fr_auto_auto] gap-2.5 items-end"
+          className="card admin-danger-zone p-4 grid sm:grid-cols-[6rem_1fr_auto_auto] gap-2.5 items-end"
           onSubmit={(e) => {
             e.preventDefault();
             void act(post(`/api/admin/users/${suspend.id}/suspend`, { days: suspend.days, reason: suspend.reason, permanent: suspend.permanent })).then(() => setSuspend(null));
