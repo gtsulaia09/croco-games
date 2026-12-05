@@ -57,12 +57,13 @@
   gap: 0.75rem;
   align-items: start;
   padding: 0.8rem 0.85rem 0.95rem 1rem;
-  border-radius: 14px;
-  background: #18181d;
-  border: 1px solid color-mix(in srgb, var(--tone) 55%, #2a2a33);
+  border-radius: 15px;
+  background: #1b1713;
+  border: 1px solid color-mix(in srgb, var(--tone) 52%, #322a22);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(255, 245, 224, 0.06),
+    0 12px 32px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(0, 0, 0, 0.42);
   color: var(--color-text);
   text-align: left;
   min-width: 0;
@@ -81,32 +82,32 @@
 }
 
 .notify-toast[data-tone="invite"] {
-  --tone: #dfb86b;
-  background: linear-gradient(180deg, #241d10 0%, #18181d 70%);
+  --tone: #e2b763;
+  background: linear-gradient(180deg, #272014 0%, #1b1713 70%);
   border-width: 2px;
   padding: 1rem 1rem 1.15rem 1.15rem;
   box-shadow:
-    0 14px 38px rgba(0, 0, 0, 0.6),
-    0 0 0 3px rgba(223, 184, 107, 0.18);
+    0 14px 38px rgba(0, 0, 0, 0.65),
+    0 0 0 3px rgba(226, 183, 99, 0.2);
 }
 .notify-toast[data-tone="friend"] {
-  --tone: #8fb8de;
+  --tone: #73addf;
 }
 .notify-toast[data-tone="success"] {
-  --tone: #52b788;
+  --tone: #34c785;
 }
 .notify-toast[data-tone="match"] {
-  --tone: #dfb86b;
+  --tone: #e2b763;
 }
 .notify-toast[data-tone="info"] {
-  --tone: #8fb8de;
+  --tone: #73addf;
 }
 .notify-toast[data-tone="announce"] {
-  --tone: #e0a346;
-  background: linear-gradient(180deg, #221a0e 0%, #18181d 75%);
+  --tone: #e5a546;
+  background: linear-gradient(180deg, #261e11 0%, #1b1713 75%);
 }
 .notify-toast[data-tone="quiet"] {
-  --tone: #52b788;
+  --tone: #34c785;
   padding-block: 0.6rem 0.75rem;
   opacity: 0.94;
 }

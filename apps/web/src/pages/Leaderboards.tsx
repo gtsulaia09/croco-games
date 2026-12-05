@@ -89,22 +89,22 @@ export default function Leaderboards() {
           {top3.map((r, idx) => {
             const podium =
               idx === 0
-                ? { border: "border-gold/45 bg-surface", badge: "bg-gold text-[#141008]", ring: "gold" as const }
+                ? { border: "border-gold/50 bg-gradient-to-b from-[#231d12] to-surface", badge: "bg-gold text-[#151008]", ring: "gold" as const }
                 : idx === 1
-                  ? { border: "border-silver/35 bg-surface", badge: "bg-silver text-[#0f172a]", ring: "none" as const }
-                  : { border: "border-bronze/40 bg-surface", badge: "bg-bronze text-[#1f1005]", ring: "none" as const };
+                  ? { border: "border-silver/35 bg-gradient-to-b from-[#1e1d1c] to-surface", badge: "bg-silver text-[#141414]", ring: "none" as const }
+                  : { border: "border-bronze/40 bg-gradient-to-b from-[#211913] to-surface", badge: "bg-bronze text-[#1b1006]", ring: "none" as const };
             return (
               <div key={r.user.id} className={`card p-4.5 border ${podium.border} flex flex-col gap-3.5 min-w-0`}>
                 <div className="flex items-center justify-between">
                   <span className={`chip ${podium.badge} font-black`}>
                     {idx === 0 ? <Crown size={12} /> : <Medal size={12} />} #{r.rank}
                   </span>
-                  {r.leadOverNext !== null && <span className="text-xs font-extrabold text-primary tabular-nums">+{r.leadOverNext}</span>}
+                  {r.leadOverNext !== null && <span className="text-xs font-extrabold text-lime tabular-nums">+{r.leadOverNext}</span>}
                 </div>
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar id={r.user.avatar} size={46} ring={podium.ring} />
                   <div className="min-w-0 flex-1">
-                    <UserName user={r.user} you={r.user.id === myId} className="font-extrabold text-white text-sm max-w-full" />
+                    <UserName user={r.user} you={r.user.id === myId} className="font-extrabold text-text text-sm max-w-full" />
                     <div className="text-xs text-muted mt-0.5 tabular-nums">
                       {r.wins}/{r.matches} · {r.winRate}%
                     </div>
@@ -112,7 +112,7 @@ export default function Leaderboards() {
                 </div>
                 <div className="flex items-baseline justify-between pt-2.5 border-t border-line/70">
                   <span className="text-[11px] uppercase tracking-wider text-muted font-bold">{period === "all" ? t("leaderboard.rating") : t("leaderboard.points")}</span>
-                  <span className="text-2xl font-black text-white tabular-nums">{r.rating.toLocaleString()}</span>
+                  <span className="text-2xl font-black text-text tabular-nums" style={{ fontFamily: "var(--font-display)" }}>{r.rating.toLocaleString()}</span>
                 </div>
               </div>
             );
@@ -194,7 +194,7 @@ export default function Leaderboards() {
                         <span
                           key={i}
                           className={`inline-flex items-center justify-center size-6 rounded-lg text-[11px] font-black ${
-                            x === "W" ? "bg-primary/18 text-primary" : x === "D" ? "bg-surface-3 text-muted" : "bg-danger/18 text-danger"
+                            x === "W" ? "bg-lime/18 text-lime" : x === "D" ? "bg-surface-3 text-muted" : "bg-danger/18 text-danger"
                           }`}
                         >
                           {x}

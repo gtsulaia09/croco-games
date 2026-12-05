@@ -164,9 +164,11 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             ))}
           </div>
         )}
-        <div className="pstage-wait" data-tone={view.chooser === mySeat ? "teal" : undefined}>
-          {view.chooser === mySeat ? t("gx.bura3.colorTitle") : t("gx.bura3.colorWait", { name: name(view.chooser ?? 0) })}
-        </div>
+        {view.chooser !== mySeat && (
+          <div className="pstage-wait">
+            {t("gx.bura3.colorWait", { name: name(view.chooser ?? 0) })}
+          </div>
+        )}
       </div>
     );
   } else if (view.toAct !== null) {

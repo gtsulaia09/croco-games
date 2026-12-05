@@ -189,7 +189,7 @@ export default function Settings() {
                     <GameBadgeIcon game={m.gameType as GameType} size={16} />
                     {t(`games.${m.gameType}.name`)} · <span className="text-gold">#{m.placement}/{m.players}</span>
                   </span>
-                  <span className={`font-bold tabular-nums text-right shrink-0 ${m.ratingDelta && m.ratingDelta > 0 ? "text-primary" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
+                  <span className={`font-bold tabular-nums text-right shrink-0 ${m.ratingDelta && m.ratingDelta > 0 ? "text-lime" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
                     {m.ratingDelta === null ? "—" : m.ratingDelta > 0 ? `+${m.ratingDelta}` : m.ratingDelta} · {new Date(m.finishedAt).toLocaleDateString()}
                   </span>
                 </li>

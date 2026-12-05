@@ -220,24 +220,24 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/72 p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-[4px] p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[18px] border-line-strong fade-in`}
+        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[20px] border-line-strong modal-in`}
       >
-        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-line bg-[#16161a]">
-          <h2 className="min-w-0 font-bold text-base tracking-tight text-white truncate" style={{ fontFamily: "var(--font-display)" }}>
+        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3.5 border-b border-line bg-surface-2/80">
+          <h2 className="min-w-0 font-bold text-base tracking-tight text-text truncate" style={{ fontFamily: "var(--font-display)" }}>
             {title}
           </h2>
-          <button className="btn-ghost btn-sm size-9 px-0 rounded-[9px] shrink-0" onClick={onClose} aria-label="close">
+          <button className="btn-ghost btn-sm size-8.5 px-0 rounded-[9px] shrink-0" onClick={onClose} aria-label="close">
             <X size={16} />
           </button>
         </div>
         <div className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 ${footer ? "" : "pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5"}`}>{children}</div>
-        {footer && <div className="shrink-0 border-t border-line bg-[#16161a] px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
+        {footer && <div className="shrink-0 border-t border-line bg-surface-2/80 px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
       </div>
     </div>
   );
@@ -245,9 +245,9 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
 
 export function EmptyState({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-14 px-4 text-sm">
+    <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-12 px-4 text-sm">
       {icon && (
-        <div className="size-12 rounded-xl bg-primary-soft border border-primary/25 flex items-center justify-center text-primary">{icon}</div>
+        <div className="size-12 rounded-2xl bg-primary/10 border border-primary/28 flex items-center justify-center text-primary">{icon}</div>
       )}
       <p className="max-w-sm leading-relaxed text-text-2">{children}</p>
     </div>
@@ -330,9 +330,9 @@ export function Section({ title, subtitle, action, icon, children }: { title: st
     <section className="card p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          {icon && <span className="size-8.5 rounded-[10px] bg-primary-soft border border-primary/28 text-primary flex items-center justify-center shrink-0">{icon}</span>}
+          {icon && <span className="size-8.5 rounded-[11px] bg-primary/10 border border-primary/28 text-primary flex items-center justify-center shrink-0">{icon}</span>}
           <div className="min-w-0">
-            <h2 className="font-bold text-sm sm:text-base text-white tracking-tight truncate">{title}</h2>
+            <h2 className="font-bold text-sm sm:text-base text-text tracking-tight truncate">{title}</h2>
             {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
           </div>
         </div>

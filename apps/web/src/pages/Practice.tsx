@@ -133,17 +133,13 @@ export default function Practice() {
     return (
       <div className="grid gap-5 fade-in">
         <section className="page-hero">
-          <span className="page-hero-icon">
-            <Dumbbell size={22} />
+          <span className="page-hero-icon" data-tone="gold">
+            <Dumbbell size={21} />
           </span>
           <div className="page-hero-copy">
             <h1>{t("practice.title")}</h1>
-            <p>{t("practice.choose")}</p>
+            <p>{t("demo.practiceBanner")}</p>
           </div>
-          <p className="rounded-xl border border-warning/28 bg-warning/8 px-3.5 py-2 text-xs sm:text-sm text-text-2 flex items-center gap-2.5 w-full sm:w-auto basis-full sm:basis-auto">
-            <Info size={14} className="text-warning shrink-0" />
-            <span>{t("demo.practiceBanner")}</span>
-          </p>
         </section>
 
         <LobbyGrid online={false} />
@@ -260,14 +256,16 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             </button>
           )}
           <p className="gbar-note" title={t("demo.practiceBanner")}>
-            <Info size={12} className="shrink-0 text-warning" aria-hidden="true" />
-            <span>{t("demo.practiceBanner")}</span>
+            <Info size={12} className="shrink-0 text-primary" aria-hidden="true" />
+            <span>{t("practice.title")}</span>
           </p>
-          <div className="gbar-actions">
-            <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
-              <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
-            </button>
-          </div>
+          {(!isJoker || started) && (
+            <div className="gbar-actions">
+              <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
+                <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {error && <ErrorText error={error} />}

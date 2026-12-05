@@ -99,6 +99,36 @@ export default function Login() {
         <div className="flex items-center gap-3 my-5 text-xs text-muted uppercase tracking-wider font-semibold">
           <span className="h-px bg-line flex-1" /> {t("auth.or")} <span className="h-px bg-line flex-1" />
         </div>
+        <div className="seg-bar w-full grid grid-cols-2 mb-4" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "login"}
+            data-tone="gold"
+            className="seg-pill"
+            onClick={() => {
+              setMode("login");
+              setError(null);
+              setMessage(null);
+            }}
+          >
+            {t("auth.login")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "register"}
+            data-tone="gold"
+            className="seg-pill"
+            onClick={() => {
+              setMode("register");
+              setError(null);
+              setMessage(null);
+            }}
+          >
+            {t("auth.register")}
+          </button>
+        </div>
         <form onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-3.5" noValidate>
           <div>
             <label className="label" htmlFor="email">

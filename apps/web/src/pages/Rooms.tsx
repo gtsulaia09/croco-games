@@ -5,8 +5,8 @@ import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type Gam
 import { ApiError, get, post } from "../lib/api";
 import { optionKey, useT } from "../i18n";
 import { Avatar, EmptyState, ErrorText, Modal, Spinner, UserName } from "../components/ui";
-import { GameArtwork, GameBadgeIcon } from "../components/GameArt";
-import { BuraArt, JapaneseJokerArt, JokerArt } from "../components/lobby/LobbyArt";
+import { GameBadgeIcon } from "../components/GameArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
 import { defaultOptions, GAME_OPTIONS } from "../games/options";
 import { pokerOptionsIssue } from "../games/gameOptions/poker";
 import { ChatPanel } from "../components/ChatPanel";
@@ -63,15 +63,23 @@ function RoomBrowser({ game }: { game: GameType }) {
   return (
     <div className="grid grid-cols-1 gap-4 fade-in">
       <section className="page-hero relative">
-        <div className="absolute right-0 top-0 bottom-0 w-72 opacity-45 pointer-events-none hidden sm:block">
+        <div className="absolute right-0 top-0 bottom-0 w-72 opacity-50 pointer-events-none hidden sm:block [mask-image:linear-gradient(to_left,black_45%,transparent)]">
           {game === "joker" ? (
-            <JokerArt cw={50} className="w-full h-full" />
+            <JokerArt cw={48} className="w-full h-full" />
           ) : game === "japanese_joker" ? (
-            <JapaneseJokerArt cw={42} className="w-full h-full" />
+            <JapaneseJokerArt cw={40} className="w-full h-full" />
           ) : game === "bura3" || game === "bura5" ? (
-            <BuraArt cw={46} className="w-full h-full" />
+            <BuraArt cw={44} className="w-full h-full" />
+          ) : game === "phurti" ? (
+            <PhurtiArt cw={42} className="w-full h-full" />
+          ) : game === "durak" ? (
+            <DurakArt cw={44} className="w-full h-full" />
+          ) : game === "holdem" || game === "omaha" ? (
+            <PokerArt cw={44} className="w-full h-full" />
+          ) : game === "dominoes" ? (
+            <DominoesArt className="w-full h-full" />
           ) : (
-            <GameArtwork game={game} className="w-full h-full" />
+            <BackgammonArt className="w-full h-full" />
           )}
         </div>
         <Link to="/" className="btn-secondary btn-sm px-3 relative z-10">

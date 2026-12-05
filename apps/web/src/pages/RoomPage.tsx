@@ -360,7 +360,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                 s.occupant === "empty"
                   ? "bg-surface-3/65 border-dashed border-line"
                   : s.ready
-                    ? "bg-primary/9 border-primary/45 shadow-[inset_0_0_0_1px_rgba(34,229,155,0.12)]"
+                    ? "bg-lime/9 border-lime/45 shadow-[inset_0_0_0_1px_rgba(52,199,133,0.14)]"
                     : "bg-surface-2/85 border-line"
               }`}
             >
@@ -385,7 +385,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                       {!s.connected ? (
                         <span className="text-warning font-semibold">{t("room.disconnected")}</span>
                       ) : s.ready ? (
-                        <span className="text-primary font-semibold inline-flex items-center gap-1">
+                        <span className="text-lime font-semibold inline-flex items-center gap-1">
                           <CheckCircle2 size={12} /> {t("room.ready")}
                         </span>
                       ) : (

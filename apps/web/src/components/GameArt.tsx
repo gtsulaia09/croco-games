@@ -75,17 +75,17 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
 };
 
-/** Signature flat matte-onyx & burnished-champagne crest with crowned spade mark. */
+/** Signature warm-espresso & antique-brass crest with crowned spade mark. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="2" y="2" width="32" height="32" rx="9" fill="#151519" stroke="#DFB86B" strokeWidth="1.4" />
-      <rect x="4.5" y="4.5" width="27" height="27" rx="6.8" stroke="#282832" strokeWidth="0.9" />
+      <rect x="1.5" y="1.5" width="33" height="33" rx="10" fill="#181410" stroke="#E2B763" strokeWidth="1.5" />
+      <rect x="4.5" y="4.5" width="27" height="27" rx="7" stroke="#E2B763" strokeOpacity="0.28" strokeWidth="0.9" />
       <path
-        d="M18 7.6C18 7.6 9.6 15.2 9.6 19.9C9.6 22.6 11.7 24.5 14.3 24.5C15.7 24.5 16.8 23.9 17.6 22.8C17.4 24.4 16.6 25.9 15.2 27H20.8C19.4 25.9 18.6 24.4 18.4 22.8C19.2 23.9 20.3 24.5 21.7 24.5C24.3 24.5 26.4 22.6 26.4 19.9C26.4 15.2 18 7.6 18 7.6Z"
-        fill="#F5F2EB"
+        d="M18 7.5C18 7.5 9.6 15.1 9.6 19.8C9.6 22.5 11.7 24.4 14.3 24.4C15.7 24.4 16.8 23.8 17.6 22.7C17.4 24.3 16.6 25.8 15.2 27H20.8C19.4 25.8 18.6 24.3 18.4 22.7C19.2 23.8 20.3 24.4 21.7 24.4C24.3 24.4 26.4 22.5 26.4 19.8C26.4 15.1 18 7.5 18 7.5Z"
+        fill="#F6F1E7"
       />
-      <path d="M13.8 16.4L15.8 18.7L18 15.5L20.2 18.7L22.2 16.4L21.3 20.6H14.7L13.8 16.4Z" fill="#DFB86B" />
+      <path d="M13.7 16.3L15.8 18.7L18 15.3L20.2 18.7L22.3 16.3L21.4 20.6H14.6L13.7 16.3Z" fill="#E2B763" />
     </svg>
   );
 }

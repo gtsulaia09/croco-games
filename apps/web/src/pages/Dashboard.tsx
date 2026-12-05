@@ -44,24 +44,21 @@ export default function Dashboard() {
   if (status === "needsProfile" || status === "needsVerification") return <Navigate to={status === "needsProfile" ? "/setup" : "/verify"} replace />;
 
   return (
-    <div className="grid grid-cols-1 gap-6 fade-in">
-      {/* Honest demo notice when no game server is configured */}
+    <div className="grid grid-cols-1 gap-5 fade-in">
+      {/* Compact single-line status notice when no backend is configured */}
       {status === "unconfigured" && (
-        <div className="notice-pill border-warning/30 bg-warning/8 text-text-2">
-          <span className="flex items-center gap-2.5 min-w-0">
-            <Info size={15} className="text-warning shrink-0" />
+        <div className="notice-pill border-primary/25 bg-surface text-text-2">
+          <span className="flex items-center gap-2 min-w-0">
+            <Info size={14} className="text-primary shrink-0" />
             <span>{t("demo.notConfigured")}</span>
           </span>
-          <Link to="/practice" className="btn-primary btn-sm shrink-0">
-            <Dumbbell size={13} /> {t("ui.quickPractice")}
-          </Link>
         </div>
       )}
 
       {ready && me?.activeRoomId && (
-        <div className="notice-pill border-primary/40 bg-primary/10">
-          <span className="flex items-center gap-2.5 font-bold text-white min-w-0">
-            <span className="size-2.5 rounded-full bg-primary turn-dot" />
+        <div className="notice-pill border-lime/40 bg-lime/10">
+          <span className="flex items-center gap-2.5 font-bold text-text min-w-0">
+            <span className="size-2.5 rounded-full bg-lime turn-dot" />
             {t("dashboard.activeGame")}
           </span>
           <Link to={`/room/${me.activeRoomId}`} className="btn-primary btn-sm">
@@ -70,57 +67,61 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Bento Hero */}
+      {/* Compact Editorial Salon Hero — keeps Game Catalog visible above the fold */}
       <section className="lobby-hero">
         <div className="lobby-hero-copy">
-          <p className="lobby-brand">{t("app.name")}</p>
-          <span className="lobby-eyebrow">{t("lobby.eyebrow")}</span>
-          {ready && me?.profile && (
-            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-3 p-1.5 pr-3 rounded-xl bg-surface-3/90 border border-line/80 max-w-full">
-              <Avatar id={me.profile.avatar} size={32} ring={me.profile.badges.admin ? "gold" : "primary"} />
-              <span className="text-xs sm:text-sm font-bold text-white min-w-0 break-words">{t("dashboard.hello", { name: me.profile.username })}</span>
-              {me.profile.badges.admin && <AdminBadge />}
-              <span className="chip bg-primary/12 border border-primary/25 text-primary">
-                <StatusDot status="online" />
-                <b className="tabular-nums">{online.length}</b> {t("common.online")}
+          <div className="flex flex-wrap items-center gap-2 mb-2.5">
+            <span className="lobby-eyebrow !mb-0">{t("lobby.eyebrow")}</span>
+            {ready && me?.profile && (
+              <span className="inline-flex items-center gap-2 pl-1 pr-2.5 h-7 rounded-full bg-surface-3/90 border border-line text-xs">
+                <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
+                <span className="font-semibold text-text truncate max-w-36">{me.profile.username}</span>
+                {me.profile.badges.admin && <AdminBadge />}
+                <span className="inline-flex items-center gap-1 text-lime font-semibold tabular-nums">
+                  <StatusDot status="online" /> {online.length}
+                </span>
               </span>
-            </div>
-          )}
+            )}
+          </div>
           <h1 className="lobby-hero-title">{t("lobby.heroTitle")}</h1>
           <p className="lobby-hero-text">{t("lobby.heroText")}</p>
-          <div className="flex flex-wrap gap-3 mt-6 [&>a]:max-w-full">
+          <div className="flex flex-wrap items-center gap-2.5 mt-4.5 pb-1">
             {ready ? (
               me?.activeRoomId ? (
                 <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                  <PlayCircle size={18} /> {t("dashboard.returnToGame")}
+                  <PlayCircle size={17} /> {t("dashboard.returnToGame")}
                 </Link>
               ) : (
                 <Link to="/games/joker" className="btn-primary btn-lg">
-                  <Play size={16} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+                  <Play size={15} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
                 </Link>
               )
             ) : (
               <Link to="/practice/joker" className="btn-primary btn-lg">
-                <Play size={16} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+                <Play size={15} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
               </Link>
             )}
-            <Link to="/practice" className="btn-secondary btn-lg">
-              <Dumbbell size={16} /> {t("lobby.practice")}
-            </Link>
+            {ready && (
+              <Link to="/practice" className="btn-secondary btn-lg">
+                <Dumbbell size={15} /> {t("lobby.practice")}
+              </Link>
+            )}
           </div>
         </div>
         <HeroArt className="lobby-hero-art" />
       </section>
 
       <div className={`grid grid-cols-1 gap-6 ${ready ? "xl:grid-cols-[minmax(0,1fr)_304px] 2xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
-          <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-1">{t("lobby.eyebrow")}</p>
-              <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">{t("lobby.choose")}</h2>
-            </div>
-          </div>
-          <LobbyGrid online={ready} leaders={leaders} />
+        <div className="min-w-0">
+          <LobbyGrid
+            online={ready}
+            leaders={leaders}
+            header={
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-text tracking-tight">{t("lobby.choose")}</h2>
+              </div>
+            }
+          />
         </div>
 
         {/* Live Social & Activity Rail (Authenticated) */}
@@ -138,10 +139,10 @@ export default function Dashboard() {
               {friends.length ? (
                 <ul className="grid grid-cols-1 gap-2">
                   {friends.map((f) => (
-                    <li key={f.user.id} className="flex items-center gap-2.5 rounded-2xl bg-surface-2/80 border border-line/60 px-3 py-2 text-sm">
+                    <li key={f.user.id} className="flex items-center gap-2.5 rounded-xl bg-surface-2/80 border border-line/70 px-3 py-2 text-sm">
                       <Avatar id={f.user.avatar} size={30} />
                       <div className="min-w-0 flex-1">
-                        <UserName user={f.user} className="font-bold text-xs text-white" />
+                        <UserName user={f.user} className="font-bold text-xs text-text" />
                         <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
                           <StatusDot status={f.status} />
                           <span className="truncate">
@@ -190,7 +191,7 @@ export default function Dashboard() {
               >
                 <ul className="grid grid-cols-1 gap-1.5">
                   {recentMatches.map((m) => (
-                    <li key={m.matchId} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 border border-line/60 px-3 py-2 text-xs">
+                    <li key={m.matchId} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 border border-line/70 px-3 py-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <GameBadgeIcon game={m.gameType as GameType} size={15} />
                         <span className="font-semibold text-text-2 truncate">{t(`games.${m.gameType}.name`)}</span>
@@ -198,7 +199,7 @@ export default function Dashboard() {
                       </div>
                       <span
                         className={`font-bold tabular-nums ${
-                          m.ratingDelta && m.ratingDelta > 0 ? "text-primary" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"
+                          m.ratingDelta && m.ratingDelta > 0 ? "text-lime" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"
                         }`}
                       >
                         {m.ratingDelta === null ? "—" : m.ratingDelta > 0 ? `+${m.ratingDelta}` : m.ratingDelta}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Globe, Home, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
+import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Home, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured } from "../lib/config";
 import { get } from "../lib/api";
@@ -12,14 +12,26 @@ import { NotificationToasts } from "./notify/NotificationToasts";
 function LanguageToggle() {
   const { locale, setLocale } = useLocale();
   return (
-    <button
-      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[9px] bg-surface-3 border border-line text-xs font-semibold text-text-2 hover:border-line-strong hover:text-text transition-colors"
-      onClick={() => setLocale(locale === "ka" ? "en" : "ka")}
-      aria-label="language"
-    >
-      <Globe size={13} className="text-primary" />
-      {locale === "ka" ? "EN" : "ქარ"}
-    </button>
+    <div className="lang-switch" role="group" aria-label="language">
+      <button
+        type="button"
+        className="lang-opt"
+        data-active={locale === "ka" ? "true" : "false"}
+        aria-pressed={locale === "ka"}
+        onClick={() => setLocale("ka")}
+      >
+        ქარ
+      </button>
+      <button
+        type="button"
+        className="lang-opt"
+        data-active={locale === "en" ? "true" : "false"}
+        aria-pressed={locale === "en"}
+        onClick={() => setLocale("en")}
+      >
+        EN
+      </button>
+    </div>
   );
 }
 
@@ -63,11 +75,11 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className={`sticky top-0 z-30 bg-bg-elevated/96 border-b border-line backdrop-blur-md ${atTable ? "hidden sm:block [@media(max-height:560px)]:hidden" : ""}`}>
-        <div className="max-w-7xl mx-auto flex items-center gap-3 px-3.5 sm:px-5 h-15">
+      <header className={`sticky top-0 z-30 shell-header ${atTable ? "hidden sm:block [@media(max-height:600px)]:hidden" : ""}`}>
+        <div className="max-w-7xl mx-auto flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-5 h-14 sm:h-15">
           <button className="flex items-center gap-2.5 text-left group shrink-0 rounded-[10px]" onClick={() => navigate("/")} aria-label="Croco Games">
-            <BrandMark size={32} />
-            <span className="shell-brand hidden sm:flex lg:hidden xl:flex">
+            <BrandMark size={30} />
+            <span className="shell-brand">
               <span className="shell-brand-name">Croco</span>
               <span className="shell-brand-games">Games</span>
             </span>
@@ -76,7 +88,9 @@ export function AppShell() {
           <nav className="shell-nav" aria-label="main">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
-                <l.icon size={14} className="shrink-0" /> {l.label}
+                <l.icon size={14} className="shrink-0" />
+                <span className="hidden lg:inline">{l.label}</span>
+                <span className="lg:hidden">{l.short}</span>
               </NavLink>
             ))}
             {isStaff && (
@@ -92,7 +106,7 @@ export function AppShell() {
               <>
                 <NavLink
                   to="/notifications"
-                  className="notify-bell relative inline-flex items-center justify-center size-9 rounded-[9px] bg-surface-3 border border-line text-text-2 hover:text-text hover:border-line-strong transition-colors"
+                  className="notify-bell relative inline-flex items-center justify-center size-8.5 sm:size-9 rounded-[10px] bg-surface-3 border border-line text-text-2 hover:text-text hover:border-line-strong transition-colors"
                   data-unread={unread > 0}
                   aria-label={unread > 0 ? `${t("nav.notifications")} (${unread})` : t("nav.notifications")}
                 >
@@ -101,17 +115,17 @@ export function AppShell() {
                 </NavLink>
                 <NavLink
                   to="/settings"
-                  className="inline-flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-3 lg:pr-1.5 xl:pr-3 h-9 min-w-0 rounded-[9px] bg-surface-3 border border-line hover:border-line-strong transition-colors"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-3 md:pr-1.5 xl:pr-3 h-8.5 sm:h-9 min-w-0 rounded-[10px] bg-surface-3 border border-line hover:border-line-strong transition-colors"
                   aria-label={t("nav.settings")}
                 >
-                  <Avatar id={me?.profile?.avatar} size={26} />
-                  <span className="hidden sm:flex lg:hidden xl:flex items-center gap-1.5 text-xs font-semibold text-text max-w-32 min-w-0">
+                  <Avatar id={me?.profile?.avatar} size={24} />
+                  <span className="hidden sm:flex md:hidden xl:flex items-center gap-1.5 text-xs font-semibold text-text max-w-32 min-w-0">
                     <StatusDot status="online" />
                     <span className="truncate">{me?.profile?.username}</span>
                   </span>
                 </NavLink>
                 <button
-                  className="hidden sm:inline-flex items-center justify-center size-9 rounded-[9px] bg-surface-3 border border-line text-muted hover:text-danger hover:border-danger/40 transition-colors"
+                  className="hidden sm:inline-flex items-center justify-center size-8.5 sm:size-9 rounded-[10px] bg-surface-3 border border-line text-muted hover:text-danger hover:border-danger/40 transition-colors"
                   onClick={() => void signOut()}
                   aria-label={t("nav.logout")}
                   title={t("nav.logout")}
@@ -131,7 +145,7 @@ export function AppShell() {
 
       <main
         className={`flex-1 w-full min-w-0 mx-auto px-3 sm:px-5 ${
-          atTable ? "max-w-[1600px] pt-2.5 sm:pt-3.5 [@media(max-height:560px)]:pt-1.5 pb-4 [@media(max-height:560px)]:pb-1.5" : "max-w-7xl pt-3.5 sm:pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10"
+          atTable ? "max-w-[1600px] pt-2 sm:pt-2.5 [@media(max-height:600px)]:pt-1.5 pb-3 [@media(max-height:600px)]:pb-1.5" : "max-w-7xl pt-3.5 sm:pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10"
         }`}
       >
         {maintenance && (
@@ -160,7 +174,7 @@ export function AppShell() {
       </main>
 
       <nav
-        className={`${atTable ? "hidden" : "lg:hidden"} fixed bottom-0 inset-x-0 z-30 bg-bg-elevated/96 backdrop-blur-md border-t border-line grid grid-cols-5 px-0.5 pb-[env(safe-area-inset-bottom)]`}
+        className={`${atTable ? "hidden" : "md:hidden"} fixed bottom-0 inset-x-0 z-30 mobile-dock grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]`}
         aria-label="mobile"
       >
         {mobileLinks.map((l) => (

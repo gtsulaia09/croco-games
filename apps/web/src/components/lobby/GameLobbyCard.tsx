@@ -17,8 +17,8 @@ export interface LobbyMode {
 }
 
 /**
- * Club lobby game card: felt art stage, title, modes with Play / Practice.
- * Pass `featured` for the asymmetric hero table on the dashboard.
+ * Salon lobby game card: bespoke table-felt stage, editorial title, optional leader,
+ * and integrated mode action rows.
  */
 export function GameLobbyCard({
   title,
@@ -27,7 +27,7 @@ export function GameLobbyCard({
   art,
   modes,
   leader,
-  accent = "teal",
+  accent = "gold",
   featured = false,
 }: {
   title: string;
@@ -45,13 +45,12 @@ export function GameLobbyCard({
       <div className="lobby-card-art">
         {art}
         <span className="lobby-card-tag">
-          <Users size={12} className="text-primary" /> {tag}
+          <Users size={11} className="text-primary" /> {tag}
         </span>
       </div>
       <div className="lobby-card-body">
         <div className="lobby-card-head">
           <h3 className="lobby-card-title">{title}</h3>
-          <span className="lobby-card-dot" aria-hidden="true" />
         </div>
         <p className="lobby-card-desc">{description}</p>
 
@@ -59,13 +58,12 @@ export function GameLobbyCard({
           <div className="lobby-leader">
             <Crown size={13} className="text-gold shrink-0" />
             <span className="text-muted">{t("lobby.leaderTitle")}</span>
-            <UserName user={leader.leader.user} className="font-semibold text-white min-w-0" />
+            <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
             <b className="ml-auto tabular-nums">{leader.leader.rating.toLocaleString()}</b>
           </div>
         )}
 
         <div className="lobby-modes">
-          <span className="lobby-modes-label">{t("lobby.modes")}</span>
           {modes.map((m) => (
             <div key={m.label} className="lobby-mode">
               <div className="min-w-0">
@@ -75,12 +73,12 @@ export function GameLobbyCard({
               <div className="flex gap-1.5 shrink-0">
                 {m.playTo && (
                   <Link to={m.playTo} className="btn-primary btn-sm" aria-label={`${t("lobby.play")} · ${m.label}`}>
-                    <Play size={12} className="fill-current" /> {t("lobby.play")}
+                    <Play size={11} className="fill-current" /> {t("lobby.play")}
                   </Link>
                 )}
                 <Link
                   to={m.practiceTo}
-                  className={m.playTo ? "btn-secondary btn-sm px-3" : "btn-primary btn-sm"}
+                  className={m.playTo ? "btn-secondary btn-sm px-2.5" : "btn-primary btn-sm"}
                   aria-label={`${t("lobby.practice")} · ${m.label}`}
                   title={t("lobby.practice")}
                 >
@@ -91,7 +89,7 @@ export function GameLobbyCard({
                     </>
                   ) : (
                     <>
-                      <Play size={12} className="fill-current" /> {t("lobby.practiceShort")}
+                      <Play size={11} className="fill-current" /> {t("lobby.practiceShort")}
                     </>
                   )}
                 </Link>

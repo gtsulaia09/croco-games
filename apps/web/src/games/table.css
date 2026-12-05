@@ -7,18 +7,18 @@
  * ============================================================================ */
 
 .board {
-  --brand: #dfb86b;
-  --brand-hi: #f3efe6;
-  --navy: #0b0b0d;
-  --navy-2: #151519;
-  --navy-3: #0e0e11;
-  --navy-4: #1c1c22;
-  --ink: #f5f2eb;
-  --ink-2: #87837b;
-  --gold: #dfb86b;
-  --gold-deep: #c69d4d;
-  --select: #dfb86b;
-  --danger: #dc5353;
+  --brand: #34c785;
+  --brand-hi: #f6f1e7;
+  --navy: #0d0b09;
+  --navy-2: #181512;
+  --navy-3: #100e0c;
+  --navy-4: #211d18;
+  --ink: #f6f1e7;
+  --ink-2: #93897c;
+  --gold: #e2b763;
+  --gold-deep: #c89a45;
+  --select: #e2b763;
+  --danger: #e05858;
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   --dh: 30px;
   container-type: inline-size;
@@ -124,13 +124,13 @@ button.hud-chip:hover {
 }
 
 .turn-pill[data-state="mine"] {
-  background-color: #f3efe6;
-  color: #0c0c0e;
-  border-color: #f3efe6;
+  background: linear-gradient(180deg, #43d693 0%, #2ab574 100%);
+  color: #081810;
+  border-color: rgba(155, 240, 200, 0.55);
 }
 
 .turn-pill[data-state="mine"]::before {
-  background-color: #0c0c0e;
+  background-color: #081810;
   animation: turn-pulse 1.6s ease-in-out infinite;
 }
 

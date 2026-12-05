@@ -5,8 +5,8 @@
 
 .pbura-grid {
   display: grid;
-  gap: 6px;
-  padding: clamp(12px, 1.6cqi, 18px) clamp(14px, 3cqi, 40px);
+  gap: 4px;
+  padding: clamp(8px, 1.2cqi, 14px) clamp(14px, 3cqi, 36px);
 }
 
 .pbura-seat {
@@ -54,8 +54,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  min-width: calc(var(--cw-trick) * 3);
-  min-height: calc(var(--cw-trick) * 2.35);
+  min-width: calc(var(--cw-trick) * 2.8);
+  min-height: calc(var(--cw-trick) * 1.95);
 }
 
 .pbura-center[data-players="4"] .pbura-stage {
