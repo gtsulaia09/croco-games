@@ -82,7 +82,8 @@ test.describe("performance and responsiveness", () => {
 
   test("has no horizontal overflow across desktop, tablet, and small mobile viewports in Georgian and English", async ({ guarded: page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "Viewport matrix runs once across all target dimensions");
-    test.setTimeout(120_000);
+    // 7 viewports × up to 12 routes, three of which start a table from the rules screen.
+    test.setTimeout(300_000);
 
     // 1. Verify Georgian (ka, default) has native Georgian text, zero English tag leaks, and zero overflow across all 7 viewports.
     await page.goto("./#/");
@@ -126,7 +127,8 @@ test.describe("performance and responsiveness", () => {
       for (const route of sampleRoutes) {
         await page.goto(route);
         await expect(page.locator("main")).toBeVisible();
-        if (route === "./#/practice/joker") {
+        // Joker and Bura open on the table-rules screen: check it, then start the table.
+        if (route === "./#/practice/joker" || route === "./#/practice/bura3" || route === "./#/practice/bura5") {
           const startKa = page.getByRole("button", { name: "თამაშის დაწყება" });
           await expect(startKa).toBeVisible();
           const setupOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

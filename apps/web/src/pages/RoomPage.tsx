@@ -6,7 +6,7 @@ import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../store/session";
 import { useT, type TFunction } from "../i18n";
-import { Avatar, BotBadge, ErrorText, Modal, Spinner, StatusDot, UserName } from "../components/ui";
+import { Avatar, BotBadge, ConfirmDialog, ErrorText, Modal, Spinner, StatusDot, UserName } from "../components/ui";
 import { GAME_THEMES, GameBadgeIcon } from "../components/GameArt";
 import { ChatPanel } from "../components/ChatPanel";
 import { GameBoard } from "../games/GameBoard";
@@ -65,6 +65,7 @@ export default function RoomPage() {
   const [chatWindow, setChatWindow] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
+  const [leaveAsk, setLeaveAsk] = useState(false);
   /** The results popup opens for every finished match until it is dismissed. */
   const [dismissedMatch, setDismissedMatch] = useState<string | null>(null);
   const inMatch = conn.room?.phase === "playing" && Boolean(conn.game);
@@ -133,8 +134,10 @@ export default function RoomPage() {
   const you = conn.you;
   const playing = room.phase === "playing" && conn.game;
 
-  async function leave() {
-    if (playing && !window.confirm(t("room.leaveConfirm"))) return;
+  async function leave(confirmed = false) {
+    // During a match leaving forfeits the seat: ask in the site's own dialog first.
+    if (playing && !confirmed) return setLeaveAsk(true);
+    setLeaveAsk(false);
     await post(`/api/rooms/${room.id}/leave`).catch(() => undefined);
     await refresh();
     navigate(`/games/${room.gameType}`);
@@ -142,6 +145,16 @@ export default function RoomPage() {
 
   return (
     <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-4 pb-20"}`}>
+      <ConfirmDialog
+        open={leaveAsk}
+        title={t("room.leaveTitle")}
+        message={t("room.leaveConfirm")}
+        confirmLabel={t("room.leave")}
+        cancelLabel={t("common.cancel")}
+        danger
+        onConfirm={() => void leave(true)}
+        onCancel={() => setLeaveAsk(false)}
+      />
       {/* Room Top Bar (one compact row during a match, architectural header in waiting room) */}
       <div className={`card border-line-strong flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap bg-bg-elevated" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap bg-bg-elevated"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8 px-0" aria-label={t("common.back")}>
@@ -270,8 +283,23 @@ type You = NonNullable<ReturnType<typeof useRoom>["you"]>;
 /** During a match a site admin sitting at the table can remove players; a bot finishes the seat. */
 function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onClose(): void; room: RoomSnapshot; you: You; send(m: Record<string, unknown>): void }) {
   const t = useT();
+  const [kickAsk, setKickAsk] = useState<PublicUser | null>(null);
   return (
-    <Modal open={open} onClose={onClose} title={t("room.players")}>
+    <>
+    <ConfirmDialog
+      open={kickAsk !== null}
+      title={t("room.kick")}
+      message={kickAsk ? t("room.kickConfirm", { name: kickAsk.username }) : ""}
+      confirmLabel={t("room.kick")}
+      cancelLabel={t("common.cancel")}
+      danger
+      onConfirm={() => {
+        if (kickAsk) send({ type: "room.kick", userId: kickAsk.id });
+        setKickAsk(null);
+      }}
+      onCancel={() => setKickAsk(null)}
+    />
+    <Modal open={open && kickAsk === null} onClose={onClose} title={t("room.players")}>
       <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
         {room.seats.map((s) => (
           <li key={s.seat} className="flex items-center gap-2.5 bg-surface px-3 py-2.5 text-sm">
@@ -283,9 +311,7 @@ function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onCl
                 {s.user.id !== you.userId && !s.user.badges.admin && (
                   <button
                     className="btn-ghost btn-sm ml-auto text-danger"
-                    onClick={() => {
-                      if (window.confirm(t("room.kickConfirm", { name: s.user!.username }))) send({ type: "room.kick", userId: s.user!.id });
-                    }}
+                    onClick={() => setKickAsk(s.user!)}
                   >
                     <UserMinus size={14} /> {t("room.kick")}
                   </button>
@@ -307,6 +333,7 @@ function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onCl
       </ul>
       <p className="mt-3 text-xs text-muted">{t("room.kickDuringMatch")}</p>
     </Modal>
+    </>
   );
 }
 

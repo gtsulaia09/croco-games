@@ -1,105 +1,180 @@
+<div align="center">
+
+<img src="apps/web/public/icon.svg" width="96" height="96" alt="Croco Games logo" />
+
 # Croco Games
 
-**Security-first, low-end-PC-optimized online multiplayer card and board game platform.**
+**Georgian card and board classics — live rooms with friends or practice against bots, on any screen.**
 
-Built as a TypeScript monorepo targeting **OWASP ASVS 5.0.0 Level 2** (with Level 3 controls for authentication, authorization, administrator MFA, cryptography, and game integrity) and designed to run entirely on **free-tier infrastructure** (Cloudflare Pages, Workers, Durable Objects, D1, Firebase Authentication Spark, and GitHub Pages for the isolated live demo).
+[![CI and Security Checks](https://github.com/gtsulaia09/croco-games/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gtsulaia09/croco-games/actions/workflows/ci.yml)
+[![Deploy Production](https://github.com/gtsulaia09/croco-games/actions/workflows/deploy-production.yml/badge.svg?branch=main)](https://github.com/gtsulaia09/croco-games/actions/workflows/deploy-production.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-SPA-61dafb?logo=react&logoColor=black)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers%20%C2%B7%20D1%20%C2%B7%20Durable%20Objects-f38020?logo=cloudflare&logoColor=white)
+![OWASP ASVS](https://img.shields.io/badge/OWASP%20ASVS%205.0-Level%202-2ea44f)
+![Languages](https://img.shields.io/badge/i18n-ქართული%20%C2%B7%20English-c8202c)
 
----
+[Games](#-games) · [Features](#-features) · [Quick start](#-quick-start) · [Project layout](#-project-layout) · [Security](#-security) · [Docs](#-documentation)
 
-## Games Implemented (11 Independent Engines)
-
-Every game runs as a pure, server-authoritative engine in `packages/game-engine` with cryptographically secure randomness, per-seat private card redaction, 3 bot levels, statistics, match history and leaderboards. Current rules: [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) and the per-game documents in [`docs/games/rules/`](docs/games/rules/).
-
-1. **Joker (`joker`)** — Georgian 4-player classic; optional **2 v 2 pairs** mode (partners opposite, team totals)
-2. **Japanese Joker (`japanese_joker`)** — 2 players; a played open table card puts the covered card into the player’s hand; optional party doubling
-3. **3-Card Bura (`bura3`)** — 1 v 1, colour call for the lead, var at 31, bura, royal bura, malutka modes, Party Davi, 30 s + 60 s time bank
-4. **5-Card Bura (`bura5`)** — 1 v 1 or 2 v 2, colour call, var at 61, 60:60 draw, malutka modes, Party Davi with the mandatory Crawford rule
-5. **Texas Hold’em (`holdem`)** and 6. **Omaha (`omaha`)** — one shared poker engine, side pots, No/Pot/Fixed Limit, 20 × BB minimum buy-in
-7. **Dominoes (`dominoes`)** — 28 tiles, stavka, pusta-pusta, five riba scenarios, targets 75–355, up to 3 hands, Party Davi, 30 s + 2 min time bank
-8. **Nardi (`backgammon`)** — Georgian Nardi (default), International Backgammon (cube, Crawford) and Long Nardi
-9. **Phurti (`phurti`)** — new: 2 players or 2 v 2, captures to 11, the jack sweeps, scoring to 11 or 21
-10. **Duraka — დურაკა (`durak`)** — new: Russian Durak for 2–6 players, Classic / Throw-in / Transfer / Combined (default)
-11. **Erti — ერთი (`uno`)** — new: colour-matching shedding game for 2–10 players with the full 108-card action deck, Wild Draw Four challenge, the "Erti!" last-card call and catch, scoring to 100–500; Classic, 2 v 2 Teams and Elimination; optional Swap / Shuffle Hands and Customizable wilds
+</div>
 
 ---
 
-## Core Platform Capabilities
+## 🃏 Games
 
-- **Cybersecurity & Anti-Cheat**: server-side Firebase ID token verification (`jose` RS256 + JWKS rotation), application-level session visibility & revocation, default-deny API, exact-origin CORS, strict CSP + `frame-ancestors 'none'`, Zod `.strictObject()` validation, prepared-only SQL, one-time WebSocket subprotocol tickets (CSWSH-protected), per-seat view redaction, append-only hash-chained Admin audit log.
-- **Admin System**: trusted server bootstrap (`ADMIN_FIREBASE_UID` + verified `ADMIN_BOOTSTRAP_EMAIL`), mandatory RFC 6238 TOTP MFA (`@oslojs/otp`, AES-256-GCM secret encryption, replay protection, 10 one-time recovery codes), 15-minute bound step-up tokens, `moderator` vs `admin` least privilege, visible **Admin** badge across profiles, lobbies, chats, game boards, leaderboards, and admin views.
-- **Social & Rooms**: Counter-Strike 1.6-style room browser with filters/search/details/password/invite-code join, friends & requests, blocking, live presence (`online` / `away` / `in_game` / `offline`), direct invitations & expiring invite links, real-time notifications, room-isolated table chat with emojis/mute/report (opened in game from a floating "ჩატი" button with an unread badge, with a full emoji picker), bot table talk — funny philosopher lines and jokes about gamblers, one line every 5–10 minutes, sent as line keys and shown in each player's language — and a separate chat room for every game beside its room list.
-- **Disconnect & Cross-Device Recovery**: grace-period bot takeover during disconnects, automatic return to the original human seat on reconnect from any device, single-socket seat ownership (`4001` supersede).
-- **Internationalization**: Georgian (`ka`, default) and English (`en`) with automated parity tests.
-- **Low-End Office PC & Mobile First**: ~129 KB gzipped initial JS, ~10 KB gzipped CSS, lazy-loaded per-game engines and boards, realistic tables drawn with CSS materials and one small SVG per card (no images, no WebGL; ~7 KB gz of table CSS loads only with a game), hidden-tab animation pausing, responsive desktop/tablet/mobile layouts, shell-only PWA offline support for Practice Mode.
+Eleven games, each a pure, server-authoritative engine in [`packages/game-engine`](packages/game-engine) with cryptographically secure shuffling, per-seat hidden cards, three bot levels, statistics, match history and leaderboards.
+
+| | Game | Players | Highlights |
+|:-:|---|:-:|---|
+| 🃏 | **Joker** · ჯოკერი | 4 · 2 v 2 | Bid your tricks exactly and time the jokers; standard or nines, optional pairs |
+| 🎴 | **Japanese Joker** · იაპონური ჯოკერი | 2 | Open and covered table cards; you score the trick difference |
+| ♠️ | **Bura (3 cards)** · ბურა | 1 v 1 | Colour call, var at 31, bura and royal bura, malutka, Party Davi |
+| ♣️ | **Bura (5 cards)** · ბურა | 1 v 1 · 2 v 2 | Var at 61, malutka modes, Party Davi with the Crawford rule |
+| ♦️ | **Phurti** · ფურთი | 1 v 1 · 2 v 2 | Capture cards that add up to 11; the jack sweeps the table |
+| ♥️ | **Duraka** · დურაკა | 2–6 | Russian Durak: classic, throw-in, transfer or combined |
+| 🟥 | **Uno** · უნო | 2–10 | Full 108-card action deck; classic, 2 v 2 teams and elimination |
+| 💰 | **Texas Hold'em** · ტეხას ჰოლდემი | 2–10 | Side pots, No / Pot / Fixed Limit — virtual chips only |
+| 💰 | **Omaha** · ომაჰა | 2–10 | Exactly 2 hole + 3 board cards |
+| 🁫 | **Dominoes** · დომინო | 2 | Georgian rules: stavka, scoring in fives, pusta-pusta, riba |
+| 🎲 | **Nardi** · ნარდი | 2 | Georgian Nardi, International Backgammon (cube, Crawford) and Long Nardi |
+
+Full rules: [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) and one file per game in [`docs/games/rules/`](docs/games/rules/).
 
 ---
 
-## Honest Security & Demo Posture
+## ✨ Features
 
-- **Not certified without independent testing**: automated tests and internal threat modeling prepare this repository for review by independent cybersecurity specialists. Production deployment remains gated on staging verification and independent security sign-off (see [`SECURITY.md`](SECURITY.md)).
-- **GitHub Pages Demo**: built from the exact same frontend source (`--mode pages`). Without a separately configured isolated demo backend, login and multiplayer are cleanly disabled and clearly labelled as local in-browser Practice Mode against bots — never touching production data, secrets, or admin endpoints.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎮 Play
+- **Live rooms** — room browser with search and filters, passwords, invite codes and links
+- **Practice mode** — every game against bots, right in the browser, even offline (PWA)
+- **Fair tables** — the server deals and checks every move; you only ever see your own cards
+- **Reconnect anywhere** — a bot keeps your seat warm and hands it back when you return
+
+</td>
+<td width="50%" valign="top">
+
+### 👥 Social
+- **Friends** — requests, blocking, live presence (online · away · in game)
+- **Invitations** — direct invites, expiring links and real-time notifications
+- **Table chat** — emojis, mute and report, plus a chat room for every game
+- **Leaderboards** — ratings, statistics and match history per game
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🎨 Design
+- Classic playing cards drawn as one small SVG each — no images, no WebGL
+- Realistic tables from CSS materials, one felt per game
+- Georgian (default) and English, with automated parity tests
+- Responsive from 320 px phones to 1920 px screens
+
+</td>
+<td width="50%" valign="top">
+
+### ⚡ Fast on any PC
+- ~129 KB gzipped initial JavaScript, ~10 KB gzipped CSS
+- Game engines and boards load only when a table opens
+- Animations pause in hidden tabs; reduced motion is respected
+- Bundle budgets enforced in CI
+
+</td>
+</tr>
+</table>
 
 ---
 
-## Quick Start (Local Development)
+## 🚀 Quick start
 
-Prerequisites: **Node.js ≥ 22.12**, **pnpm 10.28+**.
+> **Requires** Node.js ≥ 22.13 and pnpm 10.28+.
 
 ```bash
-# 1. Install dependencies (exact lockfile versions)
+# 1. Install exact lockfile versions
 pnpm install --frozen-lockfile
 
-# 2. Configure local environment variables (copy placeholders from .env.example)
-#    Never commit .env or apps/worker/.dev.vars
+# 2. Copy placeholders from .env.example (never commit .env or apps/worker/.dev.vars)
 
-# 3. Apply local D1 migrations
+# 3. Create the local database
 pnpm --filter @croco/worker db:migrate:local
 
-# 4. Run full verification pipeline
+# 4. Start the API and the web app (two terminals)
+pnpm --filter @croco/worker dev     # API + Durable Objects → http://127.0.0.1:8787
+pnpm --filter @croco/web dev        # Web app             → http://127.0.0.1:5173
+```
+
+<details>
+<summary><b>Full verification pipeline</b> (the same checks CI runs)</summary>
+
+```bash
 pnpm lint
 pnpm typecheck
 pnpm run check:security
 pnpm test
 pnpm build
 node scripts/bundle-budget.mjs
+pnpm --filter @croco/web e2e        # Playwright, desktop + mobile
 pnpm run sbom
-
-# 5. Start development servers (in separate terminals)
-pnpm --filter @croco/worker dev     # API + Durable Objects on http://127.0.0.1:8787
-pnpm --filter @croco/web dev        # Frontend SPA on http://127.0.0.1:5173
 ```
+
+</details>
 
 ---
 
-## Documentation Index
+## 🗂 Project layout
 
-### Architecture, Games, Performance & Deployment
-- [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — Monorepo, data flows, realtime multiplayer, recovery, ratings
-- [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) — D1 schema, indexes, constraints, triggers, migrations
-- [`docs/architecture/API.md`](docs/architecture/API.md) — REST API & WebSocket wire protocol reference
-- [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) — Complete rules, variations, scoring, and bots for all 10 games
-- [`docs/deployment/DEPLOYMENT.md`](docs/deployment/DEPLOYMENT.md) — 14-step Cloudflare production/staging & GitHub Pages deployment guide
-- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — Bundle budgets and measured 4x-CPU low-end office PC profiling
-- [`docs/DESIGN.md`](docs/DESIGN.md) — Table materials per game, cards, hand order, interaction states, brand palette
-- [`docs/TESTING.md`](docs/TESTING.md) — Unit, security, integration, E2E, and performance test guide
+```text
+croco-games/
+├── apps/
+│   ├── web/              React SPA: lobby, rooms, game boards, practice mode, PWA
+│   └── worker/           Cloudflare Worker: REST API, WebSocket rooms (Durable Objects), D1
+├── packages/
+│   ├── game-engine/      Pure rules engines and bots for all eleven games
+│   └── shared/           Types and schemas shared by the web app and the worker
+├── database/migrations/  D1 schema migrations
+├── docs/                 Architecture, rules, design, security and deployment guides
+└── scripts/              Security checks, bundle budget, SBOM
+```
 
-### Cybersecurity Audit Package
-- [`SECURITY.md`](SECURITY.md) — Security policy, release gate, vulnerability reporting
-- [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) — STRIDE analysis, 44 attack scenarios, residual risks R1–R7
-- [`docs/security/SECURITY_ARCHITECTURE.md`](docs/security/SECURITY_ARCHITECTURE.md) — 7-layer defense-in-depth design & free-tier limits
-- [`docs/security/SECURITY_CONTROLS.md`](docs/security/SECURITY_CONTROLS.md) — Implemented controls mapped to source & tests
-- [`docs/security/ASVS_CHECKLIST.md`](docs/security/ASVS_CHECKLIST.md) — OWASP ASVS 5.0.0 Level 2/3 verification checklist
-- [`docs/security/ATTACK_SURFACE.md`](docs/security/ATTACK_SURFACE.md) — Entry points, strict input inventory, output redaction
-- [`docs/security/AUTHORIZATION_MATRIX.md`](docs/security/AUTHORIZATION_MATRIX.md) — Endpoint & WebSocket permission matrix
-- [`docs/security/AUTHENTICATION_SECURITY.md`](docs/security/AUTHENTICATION_SECURITY.md) — Firebase verification, revocation, Admin TOTP MFA
-- [`docs/security/API_SECURITY.md`](docs/security/API_SECURITY.md) — Perimeter, CORS, CSRF, validation, rate limits
-- [`docs/security/WEBSOCKET_SECURITY.md`](docs/security/WEBSOCKET_SECURITY.md) — Tickets, CSWSH, Hibernation API, frame/replay protection
-- [`docs/security/DATABASE_SECURITY.md`](docs/security/DATABASE_SECURITY.md) — Prepared SQL, triggers, minimization, retention
-- [`docs/security/SECRETS_MANAGEMENT.md`](docs/security/SECRETS_MANAGEMENT.md) — Secret inventory, rotation, compromise recovery
-- [`docs/security/INCIDENT_RESPONSE.md`](docs/security/INCIDENT_RESPONSE.md) — 10-step incident runbook & 10 playbooks
-- [`docs/security/BACKUP_AND_RECOVERY.md`](docs/security/BACKUP_AND_RECOVERY.md) — Encrypted D1 backups & restore verification
-- [`docs/security/SECURITY_TEST_REPORT.md`](docs/security/SECURITY_TEST_REPORT.md) — Executed security test evidence & staging ZAP guide
-- [`docs/security/DEPENDENCY_AUDIT.md`](docs/security/DEPENDENCY_AUDIT.md) — Runtime/dev dependency audit, licenses, install-script review
-- [`docs/security/sbom.cdx.json`](docs/security/sbom.cdx.json) — CycloneDX 1.5 Software Bill of Materials
-- [`docs/security/DESIGN_REVIEW.md`](docs/security/DESIGN_REVIEW.md) — Phase 0 internal security design review
-- [`.env.example`](.env.example) — Placeholder-only environment template
+**Runs on free tiers:** Cloudflare Workers, Durable Objects and D1, Firebase Authentication (Spark), and GitHub Pages for an isolated demo.
+
+---
+
+## 🔒 Security
+
+Built against **OWASP ASVS 5.0.0 Level 2**, with Level 3 controls for authentication, authorization, admin MFA, cryptography and game integrity.
+
+- Server-side Firebase token verification, session visibility and revocation
+- Default-deny API, exact-origin CORS, strict CSP, strict input validation, prepared-only SQL
+- One-time WebSocket tickets (CSWSH-protected) and per-seat view redaction
+- Admins: TOTP MFA with recovery codes, step-up tokens, least-privilege roles, hash-chained audit log
+
+> [!NOTE]
+> Automated tests and internal threat modeling prepare the project for independent review; it is **not certified** until that review is done. Production stays gated on staging checks and security sign-off — see [`SECURITY.md`](SECURITY.md).
+>
+> The **GitHub Pages demo** is built from the same source but never touches production: without a separate demo backend, sign-in and multiplayer are switched off and only practice against bots is available.
+
+---
+
+## 📚 Documentation
+
+| Area | Documents |
+|---|---|
+| **Architecture** | [Architecture](docs/architecture/ARCHITECTURE.md) · [Database](docs/architecture/DATABASE.md) · [API & WebSocket protocol](docs/architecture/API.md) |
+| **Games & design** | [Game rules](docs/games/GAME_RULES.md) · [Design](docs/DESIGN.md) · [Localization glossary](docs/LOCALIZATION_GLOSSARY.md) |
+| **Operations** | [Deployment](docs/deployment/DEPLOYMENT.md) · [Performance](docs/PERFORMANCE.md) · [Testing](docs/TESTING.md) · [Admin](docs/ADMIN.md) |
+| **Security** | [Policy](SECURITY.md) · [Threat model](docs/security/THREAT_MODEL.md) · [Architecture](docs/security/SECURITY_ARCHITECTURE.md) · [Controls](docs/security/SECURITY_CONTROLS.md) · [ASVS checklist](docs/security/ASVS_CHECKLIST.md) |
+| **Security details** | [Attack surface](docs/security/ATTACK_SURFACE.md) · [Authorization](docs/security/AUTHORIZATION_MATRIX.md) · [Authentication](docs/security/AUTHENTICATION_SECURITY.md) · [API](docs/security/API_SECURITY.md) · [WebSocket](docs/security/WEBSOCKET_SECURITY.md) · [Database](docs/security/DATABASE_SECURITY.md) |
+| **Security operations** | [Secrets](docs/security/SECRETS_MANAGEMENT.md) · [Incident response](docs/security/INCIDENT_RESPONSE.md) · [Backup & recovery](docs/security/BACKUP_AND_RECOVERY.md) · [Test report](docs/security/SECURITY_TEST_REPORT.md) · [Dependency audit](docs/security/DEPENDENCY_AUDIT.md) · [SBOM](docs/security/sbom.cdx.json) |
+
+---
+
+<div align="center">
+
+<sub>Georgian classics, played fair · virtual chips only — no real-money gambling.</sub>
+
+</div>

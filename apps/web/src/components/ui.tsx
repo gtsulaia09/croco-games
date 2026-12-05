@@ -243,6 +243,50 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   );
 }
 
+/**
+ * In-app confirmation (replaces the browser's confirm()): the site's own modal on every screen,
+ * a short message and two clear buttons. `danger` styles the confirm button for losing actions.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  danger,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  message: ReactNode;
+  confirmLabel: string;
+  cancelLabel: string;
+  danger?: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onCancel}
+      title={title}
+      footer={
+        <div className="confirm-actions">
+          <button type="button" className="btn-secondary" onClick={onCancel}>
+            {cancelLabel}
+          </button>
+          <button type="button" className={danger ? "btn-danger" : "btn-primary"} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+        </div>
+      }
+    >
+      <p className="confirm-message">{message}</p>
+    </Modal>
+  );
+}
+
 export function EmptyState({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-12 px-4 text-sm">
