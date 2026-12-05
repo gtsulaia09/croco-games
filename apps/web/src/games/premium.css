@@ -9,18 +9,18 @@
  * ============================================================================ */
 
 .pboard {
-  --teal: #34c785;
-  --teal-hi: #f6f1e7;
-  --lime: #34c785;
-  --gold: #e2b763;
-  --gold-hi: #f0cf87;
-  --red: #e05858;
-  --warn: #e5a546;
-  --ink: #f6f1e7;
-  --ink-2: #cdc5b8;
-  --muted: #93897c;
-  --glass: #181512;
-  --glass-line: #312a22;
+  --teal: #38b87c;
+  --teal-hi: #f3eee3;
+  --lime: #38b87c;
+  --gold: #d6ab56;
+  --gold-hi: #e3bc6d;
+  --red: #d95348;
+  --warn: #df9b3e;
+  --ink: #f3eee3;
+  --ink-2: #c2bdb2;
+  --muted: #878379;
+  --glass: #151917;
+  --glass-line: #252c28;
 
   /*
    * Card sizes: follow the board width (cqi), capped by the height of the stage the board is
@@ -75,10 +75,9 @@
   align-items: center;
   gap: 6px 8px;
   padding: 5px 7px;
-  border-radius: 13px;
-  background-color: #181512;
-  border: 1px solid #302921;
-  box-shadow: inset 0 1px 0 rgba(226, 183, 99, 0.08);
+  border-radius: 6px;
+  background-color: #121514;
+  border: 1px solid #252c28;
 }
 
 .phud-turn {
@@ -86,18 +85,18 @@
   align-items: center;
   gap: 8px;
   height: 32px;
-  padding: 0 13px 0 11px;
-  border-radius: 9px;
+  padding: 0 12px 0 10px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   color: var(--ink);
-  background-color: #100e0c;
-  border: 1px solid #2e2821;
+  background-color: #0a0c0b;
+  border: 1px solid #252c28;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .phud-turn > i {
@@ -108,12 +107,9 @@
 }
 
 .phud-turn[data-state="mine"] {
-  color: #081810;
-  background: linear-gradient(180deg, #43d693 0%, #2ab574 100%);
-  border-color: rgba(155, 240, 200, 0.55);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 14px -4px rgba(52, 199, 133, 0.45);
+  color: #07160f;
+  background-color: #38b87c;
+  border-color: #55cc94;
 }
 
 .phud-turn[data-state="mine"] > i {
@@ -152,11 +148,11 @@
   gap: 6px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 12.5px;
   color: var(--ink);
-  background-color: #100e0c;
-  border: 1px solid #2c261f;
+  background-color: #0a0c0b;
+  border: 1px solid #252c28;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -195,11 +191,8 @@
   height: 36px;
   padding: 0 12px 0 10px;
   gap: 8px;
-  border-color: rgba(223, 184, 107, 0.65);
-  background: linear-gradient(180deg, #1a1812 0%, #0e0e11 100%);
-  box-shadow:
-    0 0 0 1px rgba(223, 184, 107, 0.25),
-    0 4px 12px -4px rgba(0, 0, 0, 0.55);
+  border-color: rgba(214, 171, 86, 0.6);
+  background-color: #171a17;
 }
 
 .phud-chip.phud-trump .phud-chip-label {
@@ -254,12 +247,12 @@
   gap: 7px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 4px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-  background-color: #211d18;
-  border: 1px solid #3c342b;
+  background-color: #1c211e;
+  border: 1px solid #36403a;
   transition:
     border-color 0.14s ease,
     background-color 0.14s ease,
@@ -267,8 +260,8 @@
 }
 
 .phud-btn:hover {
-  background-color: #2a241e;
-  border-color: rgba(226, 183, 99, 0.45);
+  background-color: #232a26;
+  border-color: #4b5850;
   color: #ffffff;
 }
 
@@ -516,18 +509,16 @@
   gap: 10px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 15px 5px 5px;
+  padding: 5px 14px 5px 5px;
   border-radius: 999px;
-  background: rgba(24, 21, 18, 0.94);
-  border: 1px solid #352e26;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 224, 0.06),
-    0 10px 24px -6px rgba(0, 0, 0, 0.55);
+  background-color: #151917;
+  border: 1px solid #2d3631;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
   transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    opacity 0.25s ease;
-  animation: seat-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    opacity 0.22s ease;
+  animation: seat-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .pseat[data-layout="column"] {
@@ -678,8 +669,8 @@
 
 .pseat[data-layout="row"] .pseat-bubble {
   right: auto;
-  left: -14px;
-  top: -10px;
+  left: -6px;
+  top: -16px;
 }
 
 .pseat-bubble[data-pass="true"] {
@@ -1434,7 +1425,7 @@
 .pdock-hint {
   position: absolute;
   left: 50%;
-  top: 4px;
+  top: -4px;
   z-index: 3;
   translate: -50% 0;
   /* Never wider than the board: a long hint wraps (and is cut with an ellipsis after 2 lines) */
@@ -3516,15 +3507,14 @@
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
-  padding: 4px 6px;
-  border-radius: 13px;
-  background-color: #181512;
-  border: 1px solid #302921;
-  box-shadow: inset 0 1px 0 rgba(226, 183, 99, 0.08);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background-color: #121514;
+  border: 1px solid #252c28;
 }
 
 .room-bar-lobby {
-  box-shadow: inset 0 1px 0 rgba(226, 183, 99, 0.1);
+  box-shadow: none;
 }
 
 .gbar-btn,
@@ -3535,16 +3525,16 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 34px;
-  min-width: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
+  height: 33px;
+  min-width: 33px;
+  padding: 0 11px;
+  border-radius: 4px;
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--color-text, #f6f1e7);
-  background-color: #211d18;
-  border: 1px solid #3a3229;
+  color: var(--color-text, #f3eee3);
+  background-color: #1c211e;
+  border: 1px solid #36403a;
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease;
@@ -3552,8 +3542,8 @@
 
 .gbar-btn:hover,
 .gchat-btn:hover {
-  background-color: #2a241e;
-  border-color: rgba(226, 183, 99, 0.45);
+  background-color: #232a26;
+  border-color: #4b5850;
 }
 
 .gbar-btn:focus-visible,
@@ -3621,22 +3611,22 @@
   justify-content: center;
   gap: 6px;
   min-width: 34px;
-  height: 32px;
+  height: 31px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-2, #c9c5bc);
-  background-color: #1d1912;
-  border: 1px solid rgba(223, 184, 107, 0.28);
+  color: var(--color-text-2, #c2bdb2);
+  background-color: #0a0c0b;
+  border: 1px solid #36403a;
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease;
 }
 
 .gbar-rules:hover {
-  background-color: #262015;
-  border-color: rgba(223, 184, 107, 0.45);
+  background-color: #1c211e;
+  border-color: var(--color-primary, #d6ab56);
 }
 
 .gbar-rules-text {
@@ -3719,6 +3709,13 @@
   }
 }
 
+@container gbar (max-width: 539px) {
+  .gbar-note {
+    font-size: 10.5px;
+    padding: 1px 4px 0;
+  }
+}
+
 @container gbar (max-width: 479px) {
   .gbar-rules {
     padding: 0;
@@ -3774,21 +3771,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 7px 10px 7px 14px;
-  border-radius: 14px;
-  font-size: 13.5px;
-  background-color: #151519;
-  border: 1px solid var(--color-line, #25252d);
+  padding: 7px 10px 7px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  background-color: #151917;
+  border: 1px solid #36403a;
+  border-left-width: 3px;
 }
 
 .gbanner[data-tone="danger"] {
-  background-color: rgba(220, 83, 83, 0.1);
-  border-color: rgba(220, 83, 83, 0.45);
+  background-color: #191414;
+  border-color: rgba(217, 83, 72, 0.4);
+  border-left-color: #d95348;
 }
 
 .gbanner[data-tone="gold"] {
-  background-color: rgba(223, 184, 107, 0.1);
-  border-color: rgba(223, 184, 107, 0.5);
+  background-color: #181a14;
+  border-color: rgba(214, 171, 86, 0.45);
+  border-left-color: #d6ab56;
 }
 
 /*
@@ -4430,7 +4430,7 @@
   }
 
   .pboard[data-game="joker"] .phand-wrap {
-    padding-top: 20px;
+    padding-top: 28px;
   }
 
   .pboard[data-game="joker"] .plt {

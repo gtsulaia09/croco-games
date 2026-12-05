@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="3" y="3" width="58" height="58" rx="14" fill="#141418" stroke="#DFB86B" stroke-width="2" />
-  <rect x="7" y="7" width="50" height="50" rx="10.5" stroke="#2A2A33" stroke-width="1" />
-  <path
-    d="M32 13.5C32 13.5 17 27 17 35.4C17 40.2 20.8 43.6 25.4 43.6C27.9 43.6 29.9 42.5 31.3 40.6C30.9 43.5 29.5 46.2 27 48.2H37C34.5 46.2 33.1 43.5 32.7 40.6C34.1 42.5 36.1 43.6 38.6 43.6C43.2 43.6 47 40.2 47 35.4C47 27 32 13.5 32 13.5Z"
-    fill="#F5F2EB"
-  />
-  <path d="M24.6 29.2L28.2 33.2L32 27.6L35.8 33.2L39.4 29.2L37.8 36.6H26.2L24.6 29.2Z" fill="#DFB86B" />
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="#0E100F" stroke="#36403A" stroke-width="2" />
+  <rect x="6" y="6" width="52" height="52" rx="4" fill="#132C21" stroke="#D6AB56" stroke-width="1.2" stroke-opacity="0.65" />
+  <path d="M14 25L23 17L32 25L41 17L50 25L44 31L32 21L20 31L14 25Z" fill="#2EA36E" />
+  <path d="M32 26L43 37L32 48L21 37L32 26Z" fill="#F3EEE3" />
+  <path d="M32 32.5L36.5 37L32 41.5L27.5 37L32 32.5Z" fill="#0E100F" />
+  <circle cx="23" cy="13.5" r="1.8" fill="#D6AB56" />
+  <circle cx="41" cy="13.5" r="1.8" fill="#D6AB56" />
 </svg>

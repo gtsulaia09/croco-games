@@ -39,6 +39,7 @@ export function jokerRulesToParams(rules: JokerTableRules): Record<string, strin
 }
 
 function Choice<T extends string>({
+  index,
   name,
   legend,
   value,
@@ -48,6 +49,7 @@ function Choice<T extends string>({
   onChange,
   span = false,
 }: {
+  index: string;
   name: string;
   legend: string;
   value: T;
@@ -59,7 +61,9 @@ function Choice<T extends string>({
 }) {
   return (
     <fieldset className={`jsetup-group${span ? " jsetup-span" : ""}`}>
-      <legend>{legend}</legend>
+      <legend>
+        {index} · {legend}
+      </legend>
       <div className="jsetup-options" data-count={options.length}>
         {options.map((v) => (
           <label key={v} className="jsetup-option" data-checked={v === value ? "true" : "false"}>
@@ -74,8 +78,8 @@ function Choice<T extends string>({
 }
 
 /**
- * Before a Joker practice game: balanced 2-column salon rule sheet so every option and the
- * primary Start CTA stay visible above the fold on desktop and laptop screens.
+ * Tournament Joker Rule Sheet: numbered 2-column architectural ledger so every option and the
+ * single primary Start action stay comfortable above the fold.
  */
 export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRules; onChange(patch: Partial<JokerTableRules>): void; onStart(): void }) {
   const t = useT();
@@ -90,20 +94,21 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
       <div className="jsetup-head">
         <div className="jsetup-head-main">
           <span className="jsetup-icon">
-            <ScrollText size={20} />
+            <ScrollText size={18} />
           </span>
           <div className="min-w-0">
             <h2>{t("joker.setupTitle")}</h2>
             <p>{t("joker.setupText")}</p>
           </div>
         </div>
-        <button type="submit" className="btn-primary btn-lg px-7 shrink-0 max-sm:hidden">
-          <Play size={15} className="fill-current" /> {t("joker.start")}
-        </button>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-muted hidden sm:inline">
+          {rules.ruleset === "nines" ? "16" : "24"} · {rules.pairs ? "2 × 2" : "4P"}
+        </span>
       </div>
 
       <div className="jsetup-grid">
         <Choice
+          index="01"
           name="ruleset"
           legend={t("opt.ruleset")}
           value={rules.ruleset}
@@ -112,6 +117,7 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
           onChange={(ruleset) => onChange({ ruleset })}
         />
         <Choice
+          index="02"
           name="players"
           legend={t("gx.joker.players")}
           value={rules.pairs ? "pairs" : "solo"}
@@ -121,6 +127,7 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
           onChange={(v) => onChange({ pairs: v === "pairs" })}
         />
         <Choice
+          index="03"
           name="premia"
           legend={t("opt.setBonus")}
           value={rules.setBonus}
@@ -130,6 +137,7 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
           onChange={(setBonus) => onChange({ setBonus })}
         />
         <Choice
+          index="04"
           name="nineTrump"
           legend={t("opt.nineTrump")}
           value={rules.nineTrump}
@@ -139,6 +147,7 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
           onChange={(nineTrump) => onChange({ nineTrump })}
         />
         <Choice
+          index="05"
           name="khishti"
           legend={t("opt.hist")}
           value={rules.hist}
@@ -151,8 +160,8 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
 
       <div className="jsetup-footer">
         <p className="jsetup-note">{t(`opt.hints.${rules.hist}`)}</p>
-        <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:px-9 shrink-0">
-          <Play size={15} className="fill-current" /> {t("joker.start")}
+        <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:px-8 shrink-0">
+          <Play size={14} className="fill-current" /> {t("joker.start")}
         </button>
       </div>
     </form>

@@ -12,21 +12,22 @@ export default function Verify() {
   const [note, setNote] = useState<string | null>(null);
   if (status !== "needsVerification") return <Navigate to="/" replace />;
   return (
-    <div className="auth-stage fade-in">
+    <div className="auth-stage border-t-2 border-t-primary fade-in">
       <div className="auth-stage-head">
-        <div className="inline-flex justify-center mb-2">
-          <BrandMark size={42} />
+        <div className="flex items-center gap-3">
+          <BrandMark size={36} />
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">{t("lobby.eyebrow")}</p>
+            <h1 className="text-lg font-bold text-text tracking-tight flex items-center gap-2 mt-0.5">
+              <MailCheck size={18} className="text-primary shrink-0" /> {t("auth.verifyTitle")}
+            </h1>
+          </div>
         </div>
-        <span className="size-12 rounded-2xl bg-primary/14 border border-primary/35 text-primary inline-flex items-center justify-center mb-3">
-          <MailCheck size={24} />
-        </span>
-        <h1 className="text-xl font-bold text-white tracking-tight">{t("auth.verifyTitle")}</h1>
-        <p className="lobby-eyebrow mt-3 mb-0 justify-center mx-auto">{t("lobby.eyebrow")}</p>
       </div>
       <div className="auth-stage-body grid gap-4">
         <p className="text-sm text-text-2 leading-relaxed break-words [overflow-wrap:anywhere]">{t("auth.verifyBody", { email: email ?? "" })}</p>
         {note && (
-          <p className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl px-3 py-2" role="status">
+          <p className="text-sm text-primary bg-primary/10 border border-primary/35 border-l-3 border-l-primary rounded-[4px] px-3 py-2" role="status">
             {note}
           </p>
         )}

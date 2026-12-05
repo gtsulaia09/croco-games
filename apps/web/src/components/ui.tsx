@@ -189,11 +189,11 @@ export function ErrorText({ error }: { error: unknown }) {
   else if (typeof error === "string") key = error.startsWith("errors.") ? error : `errors.${error}`;
   else if (typeof error === "object" && "key" in error && typeof (error as { key: unknown }).key === "string") {
     const e = error as { key: string; params?: Record<string, string | number> };
-    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-2xl px-4 py-2.5">{t(e.key, e.params)}</p>;
+    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[4px] px-3.5 py-2.5">{t(e.key, e.params)}</p>;
   }
   const text = t(key);
   return (
-    <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-2xl px-4 py-2.5">
+    <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[4px] px-3.5 py-2.5">
       {text.startsWith("errors.") ? t("errors.generic") : text}
     </p>
   );
@@ -220,24 +220,24 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-[4px] p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[20px] border-line-strong modal-in`}
+        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[6px] border-line-strong border-t-2 border-t-primary modal-in`}
       >
-        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3.5 border-b border-line bg-surface-2/80">
+        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3 border-b border-line bg-bg-elevated">
           <h2 className="min-w-0 font-bold text-base tracking-tight text-text truncate" style={{ fontFamily: "var(--font-display)" }}>
             {title}
           </h2>
-          <button className="btn-ghost btn-sm size-8.5 px-0 rounded-[9px] shrink-0" onClick={onClose} aria-label="close">
+          <button className="btn-ghost btn-sm size-8 px-0 shrink-0" onClick={onClose} aria-label="close">
             <X size={16} />
           </button>
         </div>
         <div className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 ${footer ? "" : "pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5"}`}>{children}</div>
-        {footer && <div className="shrink-0 border-t border-line bg-surface-2/80 px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
+        {footer && <div className="shrink-0 border-t border-line bg-bg-elevated px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
       </div>
     </div>
   );
@@ -247,7 +247,7 @@ export function EmptyState({ children, icon }: { children: ReactNode; icon?: Rea
   return (
     <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-12 px-4 text-sm">
       {icon && (
-        <div className="size-12 rounded-2xl bg-primary/10 border border-primary/28 flex items-center justify-center text-primary">{icon}</div>
+        <div className="size-10 rounded-[4px] bg-surface-3 border border-line-strong flex items-center justify-center text-primary">{icon}</div>
       )}
       <p className="max-w-sm leading-relaxed text-text-2">{children}</p>
     </div>
@@ -327,18 +327,18 @@ export function Countdown({ deadline }: { deadline: number | null }) {
 
 export function Section({ title, subtitle, action, icon, children }: { title: string; subtitle?: string; action?: ReactNode; icon?: ReactNode; children: ReactNode }) {
   return (
-    <section className="card p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-4 gap-2">
+    <section className="card overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-line bg-bg-elevated">
         <div className="flex items-center gap-2.5 min-w-0">
-          {icon && <span className="size-8.5 rounded-[11px] bg-primary/10 border border-primary/28 text-primary flex items-center justify-center shrink-0">{icon}</span>}
+          {icon && <span className="text-primary flex items-center justify-center shrink-0">{icon}</span>}
           <div className="min-w-0">
-            <h2 className="font-bold text-sm sm:text-base text-text tracking-tight truncate">{title}</h2>
+            <h2 className="font-bold text-sm sm:text-[15px] text-text tracking-tight truncate">{title}</h2>
             {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
           </div>
         </div>
         {action}
       </div>
-      {children}
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }

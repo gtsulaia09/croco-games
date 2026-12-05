@@ -1,37 +1,37 @@
-# Croco Games — Studio UI & Table Design (2026 Redesign)
+# Croco Games — Tbilisi Parlor & Architectural Ledger (2026 Redesign)
 
-The card games look like a tactile luxury card table; the app around them is an effortless, modern
-obsidian-slate gaming lounge. This page is the reference for anyone changing the lobby, shell or a
-game board.
+The card and board games sit on crisp wool baize and walnut joinery; the platform around them is
+designed as an architectural parlor broadsheet and tournament ledger (`ოქმი`) — flat mineral-slate
+planes, `1px` structural hairlines, uncoated warm chalk-ivory tactile controls, and zero ambient
+gradient blobs or glassmorphism.
 
-## Games offered in this phase
+## Games offered in the directory
 
-Only **Joker**, **Japanese Joker** and **Bura** (three-card and five-card) are listed in the
-public interface. The list lives in [`apps/web/src/lib/availability.ts`](../apps/web/src/lib/availability.ts)
-(`VISIBLE_GAMES`, `LOBBY_ENTRIES`) and drives the lobby, the practice list and the leaderboard
-tabs. Poker, dominoes and nardi are **not removed**: engines, API, rooms, ratings, routes and
-match history all keep working, and a game comes back by adding it to `VISIBLE_GAMES`.
+All eight catalog entries (**Joker**, **Japanese Joker**, **Bura** 3-card & 5-card, **Phurti**,
+**Duraka**, **Poker** Hold'em & Omaha, **Dominoes**, and **Nardi**) are presented in the parlor
+directory ([`apps/web/src/lib/availability.ts`](../apps/web/src/lib/availability.ts)).
 
 ## Palette & Typography (`apps/web/src/styles.css` & `apps/web/src/fonts/fonts.css`)
 
 | Token                                                           | Value                             | Use                                                        |
 | --------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------- |
-| `--color-bg`                                                    | `#0b0b0d`                         | Flat matte warm-onyx page canvas (zero gradients)          |
-| `--color-bg-elevated` / `--color-surface` / `--color-surface-2` | `#101013` / `#151519` / `#1c1c22` | App header, matte architectural cards, raised controls     |
-| `--color-felt` / `--color-felt-hi`                              | `#14261f` / `#1b332a`             | Flat botanical hunter club baize                           |
-| `--color-primary` / `--color-gold`                              | `#dfb86b`                         | Burnished champagne brand accent, trump, winners, totals   |
-| `.btn-primary`                                                  | `#f3efe6` bg / `#0c0c0e` ink      | Solid warm-ivory primary CTA button (zero gradient/glow)   |
-| `--color-lime`                                                  | `#52b788`                         | Botanical sage for online dots and met declarations        |
-| `--color-danger`                                                | `#dc5353`                         | Vermilion for penalties, khishti, urgent timers            |
-| `--color-text` / `--color-text-2` / `--color-muted`             | `#f5f2eb` / `#c9c5bc` / `#87837b` | Warm alabaster-ivory, stone, and pewter text hierarchy     |
+| `--color-bg`                                                    | `#0e100f`                         | Flat matte mineral-slate canvas (zero radial spotlight)    |
+| `--color-bg-elevated` / `--color-surface` / `--color-surface-2` | `#121514` / `#151917` / `#1c211e` | Masthead, architectural ledger plates, raised controls     |
+| `--color-felt` / `--color-felt-hi`                              | `#132c21` / `#1b3d2e`             | Flat botanical hunter wool baize                           |
+| `--color-paper` / `--color-paper-ink`                           | `#f3eee3` / `#0e100f`             | Uncoated warm chalk-ivory card stock & primary CTA         |
+| `--color-primary` / `--color-gold`                              | `#d6ab56`                         | Tempered tournament brass for indices, rules, crowns       |
+| `--color-lime`                                                  | `#38b87c`                         | Parlor emerald for active turns, presence, and ready seals |
+| `--color-danger`                                                | `#d95348`                         | Saperavi vermilion for penalties, khishti, urgent timers   |
+| `--color-text` / `--color-text-2` / `--color-muted`             | `#f3eee3` / `#c2bdb2` / `#878379` | Warm chalk-ivory, aged stone, and pewter ink hierarchy     |
 | `--font-display`                                                | `Fraunces Variable`, `Noto Serif Georgian Variable` | Self-hosted variable editorial serif for EN & KA headings, card ranks, and totals |
 | `--font-sans`                                                   | `Plus Jakarta Sans Variable`, `Noto Sans Georgian Variable` | Self-hosted variable UI sans-serif for EN & KA controls and body |
-| `--font-mono`                                                   | `JetBrains Mono Variable`         | Tabular numerals for clocks, room codes, and ratings       |
+| `--font-mono`                                                   | `JetBrains Mono Variable`         | Tabular numerals for catalog indices, clocks, and ratings  |
 
-Surfaces are flat matte warm-onyx with crisp `1px` borders — never radial spotlight blobs or glossy
-beveled gradients. Primary buttons (`.btn-primary`) use solid crisp warm ivory (`#f3efe6`) with deep
-onyx ink (`#0c0c0e`); secondary buttons (`.btn-secondary`) use matte graphite (`#1c1c22`) with crisp
-`1px` hairlines; segmented bars (`.seg-bar` / `.seg-pill`) use flat surface stepping.
+Surfaces are flat architectural planes with crisp `1px` hairlines (`--radius-panel: 6px`,
+`--radius-control: 4px`). Primary buttons (`.btn-primary`) use solid uncoated warm ivory (`#f3eee3`)
+with deep press ink (`#0e100f`); secondary buttons (`.btn-secondary`) use matte slate (`#1c211e`)
+with crisp `1px` borders; navigation and category filters use open underline `.rule-tabs` anchored
+directly on `1px` structural rules.
 
 ## Where things are
 

@@ -75,17 +75,17 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
 };
 
-/** Signature warm-espresso & antique-brass crest with crowned spade mark. */
+/** Geometric Croco Playing-Card Tax Stamp — dorsal scute chevron + diamond pip on baize. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="1.5" y="1.5" width="33" height="33" rx="10" fill="#181410" stroke="#E2B763" strokeWidth="1.5" />
-      <rect x="4.5" y="4.5" width="27" height="27" rx="7" stroke="#E2B763" strokeOpacity="0.28" strokeWidth="0.9" />
-      <path
-        d="M18 7.5C18 7.5 9.6 15.1 9.6 19.8C9.6 22.5 11.7 24.4 14.3 24.4C15.7 24.4 16.8 23.8 17.6 22.7C17.4 24.3 16.6 25.8 15.2 27H20.8C19.4 25.8 18.6 24.3 18.4 22.7C19.2 23.8 20.3 24.4 21.7 24.4C24.3 24.4 26.4 22.5 26.4 19.8C26.4 15.1 18 7.5 18 7.5Z"
-        fill="#F6F1E7"
-      />
-      <path d="M13.7 16.3L15.8 18.7L18 15.3L20.2 18.7L22.3 16.3L21.4 20.6H14.6L13.7 16.3Z" fill="#E2B763" />
+      <rect x="1" y="1" width="34" height="34" rx="4" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
+      <rect x="3.5" y="3.5" width="29" height="29" rx="2" fill="#132C21" stroke="#D6AB56" strokeOpacity="0.65" strokeWidth="0.9" />
+      <path d="M8 14.5L13.2 9.8L18 14.2L22.8 9.8L28 14.5L24.7 17.8L18 12.2L11.3 17.8L8 14.5Z" fill="#38B87C" />
+      <path d="M18 15L24.2 21.2L18 27.4L11.8 21.2L18 15Z" fill="#F3EEE3" />
+      <path d="M18 18.6L20.6 21.2L18 23.8L15.4 21.2L18 18.6Z" fill="#0E100F" />
+      <circle cx="13.2" cy="7.6" r="1.05" fill="#D6AB56" />
+      <circle cx="22.8" cy="7.6" r="1.05" fill="#D6AB56" />
     </svg>
   );
 }

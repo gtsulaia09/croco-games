@@ -131,16 +131,23 @@ export default function Practice() {
   const t = useT();
   if (!isGameType(gameType)) {
     return (
-      <div className="grid gap-5 fade-in">
-        <section className="page-hero">
-          <span className="page-hero-icon" data-tone="gold">
-            <Dumbbell size={21} />
-          </span>
-          <div className="page-hero-copy">
+      <div className="grid grid-cols-1 gap-5 min-w-0 fade-in">
+        <header className="doc-head">
+          <div className="doc-head-main">
+            <div className="doc-kicker">
+              <Dumbbell size={13} /> <span>{t("lobby.practice")}</span>
+            </div>
             <h1>{t("practice.title")}</h1>
-            <p>{t("demo.practiceBanner")}</p>
+            <p className="doc-head-sub">{t("practice.choose")}</p>
           </div>
-        </section>
+        </header>
+
+        <div className="notice-pill text-text-2">
+          <span className="flex items-center gap-2.5 min-w-0">
+            <Info size={14} className="text-primary shrink-0" />
+            <span>{t("demo.practiceBanner")}</span>
+          </span>
+        </div>
 
         <LobbyGrid online={false} />
       </div>
@@ -257,7 +264,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
           )}
           <p className="gbar-note" title={t("demo.practiceBanner")}>
             <Info size={12} className="shrink-0 text-primary" aria-hidden="true" />
-            <span>{t("practice.title")}</span>
+            <span>{t("demo.practiceBanner")}</span>
           </p>
           {(!isJoker || started) && (
             <div className="gbar-actions">
@@ -278,7 +285,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
           <>
             {humanOut && !engine.isOver(state) && (
               <div className="gbanner" data-tone="danger">
-                <span className="font-bold text-white">{t("practice.busted")}</span>
+                <span className="font-bold text-text">{t("practice.busted")}</span>
                 <button className="btn-primary btn-sm ml-auto" onClick={newGame}>
                   <RotateCcw size={13} /> {t("practice.newGame")}
                 </button>
@@ -287,7 +294,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             {engine.isOver(state) && (
               <div className="gbanner" data-tone="gold">
                 <Trophy size={16} className="text-gold shrink-0" />
-                <span className="font-extrabold text-white">
+                <span className="font-extrabold text-text">
                   {t("game.finished")} — {t("game.placement")}: #{engine.outcome(state).placements[0]} / {players}
                 </span>
                 <button className="btn-secondary btn-sm ml-auto" onClick={() => setResultsClosedFor(null)}>

@@ -44,9 +44,9 @@ function ParticipantRow({ p, me }: { p: VoiceParticipantDto; me: boolean }) {
   const [open, setOpen] = useState(false);
   const speaking = level > SPEAKING && p.micOn && !localMuted;
   return (
-    <li className="rounded-xl bg-surface-2/80 border border-line/60 px-2 py-1.5">
+    <li className="rounded-[4px] bg-surface border border-line px-2.5 py-1.5">
       <div className="flex items-center gap-2 min-w-0">
-        <span className={`rounded-full ring-2 transition-shadow ${speaking ? "ring-primary shadow-[0_0_0_3px_rgba(34,197,94,0.25)]" : "ring-transparent"}`} aria-hidden="true">
+        <span className={`rounded-full ring-2 transition-shadow ${speaking ? "ring-lime" : "ring-transparent"}`} aria-hidden="true">
           <Avatar id={p.user.avatar} size={22} />
         </span>
         <UserName user={p.user} you={me} className="text-xs font-semibold text-text-2 truncate" />
@@ -136,7 +136,7 @@ function VoiceSettings({ onClose }: { onClose(): void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [capturing, setPrefs]);
   return (
-    <div className="rounded-xl bg-surface-2 border border-line p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
+    <div className="rounded-[4px] bg-surface border border-line-strong p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
       <div className="flex items-center justify-between">
         <span className="font-bold text-text-2">{t("voice.settings")}</span>
         <button type="button" className="btn-ghost btn-sm size-6.5 px-0" onClick={onClose} aria-label={t("common.close")}>
@@ -247,7 +247,7 @@ export function VoicePanel() {
   const list = me ? [me, ...others] : others;
 
   return (
-    <section className="px-3 py-2 border-b border-line bg-surface-2/40 grid gap-2" aria-label={t("voice.title")}>
+    <section className="px-3 py-2 border-b border-line bg-bg-elevated grid gap-2" aria-label={t("voice.title")}>
       <div className="flex items-center gap-2 text-xs">
         <Headphones size={14} className="text-primary shrink-0" />
         <span className="font-bold text-text-2">{t("voice.title")}</span>

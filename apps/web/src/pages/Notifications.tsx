@@ -34,8 +34,7 @@ export default function Notifications() {
   useEffect(() => {
     void load();
   }, [load]);
-  // New stored notifications (an invitation, an announcement…) appear in the list right away.
-  useEffect(() => 
+  useEffect(() =>
     onLiveNotification((n) => {
       if (n.kind !== "friend_online") void load();
     }),
@@ -49,33 +48,33 @@ export default function Notifications() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 fade-in max-w-3xl mx-auto w-full">
-      <section className="page-hero">
-        <span className="page-hero-icon">
-          <Bell size={21} />
-        </span>
-        <div className="page-hero-copy">
+    <div className="grid grid-cols-1 gap-5 fade-in max-w-3xl mx-auto w-full">
+      <header className="doc-head">
+        <div className="doc-head-main">
+          <div className="doc-kicker">
+            <Bell size={13} /> <span>{t("nav.notifications")}</span>
+          </div>
           <h1>{t("notifications.title")}</h1>
         </div>
-        <div className="page-hero-actions">
+        <div className="doc-head-actions">
           <button className="btn-secondary btn-sm" onClick={() => void markAll()} disabled={!items.some((n) => !n.read)}>
             <CheckCheck size={14} /> {t("notifications.markAll")}
           </button>
         </div>
-      </section>
+      </header>
 
       <NotificationPrefs />
 
       <ErrorText error={error} />
 
       {invites.length > 0 && (
-        <Section title={t("room.invite")} icon={<MailOpen size={15} />}>
-          <ul className="grid grid-cols-1 gap-2.5">
+        <Section title={t("room.invite")} icon={<MailOpen size={14} />}>
+          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
             {invites.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl bg-primary/10 border border-primary/35 px-3.5 py-3 text-sm">
-                <GameBadgeIcon game={i.room.gameType as GameType} size={22} />
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-surface border-l-2 border-l-primary px-3.5 py-3 text-sm">
+                <GameBadgeIcon game={i.room.gameType as GameType} size={20} />
                 <div className="min-w-0 flex-1 basis-48">
-                  <div className="font-semibold text-white break-words">{t("notifications.kinds.game_invitation", { name: i.from.username, room: i.room.name })}</div>
+                  <div className="font-semibold text-text break-words">{t("notifications.kinds.game_invitation", { name: i.from.username, room: i.room.name })}</div>
                   <span className="text-xs text-muted">{t(`games.${i.room.gameType}.name`)}</span>
                 </div>
                 <div className="flex gap-1.5 ml-auto">
@@ -99,9 +98,9 @@ export default function Notifications() {
         </Section>
       )}
 
-      <div className="card divide-y divide-line overflow-hidden">
+      <div className="ledger-sheet divide-y divide-line">
         {items.length === 0 ? (
-          <EmptyState icon={<Bell size={20} />}>{t("notifications.empty")}</EmptyState>
+          <EmptyState icon={<Bell size={18} />}>{t("notifications.empty")}</EmptyState>
         ) : (
           items.map((n) => {
             const meta = kindMeta(n.kind);
@@ -112,7 +111,9 @@ export default function Notifications() {
               <button
                 key={n.id}
                 type="button"
-                className={`w-full text-left p-3.5 text-sm grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-start transition-colors hover:bg-surface-hover/50 focus-visible:-outline-offset-2 ${n.read ? "text-text-2" : "bg-primary/6 text-white"}`}
+                className={`w-full text-left p-3.5 text-sm grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-start transition-colors hover:bg-surface-2/65 focus-visible:-outline-offset-2 border-l-2 ${
+                  n.read ? "border-l-transparent text-text-2" : "border-l-primary bg-primary/6 text-text"
+                }`}
                 onClick={() => {
                   if (!n.read) {
                     bump(-1);
@@ -122,8 +123,8 @@ export default function Notifications() {
                   if (target && target !== "/notifications") navigate(target);
                 }}
               >
-                <span className={`relative row-span-2 sm:row-span-1 size-8 rounded-xl flex items-center justify-center shrink-0 border ${n.kind === "announcement" ? "bg-warning/12 border-warning/40 text-warning" : n.kind === "game_invitation" ? "bg-primary/15 border-primary/45 text-primary" : "bg-surface-2 border-line text-text-2"}`}>
-                  <Icon size={15} />
+                <span className={`relative row-span-2 sm:row-span-1 size-7.5 rounded-[4px] flex items-center justify-center shrink-0 border ${n.kind === "announcement" ? "bg-warning/12 border-warning/40 text-warning" : n.kind === "game_invitation" ? "bg-primary/14 border-primary/40 text-primary" : "bg-surface-2 border-line-strong text-text-2"}`}>
+                  <Icon size={14} />
                   {!n.read && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger" />}
                 </span>
                 <span className="min-w-0 leading-snug break-words">
@@ -136,7 +137,7 @@ export default function Notifications() {
                     text.body
                   )}
                 </span>
-                <time dateTime={new Date(n.createdAt).toISOString()} className="text-[11px] text-muted whitespace-nowrap tabular-nums sm:pt-0.5">
+                <time dateTime={new Date(n.createdAt).toISOString()} className="font-mono text-[11px] text-muted whitespace-nowrap tabular-nums sm:pt-0.5">
                   {when.format(n.createdAt)}
                 </time>
               </button>

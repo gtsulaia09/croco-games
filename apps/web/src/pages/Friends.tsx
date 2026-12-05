@@ -47,23 +47,22 @@ export default function Friends() {
     }
   }
 
+  const onlineCount = friends.filter((f) => f.status !== "offline").length;
+
   return (
-    <div className="grid grid-cols-1 gap-4 fade-in max-w-4xl mx-auto w-full">
-      <section className="page-hero">
-        <span className="page-hero-icon">
-          <Users size={21} />
-        </span>
-        <div className="page-hero-copy">
+    <div className="grid grid-cols-1 gap-5 fade-in max-w-4xl mx-auto w-full">
+      <header className="doc-head">
+        <div className="doc-head-main">
+          <div className="doc-kicker">
+            <Users size={13} /> <span className="tabular-nums">{onlineCount} {t("common.online")}</span>
+          </div>
           <h1>{t("friends.title")}</h1>
-          <p>
-            {friends.filter((f) => f.status !== "offline").length} {t("common.online")}
-          </p>
         </div>
-      </section>
+      </header>
 
       <ErrorText error={error} />
 
-      <Section title={t("friends.search")} icon={<Search size={15} />}>
+      <Section title={t("friends.search")} icon={<Search size={14} />}>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -77,11 +76,11 @@ export default function Friends() {
           </button>
         </form>
         {results.length > 0 && (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden mt-3.5">
             {results.map((u) => (
-              <li key={u.id} className="flex items-center gap-2.5 rounded-xl bg-surface-2 border border-line/70 px-3 py-2 text-sm min-w-0">
-                <Avatar id={u.avatar} size={32} />
-                <UserName user={u} className="font-semibold text-white flex-1" />
+              <li key={u.id} className="flex items-center gap-2.5 bg-surface px-3 py-2.5 text-sm min-w-0">
+                <Avatar id={u.avatar} size={30} />
+                <UserName user={u} className="font-semibold text-text flex-1" />
                 <button
                   className="btn-secondary btn-sm ml-auto shrink-0"
                   disabled={sent.has(u.id)}
@@ -100,31 +99,31 @@ export default function Friends() {
       </Section>
 
       {(requests.incoming.length > 0 || requests.outgoing.length > 0) && (
-        <Section title={t("friends.requests")} icon={<UserPlus size={15} />}>
-          <ul className="grid grid-cols-1 gap-2">
+        <Section title={t("friends.requests")} icon={<UserPlus size={14} />}>
+          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
             {requests.incoming.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-2.5 rounded-xl bg-primary/8 border border-primary/30 px-3 py-2.5 text-sm min-w-0">
-                <Avatar id={r.from.avatar} size={32} />
+              <li key={r.id} className="flex flex-wrap items-center gap-2.5 bg-surface border-l-2 border-l-primary px-3.5 py-2.5 text-sm min-w-0">
+                <Avatar id={r.from.avatar} size={30} />
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 basis-40">
-                  <UserName user={r.from} className="font-semibold text-white max-w-full" />
-                  <span className="chip bg-primary/15 text-primary">{t("friends.incoming")}</span>
+                  <UserName user={r.from} className="font-semibold text-text max-w-full" />
+                  <span className="chip bg-primary/14 border border-primary/30 text-primary">{t("friends.incoming")}</span>
                 </span>
                 <div className="ml-auto flex gap-1.5">
                   <button className="btn-primary btn-sm" onClick={() => act(post(`/api/friend-requests/${r.id}/accept`))}>
                     <Check size={14} /> {t("friends.accept")}
                   </button>
-                  <button className="btn-ghost btn-sm size-8.5 px-0" onClick={() => act(post(`/api/friend-requests/${r.id}/reject`))} aria-label={t("notify.decline")} title={t("notify.decline")}>
+                  <button className="btn-ghost btn-sm size-8 px-0" onClick={() => act(post(`/api/friend-requests/${r.id}/reject`))} aria-label={t("notify.decline")} title={t("notify.decline")}>
                     <X size={14} />
                   </button>
                 </div>
               </li>
             ))}
             {requests.outgoing.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-2.5 rounded-xl bg-surface-2 border border-line px-3 py-2.5 text-sm min-w-0">
-                <Avatar id={r.to.avatar} size={32} />
+              <li key={r.id} className="flex flex-wrap items-center gap-2.5 bg-surface px-3.5 py-2.5 text-sm min-w-0">
+                <Avatar id={r.to.avatar} size={30} />
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 basis-40">
                   <UserName user={r.to} className="font-semibold text-text-2 max-w-full" />
-                  <span className="chip bg-surface-3 text-muted">{t("friends.outgoing")}</span>
+                  <span className="chip bg-surface-3 border border-line text-muted">{t("friends.outgoing")}</span>
                 </span>
                 <button className="btn-ghost btn-sm ml-auto" onClick={() => act(post(`/api/friend-requests/${r.id}/cancel`))}>
                   {t("friends.cancel")}
@@ -135,16 +134,16 @@ export default function Friends() {
         </Section>
       )}
 
-      <Section title={t("friends.title")} icon={<Users size={15} />}>
+      <Section title={t("friends.title")} icon={<Users size={14} />}>
         {friends.length === 0 ? (
-          <EmptyState icon={<Users size={20} />}>{t("friends.empty")}</EmptyState>
+          <EmptyState icon={<Users size={18} />}>{t("friends.empty")}</EmptyState>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden">
             {friends.map((f) => (
-              <li key={f.user.id} className="flex items-center gap-3 rounded-xl bg-surface-2 border border-line/80 px-3 py-2.5 text-sm min-w-0">
-                <Avatar id={f.user.avatar} size={34} ring={f.status === "online" ? "primary" : f.status === "in_game" ? "gold" : "none"} />
+              <li key={f.user.id} className="flex items-center gap-3 bg-surface px-3.5 py-2.5 text-sm min-w-0">
+                <Avatar id={f.user.avatar} size={32} ring={f.status === "online" ? "primary" : f.status === "in_game" ? "gold" : "none"} />
                 <div className="min-w-0 flex-1">
-                  <UserName user={f.user} className="font-bold text-white max-w-full" />
+                  <UserName user={f.user} className="font-bold text-text max-w-full" />
                   <div className="flex items-center gap-1.5 text-xs text-muted mt-0.5">
                     <StatusDot status={f.status} />
                     <span className="truncate">
@@ -154,10 +153,10 @@ export default function Friends() {
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button className="btn-ghost btn-sm size-9 px-0" title={t("friends.remove")} aria-label={t("friends.remove")} onClick={() => act(api("DELETE", `/api/friends/${f.user.id}`))}>
+                  <button className="btn-ghost btn-sm size-8.5 px-0" title={t("friends.remove")} aria-label={t("friends.remove")} onClick={() => act(api("DELETE", `/api/friends/${f.user.id}`))}>
                     <UserMinus size={14} />
                   </button>
-                  <button className="btn-ghost btn-sm size-9 px-0 text-danger" title={t("friends.block")} aria-label={t("friends.block")} onClick={() => act(post("/api/blocks", { userId: f.user.id }))}>
+                  <button className="btn-ghost btn-sm size-8.5 px-0 text-danger" title={t("friends.block")} aria-label={t("friends.block")} onClick={() => act(post("/api/blocks", { userId: f.user.id }))}>
                     <Ban size={14} />
                   </button>
                 </div>
@@ -168,11 +167,11 @@ export default function Friends() {
       </Section>
 
       {blocked.length > 0 && (
-        <Section title={t("friends.blocked")} icon={<ShieldBan size={15} />}>
-          <ul className="grid grid-cols-1 gap-2">
+        <Section title={t("friends.blocked")} icon={<ShieldBan size={14} />}>
+          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
             {blocked.map((u) => (
-              <li key={u.id} className="flex items-center gap-2.5 rounded-xl bg-surface-2 border border-line px-3 py-2 text-sm min-w-0">
-                <Avatar id={u.avatar} size={28} />
+              <li key={u.id} className="flex items-center gap-2.5 bg-surface px-3 py-2 text-sm min-w-0">
+                <Avatar id={u.avatar} size={26} />
                 <UserName user={u} className="flex-1" />
                 <button className="btn-secondary btn-sm ml-auto shrink-0" onClick={() => act(api("DELETE", `/api/blocks/${u.id}`))}>
                   {t("friends.unblock")}
