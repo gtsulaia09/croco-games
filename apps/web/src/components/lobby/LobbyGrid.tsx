@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
-import { BackgammonArt, BuraArt, DominoesArt, DurakArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
 type Category = "all" | "cards" | "poker" | "board";
 
@@ -97,8 +97,23 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
       ],
     },
     {
-      id: "poker",
+      id: "uno",
       index: "06",
+      category: "cards",
+      title: t("games.uno.name"),
+      tag: t("games.uno.tag"),
+      description: t("games.uno.desc"),
+      art: <UnoArt />,
+      leader: leaders["uno"],
+      modes: [
+        { label: t("lobby.unoClassic"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno" },
+        { label: t("lobby.unoTeams"), note: t("gx.uno.values.teams"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno?mode=teams" },
+        { label: t("lobby.unoElimination"), playTo: online ? "/games/uno" : undefined, practiceTo: "/practice/uno?mode=elimination" },
+      ],
+    },
+    {
+      id: "poker",
+      index: "07",
       category: "poker",
       title: t("lobby.pokerName"),
       tag: t("lobby.pokerTag"),
@@ -112,7 +127,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "dominoes",
-      index: "07",
+      index: "08",
       category: "board",
       title: t("games.dominoes.name"),
       tag: t("games.dominoes.tag"),
@@ -123,7 +138,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "backgammon",
-      index: "08",
+      index: "09",
       category: "board",
       title: t("games.backgammon.name"),
       tag: t("games.backgammon.tag"),

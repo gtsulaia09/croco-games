@@ -7,8 +7,8 @@ gradient blobs or glassmorphism.
 
 ## Games offered in the directory
 
-All eight catalog entries (**Joker**, **Japanese Joker**, **Bura** 3-card & 5-card, **Phurti**,
-**Duraka**, **Poker** Hold'em & Omaha, **Dominoes**, and **Nardi**) are presented in the parlor
+All nine catalog entries (**Joker**, **Japanese Joker**, **Bura** 3-card & 5-card, **Phurti**,
+**Duraka**, **Erti**, **Poker** Hold'em & Omaha, **Dominoes**, and **Nardi**) are presented in the parlor
 directory ([`apps/web/src/lib/availability.ts`](../apps/web/src/lib/availability.ts)).
 
 ## Palette & Typography (`apps/web/src/styles.css` & `apps/web/src/fonts/fonts.css`)

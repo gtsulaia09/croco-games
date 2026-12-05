@@ -4,6 +4,7 @@ import { bura3 } from "./bura3";
 import { bura5 } from "./bura5";
 import { dominoes } from "./dominoes";
 import { durak } from "./durak";
+import { uno } from "./uno";
 import { japanese_joker } from "./japanese_joker";
 import { joker } from "./joker";
 import { phurti } from "./phurti";
@@ -17,4 +18,4 @@ import { voice } from "./voice";
  * Per-area dictionary fragments, merged in this order over the base dictionaries. Each game owns
  * its file, so games can change their own text independently.
  */
-export const FRAGMENTS: readonly FragmentPair[] = [joker, japanese_joker, bura3, bura5, poker, dominoes, backgammon, phurti, durak, platform, room, staff, voice];
+export const FRAGMENTS: readonly FragmentPair[] = [joker, japanese_joker, bura3, bura5, poker, dominoes, backgammon, phurti, durak, uno, platform, room, staff, voice];

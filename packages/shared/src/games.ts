@@ -16,11 +16,12 @@ export const GAME_TYPES = [
   "backgammon",
   "phurti",
   "durak",
+  "uno",
 ] as const;
 
 export type GameType = (typeof GAME_TYPES)[number];
 
-export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak";
+export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak" | "uno";
 
 export interface GameInfo {
   readonly type: GameType;
@@ -63,15 +64,18 @@ export const GAME_CATALOG: Readonly<Record<GameType, GameInfo>> = {
   phurti: { type: "phurti", family: "phurti", minPlayers: 2, maxPlayers: 4, defaultPlayers: 2, seatCounts: [2, 4], i18nKey: "games.phurti" },
   /** დურაკა — Russian Durak: 2–6 players (Classic: 2–5), no teams. */
   durak: { type: "durak", family: "durak", minPlayers: 2, maxPlayers: 6, defaultPlayers: 4, i18nKey: "games.durak" },
+  /** ერთი — shedding game on the classic 108-card deck: 2–10 players, or two teams of two (`mode: "teams"`). */
+  uno: { type: "uno", family: "uno", minPlayers: 2, maxPlayers: 10, defaultPlayers: 4, i18nKey: "games.uno" },
 };
 
 /**
  * Whether a table of this game is played by two teams of two (partners sit opposite: seats 0+2
- * against 1+3). Joker only with its `pairs` option.
+ * against 1+3). Joker only with its `pairs` option, uno only in its `teams` mode.
  */
 export function isTeamTable(type: GameType, players: number, config?: Readonly<Record<string, unknown>>): boolean {
   if (players !== 4) return false;
   if (type === "bura5" || type === "phurti") return true;
+  if (type === "uno") return config?.["mode"] === "teams";
   return type === "joker" && config?.["pairs"] === true;
 }
 

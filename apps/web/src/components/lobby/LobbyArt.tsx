@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { PlayingCard } from "../../games/cards";
+import { UnoFace } from "../../games/unoCards";
 
 /**
  * Lobby illustrations: real SVG playing cards and bespoke salon tabletop art laid on
@@ -125,6 +126,29 @@ export function DurakArt({ className, cw = 64 }: { className?: string; cw?: numb
         { card: "QS", x: 76, y: 53, r: 12 },
       ]}
     />
+  );
+}
+
+/** Erti: a fan of real Erti cards (number, symbol, wild) beside the face-down draw pile. */
+export function UnoArt({ className = "", cw = 60 }: { className?: string; cw?: number }) {
+  const cards = [
+    { card: "R7-1", x: 40, y: 55, r: -16 },
+    { card: "GS-1", x: 51, y: 50, r: -5 },
+    { card: "B7-2", x: 62, y: 49, r: 6 },
+    { card: "W4-1", x: 74, y: 54, r: 17, z: 5 },
+  ];
+  return (
+    <div className={`lobby-art ${className}`} data-felt="indigo" aria-hidden="true">
+      <div className="lobby-art-felt" />
+      <span className="lobby-art-card" style={{ left: "22%", top: "52%", rotate: "-3deg", zIndex: 0, "--cw": `${cw}px` } as CSSProperties}>
+        <PlayingCard back size="md" style={{ "--cw": `${cw}px` } as CSSProperties} />
+      </span>
+      {cards.map((c, i) => (
+        <span key={c.card} className="lobby-art-card" style={{ left: `${c.x}%`, top: `${c.y}%`, rotate: `${c.r}deg`, zIndex: c.z ?? i + 1, "--cw": `${cw}px` } as CSSProperties}>
+          <PlayingCard card={c.card} size="md" face={<UnoFace card={c.card} />} label="" style={{ "--cw": `${cw}px` } as CSSProperties} />
+        </span>
+      ))}
+    </div>
   );
 }
 

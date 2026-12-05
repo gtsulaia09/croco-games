@@ -30,6 +30,7 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   backgammon: 2,
   phurti: 2,
   durak: 4,
+  uno: 4,
 };
 
 /**
@@ -40,10 +41,11 @@ const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
   japanese_joker: { targetPoints: 7 },
   backgammon: { matchLength: 1 },
   dominoes: { target: 75, hands: 1 },
+  uno: { target: 200 },
 };
 
-/** Games whose practice table may start on another rule variant via `?variant=`. */
-const PRACTICE_VARIANT_GAMES: readonly GameType[] = ["durak"];
+/** Games whose practice table may start on another rule variant via `?<option>=` (Duraka `?variant=`, Erti `?mode=`). */
+const PRACTICE_VARIANT_OPTION: Partial<Record<GameType, string>> = { durak: "variant", uno: "mode" };
 
 /** Practice tables that may also be played two against two (`?players=4`). */
 const PRACTICE_TEAM_GAMES: readonly GameType[] = ["bura5", "phurti"];
@@ -225,14 +227,15 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   const [started, setStarted] = useState(!needsSetup);
   const players = buraKind ? buraRules.players : practicePlayers(gameType, params.get("players"));
   // Games with rule variants can be opened on one from the lobby (e.g. Duraka `?variant=classic`).
-  const variant = PRACTICE_VARIANT_GAMES.includes(gameType) ? params.get("variant") : null;
+  const variantKey = PRACTICE_VARIANT_OPTION[gameType];
+  const variant = variantKey ? params.get(variantKey) : null;
   const tableConfig: Record<string, unknown> | null = !started && needsSetup
     ? null
     : isJoker
       ? { ruleset: jokerRules.ruleset, setBonus: jokerRules.setBonus, hist: jokerRules.hist, nineTrump: jokerRules.nineTrump, pairs: jokerRules.pairs }
       : buraKind
         ? buraRulesToConfig(buraKind, buraRules)
-        : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant ? { variant } : {}) };
+        : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant && variantKey ? { [variantKey]: variant } : {}) };
   const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, tableConfig, players);
   const newGame = () => (needsSetup ? setStarted(false) : setVersion((v) => v + 1));
   const startTable = () => {
