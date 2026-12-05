@@ -26,6 +26,7 @@ import { ALL_TILES, dominoesEngine, type DominoesState } from "../games/dominoes
 import { backgammonEngine, checkerTotal, type LongNardiState, type ShortState } from "../games/backgammon";
 import { phurtiEngine, type PhurtiState } from "../games/phurti";
 import { durakEngine, type DurakState } from "../games/durak";
+import { deckFor as unoDeck, unoEngine, type UnoState } from "../games/uno";
 import { BURA_DECK_20 } from "../games/_bura/core";
 import { BURA5_DECK } from "../games/bura5/rules";
 
@@ -92,6 +93,7 @@ const pk = (raw: unknown) => raw as PokerState;
 const dm = (raw: unknown) => raw as DominoesState;
 const ph = (raw: unknown) => raw as PhurtiState;
 const dk = (raw: unknown) => raw as DurakState;
+const er = (raw: unknown) => raw as UnoState;
 
 function jokerConserve(raw: unknown): void {
   const s = joker(raw);
@@ -189,6 +191,11 @@ function durakConserve(raw: unknown): void {
   expectExactly([...s.stock, ...s.hands.flat(), ...s.discard, ...table], DECK_36, "durak");
 }
 
+function unoConserve(raw: unknown): void {
+  const s = er(raw);
+  expectExactly([...s.deck, ...s.discard, ...s.hands.flat()], unoDeck(s.config), "uno");
+}
+
 // ───────────────────────────── per-game secrets ─────────────────────────────
 
 const jokerSecrets = (raw: unknown): Secrets => {
@@ -229,6 +236,11 @@ const durakSecrets = (raw: unknown): Secrets => {
   const shown = [s.trumpCard, ...(s.firstAttacker.card ? [s.firstAttacker.card] : []), ...(s.lastBattle?.result === "taken" ? s.lastBattle.cards : [])];
   return { private: s.over ? [] : s.hands, hidden: s.stock.filter((c) => c !== s.trumpCard), publicCards: shown };
 };
+const unoSecrets = (raw: unknown): Secrets => {
+  const s = er(raw);
+  // The discard pile is face up; a challenged hand was shown (to the challenger only).
+  return { private: s.over ? [] : s.hands, hidden: s.deck, publicCards: [...s.discard, ...(s.challenge?.hand ?? [])] };
+};
 const noSecrets = (): Secrets => ({ private: [], hidden: [] });
 
 // ───────────────────────────── the cases ─────────────────────────────
@@ -263,6 +275,10 @@ for (const variant of ["georgian", "international", "long"] as const)
 for (const players of [2, 4]) add(`phurti ${players}p`, E(phurtiEngine), { targetPoints: 11 }, players, phurtiConserve, phurtiSecrets);
 for (const variant of ["classic", "throwIn", "transfer", "combined"] as const)
   for (const players of variant === "classic" ? [2, 5] : [2, 3, 6]) add(`durak ${variant} ${players}p`, E(durakEngine), { variant }, players, durakConserve, durakSecrets, [1, 2]);
+for (const [mode, players] of [["classic", 2], ["classic", 5], ["classic", 10], ["teams", 4], ["elimination", 4]] as const)
+  add(`uno ${mode} ${players}p`, E(unoEngine), { mode, target: 100 }, players, unoConserve, unoSecrets);
+add("uno newer wilds 4p", E(unoEngine), { target: 100, specialWild: "swap", customWild: "allDraw2" }, 4, unoConserve, unoSecrets);
+add("uno shuffle hands 3p", E(unoEngine), { target: 100, specialWild: "shuffle", customWild: "draw3", customCount: 1 }, 3, unoConserve, unoSecrets);
 
 /** Every legal action of `seat` must be accepted by apply (at most `limit` checked per step). */
 function checkLegalAccepted(c: Case, state: unknown, seat: number, ctxSeed: number, limit = 40): void {

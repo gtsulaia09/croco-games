@@ -73,7 +73,16 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
     headerBg: "bg-surface",
     category: "cards",
   },
+  uno: {
+    accentClass: "text-accent",
+    badgeClass: "bg-accent/14 text-accent border border-accent/30",
+    headerBg: "bg-surface",
+    category: "cards",
+  },
 };
+
+/** Erti plate colours (same as the card faces in games/unoCards.tsx). */
+const UNO_PLATES = ["#c2463d", "#d29e3a", "#2e9466", "#2f6aa8"] as const;
 
 /** Playing-card stamp: a crocodile in profile on baize, snout to the right. */
 export function BrandMark({ size = 32 }: { size?: number }) {
@@ -224,6 +233,20 @@ export function GameArtwork({ game, className = "w-full h-24" }: { game: GameTyp
             <text x="5" y="14" fontSize="10" fontWeight="800" fill="#0f172a">A</text>
             <text x="18" y="36" textAnchor="middle" fontSize="19" fill="#0f172a">♠</text>
           </g>
+        </svg>
+      );
+    case "uno":
+      return (
+        <svg viewBox="0 0 240 96" className={className} aria-hidden="true">
+          <circle cx="172" cy="48" r="46" fill="rgba(109,164,212,0.15)" />
+          {UNO_PLATES.map((plate, i) => (
+            <g key={plate} transform={`translate(${116 + i * 22} ${18 + Math.abs(i - 1.5) * 4}) rotate(${(i - 1.5) * 9})`}>
+              <rect width="36" height="52" rx="5" fill="#faf7f0" stroke="#d8dee9" />
+              <rect x="3" y="3" width="30" height="46" rx="3" fill={plate} />
+              <path d="M18 11L29 26L18 41L7 26Z" fill="#faf7f0" />
+              <text x="18" y="30.5" textAnchor="middle" fontSize="12" fontWeight="800" fill={plate}>{["7", "+2", "1", "9"][i]}</text>
+            </g>
+          ))}
         </svg>
       );
     case "phurti":
@@ -379,6 +402,16 @@ export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: numb
           <rect x="3" y="5" width="11" height="15" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" transform="rotate(-10 8 12)" />
           <rect x="10" y="4" width="11" height="15" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" transform="rotate(12 15 11)" />
           <text x="15.5" y="15" textAnchor="middle" fontSize="8" fontWeight="900" fill="#e11d48">♥</text>
+        </svg>
+      );
+    case "uno":
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="5" y="3" width="14" height="18" rx="2.5" fill="#faf7f0" stroke="#94a3b8" strokeWidth="1.2" />
+          <path d="M12 6.5L16.2 12L12 17.5L7.8 12Z" fill="#c2463d" />
+          <path d="M12 6.5L16.2 12H12Z" fill="#d29e3a" />
+          <path d="M16.2 12L12 17.5V12Z" fill="#2e9466" />
+          <path d="M7.8 12L12 6.5V12Z" fill="#2f6aa8" />
         </svg>
       );
     case "phurti":

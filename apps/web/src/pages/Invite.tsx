@@ -5,7 +5,7 @@ import { get, post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, ErrorText, Spinner, UserName } from "../components/ui";
 import { GAME_THEMES } from "../components/GameArt";
-import { BackgammonArt, BuraArt, DominoesArt, DurakArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
 
 function InviteArt({ game }: { game: GameType }) {
   switch (game) {
@@ -20,6 +20,8 @@ function InviteArt({ game }: { game: GameType }) {
       return <PhurtiArt cw={50} className="w-full h-full" />;
     case "durak":
       return <DurakArt cw={52} className="w-full h-full" />;
+    case "uno":
+      return <UnoArt cw={48} className="w-full h-full" />;
     case "holdem":
     case "omaha":
       return <PokerArt cw={52} className="w-full h-full" />;

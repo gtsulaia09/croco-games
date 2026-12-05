@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useT } from "../../i18n";
 import { PlayingCard, type CardSize } from "../cards";
 import { motionAllowed, rememberCardRect } from "./motion";
@@ -39,6 +39,8 @@ export function PlayerHand({
   onPick,
   size = "hand",
   active = true,
+  face,
+  labelOf,
 }: {
   cards: HandEntry[];
   label: string;
@@ -48,6 +50,9 @@ export function PlayerHand({
   size?: CardSize;
   /** false: the hand is visible but not interactive (not your turn). */
   active?: boolean;
+  /** Custom card faces (games outside the French deck) and their accessible names. */
+  face?: (card: string) => ReactNode;
+  labelOf?: (card: string) => string;
 }) {
   const t = useT();
   const [armed, setArmed] = useState<string | null>(null);
@@ -116,6 +121,8 @@ export function PlayerHand({
               asButton
               animate="deal"
               style={vars}
+              face={face?.(c.card)}
+              label={labelOf?.(c.card)}
             />
           );
         })}

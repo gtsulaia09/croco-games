@@ -298,9 +298,13 @@ export interface PlayingCardProps {
    * remounts the card and replays its deal animation.
    */
   asButton?: boolean;
+  /** Custom face for cards outside the French deck (e.g. Erti): replaces the pip / court face. */
+  face?: ReactNode;
+  /** Accessible name to use with a custom face (default: the French card name). */
+  label?: string;
 }
 
-export function PlayingCard({ card, onClick, selected, playable = true, size = "md", back, title, animate, className = "", style, highlight, asButton }: PlayingCardProps) {
+export function PlayingCard({ card, onClick, selected, playable = true, size = "md", back, title, animate, className = "", style, highlight, asButton, face, label }: PlayingCardProps) {
   const anim = animate ? `pc-anim-${animate}` : "";
   if (back || !card) {
     return (
@@ -309,7 +313,9 @@ export function PlayingCard({ card, onClick, selected, playable = true, size = "
       </span>
     );
   }
-  const suit = card.length > 1 && card[0] !== "X" ? card[1] : undefined;
+  const suit = face ? undefined : card.length > 1 && card[0] !== "X" ? card[1] : undefined;
+  const name = label ?? cardLabel(card);
+  const content = face ?? <CardFace card={card} />;
   const common = {
     className: `pcard ${anim} ${className}`,
     "data-size": size,
@@ -318,19 +324,19 @@ export function PlayingCard({ card, onClick, selected, playable = true, size = "
     "data-highlight": highlight || undefined,
     "data-suit": suit,
     "data-card": card,
-    title: title ?? cardLabel(card),
+    title: title ?? name,
     style,
   };
   if (onClick || asButton) {
     return (
-      <button type="button" {...common} onClick={onClick} disabled={!onClick || !playable} aria-pressed={selected} aria-label={cardLabel(card)}>
-        <CardFace card={card} />
+      <button type="button" {...common} onClick={onClick} disabled={!onClick || !playable} aria-pressed={selected} aria-label={name}>
+        {content}
       </button>
     );
   }
   return (
-    <span {...common} role="img" aria-label={cardLabel(card)}>
-      <CardFace card={card} />
+    <span {...common} role="img" aria-label={name}>
+      {content}
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { bura3Engine } from "./games/bura3";
 import { bura5Engine } from "./games/bura5";
 import { dominoesEngine } from "./games/dominoes";
 import { durakEngine } from "./games/durak";
+import { unoEngine } from "./games/uno";
 import { japaneseJokerEngine } from "./games/japanese_joker";
 import { jokerEngine } from "./games/joker";
 import { phurtiEngine } from "./games/phurti";
@@ -22,4 +23,5 @@ export const allEngines: Record<GameType, GameEngine> = {
   backgammon: backgammonEngine as unknown as GameEngine,
   phurti: phurtiEngine as unknown as GameEngine,
   durak: durakEngine as unknown as GameEngine,
+  uno: unoEngine as unknown as GameEngine,
 };

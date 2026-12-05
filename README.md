@@ -6,7 +6,7 @@ Built as a TypeScript monorepo targeting **OWASP ASVS 5.0.0 Level 2** (with Leve
 
 ---
 
-## Games Implemented (10 Independent Engines)
+## Games Implemented (11 Independent Engines)
 
 Every game runs as a pure, server-authoritative engine in `packages/game-engine` with cryptographically secure randomness, per-seat private card redaction, 3 bot levels, statistics, match history and leaderboards. Current rules: [`docs/games/GAME_RULES.md`](docs/games/GAME_RULES.md) and the per-game documents in [`docs/games/rules/`](docs/games/rules/).
 
@@ -19,6 +19,7 @@ Every game runs as a pure, server-authoritative engine in `packages/game-engine`
 8. **Nardi (`backgammon`)** — Georgian Nardi (default), International Backgammon (cube, Crawford) and Long Nardi
 9. **Phurti (`phurti`)** — new: 2 players or 2 v 2, captures to 11, the jack sweeps, scoring to 11 or 21
 10. **Duraka — დურაკა (`durak`)** — new: Russian Durak for 2–6 players, Classic / Throw-in / Transfer / Combined (default)
+11. **Erti — ერთი (`uno`)** — new: colour-matching shedding game for 2–10 players with the full 108-card action deck, Wild Draw Four challenge, the "Erti!" last-card call and catch, scoring to 100–500; Classic, 2 v 2 Teams and Elimination; optional Swap / Shuffle Hands and Customizable wilds
 
 ---
 
