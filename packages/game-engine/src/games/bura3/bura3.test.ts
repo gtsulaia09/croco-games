@@ -31,6 +31,12 @@ function applyOk(s: Bura3State, seat: number, action: Bura3Action, ctx: EngineCo
   return r;
 }
 
+/** Decline the post-trick var window (trick winner) so the stock refills. */
+function passVar(s: Bura3State, ctx: EngineContext = testCtx()): Bura3State {
+  expect(s.phase).toBe("var");
+  return ok(E.apply(s, s.leader, { type: "pass" }, ctx));
+}
+
 /** Shuffle-free context: Fisher–Yates with j = i keeps the pack in order, and int(2) is 1. */
 const identityCtx = (): EngineContext => ({ rng: { int: (n: number) => n - 1 }, now: 0 });
 
@@ -193,6 +199,7 @@ describe("3-card Bura: starting player", () => {
       s.starter = 0;
       s.captured = [["AH", "TH", winnerSeat === 0 ? "TS" : "JS"], []];
       s.known = [[...s.captured[0]!], []];
+      s.phase = "var";
       return ok(E.apply(s, 0, { type: "var" }, testCtx(7)));
     };
     const a = won(0); // 31: seat 0 wins the hand
@@ -208,7 +215,7 @@ describe("3-card Bura: starting player", () => {
     const d = bura3With([["JH"], ["QH"]], "S", []);
     d.starter = 1;
     d.captured = [["AD", "TD", "AC", "TC", "KD", "KC", "QD", "JD"], ["QC", "JC", "AS", "TS", "KS", "QS", "JS", "AH", "TH", "KH"]];
-    const dr = ok(E.apply(ok(E.apply(d, 0, { type: "lead", cards: ["JH"] }, testCtx())), 1, { type: "discard", cards: ["QH"] }, testCtx()));
+    const dr = passVar(ok(E.apply(ok(E.apply(d, 0, { type: "lead", cards: ["JH"] }, testCtx())), 1, { type: "discard", cards: ["QH"] }, testCtx())));
     expect(dr.lastHand).toMatchObject({ winner: null });
     expect(dr.starter).toBe(1);
   });
@@ -250,7 +257,8 @@ describe("3-card Bura: combinations", () => {
   function royalSetup(royalBura: boolean) {
     let s = bura3With([["KD", "AD", "AC"], ["KH", "QH", "JS"]], "H", ["TH", "JH", "AH"], { royalBura });
     s = ok(E.apply(s, 0, { type: "lead", cards: ["KD"] }, testCtx()));
-    return ok(E.apply(s, 1, { type: "discard", cards: ["JS"] }, testCtx()));
+    s = ok(E.apply(s, 1, { type: "discard", cards: ["JS"] }, testCtx()));
+    return passVar(s); // refill happens after the var window
   }
 
   it("royal bura on: wins the whole match at once, ahead of the opponent's bura", () => {
@@ -299,6 +307,10 @@ describe("3-card Bura: playing cards", () => {
     expect(s.lastTrick!.winner).toBe(1);
     expect(s.captured[1]).toEqual(["KH", "AH"]);
     expect(s.leader).toBe(1);
+    expect(s.phase).toBe("var"); // before refill
+    expect(s.hands.map((h) => h.length)).toEqual([2, 2]);
+    s = passVar(s);
+    expect(s.phase).toBe("lead");
     expect(s.hands.map((h) => h.length)).toEqual([3, 3]); // refilled, winner first
   });
 
@@ -308,6 +320,7 @@ describe("3-card Bura: playing cards", () => {
     s = ok(E.apply(s, 0, { type: "lead", cards: ["JH", "AH"] }, testCtx()));
     s = ok(E.apply(s, 1, { type: "beat", cards: ["QS", "JS"] }, testCtx()));
     expect(s.lastTrick!.winner).toBe(1);
+    expect(s.phase).toBe("var");
     // T♥ + A♦ (21 pts) cannot: A♦ beats nothing of hearts.
     expect(canBeatSet(["TH", "AD"], ["AH", "JH"], "S")).toBe(false);
     let t = bura3With([["JH", "AH", "KD"], ["TH", "AD", "QC"]]);
@@ -316,6 +329,7 @@ describe("3-card Bura: playing cards", () => {
     t = ok(E.apply(t, 1, { type: "discard", cards: ["TH", "AD"] }, testCtx()));
     expect(t.lastTrick!.winner).toBe(0); // at least one card unbeaten: the leader takes it
     expect(t.captured[0]).toHaveLength(4);
+    expect(t.phase).toBe("var");
   });
 
   it("three cards against three", () => {
@@ -324,6 +338,7 @@ describe("3-card Bura: playing cards", () => {
     expect(E.apply(s, 1, { type: "beat", cards: ["AH", "TH"] }, testCtx())).toEqual({ ok: false, error: "wrong_card_count" });
     s = ok(E.apply(s, 1, { type: "beat", cards: ["JS", "AH", "TH"] }, testCtx()));
     expect(s.lastTrick!.winner).toBe(1);
+    expect(s.phase).toBe("var");
     expect(sumPoints(s.captured[1]!)).toBe(2 + 3 + 4 + 11 + 10 + 2);
   });
 
@@ -344,6 +359,7 @@ describe("3-card Bura: playing cards", () => {
     s = ok(E.apply(s, 0, { type: "lead", cards: ["AH"] }, testCtx()));
     s = ok(E.apply(s, 1, { type: "discard", cards: ["JH"] }, testCtx()));
     expect(sumPoints(s.captured[0]!)).toBe(13);
+    s = passVar(s);
     s = ok(E.apply(s, 0, { type: "lead", cards: ["TD"] }, testCtx()));
     s = ok(E.apply(s, 1, { type: "discard", cards: ["JD"] }, testCtx()));
     expect(sumPoints(s.captured[0]!)).toBe(25);
@@ -400,10 +416,13 @@ describe("3-card Bura: face-down cards", () => {
 });
 
 describe("3-card Bura: var and hand scoring", () => {
+  /** Mid post-trick var window with the given pile already captured by seat 0. */
   const varWith = (pile: string[], config: Record<string, unknown> = {}) => {
     const s = bura3With([["JD", "JC", "QH"], ["KD", "QC", "KH"]], "S", ["AD", "AC", "KD", "KC"], config);
     s.captured = [pile, []];
     s.known = [[...pile], []];
+    s.phase = "var";
+    s.leader = 0;
     return s;
   };
 
@@ -424,16 +443,24 @@ describe("3-card Bura: var and hand scoring", () => {
     expect(s.scores).toEqual([0, 1]);
   });
 
-  it("var only on your own turn — leading or answering", () => {
+  it("var is declared in the post-trick window (before refill), not on a later lead/respond turn", () => {
     const s = varWith(["AH", "TH", "TS"]);
-    expect(E.legalActions(s, 0)).toContainEqual({ type: "var" });
-    expect(E.legalActions(s, 1).some((a) => a.type === "var")).toBe(false);
-    expect(E.apply(s, 1, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
-    // After the lead it is the opponent's turn: the leader may no longer call.
-    const led = ok(E.apply(s, 0, { type: "lead", cards: ["JD"] }, testCtx()));
+    expect(E.legalActions(s, 0)).toEqual(expect.arrayContaining([{ type: "var" }, { type: "pass" }]));
+    expect(E.legalActions(s, 1)).toContainEqual({ type: "var" }); // either seat may call
+    expect(E.legalActions(s, 1).some((a) => a.type === "pass")).toBe(false); // only the trick winner declines
+    // During lead/respond there is no var.
+    const lead = bura3With([["JD", "JC", "QH"], ["KD", "QC", "KH"]]);
+    lead.captured[0] = ["AH", "TH", "TS"];
+    expect(E.legalActions(lead, 0).some((a) => a.type === "var")).toBe(false);
+    expect(E.apply(lead, 0, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
+    const led = ok(E.apply(lead, 0, { type: "lead", cards: ["JD"] }, testCtx()));
     expect(E.apply(led, 0, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
+    expect(E.apply(led, 1, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
+    // After the trick, before refill, the loser may also call var.
     led.captured[1] = ["AS", "TS", "TD"];
-    expect(ok(E.apply(led, 1, { type: "var" }, testCtx())).lastHand).toMatchObject({ reason: "var", winner: 1 });
+    const after = ok(E.apply(led, 1, { type: "discard", cards: ["KD"] }, testCtx()));
+    expect(after.phase).toBe("var");
+    expect(ok(E.apply(after, 1, { type: "var" }, testCtx())).lastHand).toMatchObject({ reason: "var", winner: 1 });
   });
 
   it("reaching 31 is not automatic: play goes on until someone calls", () => {
@@ -442,6 +469,9 @@ describe("3-card Bura: var and hand scoring", () => {
     s = ok(E.apply(s, 0, { type: "lead", cards: ["AH"] }, testCtx()));
     s = ok(E.apply(s, 1, { type: "discard", cards: ["KH"] }, testCtx()));
     expect(sumPoints(s.captured[0]!)).toBe(40);
+    expect(s.phase).toBe("var");
+    expect(s.lastHand).toBeNull();
+    s = passVar(s);
     expect(s.phase).toBe("lead");
     expect(s.lastHand).toBeNull();
   });
@@ -449,14 +479,17 @@ describe("3-card Bura: var and hand scoring", () => {
   it("cards run out without a var: more points win, 60 : 60 is a draw", () => {
     const s = bura3With([["AH"], ["KH"]], "S", []);
     s.captured = [["AD", "TD", "KD", "QD", "JD", "AC", "TC"], ["KC", "QC", "JC", "AS", "TS", "KS", "QS", "JS"]];
-    const r = ok(E.apply(ok(E.apply(s, 0, { type: "lead", cards: ["AH"] }, testCtx())), 1, { type: "discard", cards: ["KH"] }, testCtx()));
+    const afterTrick = ok(E.apply(ok(E.apply(s, 0, { type: "lead", cards: ["AH"] }, testCtx())), 1, { type: "discard", cards: ["KH"] }, testCtx()));
+    expect(afterTrick.phase).toBe("var");
+    const r = passVar(afterTrick);
     expect(r.lastHand).toMatchObject({ reason: "points", winner: 0, points: [66, 39] });
     expect(r.scores).toEqual([1, 0]);
 
     const d = bura3With([["JH"], ["QH"]], "S", []);
     d.captured = [["AD", "TD", "AC", "TC", "KD", "KC", "QD", "JD"], ["QC", "JC", "AS", "TS", "KS", "QS", "JS", "AH", "TH", "KH"]];
     // 55 + J♥ Q♥ (5) = 60 against 60.
-    const dr = ok(E.apply(ok(E.apply(d, 0, { type: "lead", cards: ["JH"] }, testCtx())), 1, { type: "discard", cards: ["QH"] }, testCtx()));
+    const drAfter = ok(E.apply(ok(E.apply(d, 0, { type: "lead", cards: ["JH"] }, testCtx())), 1, { type: "discard", cards: ["QH"] }, testCtx()));
+    const dr = passVar(drAfter);
     expect(dr.lastHand).toMatchObject({ reason: "draw", winner: null, points: [60, 60] });
     expect(dr.scores).toEqual([0, 0]);
   });
@@ -499,6 +532,8 @@ describe("3-card Bura: bura", () => {
     expect(E.legalActions(s, 1)).toEqual([]);
     s = ok(E.apply(s, 0, { type: "lead", cards: ["AD"] }, testCtx()));
     s = ok(E.apply(s, 1, { type: "discard", cards: ["TH"] }, testCtx()));
+    expect(s.phase).toBe("var");
+    s = passVar(s);
     expect(s.hands[1]).toEqual(["KS", "QS", "TS"]);
     expect(E.actors(s)).toEqual([0, 1]);
     expect(E.view(s, 1).you!.canBura).toBe(true);
@@ -561,7 +596,7 @@ describe("3-card Bura: malutka modes", () => {
     s = ok(E.apply(s, 0, { type: "lead", cards: ["AD"] }, testCtx()));
     expect(bura3MalutkaFor(s, 1)).toBeNull();
     expect(E.legalActions(s, 1).some((a) => a.type === "malutka")).toBe(false);
-    expect(E.legalActions(s, 1).every((a) => a.type === "discard" || a.type === "var" || a.type === "offer")).toBe(true);
+    expect(E.legalActions(s, 1).every((a) => a.type === "discard" || a.type === "offer")).toBe(true);
     expect(E.apply(s, 1, { type: "malutka", cards: ["JC", "QC", "KC"] }, testCtx())).toEqual({ ok: false, error: "malutka_by_turn" });
     expect(E.view(s, 1).you!.malutka).toBeNull();
   });
@@ -584,7 +619,7 @@ describe("3-card Bura: malutka modes", () => {
       // The leader uses it first: against a three-card lead there is no malutka answer.
       const full = ok(E.apply(s, leader, { type: "lead", cards: ["JH", "QH", "KH"] }, testCtx()));
       expect(bura3MalutkaFor(full, 1 - leader)).toBeNull();
-      expect(E.legalActions(full, 1 - leader).every((a) => a.type === "discard" || a.type === "var" || a.type === "offer")).toBe(true);
+      expect(E.legalActions(full, 1 - leader).every((a) => a.type === "discard" || a.type === "offer")).toBe(true);
       // If the leader leads a single card instead, the other may answer with the malutka.
       const single = ok(E.apply(s, leader, { type: "lead", cards: ["JH"] }, testCtx()));
       expect(bura3MalutkaFor(single, 1 - leader)).toEqual(["JC", "QC", "KC"]);
@@ -624,6 +659,7 @@ describe("3-card Bura: calls (davi … shashi)", () => {
     let s = davi({ targetPoints: 11 });
     s.scores = [9, 0];
     s.captured[0] = ["AH", "TH", "TS"];
+    s.phase = "var";
     s = ok(E.apply(s, 0, { type: "var" }, testCtx(3)));
     expect(s.scores).toEqual([10, 0]);
     expect(s.crawford).toBe(true);
@@ -634,6 +670,8 @@ describe("3-card Bura: calls (davi … shashi)", () => {
     // The hand after the Crawford hand allows calls again, even with a player still at 10 (once per match).
     s.captured[actor] = ["AH", "TH", "TS"];
     s.captured[1 - actor] = [];
+    s.phase = "var";
+    s.leader = actor;
     s = ok(E.apply(s, actor, { type: "var" }, testCtx(4)));
     expect(s.phase === "over" || s.crawford === false).toBe(true);
     if (s.phase !== "over") expect(E.legalActions(s, E.actors(s)[0]!).some((a) => a.type === "offer")).toBe(true);
@@ -643,6 +681,7 @@ describe("3-card Bura: calls (davi … shashi)", () => {
     let s = bura3With([["JD", "QD", "KH"], ["JC", "QC", "TH"]], "S", ["AD", "AC", "KD", "KC"], { gameType: "normal", targetPoints: 11 });
     s.scores = [9, 0];
     s.captured[0] = ["AH", "TH", "TS"];
+    s.phase = "var";
     s = ok(E.apply(s, 0, { type: "var" }, testCtx(3)));
     expect(s.crawford).toBe(false);
     expect(dealt({ targetPoints: 1 }).crawford ?? false).toBe(false);
@@ -695,6 +734,7 @@ describe("3-card Bura: calls (davi … shashi)", () => {
     s = ok(E.apply(s, 0, { type: "offer" }, testCtx()));
     s = ok(E.apply(s, 1, { type: "accept" }, testCtx()));
     s.captured[0] = ["AH", "TH", "TS"];
+    s.phase = "var";
     s = ok(E.apply(s, 0, { type: "var" }, testCtx()));
     expect(s.lastHand).toMatchObject({ reason: "var", winner: 0, value: 2 });
     expect(s.scores).toEqual([2, 0]);
@@ -780,6 +820,7 @@ describe("3-card Bura: match, clock and settings", () => {
     const s = bura3With([["JD", "JC", "QH"], ["KD", "QC", "KH"]], "S", ["AD", "AC", "KD", "KC"], { targetPoints: 3 });
     s.scores = [2, 1];
     s.captured[0] = ["AH", "TH", "TS"];
+    s.phase = "var";
     const r = ok(E.apply(s, 0, { type: "var" }, testCtx()));
     expect(r.phase).toBe("over");
     expect(r.scores).toEqual([3, 1]);

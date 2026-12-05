@@ -75,9 +75,10 @@
   align-items: center;
   gap: 6px 10px;
   padding: 6px 8px;
-  border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid #25252d;
+  border-radius: 12px;
+  background-color: #141418;
+  border: 1px solid #2a2a32;
+  box-shadow: inset 0 1px 0 rgba(223, 184, 107, 0.05);
 }
 
 .phud-turn {
@@ -185,6 +186,24 @@
   color: var(--red);
 }
 
+/* Trump HUD badge: larger, higher contrast — easy to spot on mobile */
+.phud-chip.phud-trump {
+  height: 36px;
+  padding: 0 12px 0 10px;
+  gap: 8px;
+  border-color: rgba(223, 184, 107, 0.65);
+  background: linear-gradient(180deg, #1a1812 0%, #0e0e11 100%);
+  box-shadow:
+    0 0 0 1px rgba(223, 184, 107, 0.25),
+    0 4px 12px -4px rgba(0, 0, 0, 0.55);
+}
+
+.phud-chip.phud-trump .phud-chip-label {
+  color: #dfb86b;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .suit-chip {
   display: inline-grid;
   place-items: center;
@@ -193,6 +212,27 @@
   border-radius: 5px;
   background-color: #faf7f0;
   color: #141418;
+}
+
+.suit-chip.suit-chip-trump {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px rgba(223, 184, 107, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.suit-chip[data-suit="C"] {
+  color: #7dcfab;
+}
+
+.suit-chip[data-suit="S"] {
+  color: #e8e6e0;
+}
+
+.suit-chip[data-suit="D"] {
+  color: #e07a45;
 }
 
 .suit-chip[data-red="true"] {
@@ -326,7 +366,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Table: flat matte warm-onyx rail, champagne inlay, botanical hunter baize
+ * Table: club-night onyx rail, brass inlay, textured hunter baize
  * ------------------------------------------------------------------------- */
 .ptable {
   --rail: clamp(8px, 1.3cqi, 15px);
@@ -334,13 +374,22 @@
   position: relative;
   padding: var(--rail);
   border-radius: calc(var(--felt-r) + var(--rail));
-  background-color: #16161a;
-  border: 1px solid #282832;
-  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.72);
+  background:
+    linear-gradient(180deg, #1a1814 0%, #141418 55%, #121214 100%);
+  border: 1px solid #2e2a24;
+  box-shadow:
+    inset 0 1px 0 rgba(223, 184, 107, 0.14),
+    0 24px 48px -18px rgba(0, 0, 0, 0.72);
 }
 
 .ptable::before {
-  content: none;
+  content: "";
+  position: absolute;
+  inset: calc(var(--rail) * 0.35);
+  border-radius: calc(var(--felt-r) + var(--rail) * 0.35);
+  border: 1px solid rgba(223, 184, 107, 0.22);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .ptable[data-shape="duel"] {
@@ -351,19 +400,29 @@
   position: relative;
   min-width: 0;
   border-radius: var(--felt-r);
-  background-color: #142820;
+  background-color: #13241d;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(26, 48, 39, 0.9), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 2px rgba(223, 184, 107, 0.32);
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(223, 184, 107, 0.28),
+    inset 0 18px 40px rgba(0, 0, 0, 0.28);
   isolation: isolate;
 }
 
 .ptable-felt[data-felt="sapphire"] {
-  background-color: #162230;
+  background-color: #152230;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(28, 48, 68, 0.85), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
 }
 
 .ptable-felt[data-felt="wine"] {
-  background-color: #2e161d;
+  background-color: #2a151c;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(58, 28, 36, 0.85), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
 }
 
 /* Embossed emblem in the middle of the felt (behind everything) */
@@ -455,9 +514,9 @@
   max-width: 100%;
   padding: 5px 16px 5px 5px;
   border-radius: 999px;
-  background: var(--glass);
-  border: 1px solid var(--glass-line);
-  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.45);
+  background: #151519;
+  border: 1px solid #2c2c36;
+  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.5);
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease,
@@ -478,6 +537,20 @@
   box-shadow:
     0 0 0 1px rgba(223, 184, 107, 0.28),
     0 10px 22px -6px rgba(0, 0, 0, 0.48);
+}
+
+/* Seat that just played — visible for bot/remote sequences even after turn advances */
+.pseat[data-acted="true"] {
+  border-color: #f3efe6;
+  box-shadow:
+    0 0 0 1px rgba(243, 239, 230, 0.45),
+    0 10px 22px -6px rgba(0, 0, 0, 0.48);
+}
+
+.pseat[data-acted="true"] .pseat-ring {
+  opacity: 1;
+  animation: none;
+  background: conic-gradient(from 0deg, #f3efe6, rgba(243, 239, 230, 0.12) 70%, #f3efe6);
 }
 
 .pseat[data-offline="true"] {
@@ -1000,7 +1073,7 @@
 .pj-declared-trump {
   display: grid;
   place-items: center;
-  width: var(--cw-pile);
+  width: calc(var(--cw-pile) * 1.08);
   aspect-ratio: 5 / 7;
   border-radius: 9px;
   font: 700 13px/1.1 var(--font-sans, system-ui), sans-serif;
@@ -1008,7 +1081,8 @@
   color: #141418;
   background-color: #faf7f0;
   box-shadow:
-    0 0 0 1.5px rgba(223, 184, 107, 0.8),
+    0 0 0 3px rgba(223, 184, 107, 0.95),
+    0 0 0 5px rgba(14, 14, 17, 0.75),
     0 8px 18px -6px rgba(0, 0, 0, 0.55);
   animation: rise-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -2573,6 +2647,16 @@
     display: none;
   }
 
+  /* Keep the trump label visible — trump must stay readable on phones */
+  .phud-chip.phud-trump {
+    height: 34px;
+    padding: 0 10px;
+  }
+
+  .phud-chip.phud-trump .phud-chip-label {
+    display: inline;
+  }
+
   .phud-btn {
     height: 32px;
     padding: 0 9px;
@@ -3091,15 +3175,16 @@
 .pjj-trump {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  font: 700 22px/1 var(--font-sans, system-ui), sans-serif;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font: 700 24px/1 var(--font-sans, system-ui), sans-serif;
   color: #141418;
   background-color: #faf7f0;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.25),
-    0 6px 14px -4px rgba(0, 0, 0, 0.55);
+    0 0 0 3px rgba(223, 184, 107, 0.95),
+    0 0 0 5px rgba(14, 14, 17, 0.8),
+    0 8px 18px -4px rgba(0, 0, 0, 0.6);
 }
 
 .pjj-trump[data-red="true"] {
@@ -3414,9 +3499,14 @@
   gap: 3px 8px;
   min-width: 0;
   padding: 4px 5px;
-  border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid var(--color-line, #25252d);
+  border-radius: 12px;
+  background-color: #141418;
+  border: 1px solid var(--color-line, #26262e);
+  box-shadow: inset 0 1px 0 rgba(223, 184, 107, 0.05);
+}
+
+.room-bar-lobby {
+  box-shadow: inset 0 1px 0 rgba(223, 184, 107, 0.08);
 }
 
 .gbar-btn,
@@ -3759,7 +3849,7 @@
  * of the card games (Bura, Phurti, Duraka) move beside the hand instead of stacking above it;
  * the hand keeps the full height of the dock and overlaps the table's bottom rail.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard {
     gap: 4px;
   }
@@ -3912,7 +4002,7 @@
  * the trick, and the last trick in a slim column on the right (it scrolls inside, never adds
  * height). The scores are on the seats; the full sheet is the HUD button.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard[data-game="joker"] .pj-layout {
     grid-template-columns: minmax(0, 1fr) 150px;
     align-items: start;
@@ -4146,7 +4236,7 @@
  * their table stacks beside them (opponent above, you below), then the trump, the trick and a
  * compact score. The legend steps aside; the hand hint stays on one or two short lines.
  */
-@media (max-height: 560px) and (min-width: 640px) {
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
   .pboard[data-game="japanese_joker"] > * {
     --cw-pile: 34px;
     --cw-trick: max(42px, calc(44px * var(--fit, 1)));

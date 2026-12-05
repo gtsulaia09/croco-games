@@ -50,16 +50,18 @@ export default function Notifications() {
 
   return (
     <div className="grid grid-cols-1 gap-4 fade-in max-w-3xl mx-auto w-full">
-      <section className="card hero-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <span className="size-11 rounded-2xl bg-primary/14 border border-primary/35 text-primary flex items-center justify-center shrink-0">
-            <Bell size={21} />
-          </span>
-          <h1 className="text-xl font-black text-white tracking-tight">{t("notifications.title")}</h1>
+      <section className="page-hero">
+        <span className="page-hero-icon">
+          <Bell size={21} />
+        </span>
+        <div className="page-hero-copy">
+          <h1>{t("notifications.title")}</h1>
         </div>
-        <button className="btn-secondary btn-sm ml-auto" onClick={() => void markAll()} disabled={!items.some((n) => !n.read)}>
-          <CheckCheck size={14} /> {t("notifications.markAll")}
-        </button>
+        <div className="page-hero-actions">
+          <button className="btn-secondary btn-sm" onClick={() => void markAll()} disabled={!items.some((n) => !n.read)}>
+            <CheckCheck size={14} /> {t("notifications.markAll")}
+          </button>
+        </div>
       </section>
 
       <NotificationPrefs />

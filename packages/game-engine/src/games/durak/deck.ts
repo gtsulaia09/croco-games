@@ -39,12 +39,11 @@ export function deal(players: number, dealer: number, handSize: number, rng: Rng
 }
 
 /**
- * The first attacker: the holder of the lowest trump; with no trump in any hand (or in Classic)
- * the player to the dealer's left.
+ * The first attacker: the holder of the lowest trump (all variants, including Classic).
+ * With no trump in any hand, the player to the dealer's left.
  */
-export function firstAttacker(hands: readonly (readonly Card[])[], trump: Suit, dealer: number, classic: boolean): { seat: number; card: Card | null; reason: FirstAttackerReason } {
+export function firstAttacker(hands: readonly (readonly Card[])[], trump: Suit, dealer: number): { seat: number; card: Card | null; reason: FirstAttackerReason } {
   const left = (dealer + 1) % hands.length;
-  if (classic) return { seat: left, card: null, reason: "dealerLeft" };
   let best: { seat: number; card: Card } | null = null;
   hands.forEach((h, seat) => {
     for (const c of h) if (suitOf(c) === trump && (!best || rankIndex(c) < rankIndex(best.card))) best = { seat, card: c };

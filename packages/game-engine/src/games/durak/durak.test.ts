@@ -106,13 +106,13 @@ describe("Duraka deck and deal", () => {
     expect(d.trump).toBe(suitOf(pack[17]!));
   });
 
-  it("deals 6 cards (5 in Classic) and enforces the seat limits", () => {
+  it("deals 6 cards in every variant and enforces the seat limits", () => {
     for (const variant of VARIANTS) {
       const lim = E.seatLimits(cfg(variant));
       expect(lim).toEqual(variant === "classic" ? { min: 2, max: 5 } : { min: 2, max: 6 });
       for (let n = lim.min; n <= lim.max; n++) {
         const s = E.create(cfg(variant), n, testCtx(n));
-        expect(s.hands.every((h) => h.length === (variant === "classic" ? 5 : 6))).toBe(true);
+        expect(s.hands.every((h) => h.length === 6)).toBe(true);
         expectConserved(s);
       }
       expect(() => E.create(cfg(variant), 1, testCtx(1))).toThrow();
@@ -145,34 +145,26 @@ describe("Duraka first attacker", () => {
       ["8C", "6D", "AH"],
       ["7C", "QS", "JD"],
     ];
-    expect(firstAttacker(hands, "C", 0, false)).toEqual({ seat: 2, card: "7C", reason: "lowestTrump" });
-    // Also from a full deal: recompute from the hands.
-    for (let seed = 1; seed <= 30; seed++) {
-      const s = E.create(cfg("throwIn"), 2 + (seed % 5), testCtx(seed));
-      const trumps = s.hands.flatMap((h, seat) => h.filter((c) => suitOf(c) === s.trump).map((c) => ({ seat, c })));
-      const order = "6789TJQKA";
-      trumps.sort((a, b) => order.indexOf(a.c[0]!) - order.indexOf(b.c[0]!));
-      expect(s.attacker).toBe(trumps[0] ? trumps[0].seat : (s.dealer + 1) % s.players);
-      expect(E.actors(s)).toEqual([s.attacker]);
-      // The opening attack publishes which trump decided it.
-      const a = E.timeoutAction(s, s.attacker, testCtx(1));
-      const r = actE(s, s.attacker, a);
-      const ev = r.events.find((e) => e.type === "first_attacker");
-      expect(ev).toMatchObject({ seat: s.attacker, reason: trumps[0] ? "lowestTrump" : "noTrump" });
+    expect(firstAttacker(hands, "C", 0)).toEqual({ seat: 2, card: "7C", reason: "lowestTrump" });
+    // Also from a full deal: recompute from the hands (every variant, Classic included).
+    for (const variant of VARIANTS) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const lim = E.seatLimits(cfg(variant));
+        const n = lim.min + (seed % (lim.max - lim.min + 1));
+        const s = E.create(cfg(variant), n, testCtx(seed));
+        const trumps = s.hands.flatMap((h, seat) => h.filter((c) => suitOf(c) === s.trump).map((c) => ({ seat, c })));
+        const order = "6789TJQKA";
+        trumps.sort((a, b) => order.indexOf(a.c[0]!) - order.indexOf(b.c[0]!));
+        expect(s.attacker).toBe(trumps[0] ? trumps[0].seat : (s.dealer + 1) % s.players);
+        expect(s.firstAttacker.reason).toBe(trumps[0] ? "lowestTrump" : "noTrump");
+        expect(E.actors(s)).toEqual([s.attacker]);
+      }
     }
   });
 
   it("falls back to the dealer's left when nobody holds a trump", () => {
-    expect(firstAttacker([["9H"], ["8D"], ["7S"]], "C", 1, false)).toEqual({ seat: 2, card: null, reason: "noTrump" });
-    expect(firstAttacker([["9H"], ["8D"], ["7S"]], "C", 2, false)).toEqual({ seat: 0, card: null, reason: "noTrump" });
-  });
-
-  it("Classic: always the player to the dealer's left", () => {
-    expect(firstAttacker([["6C"], ["8D"], ["7S"]], "C", 1, true)).toEqual({ seat: 2, card: null, reason: "dealerLeft" });
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = E.create(cfg("classic"), 2 + (seed % 4), testCtx(seed));
-      expect(s.attacker).toBe((s.dealer + 1) % s.players);
-    }
+    expect(firstAttacker([["9H"], ["8D"], ["7S"]], "C", 1)).toEqual({ seat: 2, card: null, reason: "noTrump" });
+    expect(firstAttacker([["9H"], ["8D"], ["7S"]], "C", 2)).toEqual({ seat: 0, card: null, reason: "noTrump" });
   });
 });
 
@@ -190,11 +182,12 @@ describe("Duraka battles", () => {
     });
     s = act(s, 0, attack("6H"));
     expect(E.view(s, 1).phase).toBe("defend");
+    // Defender primary; only the attacker side may throw in early (neighbours wait).
     expect(E.actors(s)).toEqual([1, 0]);
     s = act(s, 1, coverA(["6H", "7H"]));
     // All covered: the attacker may throw in (7C matches the 7) or call it beaten.
     expect(E.view(s, 0).phase).toBe("throwIn");
-    expect(E.actors(s)[0]).toBe(0);
+    expect(E.actors(s)).toEqual([0]);
     expect(E.legalActions(s, 0)).toContainEqual(throwA("7C"));
     const r = actE(s, 0, PASS);
     s = r.state;
@@ -223,11 +216,16 @@ describe("Duraka battles", () => {
     s = act(s, 1, TAKE);
     expect(s.battle!.taking).toBe(true);
     expect(E.view(s, 0).phase).toBe("throwIn");
-    expect(E.actors(s)).toEqual([0, 2]);
+    // Attacker throws in first; the neighbour (seat 2) waits until the lead passes.
+    expect(E.actors(s)).toEqual([0]);
     expect(err(s, 1, coverA(["6H", "7S"]))).toBe("already_taking");
+    expect(err(s, 2, throwA("6S"))).toBe("not_your_turn");
     s = act(s, 0, throwA("6D"));
-    s = act(s, 2, throwA("6S")); // out of turn
+    expect(E.actors(s)).toEqual([0]); // throw resets passes — lead still first
     s = act(s, 0, PASS);
+    expect(E.actors(s)[0]).toBe(2); // neighbour is primary; lead may still throw out of turn
+    s = act(s, 2, throwA("6S"));
+    s = act(s, 0, PASS); // lead again after the neighbour's throw
     expect(E.actors(s)[0]).toBe(2);
     s = act(s, 2, PASS);
     expect(s.battle).toBeNull();
@@ -241,37 +239,38 @@ describe("Duraka battles", () => {
     expectConserved(s);
   });
 
-  it("several players throw in matching ranks, also out of turn while the defender is thinking", () => {
+  it("attacker throws in first; neighbours of the defender may throw in after the lead passes (distant seats never)", () => {
     let s = rig({
       variant: "combined",
       hands: [
-        ["8H", "KS", "KH", "QD", "7D", "AD"],
-        ["9H", "TD", "9S", "JH", "QH", "6D"],
+        ["8H", "8D", "KH", "QD", "7D", "AD"],
+        ["9H", "TD", "JD", "JH", "QH", "6D"],
         ["9D", "7S", "JS", "QS", "6H", "8C"],
         ["8S", "TH", "TS", "AS", "AH", "7H"],
       ],
       stock: ["6C", "7C"],
     });
     s = act(s, 0, attack("8H"));
-    expect(E.actors(s)).toEqual([1, 0, 2, 3]);
-    s = act(s, 1, coverA(["8H", "9H"]));
-    expect(E.actors(s)[0]).toBe(0);
-    s = act(s, 2, throwA("9D")); // a nine is on the table
+    // Defender + lead only while the lead has not passed (seat 3 is not a neighbour of defender 1).
+    expect(E.actors(s)).toEqual([1, 0]);
+    expect(err(s, 2, throwA("8C"))).toBe("not_your_turn"); // matching rank, but neighbours wait
+    expect(err(s, 3, throwA("8S"))).toBe("not_your_turn");
+    s = act(s, 0, throwA("8D")); // lead may throw in early
     expect(E.view(s, 1).phase).toBe("defend");
-    s = act(s, 3, throwA("8S")); // while the defender is thinking
-    expect(err(s, 3, throwA("AS"))).toBe("rank_not_on_table");
-    s = act(s, 1, coverA(["9D", "TD"], ["8S", "9S"]));
-    expect(s.battle!.pairs.map((p) => p.by)).toEqual([0, 2, 3]);
+    s = act(s, 1, coverA(["8H", "9H"], ["8D", "TD"]));
+    expect(E.actors(s)).toEqual([0]);
+    s = act(s, 0, PASS);
+    // Neighbour of defender 1 (seat 2) may now throw in; seat 3 still cannot.
+    expect(E.actors(s)[0]).toBe(2);
+    expect(err(s, 3, throwA("8S"))).toBe("not_your_turn");
+    s = act(s, 2, throwA("9D"));
+    expect(E.view(s, 1).phase).toBe("defend");
+    s = act(s, 1, coverA(["9D", "JD"]));
+    expect(E.actors(s)[0]).toBe(0); // lead first again after the table changed
     s = act(s, 0, PASS);
     s = act(s, 2, PASS);
-    expect(E.actors(s)[0]).toBe(3);
-    s = act(s, 3, throwA("TH")); // a ten is on the table now: the pass cycle restarts
-    expect(s.battle!.passed).toEqual([]);
-    expect(E.actors(s)[0]).toBe(1);
-    s = act(s, 1, coverA(["TH", "JH"]));
-    for (const seat of [0, 2, 3]) s = act(s, seat, PASS);
     expect(s.battle).toBeNull();
-    expect(s.lastBattle!.cards).toHaveLength(8);
+    expect(s.lastBattle!.cards).toHaveLength(6);
     expect(s.attacker).toBe(1);
     expectConserved(s);
   });
@@ -440,7 +439,8 @@ describe("Duraka transfers", () => {
     expect(E.legalActions(s, 2)).toContainEqual(transferA("7D"));
     s = act(s, 2, transferA("7D"));
     expect(s.battle).toMatchObject({ lead: 2, defender: 0, transfers: 2 });
-    expect(E.actors(s)).toEqual([0, 2, 1]);
+    // Defender + lead; seat 1 (neighbour) waits until the lead passes.
+    expect(E.actors(s)).toEqual([0, 2]);
     expect(err(s, 0, transferA("KS"))).toBe("transfer_rank");
     s = act(s, 0, TAKE);
     s = act(s, 2, PASS);
@@ -512,10 +512,10 @@ describe("Duraka variants", () => {
     let s = rig({
       variant: "classic",
       hands: [
-        ["7H", "7S", "8D", "KS", "QD"],
-        ["8H", "9S", "TD", "6C", "JH"],
+        ["7H", "7S", "8D", "KS", "QD", "AD"],
+        ["8H", "9S", "TD", "6C", "JH", "QH"],
       ],
-      stock: ["AC", "9D"],
+      stock: ["AC", "9D", "JC", "QC"],
     });
     s = act(s, 0, attack("7H"));
     expect(E.actors(s)).toEqual([1]);
@@ -523,7 +523,7 @@ describe("Duraka variants", () => {
     s = act(s, 1, coverA(["7H", "8H"]));
     expect(s.battle).toBeNull();
     expect(s.attacker).toBe(1);
-    expect(s.hands.map((h) => h.length)).toEqual([5, 5]);
+    expect(s.hands.map((h) => h.length)).toEqual([6, 6]);
   });
 
   it("Transfer variant: a take ends the battle at once", () => {

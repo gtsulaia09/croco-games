@@ -13,8 +13,9 @@
  *    trick only if every led card is beaten one-for-one by a distinct higher card of its suit or a
  *    trump; otherwise the leader takes it. Cards that do not beat are surrendered FACE DOWN: nobody
  *    (not even the taker) sees them until the hand ends; they still count for the taker;
- *  - "var" on your own turn: 31+ captured points (hidden cards included) win the hand, fewer lose
- *    it. Nothing is automatic at 31. If the cards run out without a var, more points win (equal: draw);
+ *  - "var" immediately after taking a trick, before refill: 31+ captured points (hidden cards
+ *    included) win the hand, fewer lose it. Nothing is automatic at 31. Decline with "pass" to
+ *    draw/refill and continue. If the cards run out without a var, more points win (equal: draw);
  *  - bura (three trumps in hand) may be shown at any time, even out of turn: it wins the hand;
  *  - royal bura (table option): three aces including the trump ace win the whole match at once;
  *  - malutka (three cards of one suit): "byTurn" — only as an ordinary three-card lead on your own
@@ -123,8 +124,10 @@ export const bura3ActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("discard"), cards: cardsSchema }),
   /** All three cards of one suit over a one- or two-card lead ("outOfTurn" mode). */
   z.strictObject({ type: z.literal("malutka"), cards: z.array(cardSchema).length(HAND) }),
-  /** "Var": end the hand claiming 31+ captured points (own turn only). */
+  /** "Var": end the hand claiming 31+ captured points (post-trick window, before refill). */
   z.strictObject({ type: z.literal("var") }),
+  /** Decline the post-trick var window and refill (trick winner / primary only). */
+  z.strictObject({ type: z.literal("pass") }),
   /** Show three trumps: wins the hand (any time, even out of turn). */
   z.strictObject({ type: z.literal("bura") }),
   /** Call the next level (davi … shashi). */
@@ -140,7 +143,7 @@ export type Bura3Action = z.infer<typeof bura3ActionSchema>;
 export type Bura3EndReason = "points" | "draw" | "var" | "false_var" | "bura" | "royal_bura" | "surrender";
 /** "refused" only appears in matches finished under the old rules (a refusal lost the match). */
 export type Bura3MatchReason = "target" | "royal_bura" | "refused" | "timeout";
-export type Bura3Phase = "color" | "lead" | "respond" | "offer" | "over";
+export type Bura3Phase = "color" | "lead" | "respond" | "offer" | "var" | "over";
 
 export interface Bura3Offer {
   by: number;
@@ -433,7 +436,19 @@ function finishByPoints(state: Bura3State, ctx: EngineContext, events: PublicEve
   endHand(state, ctx, events, { winner, reason: winner === null ? "draw" : "points" });
 }
 
-function resolveTrick(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
+/** After the post-trick var window: refill, then lead or end the hand on points. */
+function afterVarWindow(state: Bura3State, ctx: EngineContext, events: PublicEvent[]): void {
+  const winner = state.leader;
+  refill(state, winner);
+  if (state.hands[winner]!.length === 0) {
+    finishByPoints(state, ctx, events);
+    return;
+  }
+  state.phase = "lead";
+  checkRoyalBura(state, events);
+}
+
+function resolveTrick(state: Bura3State, _ctx: EngineContext, events: PublicEvent[]): void {
   const trick = state.trick!;
   const winner = trick.bestSeat;
   const cards = trickCards(trick);
@@ -447,13 +462,8 @@ function resolveTrick(state: Bura3State, ctx: EngineContext, events: PublicEvent
   state.lastTrick = { plays: deepClone(trick.plays), winner };
   state.trick = null;
   state.leader = winner;
-  refill(state, winner);
-  if (state.hands[winner]!.length === 0) {
-    finishByPoints(state, ctx, events);
-    return;
-  }
-  state.phase = "lead";
-  checkRoyalBura(state, events);
+  // Var window: declare immediately after taking the trick, before drawing from the stock.
+  state.phase = "var";
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -470,6 +480,8 @@ function currentActor(state: Bura3State): number | null {
       return state.offer?.responder ?? null;
     case "respond":
       return state.trick?.pending[0] ?? null;
+    case "var":
+      return state.leader; // trick winner is timed; either seat may still declare var
     default:
       return state.leader;
   }
@@ -477,11 +489,11 @@ function currentActor(state: Bura3State): number | null {
 
 const inPlay = (state: Bura3State) => state.phase === "lead" || state.phase === "respond";
 
-/** Bura may be shown at any time of the play, also out of turn and while an offer is pending. */
-const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state.phase === "offer") && hasBura(state, seat);
+/** Bura may be shown at any time of the play, also out of turn and while an offer / var window is pending. */
+const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state.phase === "offer" || state.phase === "var") && hasBura(state, seat);
 
-/** "Var" is declared only on your own turn (leading or answering). */
-const canVar = (state: Bura3State, seat: number) => inPlay(state) && currentActor(state) === seat;
+/** "Var" is declared in the post-trick window, before refill — either seat may call it. */
+const canVar = (state: Bura3State, seat: number) => state.phase === "var" && (seat === 0 || seat === 1);
 
 /** Calls (Party Davi only, never in the Crawford hand): own turn, next level, the accepting side calls next. */
 function canOffer(state: Bura3State, seat: number): boolean {
@@ -521,8 +533,13 @@ function legal(state: Bura3State, seat: number): Bura3Action[] {
     }
     return out;
   }
+  if (state.phase === "var") {
+    if (canVar(state, seat)) out.push({ type: "var" });
+    // Trick winner declines the window → refill and continue.
+    if (seat === state.leader) out.push({ type: "pass" });
+    return out;
+  }
   if (currentActor(state) !== seat) return out;
-  if (canVar(state, seat)) out.push({ type: "var" });
   if (canOffer(state, seat)) out.push({ type: "offer" });
   const hand = state.hands[seat]!;
   if (state.phase === "lead") {
@@ -544,10 +561,14 @@ function holds(hand: readonly Card[], cards: readonly Card[]): boolean {
   return cards.every((c) => hand.includes(c));
 }
 
-/** Games saved by the previous engine ("var" / "raise" phases, no hidden piles) continue under the current rules. */
+/**
+ * Games saved by the previous engine ("raise" phase, or a legacy "var" phase without `hidden`)
+ * continue under the current rules. A modern post-trick `phase: "var"` (with `hidden` + `matchEnd`)
+ * is kept as-is.
+ */
 function normalize(state: Bura3State): Bura3State {
   const s = state as Bura3State & { phase: string; raise?: { by: number; to: number; responder: number; resume: "lead" | "respond" } | null; lastRaiser?: number | null };
-  if (s.hidden !== undefined && (s.phase as string) !== "var" && (s.phase as string) !== "raise" && s.matchEnd !== undefined) return state;
+  if (s.hidden !== undefined && (s.phase as string) !== "raise" && s.matchEnd !== undefined) return state;
   const n = deepClone(s);
   n.config = bura3ConfigSchema.parse(n.config);
   n.hidden ??= n.captured.map((pile, i) => pile.filter((c) => !(n.known[i] ?? []).includes(c)));
@@ -559,6 +580,7 @@ function normalize(state: Bura3State): Bura3State {
   n.matchEnd ??= null;
   if ((n.phase as string) === "raise" && n.raise) n.offer = { by: n.raise.by, to: n.raise.to, responder: n.raise.responder, resume: n.raise.resume };
   if ((n.phase as string) === "raise") n.phase = n.offer ? "offer" : "lead";
+  // Legacy mid-hand "var" (no hidden piles): skip the old window and refill.
   if ((n.phase as string) === "var") {
     refill(n, n.leader);
     n.phase = "lead";
@@ -643,6 +665,14 @@ function applyAction(state: Bura3State, seat: number, action: Bura3Action, ctx: 
     const success = points >= VAR_POINTS;
     events.push({ type: "var", seat, points, success });
     endHand(next, ctx, events, { winner: success ? seat : other(seat), reason: success ? "var" : "false_var", claimer: seat });
+    return done();
+  }
+
+  if (action.type === "pass") {
+    if (next.phase !== "var") return fail("not_your_turn");
+    if (seat !== next.leader) return fail("not_your_turn");
+    events.push({ type: "pass", seat });
+    afterVarWindow(next, ctx, events);
     return done();
   }
 
@@ -742,7 +772,10 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     const a = currentActor(state);
     if (a === null) return [];
     const out = [a];
-    for (let s = 0; s < PLAYERS; s++) if (s !== a && canShowBura(state, s)) out.push(s);
+    for (let s = 0; s < PLAYERS; s++) {
+      if (s === a) continue;
+      if (canShowBura(state, s) || canVar(state, s)) out.push(s);
+    }
     return out;
   },
 
@@ -836,6 +869,11 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
     const state = normalize(raw);
     if (state.phase === "color") return { type: "color" };
     if (state.phase === "offer") return { type: "accept" }; // a timeout never surrenders the hand
+    if (state.phase === "var") {
+      // Auto-var only when the pile clearly clears 31; otherwise continue (refill).
+      if (canVar(state, seat) && sumPoints(state.captured[seat]!) >= VAR_POINTS) return { type: "var" };
+      return { type: "pass" };
+    }
     if (canShowBura(state, seat)) return { type: "bura" };
     if (state.phase === "respond" && state.trick) {
       const hand = state.hands[seat]!;
@@ -859,6 +897,14 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
       if (difficulty !== "easy" && options.some((o) => o.type === "counter") && power >= (difficulty === "hard" ? 2.5 : 3)) return { type: "counter" };
       if (difficulty === "hard" && view.offer && view.offer.to >= 4 && power < 0.5 && (you.knownPoints ?? 0) < 15) return { type: "refuse" };
       return { type: "accept" };
+    }
+    if (view.phase === "var") {
+      if (you.canVar) {
+        const known = you.knownPoints ?? 0;
+        const estimate = difficulty === "easy" ? known + rng.int(9) - 4 : known;
+        if (estimate >= VAR_POINTS) return { type: "var" };
+      }
+      return options.find((o) => o.type === "pass") ?? options[0]!;
     }
     const trump = view.trump!;
     if (you.canVar) {
@@ -905,5 +951,7 @@ export const bura3Engine: GameEngine<Bura3State, Bura3Action, Bura3Config, Bura3
       ? "finished"
       : state.phase === "color"
         ? `hand ${state.handNumber} · colour call`
-        : `hand ${state.handNumber} · x${state.value ?? 1}${state.crawford ? " · crawford" : ""} · ${state.stock.length} in stock`,
+        : state.phase === "var"
+          ? `hand ${state.handNumber} · var window · ${state.stock.length} in stock`
+          : `hand ${state.handNumber} · x${state.value ?? 1}${state.crawford ? " · crawford" : ""} · ${state.stock.length} in stock`,
 };

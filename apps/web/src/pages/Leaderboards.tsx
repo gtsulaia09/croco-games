@@ -36,23 +36,23 @@ export default function Leaderboards() {
 
   return (
     <div className="grid grid-cols-1 gap-4 fade-in">
-      <section className="card hero-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="size-11 rounded-2xl bg-gold/14 border border-gold/35 text-gold flex items-center justify-center shrink-0">
-            <Trophy size={21} />
-          </span>
-          <div>
-            <h1 className="text-xl font-black text-white tracking-tight">{t("leaderboard.title")}</h1>
-            <p className="text-xs text-muted mt-0.5">{selected === "global" ? t("leaderboard.global") : t(`games.${selected}.name`)}</p>
-          </div>
+      <section className="page-hero">
+        <span className="page-hero-icon" data-tone="gold">
+          <Trophy size={21} />
+        </span>
+        <div className="page-hero-copy">
+          <h1>{t("leaderboard.title")}</h1>
+          <p>{selected === "global" ? t("leaderboard.global") : t(`games.${selected}.name`)}</p>
         </div>
         {selected !== "global" && (
-          <div className="seg-bar max-w-full overflow-x-auto [scrollbar-width:none]">
-            {(["all", "month", "week"] as const).map((p) => (
-              <button key={p} className="seg-pill !h-7.5 !px-3" data-active={period === p ? "true" : "false"} onClick={() => setPeriod(p)}>
-                {t(`leaderboard.periods.${p}`)}
-              </button>
-            ))}
+          <div className="page-hero-actions">
+            <div className="seg-bar max-w-full overflow-x-auto [scrollbar-width:none]">
+              {(["all", "month", "week"] as const).map((p) => (
+                <button key={p} className="seg-pill !h-7.5 !px-3" data-active={period === p ? "true" : "false"} onClick={() => setPeriod(p)}>
+                  {t(`leaderboard.periods.${p}`)}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </section>

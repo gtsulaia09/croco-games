@@ -17,8 +17,8 @@ export interface LobbyMode {
 }
 
 /**
- * Trendy 2026 game bento card in the lobby: spotlighted card-art stage, crisp title,
- * concise description, current leader badge, and effortless Play / Practice mode actions.
+ * Club lobby game card: felt art stage, title, modes with Play / Practice.
+ * Pass `featured` for the asymmetric hero table on the dashboard.
  */
 export function GameLobbyCard({
   title,
@@ -28,6 +28,7 @@ export function GameLobbyCard({
   modes,
   leader,
   accent = "teal",
+  featured = false,
 }: {
   title: string;
   tag: string;
@@ -36,10 +37,11 @@ export function GameLobbyCard({
   modes: LobbyMode[];
   leader?: GameLeaderDto | undefined;
   accent?: "teal" | "gold" | "lime";
+  featured?: boolean;
 }) {
   const t = useT();
   return (
-    <li className="lobby-card" data-accent={accent}>
+    <li className="lobby-card" data-accent={accent} data-featured={featured ? "true" : undefined}>
       <div className="lobby-card-art">
         {art}
         <span className="lobby-card-tag">

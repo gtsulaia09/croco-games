@@ -1,15 +1,16 @@
 /**
  * Duraka (დურაკა) — Russian Durak for 2–6 players (Classic: 2–5) with a 36-card pack.
- *  - variants: classic (5 cards, opening combination only), throwIn (Подкидной), transfer
- *    (Переводной) and combined (throw-in + transfer, the default); 6 cards in every variant but classic;
+ *  - variants: classic (6 cards, opening combination only), throwIn (Подкидной), transfer
+ *    (Переводной) and combined (throw-in + transfer, the default); 6 cards in every variant;
  *  - deal one card at a time clockwise from the dealer's left; the next card is turned up under
  *    the stock as trump and drawn last (six players: the last dealt card names the trump);
- *  - first attacker: lowest trump (no trump, or Classic: the dealer's left);
+ *  - first attacker: lowest trump (no trump in hand: the dealer's left) — same in Classic;
  *  - a battle opens with one card or several of one rank; the defender covers every card with a
  *    higher card of its suit or a trump (a trump only with a higher trump), transfers it on with a
  *    card of the same rank before covering anything, or takes everything on the table;
- *  - throw-ins: ranks already on the table, at most 6 attacking cards (5 in the first battle) and
- *    never more than the defender held at the start of the battle (or at the transfer);
+ *  - throw-ins: attacker side first; neighbours of the defender may throw in after the lead has
+ *    passed (or has no cards). Ranks already on the table, at most 6 attacking cards (5 in the
+ *    first battle) and never more than the defender held at the start (or at the transfer);
  *  - refill to the hand size after each battle: the opening attacker first, the defender last;
  *  - with the stock empty a player without cards is out; the last player with cards is the durak
  *    (nobody left with cards: a draw).
@@ -25,7 +26,7 @@ import { durakActionSchema, durakConfigSchema, HAND_SIZE, SEAT_LIMITS, type Dura
 import { buildView } from "./view";
 
 export * from "./types";
-export { attackCap, battleLimit, beats, coverError, legalFromView, actionError, rankIndex, strength, sortByStrength, tableRanks } from "./rules";
+export { attackCap, battleLimit, beats, coverError, defenderNeighbors, legalFromView, actionError, rankIndex, strength, sortByStrength, tableRanks, throwerOrder } from "./rules";
 export { dealFrom, firstAttacker } from "./deck";
 export { drawOrder } from "./battle";
 export { planCover, unseenCards } from "./bot";
@@ -56,7 +57,7 @@ export const durakEngine: GameEngine<DurakState, DurakAction, DurakConfig, Durak
     const handSize = HAND_SIZE[config.variant];
     const dealer = ctx.rng.int(players);
     const d = deal(players, dealer, handSize, ctx.rng);
-    const first = firstAttacker(d.hands, d.trump, dealer, config.variant === "classic");
+    const first = firstAttacker(d.hands, d.trump, dealer);
     return {
       config,
       players,

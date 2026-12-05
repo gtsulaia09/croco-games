@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Bot, WifiOff } from "lucide-react";
 import type { GameType, SeatInfo } from "@croco/shared/client";
 import { useT } from "../i18n";
 import { AdminBadge, Avatar, Countdown, SuitIcon, suitSymbol } from "../components/ui";
+import { ACTED_FLASH_MS, paced } from "./ui/pace";
 
 export interface BoardProps<V = unknown> {
   gameType: GameType;
@@ -147,9 +148,22 @@ export function SeatTag({
   const name = useSeatName(seats)(seat);
   const size = compact ? 32 : 38;
   const offline = Boolean(s && !s.connected && s.occupant === "human");
+  const wasActive = useRef(Boolean(active));
+  const [acted, setActed] = useState(false);
+  useEffect(() => {
+    const now = Boolean(active);
+    if (wasActive.current && !now) {
+      setActed(true);
+      const id = setTimeout(() => setActed(false), paced(ACTED_FLASH_MS));
+      wasActive.current = now;
+      return () => clearTimeout(id);
+    }
+    wasActive.current = now;
+    return undefined;
+  }, [active]);
   return (
-    <div className={`seat ${className}`} data-active={active ? "true" : "false"} data-dimmed={dimmed ? "true" : "false"} data-offline={offline ? "true" : "false"} data-layout={layout} style={style}>
-      <div className="seat-avatar">
+    <div className={`seat ${className}`} data-active={active ? "true" : "false"} data-acted={acted ? "true" : "false"} data-dimmed={dimmed ? "true" : "false"} data-offline={offline ? "true" : "false"} data-layout={layout} style={style}>
+      <div className="seat-avatar" data-seat-anchor={seat}>
         {s?.occupant === "human" ? (
           <Avatar id={s.user?.avatar} size={size} />
         ) : (

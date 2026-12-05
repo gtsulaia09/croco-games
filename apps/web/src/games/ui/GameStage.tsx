@@ -8,6 +8,17 @@ const MIN_FIT = 0.72;
 const CARD_SHARE = 0.7;
 
 /**
+ * Visible viewport height in CSS pixels. Prefers `visualViewport` (mobile browser chrome) and
+ * falls back to `innerHeight`. Used for fit math so it stays aligned with the `--stage-h` dvh
+ * budget instead of fighting URL-bar show/hide.
+ */
+function viewportHeight(): number {
+  const vv = typeof window !== "undefined" ? window.visualViewport?.height : undefined;
+  if (typeof vv === "number" && vv > 0) return vv;
+  return window.innerHeight;
+}
+
+/**
  * The area a game board is drawn in.
  *
  * 1. It measures where it starts on the page and publishes the height left in the viewport as
@@ -44,7 +55,8 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
       top = next;
       reserve = nextReserve;
       const safe = reserve > 0 ? " - env(safe-area-inset-bottom, 0px)" : "";
-      el.style.setProperty("--stage-h", `max(280px, calc(100dvh - ${top + BOTTOM_GAP + reserve}px${safe}))`);
+      // Prefer the smaller of dvh and visual viewport so fit never assumes more room than paint.
+      el.style.setProperty("--stage-h", `max(280px, calc(min(100dvh, 100svh) - ${top + BOTTOM_GAP + reserve}px${safe}))`);
     };
 
     const setFit = (value: number) => {
@@ -56,13 +68,14 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
       if (busy) return;
       busy = true;
       try {
-        const vp = `${window.innerWidth}x${window.innerHeight}`;
+        const vh = viewportHeight();
+        const vp = `${window.innerWidth}x${Math.round(vh)}`;
         if (vp !== viewport) {
           viewport = vp;
           setFit(1);
         }
         place();
-        const room = Math.max(280, window.innerHeight - top - BOTTOM_GAP - reserve);
+        const room = Math.max(280, vh - top - BOTTOM_GAP - reserve);
         // A few rounds: each shrink is estimated from the card share of the board's height.
         for (let i = 0; i < 4 && fit > MIN_FIT; i++) {
           const height = el.offsetHeight;
@@ -83,6 +96,9 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
       frame = requestAnimationFrame(settle);
     };
     window.addEventListener("resize", schedule);
+    window.addEventListener("orientationchange", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("scroll", schedule);
     // The board grows (a bid panel, an action bar) or something above the stage moves it.
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     ro?.observe(el);
@@ -90,6 +106,9 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("orientationchange", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("scroll", schedule);
       ro?.disconnect();
     };
   }, []);

@@ -11,7 +11,7 @@ export const bura3: FragmentPair = {
   en: {
     games: {
       bura3: {
-        desc: "One-on-one Bura with 20 cards: call var with 31+ points on your turn, show a bura, play the match to 1–11 points.",
+        desc: "One-on-one Bura with 20 cards: call var with 31+ after taking a trick (before refill), show a bura, play the match to 1–11 points.",
         tag: "1 v 1 · var at 31",
       },
     },
@@ -49,7 +49,10 @@ export const bura3: FragmentPair = {
         colorWrong: "{name} called {color} — wrong. First move: {starter}",
         colorTimeout: "No colour called in time — drawn at random. First move: {starter}",
         var: "Var (31+)",
-        varHint: "Var ends the hand: 31+ points (face-down cards count) win it, fewer lose it",
+        varHint: "After taking a trick, before drawing: 31+ points (face-down cards count) win the hand, fewer lose it",
+        varContinue: "Continue",
+        varContinueHint: "Decline var and draw from the stock",
+        varWindow: "Var window — call 31+ or continue",
         bura: "Show bura",
         buraHint: "Three trumps: show them to win the hand at once",
         offer: "Offer {level} (×{n})",
@@ -94,7 +97,7 @@ export const bura3: FragmentPair = {
       offer_pending: "Answer the offer first.",
       party_davi_disabled: "This table plays a normal game: no stake offers.",
       cannot_offer: "You cannot make an offer now.",
-      var_not_available: "Var can be called only on your own turn.",
+      var_not_available: "Var can be called only right after a trick, before drawing from the stock.",
       card_not_in_hand: "That card is not in your hand.",
       lead_must_be_one_suit: "Lead one to three cards of one suit (no more than your opponent holds).",
       malutka_by_turn: "Malutka by turn: you can use it only when leading.",
@@ -106,7 +109,7 @@ export const bura3: FragmentPair = {
   ka: {
     games: {
       bura3: {
-        desc: "1x1 ბურა 20 კარტით: შენს სვლაზე გამოაცხადე ვარ 31+ ქულით, აჩვენე ბურა, ითამაშე მატჩი 1–11 ქულამდე.",
+        desc: "1x1 ბურა 20 კარტით: ვარი გამოაცხადე ტიკის აღებისთანავე (დასტიდან აღებამდე) 31+ ქულით, აჩვენე ბურა, ითამაშე მატჩი 1–11 ქულამდე.",
         tag: "1x1 · ვარ 31-ზე",
       },
     },
@@ -144,7 +147,10 @@ export const bura3: FragmentPair = {
         colorWrong: "{name} — {color}, ვერ გამოიცნო. პირველი სვლა: {starter}",
         colorTimeout: "ფერი დროულად არ აირჩიეს — შემთხვევითი არჩევა. პირველი სვლა: {starter}",
         var: "ვარ (31+)",
-        varHint: "ვარ ამთავრებს ხელს: 31+ ქულით (დახურული კარტებიც ითვლება) იგებ, ნაკლებით — აგებ",
+        varHint: "ტიკის აღებისთანავე, დასტიდან აღებამდე: 31+ ქულით (დახურული კარტებიც ითვლება) იგებ, ნაკლებით — აგებ",
+        varContinue: "გაგრძელება",
+        varContinueHint: "უარი ვარზე და დასტიდან აღება",
+        varWindow: "ვარის ფანჯარა — გამოაცხადე 31+ ან გააგრძელე",
         bura: "ბურის ჩვენება",
         buraHint: "სამი კოზირი: აჩვენე და ხელი მაშინვე მოგებულია",
         offer: "შეთავაზება: {level} (×{n})",
@@ -189,7 +195,7 @@ export const bura3: FragmentPair = {
       offer_pending: "ჯერ შეთავაზებას უპასუხე.",
       party_davi_disabled: "ეს მაგიდა ჩვეულებრივ თამაშს თამაშობს: შეთავაზებები არ არის.",
       cannot_offer: "ახლა შეთავაზება შეუძლებელია.",
-      var_not_available: "ვარის გამოცხადება მხოლოდ შენს სვლაზეა შესაძლებელი.",
+      var_not_available: "ვარი მხოლოდ ტიკის აღებისთანავე, დასტიდან აღებამდე შეიძლება.",
       card_not_in_hand: "ეს კარტი შენს ხელში არ არის.",
       lead_must_be_one_suit: "იარე ერთი მასტის ერთიდან სამ კარტამდე (არაუმეტეს მეტოქის კარტებისა).",
       malutka_by_turn: "მალუტკა რიგით: მისი გამოყენება მხოლოდ შენი სვლით შეიძლება.",

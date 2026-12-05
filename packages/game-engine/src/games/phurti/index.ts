@@ -7,8 +7,9 @@
  *      · 2–10 and aces (= 1) take one or more independent, disjoint combinations of table number
  *        cards / aces, each combination plus the played card totalling exactly 11;
  *      · a queen takes exactly one queen, a king exactly one king; face cards never count in sums;
- *      · a jack ("phurti") takes every table card except kings and queens (always: it is not
- *        optional); with nothing it could take, the jack stays on the table;
+ *      · a jack ("phurti") always takes numbers, aces and other jacks; with an even number of
+ *        cards on the table it also sweeps kings and queens (regional even-count sweep). With
+ *        nothing it could take, the jack stays on the table (always takes what it can — not optional);
  *    a card that captures nothing stays face up on the table;
  *  - when all hands are empty, 4 more cards each (no new table cards) until the deck is used up;
  *    after the last card the side that made the last capture takes what is left on the table;
@@ -152,8 +153,17 @@ export function captureValue(c: Card): number | null {
   if (r === "J" || r === "Q" || r === "K") return null;
   return Number(r);
 }
-/** Table cards a jack takes: everything except kings and queens. */
-export const jackTakes = (table: readonly Card[]) => table.filter((c) => rankOf(c) !== "K" && rankOf(c) !== "Q");
+/**
+ * Table cards a jack (phurti) takes.
+ * - Always: number cards, aces, and other jacks already on the table.
+ * - Kings and queens: only on an even table count (regional sweep). Odd count → K/Q stay.
+ * Empty table → nothing (jack is placed).
+ */
+export function jackTakes(table: readonly Card[]): Card[] {
+  if (table.length === 0) return [];
+  if (table.length % 2 === 0) return table.slice();
+  return table.filter((c) => rankOf(c) !== "K" && rankOf(c) !== "Q");
+}
 
 /** Every subset of table number cards whose values make `need` (a combination for one capture). */
 export function sumCombinations(table: readonly Card[], need: number): Card[][] {

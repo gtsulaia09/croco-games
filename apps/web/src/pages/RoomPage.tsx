@@ -143,14 +143,16 @@ export default function RoomPage() {
   return (
     <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-3 pb-20"}`}>
       {/* Room Top Bar (one compact row during a match, so the table keeps the screen) */}
-      <div className={`card flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap" : "px-3.5 py-2.5 gap-2.5 flex-wrap"}`}>
+      <div className={`card flex items-center border-line ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap bg-surface/95" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8.5 px-0" aria-label={t("common.back")}>
           <ArrowLeft size={15} />
         </Link>
-        <GameBadgeIcon game={room.gameType} size={22} />
+        <span className={playing ? "" : "page-hero-icon !size-9 !rounded-lg"}>
+          <GameBadgeIcon game={room.gameType} size={playing ? 20 : 18} />
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="font-extrabold text-sm sm:text-base text-white truncate">{room.name}</h1>
+            <h1 className={`truncate text-white ${playing ? "font-bold text-sm" : "font-bold text-sm sm:text-base"}`}>{room.name}</h1>
             <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>
           </div>
           <p className={`text-[11px] text-muted flex items-center gap-2 ${playing ? "flex-nowrap whitespace-nowrap overflow-hidden" : "flex-wrap"}`}>
@@ -320,10 +322,11 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
   const canMove = mySeat !== undefined && room.phase === "waiting";
   return (
     <div className="grid grid-cols-1 gap-4">
-      <div className="card p-4 sm:p-6 grid grid-cols-1 gap-5">
+      <div className="card p-4 sm:p-6 grid grid-cols-1 gap-5 room-bar-lobby">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line">
           <div>
-            <h2 className="font-extrabold text-base sm:text-lg text-white">{t("room.seats")}</h2>
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-1">{t(`games.${room.gameType}.name`)}</p>
+            <h2 className="font-bold text-base sm:text-lg text-white">{t("room.seats")}</h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-1">
               <span className="inline-flex items-center gap-1">
                 <Clock size={12} /> {room.settings.turnSeconds}s

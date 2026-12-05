@@ -301,7 +301,7 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
               {view.trumpChosen ? (
                 view.trump ? (
                   <span className="pjj-trump" data-red={isRedSuit(view.trump) ? "true" : "false"}>
-                    <SuitIcon suit={view.trump} size={30} />
+                    <SuitIcon suit={view.trump} size={36} />
                   </span>
                 ) : (
                   <b className="pjj-bez">{t("game.noTrump")}</b>

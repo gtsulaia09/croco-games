@@ -25,8 +25,10 @@ nothing (or whose player chooses not to capture) stays face up on the table.
   Example: a 3 takes an 8 and also 6+2 in the same turn. Kings, queens and jacks never count in
   a sum.
 - **Queen** takes exactly one queen; **king** takes exactly one king.
-- **Jack (phurti)** takes every table card except kings and queens (numbers, aces and other
-  jacks). The jack always takes what it can; with nothing it could take it stays on the table.
+- **Jack (phurti)** always takes numbers, aces and other jacks. With an **even** number of cards
+  on the table it also sweeps kings and queens (regional even-count sweep); with an odd count,
+  kings and queens stay. The jack always takes what it can; with nothing it could take it stays
+  on the table.
 - The captured cards and the played card go to the player's (team's) pile.
 
 Action: `{ type: "play", card, captures?: Card[][] }` — the groups are validated on the server
@@ -65,9 +67,11 @@ whether 10♦ / 2♣ is in them), as every capture is made face up.
 ## Ambiguities and interpretations
 - **Who starts / dealer rotation** (spec silent): random first dealer, dealer rotates each deal,
   the player after the dealer starts.
-- **Jack is never optional**: playing a jack always takes everything it may; if only kings and
-  queens (or nothing) lie on the table the jack stays on the table. (`jack_takes_all` rejects a
-  jack sent with chosen groups.)
+- **Jack is never optional**: playing a jack always takes everything it may. On an odd table of
+  only kings/queens (or an empty table) the jack stays; on an even table it sweeps K/Q too.
+  (`jack_takes_all` rejects a jack sent with chosen groups.)
+- **Even-count sweep**: table length is counted before the jack is played. A jack already on the
+  table is always taken by another jack.
 - **Nobody captured in a whole deal**: the cards left on the table stay unclaimed
   (`UNCLAIMED_WHEN_NO_CAPTURE`).
 - **Tie at or over the target** after a deal: another deal is played until one side leads.

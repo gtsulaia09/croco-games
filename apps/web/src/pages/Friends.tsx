@@ -49,13 +49,15 @@ export default function Friends() {
 
   return (
     <div className="grid grid-cols-1 gap-4 fade-in max-w-4xl mx-auto w-full">
-      <section className="card hero-surface p-4 sm:p-5 flex items-center gap-3.5">
-        <span className="size-11 rounded-2xl bg-primary/14 border border-primary/35 text-primary flex items-center justify-center shrink-0">
+      <section className="page-hero">
+        <span className="page-hero-icon">
           <Users size={21} />
         </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-black text-white tracking-tight">{t("friends.title")}</h1>
-          <p className="text-xs text-muted mt-0.5">{friends.filter((f) => f.status !== "offline").length} {t("common.online")}</p>
+        <div className="page-hero-copy">
+          <h1>{t("friends.title")}</h1>
+          <p>
+            {friends.filter((f) => f.status !== "offline").length} {t("common.online")}
+          </p>
         </div>
       </section>
 

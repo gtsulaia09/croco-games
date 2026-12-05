@@ -61,33 +61,26 @@ export function AppShell() {
     isStaff ? { to: "/admin", icon: Shield, label: t("nav.admin"), short: t("nav.short.admin") } : { to: "/settings", icon: Settings, label: t("nav.settings"), short: t("nav.short.settings") },
   ];
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-1.5 px-3.5 h-8 rounded-[7px] text-xs xl:text-[13px] font-semibold whitespace-nowrap border transition-colors ${
-      isActive
-        ? "bg-surface-2 text-text border-line-strong"
-        : "border-transparent text-muted hover:text-text hover:bg-surface/70"
-    }`;
-
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className={`sticky top-0 z-30 bg-bg-elevated/95 backdrop-blur-md border-b border-line ${atTable ? "hidden sm:block [@media(max-height:560px)]:hidden" : ""}`}>
+      <header className={`sticky top-0 z-30 bg-bg-elevated/96 border-b border-line backdrop-blur-md ${atTable ? "hidden sm:block [@media(max-height:560px)]:hidden" : ""}`}>
         <div className="max-w-7xl mx-auto flex items-center gap-3 px-3.5 sm:px-5 h-15">
           <button className="flex items-center gap-2.5 text-left group shrink-0 rounded-[10px]" onClick={() => navigate("/")} aria-label="Croco Games">
             <BrandMark size={32} />
-            <span className="hidden sm:flex lg:hidden xl:flex items-baseline gap-1 leading-none whitespace-nowrap" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="font-bold text-[18px] tracking-[-0.02em] text-text">Croco</span>
-              <span className="font-semibold text-[18px] tracking-[-0.02em] text-primary">Games</span>
+            <span className="shell-brand hidden sm:flex lg:hidden xl:flex">
+              <span className="shell-brand-name">Croco</span>
+              <span className="shell-brand-games">Games</span>
             </span>
           </button>
 
-          <nav className="hidden lg:flex items-center gap-1 ml-3 p-1 rounded-[10px] bg-surface-3 border border-line min-w-0" aria-label="main">
+          <nav className="shell-nav" aria-label="main">
             {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
+              <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
                 <l.icon size={14} className="shrink-0" /> {l.label}
               </NavLink>
             ))}
             {isStaff && (
-              <NavLink to="/admin" className={linkClass}>
+              <NavLink to="/admin" className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
                 <Shield size={14} className="shrink-0" /> {t("nav.admin")}
               </NavLink>
             )}
@@ -136,7 +129,6 @@ export function AppShell() {
         </div>
       </header>
 
-      {/* Game tables use wider screen real estate than general pages */}
       <main
         className={`flex-1 w-full min-w-0 mx-auto px-3 sm:px-5 ${
           atTable ? "max-w-[1600px] pt-2.5 sm:pt-3.5 [@media(max-height:560px)]:pt-1.5 pb-4 [@media(max-height:560px)]:pb-1.5" : "max-w-7xl pt-3.5 sm:pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10"
@@ -167,25 +159,26 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className={`${atTable ? "hidden" : "lg:hidden"} fixed bottom-0 inset-x-0 z-30 bg-bg-elevated/96 backdrop-blur-md border-t border-line grid grid-cols-5 px-0.5 pb-[env(safe-area-inset-bottom)]`} aria-label="mobile">
+      <nav
+        className={`${atTable ? "hidden" : "lg:hidden"} fixed bottom-0 inset-x-0 z-30 bg-bg-elevated/96 backdrop-blur-md border-t border-line grid grid-cols-5 px-0.5 pb-[env(safe-area-inset-bottom)]`}
+        aria-label="mobile"
+      >
         {mobileLinks.map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
             end={"end" in l ? l.end : false}
             aria-label={l.label}
-            className={({ isActive }) =>
-              `relative min-w-0 flex flex-col items-center justify-center h-15 text-[11px] font-semibold gap-1 transition-colors rounded-[10px] ${
-                isActive ? "text-text" : "text-muted hover:text-text-2"
-              }`
-            }
+            className={({ isActive }) => `mobile-tab${isActive ? " is-active" : ""}`}
           >
             {({ isActive }) => (
               <>
-                <span className={`inline-flex items-center justify-center w-10 h-7 rounded-[8px] transition-colors ${isActive ? "bg-surface-2 border border-line-strong text-primary" : ""}`}>
+                <span className={`mobile-tab-icon${isActive ? " is-active" : ""}`}>
                   <l.icon size={17} />
                 </span>
-                <span className="truncate max-w-full px-0.5 max-[359px]:hidden" aria-hidden="true">{l.short}</span>
+                <span className="truncate max-w-full px-0.5 max-[359px]:hidden" aria-hidden="true">
+                  {l.short}
+                </span>
               </>
             )}
           </NavLink>

@@ -91,9 +91,12 @@
 }
 
 .pc-rank {
-  font: 700 23.5px/1 "Fraunces Variable", Georgia, serif;
-  font-variation-settings: "SOFT" 20, "WONK" 0;
+  font: 800 25px/1 "Fraunces Variable", Georgia, serif;
+  font-variation-settings: "SOFT" 15, "WONK" 0;
   letter-spacing: -0.03em;
+  paint-order: stroke fill;
+  stroke: rgba(250, 247, 240, 0.55);
+  stroke-width: 2.4px;
 }
 
 .pc-joker-index {
@@ -173,17 +176,47 @@ button.pcard:focus-visible {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
+/* Suit edge cues (helps at small sizes when pips are hard to parse) */
+.pcard[data-suit="H"],
+.pcard[data-suit="D"] {
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 2.5px rgba(196, 30, 50, 0.22),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48);
+}
+
+.pcard[data-suit="C"] {
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 2.5px rgba(26, 61, 46, 0.28),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48);
+}
+
+.pcard[data-suit="S"] {
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 2.5px rgba(18, 18, 22, 0.2),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48);
+}
+
 /* Trick highlights */
 .pcard[data-highlight="winner"] {
+  z-index: 2;
   box-shadow:
     0 0 0 2.5px #dfb86b,
     0 12px 24px -6px rgba(0, 0, 0, 0.55);
 }
 
 .pcard[data-highlight="latest"] {
+  z-index: 3;
   box-shadow:
-    0 0 0 2px #f3efe6,
+    0 0 0 2.5px #f3efe6,
+    0 0 0 5px rgba(243, 239, 230, 0.35),
     0 12px 24px -6px rgba(0, 0, 0, 0.55);
+  animation: pc-latest 1.05s ease-out both;
 }
 
 /* ---------------------------------------------------------------------------
@@ -277,5 +310,26 @@ button.pcard:focus-visible {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes pc-latest {
+  0% {
+    transform: scale(1.06);
+  }
+  55% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-anim-deal,
+  .pc-anim-play,
+  .pc-anim-flip,
+  .pcard[data-highlight="latest"] {
+    animation: none;
   }
 }

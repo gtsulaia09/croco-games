@@ -305,3 +305,29 @@
     translate: 0 calc(var(--fan-y, 0px) - 16px);
   }
 }
+
+/*
+ * Landscape phones — 4-player Bura: shrink side seats and the centre stack so the oval table
+ * stays inside the short stage (shares the joker side-panel idea from premium.css).
+ */
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
+  .pboard[data-game="bura5"][data-players="4"] .pj-grid {
+    --cw-trick: max(40px, calc(clamp(42px, min(4.2cqi + 28px, calc(var(--sh) * 0.11)), 88px) * var(--fit, 1)));
+    --cw-pile: max(32px, calc(clamp(34px, min(3cqi + 22px, calc(var(--sh) * 0.09)), 72px) * var(--fit, 1)));
+    gap: 4px;
+  }
+
+  .pboard[data-game="bura5"][data-players="4"] .pj-grid > [data-area="w"] .pseat,
+  .pboard[data-game="bura5"][data-players="4"] .pj-grid > [data-area="e"] .pseat {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .pboard[data-game="bura5"][data-players="4"] .pb5-center {
+    gap: 4px;
+  }
+
+  .pboard[data-game="bura5"][data-players="4"] .pb5-info .pmeter {
+    min-height: 0;
+  }
+}

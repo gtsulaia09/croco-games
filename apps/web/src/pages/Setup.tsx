@@ -84,15 +84,19 @@ export default function Setup() {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="max-w-lg w-full mx-auto mt-2 sm:mt-6 card overflow-hidden fade-in">
-      <div className="hero-surface px-6 py-5 border-b border-line flex items-center gap-3.5">
-        <BrandMark size={40} />
-        <div>
-          <h1 className="text-xl font-black text-white">{t("setup.title")}</h1>
-          <p className="text-xs text-muted mt-0.5">{t("app.tagline")}</p>
+    <form onSubmit={(e) => void submit(e)} className="auth-stage fade-in" style={{ width: "min(520px, 100%)" }}>
+      <div className="auth-stage-head" style={{ textAlign: "left", padding: "22px 24px" }}>
+        <div className="flex items-center gap-3.5">
+          <BrandMark size={40} />
+          <div className="min-w-0">
+            <p className="auth-brand" style={{ fontSize: "26px", margin: 0 }}>
+              Croco <span>Games</span>
+            </p>
+            <h1 className="text-base font-bold text-text-2 mt-1">{t("setup.title")}</h1>
+          </div>
         </div>
       </div>
-      <div className="p-4 sm:p-6 grid grid-cols-1 gap-5">
+      <div className="auth-stage-body grid grid-cols-1 gap-5">
         <div className="flex items-center gap-3.5 rounded-2xl bg-surface-3 border border-line p-3.5">
           <Avatar id={avatar} size={50} ring="primary" />
           <div className="min-w-0">

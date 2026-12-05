@@ -77,12 +77,34 @@ export function nextActive(state: DurakState, from: number): number {
   return -1;
 }
 
-/** Throw-in order: the attacker side first, then clockwise, skipping the defender and empty hands. */
+/**
+ * Seats adjacent to the defender (left and right). With two players this is only the attacker.
+ * With 5–6 players, distant seats are not neighbours and cannot throw in.
+ */
+export function defenderNeighbors(players: number, defender: number): number[] {
+  const left = (defender + players - 1) % players;
+  const right = (defender + 1) % players;
+  return left === right ? [left] : [left, right];
+}
+
+/**
+ * Throw-in order (Pagat-style priority):
+ *  1. The attacker side (`battle.lead`) throws in first.
+ *  2. Neighbours of the defender may throw in only after the lead has passed, or when the lead
+ *     has no cards left (public hand count — does not leak private ranks).
+ * Eligible seats are always lead ∪ neighbours(defender); never “any non-defender anytime”.
+ */
 export function throwerOrder(state: DurakState, battle: DurakBattle): number[] {
+  const eligible = new Set<number>([battle.lead, ...defenderNeighbors(state.players, battle.defender)]);
+  eligible.delete(battle.defender);
+  const leadDone = battle.passed.includes(battle.lead) || state.hands[battle.lead]!.length === 0;
   const out: number[] = [];
   for (let i = 0; i < state.players; i++) {
     const s = (battle.lead + i) % state.players;
-    if (s !== battle.defender && state.hands[s]!.length > 0) out.push(s);
+    if (!eligible.has(s) || state.hands[s]!.length === 0) continue;
+    // Neighbours wait until the lead has acted (passed) or is empty.
+    if (s !== battle.lead && !leadDone) continue;
+    out.push(s);
   }
   return out;
 }
@@ -172,7 +194,7 @@ export function actionError(v: DurakView, a: DurakAction): string | null {
       const ranks = tableRanks(b);
       if (a.cards.some((c) => !ranks.has(rankOf(c)))) return "rank_not_on_table";
       if (b.pairs.length + a.cards.length > b.limit) return "attack_limit";
-      // Every other player holding cards may throw in (out of turn too).
+      // Attacker side first; neighbours only once the lead has passed (see throwerOrder).
       if (!v.actors.includes(seat)) return "not_your_turn";
       return null;
     }

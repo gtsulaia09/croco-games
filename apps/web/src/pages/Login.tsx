@@ -65,15 +65,19 @@ export default function Login() {
   }
 
   return (
-    <div className="max-w-md w-full mx-auto mt-2 sm:mt-6 card overflow-hidden fade-in">
-      <div className="hero-surface px-6 pt-7 pb-6 border-b border-line text-center">
-        <div className="inline-flex justify-center mb-3.5">
-          <BrandMark size={46} />
+    <div className="auth-stage fade-in">
+      <div className="auth-stage-head">
+        <div className="inline-flex justify-center">
+          <BrandMark size={48} />
         </div>
-        <h1 className="text-xl font-black tracking-tight text-white">{t("auth.title")}</h1>
-        <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">{t("auth.subtitle")}</p>
+        <p className="auth-brand">
+          Croco <span>Games</span>
+        </p>
+        <p className="lobby-eyebrow mt-3 mb-0 justify-center mx-auto">{t("lobby.eyebrow")}</p>
+        <h1 className="sr-only">{t("auth.title")}</h1>
+        <p className="text-sm text-text-2 mt-3 leading-relaxed max-w-xs mx-auto">{t("auth.subtitle")}</p>
       </div>
-      <div className="p-6">
+      <div className="auth-stage-body">
         <div className="grid grid-cols-1 gap-2.5">
           <button className="btn-secondary h-11 w-full" disabled={busy} onClick={() => void run(() => signInWithProvider("google"))}>
             {t("auth.google")}
@@ -97,7 +101,9 @@ export default function Login() {
         </div>
         <form onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-3.5" noValidate>
           <div>
-            <label className="label" htmlFor="email">{t("auth.email")}</label>
+            <label className="label" htmlFor="email">
+              {t("auth.email")}
+            </label>
             <div className="relative">
               <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
               <input id="email" className="input pl-10" type="email" autoComplete="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -105,7 +111,9 @@ export default function Login() {
           </div>
           {mode !== "reset" && (
             <div>
-              <label className="label" htmlFor="password">{t("auth.password")}</label>
+              <label className="label" htmlFor="password">
+                {t("auth.password")}
+              </label>
               <div className="relative">
                 <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <input
@@ -122,8 +130,16 @@ export default function Login() {
               </div>
             </div>
           )}
-          {error && <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-2xl px-3.5 py-2.5">{error}</p>}
-          {message && <p role="status" className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-2xl px-3.5 py-2.5">{message}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-xl px-3.5 py-2.5">
+              {error}
+            </p>
+          )}
+          {message && (
+            <p role="status" className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl px-3.5 py-2.5">
+              {message}
+            </p>
+          )}
           <button className="btn-primary h-11.5 w-full" disabled={busy || !email}>
             {mode === "login" ? t("auth.login") : mode === "register" ? t("auth.register") : t("common.send")}
           </button>

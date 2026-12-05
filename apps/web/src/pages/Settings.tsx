@@ -104,12 +104,13 @@ export default function Settings() {
         </section>
       )}
 
-      {/* Player Profile Hero Banner */}
+      {/* Player profile — club masthead */}
       <section className="card overflow-hidden">
         <div className="hero-surface p-5 sm:p-6 border-b border-line flex flex-wrap items-center gap-4">
           <Avatar id={profile.avatar} size={64} ring={profile.badges.admin ? "gold" : "primary"} />
           <div className="min-w-0 flex-1">
-            <div className="text-xl font-black text-white flex flex-wrap items-center gap-2.5 min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-1.5">{t("lobby.eyebrow")}</p>
+            <div className="text-xl font-bold text-white flex flex-wrap items-center gap-2.5 min-w-0">
               <UserName user={profile} className="flex-wrap gap-y-1 max-w-full" />
               <button
                 type="button"
@@ -298,7 +299,13 @@ export default function Settings() {
       </Section>
 
       {/* Danger Zone */}
-      <Section title={t("settings.danger")} icon={<ShieldAlert size={15} className="text-danger" />}>
+      <section className="card admin-danger-zone p-4 sm:p-5">
+        <div className="flex items-center gap-2.5 mb-3">
+          <span className="size-8.5 rounded-[10px] bg-danger/15 border border-danger/35 text-danger flex items-center justify-center shrink-0">
+            <ShieldAlert size={15} />
+          </span>
+          <h2 className="font-bold text-sm sm:text-base text-white tracking-tight">{t("settings.danger")}</h2>
+        </div>
         <p className="text-sm text-text-2 mb-3">{t("settings.deleteBody")}</p>
         <div className="grid sm:grid-cols-2 gap-2.5">
           <input className="input" placeholder={t("settings.deleteConfirm")} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} aria-label={t("settings.deleteConfirm")} />
@@ -307,7 +314,7 @@ export default function Settings() {
         <button className="btn-danger mt-3" disabled={confirmText !== "DELETE"} onClick={() => void deleteAccount()}>
           {t("settings.delete")}
         </button>
-      </Section>
+      </section>
     </div>
   );
 }

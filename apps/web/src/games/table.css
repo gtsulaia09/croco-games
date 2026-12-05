@@ -363,6 +363,21 @@ button.hud-chip:hover {
     0 6px 16px rgba(0, 0, 0, 0.38);
 }
 
+.seat[data-acted="true"] {
+  border-color: #f3efe6;
+  box-shadow:
+    0 0 0 2px rgba(243, 239, 230, 0.45),
+    0 6px 16px rgba(0, 0, 0, 0.38);
+}
+
+.seat[data-acted="true"] .seat-avatar::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid #f3efe6;
+}
+
 .seat[data-dimmed="true"] {
   opacity: 0.55;
 }
@@ -2025,9 +2040,9 @@ button.chain-end {
 }
 
 /* Wide, short screens (laptops, landscape phones): the dock moves beside the table */
-@media (min-aspect-ratio: 3/2) and (min-width: 700px) {
+@media (min-aspect-ratio: 3/2) and (min-width: 640px), (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
   .board:has(> .poker-table) {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 30%);
     align-items: center;
   }
 
@@ -2069,7 +2084,7 @@ button.chain-end {
   }
 }
 
-@media (min-aspect-ratio: 3/2) and (min-width: 700px) and (max-height: 560px) {
+@media ((min-aspect-ratio: 3/2) and (min-width: 640px) and (max-height: 560px)), (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
   .poker-dock .pcard,
   .poker-dock .pc-slot {
     --cw: 52px;

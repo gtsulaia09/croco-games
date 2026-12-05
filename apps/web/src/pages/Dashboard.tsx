@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Trophy, Users } from "lucide-react";
 import type { FriendDto, GameLeaderDto, GameType, MatchHistoryDto, PresenceStatus, PublicUser } from "@croco/shared/client";
 import { get } from "../lib/api";
 import { useSession } from "../store/session";
@@ -73,8 +73,10 @@ export default function Dashboard() {
       {/* Bento Hero */}
       <section className="lobby-hero">
         <div className="lobby-hero-copy">
-          {ready && me?.profile ? (
-            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-4 p-1.5 pr-3 rounded-[22px] bg-surface-3/85 border border-line/80 max-w-full">
+          <p className="lobby-brand">{t("app.name")}</p>
+          <span className="lobby-eyebrow">{t("lobby.eyebrow")}</span>
+          {ready && me?.profile && (
+            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-3 p-1.5 pr-3 rounded-xl bg-surface-3/90 border border-line/80 max-w-full">
               <Avatar id={me.profile.avatar} size={32} ring={me.profile.badges.admin ? "gold" : "primary"} />
               <span className="text-xs sm:text-sm font-bold text-white min-w-0 break-words">{t("dashboard.hello", { name: me.profile.username })}</span>
               {me.profile.badges.admin && <AdminBadge />}
@@ -83,8 +85,6 @@ export default function Dashboard() {
                 <b className="tabular-nums">{online.length}</b> {t("common.online")}
               </span>
             </div>
-          ) : (
-            <span className="lobby-eyebrow">{t("lobby.eyebrow")}</span>
           )}
           <h1 className="lobby-hero-title">{t("lobby.heroTitle")}</h1>
           <p className="lobby-hero-text">{t("lobby.heroText")}</p>
@@ -114,11 +114,11 @@ export default function Dashboard() {
 
       <div className={`grid grid-cols-1 gap-6 ${ready ? "xl:grid-cols-[minmax(0,1fr)_304px] 2xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
         <div className="grid grid-cols-1 gap-4 content-start min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="size-8 rounded-xl bg-primary/12 border border-primary/25 text-primary inline-flex items-center justify-center">
-              <Sparkles size={15} />
-            </span>
-            <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">{t("lobby.choose")}</h2>
+          <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-1">{t("lobby.eyebrow")}</p>
+              <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">{t("lobby.choose")}</h2>
+            </div>
           </div>
           <LobbyGrid online={ready} leaders={leaders} />
         </div>

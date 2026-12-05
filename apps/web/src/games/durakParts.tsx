@@ -20,7 +20,7 @@ export function DurakStock({ count, trumpCard, trumpInStock, trump }: { count: n
           </span>
         ) : (
           <span className="dk-stock-suit" data-red={isRedSuit(trump) ? "true" : "false"} title={t("gx.durak.trumpRevealed")}>
-            <SuitIcon suit={trump} size={26} />
+            <SuitIcon suit={trump} size={32} />
           </span>
         )}
         {count > 1 && (

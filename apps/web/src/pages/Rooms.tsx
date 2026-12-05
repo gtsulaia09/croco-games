@@ -62,9 +62,8 @@ function RoomBrowser({ game }: { game: GameType }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 fade-in">
-      {/* Game Server Browser Banner */}
-      <section className="card hero-surface relative overflow-hidden p-4 sm:p-5">
-        <div className="absolute right-0 top-0 bottom-0 w-72 opacity-55 pointer-events-none hidden sm:block">
+      <section className="page-hero relative">
+        <div className="absolute right-0 top-0 bottom-0 w-72 opacity-45 pointer-events-none hidden sm:block">
           {game === "joker" ? (
             <JokerArt cw={50} className="w-full h-full" />
           ) : game === "japanese_joker" ? (
@@ -75,30 +74,26 @@ function RoomBrowser({ game }: { game: GameType }) {
             <GameArtwork game={game} className="w-full h-full" />
           )}
         </div>
-        <div className="relative z-10 flex flex-wrap items-center gap-3">
-          <Link to="/" className="btn-secondary btn-sm px-3">
-            <ArrowLeft size={14} /> {t("rooms.backToGames")}
-          </Link>
-          <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-56">
-            <span className="size-10 rounded-xl bg-surface-3/85 border border-line flex items-center justify-center shrink-0">
-              <GameBadgeIcon game={game} size={22} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-white tracking-tight truncate">{t("rooms.title", { game: t(`games.${game}.name`) })}</h1>
-              <p className="text-xs text-text-2/80 truncate">{t(`games.${game}.desc`)}</p>
-            </div>
-          </div>
-          <div className="ml-auto flex gap-2 flex-wrap">
-            <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("rooms.joinWithCode")} title={t("rooms.joinWithCode")}>
-              <KeyRound size={14} /> <span className="hidden sm:inline">{t("rooms.joinWithCode")}</span>
-            </button>
-            <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
-              <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
-            </button>
-            <button className="btn-primary btn-sm" onClick={() => setCreating(true)}>
-              <Plus size={14} /> {t("rooms.create")}
-            </button>
-          </div>
+        <Link to="/" className="btn-secondary btn-sm px-3 relative z-10">
+          <ArrowLeft size={14} /> {t("rooms.backToGames")}
+        </Link>
+        <div className="page-hero-icon relative z-10">
+          <GameBadgeIcon game={game} size={22} />
+        </div>
+        <div className="page-hero-copy relative z-10">
+          <h1 className="truncate">{t("rooms.title", { game: t(`games.${game}.name`) })}</h1>
+          <p className="truncate">{t(`games.${game}.desc`)}</p>
+        </div>
+        <div className="page-hero-actions relative z-10">
+          <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("rooms.joinWithCode")} title={t("rooms.joinWithCode")}>
+            <KeyRound size={14} /> <span className="hidden sm:inline">{t("rooms.joinWithCode")}</span>
+          </button>
+          <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
+            <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
+          </button>
+          <button className="btn-primary btn-sm" onClick={() => setCreating(true)}>
+            <Plus size={14} /> {t("rooms.create")}
+          </button>
         </div>
       </section>
 

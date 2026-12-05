@@ -7,7 +7,7 @@ Traditional Russian Durak. One game = one match; there are no teams.
 
 | Variant | Players | Hand | Throw-in | Transfer |
 | --- | --- | --- | --- | --- |
-| `classic` | 2–5 | 5 | no (opening combination only) | no |
+| `classic` | 2–5 | 6 | no (opening combination only) | no |
 | `throwIn` | 2–6 | 6 | yes | no |
 | `transfer` | 2–6 | 6 | no | yes |
 | `combined` (default) | 2–6 | 6 | yes | yes |
@@ -26,9 +26,8 @@ Traditional Russian Durak. One game = one match; there are no teams.
 
 ## First attacker
 
-- `throwIn` / `transfer` / `combined`: the holder of the lowest trump (it is shown in the
+- Every variant (including `classic`): the holder of the lowest trump (shown in the
   `first_attacker` event and on the table); if nobody holds a trump, the player to the dealer's left.
-- `classic`: always the player to the dealer's left.
 - Afterwards: a successful defence → the defender attacks next; a take → the next player still in the
   game clockwise after the defender. A defender who went out is replaced by the next player clockwise.
 
@@ -39,10 +38,11 @@ Traditional Russian Durak. One game = one match; there are no teams.
 2. **Defence.** Every attacking card is covered individually by a higher card of the same suit or by
    any trump (a trump only by a higher trump). Each covering card is bound to its attack card; a
    covered card cannot be covered again. Several cards may be covered in one action.
-3. **Throw-in** (`throwIn`, `combined`). Every player still holding cards except the defender may add
-   cards whose rank is already on the table (attack or cover cards), one or several at once, also out
-   of turn while the defender is thinking. After the defender declares Take, throw-ins continue until
-   everybody passes; those cards are taken too.
+3. **Throw-in** (`throwIn`, `combined`). The attacker side (`lead`) throws in first. Neighbours of
+   the defender (left and right) may throw in only after the lead has passed, or when the lead has no
+   cards left. With 5–6 players, seats that are not neighbours cannot throw in. Ranks must already be
+   on the table (attack or cover cards). After the defender declares Take, throw-ins continue until
+   every eligible thrower passes; those cards are taken too.
 4. **Transfer** (`transfer`, `combined`). Before covering anything, the defender may lay one or more
    cards of the attacking rank; the whole attack then moves to the next player still in the game
    clockwise, who becomes the defender (with two players: back to the attacker). Repeated transfers are
@@ -65,15 +65,15 @@ the transfer). The initial attack obeys the same limit.
 `actors()[0]` is the primary actor (timer and bots); other listed seats may act out of turn.
 
 - empty table → the attacker (must attack);
-- uncovered cards, no Take → the defender (cover / transfer / take); in throw-in variants every other
-  player holding cards is listed after the defender and may throw in;
-- everything covered, or Take declared → throw-in round: the attacker side first (the opener, or the
-  player who transferred last), then clockwise skipping the defender and empty hands; the first who has
-  not passed since the last change throws in or passes. Any new card (attack, cover, throw-in,
-  transfer) or a Take restarts the round. Pass is labelled "Beaten" for the attacker side, "Pass" for
-  the others and "Done" after a Take.
-- Who must act is decided from public information only (no seat is skipped because of the cards it
-  holds); a player with no cards is skipped.
+- uncovered cards, no Take → the defender (cover / transfer / take); in throw-in variants the lead
+  may throw in early; neighbours join the actor list only after the lead has passed (or is empty);
+- everything covered, or Take declared → throw-in round among eligible seats (lead ∪ neighbours of
+  the defender): the lead first, then clockwise; the first who has not passed since the last change
+  throws in or passes. Any new card (attack, cover, throw-in, transfer) or a Take restarts the round
+  (lead first again). Pass is labelled "Beaten" for the attacker side, "Pass" for the others and
+  "Done" after a Take.
+- Who must act is decided from public information only (hand counts / passes — not private ranks);
+  a player with no cards is skipped.
 
 ## Drawing
 
@@ -128,6 +128,8 @@ public. Events never contain a drawn card. Bots get exactly the seat's view.
   empty) shares a place, even if one emptied their hand earlier in that battle.
 - **Take only while something is uncovered:** once every card is covered the defender cannot take
   (error `nothing_to_take`); new throw-ins give the choice again.
-- **Out-of-turn passes are not accepted:** only the primary thrower passes; others may throw in at any
-  time during the battle.
+- **Out-of-turn passes are not accepted:** only the primary thrower passes; eligible others may throw
+  in only once the lead has passed (or is empty). Distant non-neighbours never throw in.
 - **First battle with six players:** the 5-card first-battle limit applies as usual.
+- **Classic hand size / first attacker:** 6 cards and lowest-trump opener (Pagat-style), not the
+  older 5-card / left-of-dealer house variant.

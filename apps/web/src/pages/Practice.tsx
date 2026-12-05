@@ -11,6 +11,7 @@ import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
+import { botThinkMs, settleAfterEvents } from "../games/ui/pace";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal } from "../components/MatchResultsModal";
 import { JokerSetup, jokerRulesFromParams, jokerRulesToParams, type JokerTableRules } from "../games/JokerSetup";
@@ -27,10 +28,6 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   phurti: 2,
   durak: 4,
 };
-
-/** Bots think for a moment, and wait longer after a trick so the table can show and collect it. */
-const BOT_DELAY_MS = 700;
-const TRICK_PAUSE_MS = 1700;
 
 /** Shorter matches for practice; the rules themselves are the defaults. */
 const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
@@ -101,11 +98,12 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
         const action = engine.bot({ view, legal: engine.legalActions(state, actor), seat: actor, difficulty: "medium", rng: rngRef.current! });
         const r = engine.apply(state, actor, action, { rng: rngRef.current!, now: Date.now() });
         if (r.ok) {
-          if (r.events.some((e) => e.type === "trick_won" || e.type === "battle_end")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
+          // Hold long enough for the card flight / trick sweep before the next bot fires.
+          pauseUntil.current = Date.now() + settleAfterEvents(r.events);
           setState(r.state);
         }
       },
-      Math.max(BOT_DELAY_MS, pauseUntil.current - Date.now()),
+      Math.max(botThinkMs(), pauseUntil.current - Date.now()),
     );
     return () => clearTimeout(id);
   }, [engine, state, humanOut]);
@@ -117,7 +115,7 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
       if (!parsed.success) return setError("invalid_action");
       const r = engine.apply(state, 0, parsed.data, { rng: rngRef.current!, now: Date.now() });
       if (r.ok) {
-        if (r.events.some((e) => e.type === "trick_won" || e.type === "battle_end")) pauseUntil.current = Date.now() + TRICK_PAUSE_MS;
+        pauseUntil.current = Date.now() + settleAfterEvents(r.events);
         setState(r.state);
         setError(null);
       } else setError(r.error);
@@ -134,18 +132,15 @@ export default function Practice() {
   if (!isGameType(gameType)) {
     return (
       <div className="grid gap-5 fade-in">
-        <section className="card hero-surface p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex items-center gap-3.5">
-            <span className="size-12 rounded-2xl bg-primary/14 border border-primary/30 text-primary flex items-center justify-center shrink-0">
-              <Dumbbell size={22} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">{t("practice.title")}</h1>
-              <p className="text-sm text-text-2/85 mt-0.5">{t("practice.choose")}</p>
-            </div>
+        <section className="page-hero">
+          <span className="page-hero-icon">
+            <Dumbbell size={22} />
+          </span>
+          <div className="page-hero-copy">
+            <h1>{t("practice.title")}</h1>
+            <p>{t("practice.choose")}</p>
           </div>
-
-          <p className="rounded-xl border border-warning/28 bg-warning/8 px-3.5 py-2 text-xs sm:text-sm text-text-2 flex items-center gap-2.5">
+          <p className="rounded-xl border border-warning/28 bg-warning/8 px-3.5 py-2 text-xs sm:text-sm text-text-2 flex items-center gap-2.5 w-full sm:w-auto basis-full sm:basis-auto">
             <Info size={14} className="text-warning shrink-0" />
             <span>{t("demo.practiceBanner")}</span>
           </p>

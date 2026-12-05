@@ -737,9 +737,9 @@ const enBase = {
     roundScore: "Round",
   },
   lobby: {
-    eyebrow: "Georgian card classics",
+    eyebrow: "Tbilisi club night",
     heroTitle: "Sit down at a real card table",
-    heroText: "Joker, Japanese Joker and Bura — against live players or bots, with large cards, a clear score sheet and smooth play on any screen.",
+    heroText: "Georgian classics on warm baize — live rooms or practice bots, large readable cards, clear scores, smooth play on any screen.",
     play: "Play",
     practiceShort: "Practice",
     practice: "Practice vs bots",
