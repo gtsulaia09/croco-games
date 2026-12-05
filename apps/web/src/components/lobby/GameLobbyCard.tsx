@@ -115,7 +115,7 @@ function ModeRow({ mode: m }: { mode: LobbyMode }) {
         <div className="lobby-mode-name">{m.label}</div>
         {m.note && <div className="lobby-mode-note">{m.note}</div>}
       </div>
-      <div className="flex gap-1.5 shrink-0">
+      <div className="lobby-mode-actions">
         {m.playTo && (
           <Link to={m.playTo} className="btn-primary btn-sm" aria-label={`${t("lobby.play")} · ${m.label}`}>
             <Play size={11} className="fill-current" /> {t("lobby.play")}

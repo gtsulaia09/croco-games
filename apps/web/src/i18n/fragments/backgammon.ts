@@ -12,7 +12,7 @@ export const backgammon: FragmentPair = {
     games: {
       backgammon: {
         name: "Nardi / Backgammon",
-        desc: "Three rule sets: Georgian Nardi, International Backgammon and Long Nardi. Hitting, the doubling cube, Mars and Koks.",
+        desc: "Georgian Nardi, Backgammon and Long Nardi.",
         tag: "Georgian · International · Long",
       },
     },
@@ -89,7 +89,7 @@ export const backgammon: FragmentPair = {
     games: {
       backgammon: {
         name: "ნარდი",
-        desc: "სამი წესი: ქართული ნარდი, საერთაშორისო ნარდი (ბექგემონი) და გრძელი ნარდი. ქვის მოკვლა, დავის კუბი, მარსი და კოქსი.",
+        desc: "ქართული ნარდი, ბექგემონი და გრძელი ნარდი.",
         tag: "ქართული · საერთაშორისო · გრძელი",
       },
     },

@@ -44,8 +44,8 @@ const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
   uno: { target: 200 },
 };
 
-/** Games whose practice table may start on another rule variant via `?<option>=` (Duraka `?variant=`, Erti `?mode=`). */
-const PRACTICE_VARIANT_OPTION: Partial<Record<GameType, string>> = { durak: "variant", uno: "mode" };
+/** Games whose practice table may start on another rule variant via `?<option>=` (Duraka and Nardi `?variant=`, Uno `?mode=`). */
+const PRACTICE_VARIANT_OPTION: Partial<Record<GameType, string>> = { durak: "variant", uno: "mode", backgammon: "variant" };
 
 /** Practice tables that may also be played two against two (`?players=4`). */
 const PRACTICE_TEAM_GAMES: readonly GameType[] = ["bura5", "phurti"];

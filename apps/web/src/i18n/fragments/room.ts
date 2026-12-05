@@ -10,14 +10,12 @@ export const room: FragmentPair = {
       eyebrow: "Georgian card and board classics",
       heroText:
         "Joker, Japanese Joker, Bura, Phurti, poker, dominoes and nardi — against live players or bots, with large cards, clear scores and smooth play on any screen.",
-      bura5Mode: "Five cards · 1 v 1 or 2 v 2",
+      bura5Mode: "Five cards",
       phurtiDuel: "One against one",
       phurtiTeams: "Two against two",
-      phurtiTeamsNote: "Partners sit opposite",
       pokerName: "Poker",
       pokerTag: "2–10 players",
-      pokerDesc: "Texas Hold'em and Omaha with blinds, side pots and a full showdown — virtual chips only.",
-      nardiModes: "Georgian Nardi · Backgammon · Long Nardi",
+      pokerDesc: "Texas Hold'em and Omaha with virtual chips.",
     },
     clock: {
       title: "Game clock",
@@ -43,14 +41,12 @@ export const room: FragmentPair = {
       eyebrow: "ქართული კარტისა და სამაგიდო თამაშების კლასიკა",
       heroText:
         "ჯოკერი, იაპონური ჯოკერი, ბურა, ფურთი, პოკერი, დომინო და ნარდი — ცოცხალ მოთამაშეებთან ან ბოტებთან, დიდი კარტებით, მკაფიო ქულებით და კომფორტული თამაშით ნებისმიერ ეკრანზე.",
-      bura5Mode: "ხუთკარტიანი · 1 × 1 ან 2 × 2",
+      bura5Mode: "ხუთკარტიანი",
       phurtiDuel: "ერთი ერთის წინააღმდეგ",
       phurtiTeams: "ორი ორის წინააღმდეგ",
-      phurtiTeamsNote: "პარტნიორები პირისპირ სხედან",
       pokerName: "პოკერი",
       pokerTag: "2–10 მოთამაშე",
-      pokerDesc: "ტეხასური ჰოლდემი და ომაჰა ბლაინდებით, გვერდითი ბანკებით და სრული გახსნით — მხოლოდ ვირტუალური ჩიპებით.",
-      nardiModes: "ქართული ნარდი · ბექგემონი · გრძელი ნარდი",
+      pokerDesc: "ტეხასური ჰოლდემი და ომაჰა ვირტუალური ჩიპებით.",
     },
     clock: {
       title: "თამაშის საათი",

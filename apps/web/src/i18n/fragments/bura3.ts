@@ -11,7 +11,7 @@ export const bura3: FragmentPair = {
   en: {
     games: {
       bura3: {
-        desc: "One-on-one Bura with 20 cards: call var with 31+ after taking a trick (before refill), show a bura, play the match to 1–11 points.",
+        desc: "Head-to-head Bura with three cards.",
         tag: "1 v 1 · var at 31",
       },
     },
@@ -130,7 +130,7 @@ export const bura3: FragmentPair = {
   ka: {
     games: {
       bura3: {
-        desc: "1x1 ბურა 20 კარტით: ვარი გამოაცხადე ტიკის აღებისთანავე (დასტიდან აღებამდე) 31+ ქულით, აჩვენე ბურა, ითამაშე მატჩი 1–11 ქულამდე.",
+        desc: "პირისპირ ბურა სამი კარტით.",
         tag: "1x1 · ვარ 31-ზე",
       },
     },

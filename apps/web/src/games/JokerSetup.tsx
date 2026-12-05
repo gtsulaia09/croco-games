@@ -109,7 +109,6 @@ export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRule
           value={rules.pairs ? "pairs" : "solo"}
           options={["solo", "pairs"] as const}
           label={(v) => t(`gx.joker.modes.${v}`)}
-          hint={(v) => t(`gx.joker.modeHints.${v}`)}
           onChange={(v) => onChange({ pairs: v === "pairs" })}
         />
         <Choice

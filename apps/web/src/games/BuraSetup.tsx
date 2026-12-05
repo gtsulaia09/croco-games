@@ -211,7 +211,6 @@ export function BuraSetup({
             value={rules.players === 4 ? "teams" : "duel"}
             options={["duel", "teams"] as const}
             label={(v) => t(`gx.bura5.modes.${v}`)}
-            hint={(v) => t(`gx.bura5.modeHints.${v}`)}
             onChange={(v) => onChange({ players: v === "teams" ? 4 : 2 })}
             span
           />
