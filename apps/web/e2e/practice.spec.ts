@@ -90,8 +90,11 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       // Defender: take (always legal). Attacker: lead the first card. Throw-in round: decline.
       if (await clickFirst(page.getByRole("button", { name: "Take", exact: true }))) return;
       if (await clickFirst(page.getByRole("button", { name: /^(Beaten|Pass|Done)$/ }))) return;
-      if (!(await clickFirst(hand(page).locator("button.pcard:not([disabled])")))) return;
-      await clickFirst(page.getByRole("button", { name: /^Attack/ }));
+      // Select a card only when none is selected (a second tap would unselect it), then wait for
+      // the Attack button to render before pressing it.
+      const selected = hand(page).locator('button.pcard[aria-pressed="true"]');
+      if ((await selected.count()) === 0 && !(await clickFirst(hand(page).locator("button.pcard:not([disabled])")))) return;
+      await page.getByRole("button", { name: /^Attack/ }).first().click({ timeout: 3000 }).catch(() => undefined);
       return;
     }
     case "phurti":
