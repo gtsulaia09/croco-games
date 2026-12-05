@@ -1,15 +1,15 @@
 import type { FragmentPair } from "../merge";
 
 /**
- * Text owned by: uno (ერთი). Keys are merged over the base dictionaries (en.ts / ka.ts).
- * The game and its last-card call are both "Erti" / "ერთი" ("one").
+ * Text owned by: uno (უნო). Keys are merged over the base dictionaries (en.ts / ka.ts).
+ * The game and its last-card call are both "Uno" / "უნო" ("one").
  */
 export const uno: FragmentPair = {
   en: {
     games: {
       uno: {
-        name: "Erti",
-        desc: "Match the colour, number or symbol of the top card, hit the next player with Skip, Reverse and Draw cards — and call “Erti!” when one card is left.",
+        name: "Uno",
+        desc: "Match the colour, number or symbol of the top card, hit the next player with Skip, Reverse and Draw cards — and call “uno!” when one card is left.",
         tag: "2–10 players · 108 cards",
       },
     },
@@ -53,8 +53,8 @@ export const uno: FragmentPair = {
         pts: "pts",
         team: "Team {team}",
         out: "Out",
-        call: "Erti!",
-        armed: "Erti! — on",
+        call: "uno!",
+        armed: "uno! — on",
         noCall: "No call",
         catch: "Catch {name}",
         draw: "Draw",
@@ -68,13 +68,13 @@ export const uno: FragmentPair = {
         chooseTarget: "Swap hands with…",
         hintPlay: "Match {colour}, the number or the symbol — or draw a card.",
         hintNoPlay: "Nothing matches: draw a card.",
-        hintTwoCards: "Two cards left: turn on Erti! before you play.",
+        hintTwoCards: "Two cards left: turn on uno! before you play.",
         hintDrawn: "You drew {card}: play it now or keep it.",
         hintRespond: "{name} played Wild Draw Four. Challenge if you think they held {colour} — or draw 4.",
         hintOpening: "A wild card opens the round: name the starting colour.",
         hintOpeningSwap: "Wild Swap Hands opens the round: name the colour, then the player to swap with.",
-        hintExposed: "You did not call Erti! — call it before anyone catches you.",
-        hintCatch: "{name} has one card and did not call Erti! — catch it: 2 cards.",
+        hintExposed: "You did not call uno! — call it before anyone catches you.",
+        hintCatch: "{name} has one card and did not call uno! — catch it: 2 cards.",
         youAreOut: "You are out of the game — watch the others finish.",
         roundWon: "{name} wins round {n} (+{pts})",
         challengeWon: "Challenge! {name} bluffed and draws 4",
@@ -85,7 +85,7 @@ export const uno: FragmentPair = {
         draws: "{name} draws {n}",
         skipped: "{name} is skipped",
         reversed: "Direction reversed",
-        calledBy: "{name}: Erti!",
+        calledBy: "{name}: uno!",
         colorChosen: "{name} chose {colour}",
         reshuffled: "The discards were shuffled into a new draw pile",
         player: "Player",
@@ -111,8 +111,8 @@ export const uno: FragmentPair = {
   ka: {
     games: {
       uno: {
-        name: "ერთი",
-        desc: "ჩამოდი ზედა კარტის ფერით, ციფრით ან ნიშნით, შემდეგ მოთამაშეს გამოტოვება, შემობრუნება და აღება დაახვედრე — ბოლო კარტზე კი თქვი „ერთი!“.",
+        name: "უნო",
+        desc: "ჩამოდი ზედა კარტის ფერით, ციფრით ან ნიშნით, შემდეგ მოთამაშეს გამოტოვება, შემობრუნება და აღება დაახვედრე — ბოლო კარტზე კი თქვი „უნო!“.",
         tag: "2–10 მოთამაშე · 108 კარტი",
       },
     },
@@ -136,8 +136,8 @@ export const uno: FragmentPair = {
           teams: "ზუსტად 4 მოთამაშე: პარტნიორები პირისპირ სხედან. რომელიმე პარტნიორი თუ გავა, რაუნდს გუნდი იგებს.",
           elimination: "თითოეული საკუთარ ხელში დარჩენილ ქულებს იწერს. ვინც ქულებს მიაღწევს, ვარდება; ბოლოს დარჩენილი იგებს.",
           none: "მხოლოდ კლასიკური დასტა: 108 კარტი.",
-          swap: "ემატება ერთი „ხელების გაცვლა“ (40 ქულა): დაასახელე ფერი და მთელი ხელი გაუცვალე ნებისმიერ მოთამაშეს.",
-          shuffle: "ემატება ერთი „ხელების არევა“ (40 ქულა): ყველა ხელი გროვდება, ირევა და ხელახლა რიგდება შენი მარცხნიდან.",
+          swap: "ემატება უნო „ხელების გაცვლა“ (40 ქულა): დაასახელე ფერი და მთელი ხელი გაუცვალე ნებისმიერ მოთამაშეს.",
+          shuffle: "ემატება უნო „ხელების არევა“ (40 ქულა): ყველა ხელი გროვდება, ირევა და ხელახლა რიგდება შენი მარცხნიდან.",
           draw3: "თავისუფალი ჯოკერები (40 ქულა): დაასახელე ფერი; შემდეგი იღებს 3 კარტს და სვლას კარგავს.",
           allDraw2: "თავისუფალი ჯოკერები (40 ქულა): დაასახელე ფერი; ყველა დანარჩენი იღებს 2 კარტს.",
           skip: "თავისუფალი ჯოკერები (40 ქულა): დაასახელე ფერი; შემდეგი სვლას კარგავს.",
@@ -151,13 +151,13 @@ export const uno: FragmentPair = {
         to: "{n}-მდე",
         scores: "ქულები",
         deck: "ასაღები",
-        drawTitle: "ასაღები დასტა: {n} კარტი — აიღე ერთი",
+        drawTitle: "ასაღები დასტა: {n} კარტი — აიღე უნო",
         discardTitle: "ზედა კარტი {card}, ფერი {colour}",
         pts: "ქ.",
         team: "გუნდი {team}",
         out: "გავიდა",
-        call: "ერთი!",
-        armed: "ერთი! — ჩართულია",
+        call: "უნო!",
+        armed: "უნო! — ჩართულია",
         noCall: "არ თქვა",
         catch: "დაიჭირე: {name}",
         draw: "აღება",
@@ -171,13 +171,13 @@ export const uno: FragmentPair = {
         chooseTarget: "ვის გაუცვალო ხელი…",
         hintPlay: "ჩამოდი ფერით ({colour}), ციფრით ან ნიშნით — ან აიღე კარტი.",
         hintNoPlay: "არაფერი ერგება: აიღე კარტი.",
-        hintTwoCards: "ორი კარტი დაგრჩა: ჩამოსვლამდე ჩართე „ერთი!“.",
+        hintTwoCards: "ორი კარტი დაგრჩა: ჩამოსვლამდე ჩართე „უნო!“.",
         hintDrawn: "აიღე {card}: ჩამოდი ახლავე ან დაიტოვე.",
         hintRespond: "მოთამაშემ {name} ჩამოვიდა „ჯოკერი, აიღე ოთხი“. თუ ფიქრობ, რომ ფერი {colour} ჰქონდა, გაასაჩივრე — ან აიღე 4.",
         hintOpening: "რაუნდი ჯოკერით იხსნება: დაასახელე საწყისი ფერი.",
         hintOpeningSwap: "რაუნდი „ხელების გაცვლით“ იხსნება: დაასახელე ფერი, შემდეგ — ვის უცვლი ხელს.",
-        hintExposed: "„ერთი!“ არ გითქვამს — თქვი, სანამ ვინმე დაგიჭერს.",
-        hintCatch: "მოთამაშეს {name} ერთი კარტი აქვს და „ერთი!“ არ უთქვამს — დაიჭირე: 2 კარტი.",
+        hintExposed: "„უნო!“ არ გითქვამს — თქვი, სანამ ვინმე დაგიჭერს.",
+        hintCatch: "მოთამაშეს {name} უნო კარტი აქვს და „უნო!“ არ უთქვამს — დაიჭირე: 2 კარტი.",
         youAreOut: "თამაშიდან გავედი — უყურე, როგორ ამთავრებენ დანარჩენები.",
         roundWon: "რაუნდი {n} მოიგო მოთამაშემ {name} (+{pts})",
         challengeWon: "გასაჩივრება! მოთამაშემ {name} იცრუა და იღებს 4-ს",
@@ -188,7 +188,7 @@ export const uno: FragmentPair = {
         draws: "მოთამაშე {name} იღებს {n}-ს",
         skipped: "მოთამაშე {name} გამოტოვებულია",
         reversed: "მიმართულება შეიცვალა",
-        calledBy: "მოთამაშე {name}: ერთი!",
+        calledBy: "მოთამაშე {name}: უნო!",
         colorChosen: "მოთამაშემ {name} აირჩია: {colour}",
         reshuffled: "ჩამოსული კარტები აირია და ახალ დასტად დაიდო",
         player: "მოთამაშე",
