@@ -6,6 +6,7 @@ import { sortHand } from "./cardOrder";
 import { BuraTrick, CapturedPile, Meter, OpponentHand, rememberSelection, Stock, type BuraPos } from "./buraParts";
 import { PlayingCard } from "./cards";
 import { useSeatName, type BoardProps } from "./common";
+import { BuraRulesButton } from "./BuraRules";
 import { GameHud, HudFact, TrumpFact } from "./ui/GameHud";
 import { GameNotification, type TableNotice } from "./ui/GameNotification";
 import { GameTable } from "./ui/GameTable";
@@ -290,6 +291,18 @@ export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: 
             {view.crawford && <HudFact value={t("gx.bura5.crawford")} tone="danger" title={t("gx.bura5.crawfordHint")} />}
             <TrumpFact suit={view.trump} pending={view.trump === null} />
           </>
+        }
+        actions={
+          <BuraRulesButton
+            kind="bura5"
+            rules={{
+              targetPoints: view.targetPoints,
+              gameType: view.gameType,
+              malutkaMode: view.malutkaMode,
+              malutkaAnySuit: view.malutkaAnySuit,
+              teams: view.teams,
+            }}
+          />
         }
       />
 

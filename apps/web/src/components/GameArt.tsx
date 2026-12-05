@@ -75,17 +75,19 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
 };
 
-/** Geometric Croco Playing-Card Tax Stamp — dorsal scute chevron + diamond pip on baize. */
+/** Playing-card stamp: a crocodile in profile on baize, snout to the right. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
       <rect x="1" y="1" width="34" height="34" rx="4" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
       <rect x="3.5" y="3.5" width="29" height="29" rx="2" fill="#132C21" stroke="#D6AB56" strokeOpacity="0.65" strokeWidth="0.9" />
-      <path d="M8 14.5L13.2 9.8L18 14.2L22.8 9.8L28 14.5L24.7 17.8L18 12.2L11.3 17.8L8 14.5Z" fill="#38B87C" />
-      <path d="M18 15L24.2 21.2L18 27.4L11.8 21.2L18 15Z" fill="#F3EEE3" />
-      <path d="M18 18.6L20.6 21.2L18 23.8L15.4 21.2L18 18.6Z" fill="#0E100F" />
-      <circle cx="13.2" cy="7.6" r="1.05" fill="#D6AB56" />
-      <circle cx="22.8" cy="7.6" r="1.05" fill="#D6AB56" />
+      <path fill="#38B87C" d="M5.6 22.8c1.6-3.4 5.2-5.2 9.6-4.8 1.6.15 3.1.7 4.2 1.5 1.2-2.2 3.6-3.6 6.2-3.3l7.2 1.5c.7.15 1.15.7 1.2 1.25l-.9.55.7 1.15-6.4.7c-2.4 2.3-6.6 3.3-11.2 2.9-4-.35-8.2-1.7-10.6-3.45z" />
+      <path fill="#38B87C" d="M8.1 18.7 9.5 15.6 11.1 18.6zM12.4 18.2 14.1 14.6 16 18.1zM16.8 17.6 18.7 13.6 20.7 17.5z" />
+      <path fill="#132C21" d="M24.8 18.55h6.3l-.7.7h-5.2z" />
+      <path fill="#F3EEE3" d="M26.3 19.15 27.15 21.05 25.5 19.35zM28.7 19.05 29.6 21.15 27.85 19.25z" />
+      <circle cx="23.15" cy="17.15" r="1.15" fill="#0E100F" />
+      <circle cx="23.45" cy="17" r="0.4" fill="#D6AB56" />
+      <circle cx="30.7" cy="17.55" r="0.38" fill="#0E100F" />
     </svg>
   );
 }

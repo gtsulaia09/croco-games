@@ -6,6 +6,7 @@ import { PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";
 import { BuraTrick, CapturedPile, Meter, OpponentHand, owedCards, rememberSelection, Stock } from "./buraParts";
 import { useSeatName, type BoardProps } from "./common";
+import { BuraRulesButton } from "./BuraRules";
 import { GameHud, HudFact, TrumpFact } from "./ui/GameHud";
 import { GameNotification, type TableNotice } from "./ui/GameNotification";
 import { GameTable } from "./ui/GameTable";
@@ -200,6 +201,17 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />
             {view.royalBura && <HudFact value={t("gx.bura3.royal")} tone="gold" optional />}
           </>
+        }
+        actions={
+          <BuraRulesButton
+            kind="bura3"
+            rules={{
+              targetPoints: view.targetPoints,
+              gameType: view.gameType,
+              malutkaMode: view.malutkaMode,
+              royalBura: view.royalBura,
+            }}
+          />
         }
       />
 

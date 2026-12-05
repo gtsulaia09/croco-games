@@ -14,7 +14,10 @@ import { GameStage } from "../games/ui/GameStage";
 import { botThinkMs, settleAfterEvents } from "../games/ui/pace";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal } from "../components/MatchResultsModal";
-import { JokerSetup, jokerRulesFromParams, jokerRulesToParams, type JokerTableRules } from "../games/JokerSetup";
+import { JokerSetup, jokerRulesFromParams, jokerRulesToParams } from "../games/JokerSetup";
+import { BuraSetup, buraRulesFromParams, buraRulesToConfig, buraRulesToParams, type BuraKind, type BuraTableRules } from "../games/BuraSetup";
+import { BuraRulesModal } from "../games/BuraRules";
+import { optionKey } from "../i18n";
 
 const PRACTICE_PLAYERS: Record<GameType, number> = {
   joker: 4,
@@ -29,10 +32,11 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   durak: 4,
 };
 
-/** Shorter matches for practice; the rules themselves are the defaults. */
+/**
+ * Shorter matches for practice. Bura is not here: its length is chosen on the setup screen,
+ * because a low target (and a stake of 2–6) can end the match on the first hand.
+ */
 const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
-  bura3: { targetPoints: 3 },
-  bura5: { targetPoints: 6, gameType: "partyDavi", malutkaMode: "outOfTurn" },
   japanese_joker: { targetPoints: 7 },
   backgammon: { matchLength: 1 },
   dominoes: { target: 75, hands: 1 },
@@ -48,7 +52,7 @@ function practicePlayers(gameType: GameType, requested: string | null): number {
   return requested === "4" && PRACTICE_TEAM_GAMES.includes(gameType) ? 4 : PRACTICE_PLAYERS[gameType];
 }
 
-function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTableRules | null, players: number, variant: string | null) {
+function useLocalGame(gameType: GameType, version: number, config: Record<string, unknown> | null, players: number) {
   const [engine, setEngine] = useState<GameEngine | null>(null);
   const [state, setState] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,35 +60,31 @@ function useLocalGame(gameType: GameType, version: number, jokerRules: JokerTabl
   /** After a trick is taken the table shows it for a moment; bots wait until it is collected. */
   const pauseUntil = useRef(0);
 
-  // A stable key, so the game restarts only when a rule really changes.
-  const rulesKey = jokerRules ? `${jokerRules.ruleset}|${jokerRules.setBonus}|${jokerRules.hist}|${jokerRules.nineTrump}|${jokerRules.pairs ? 1 : 0}` : "";
+  // A stable key, so the game restarts only when a rule really changes. Empty means "still on setup".
+  const configKey = config === null ? "" : JSON.stringify(config);
 
   useEffect(() => {
     let cancelled = false;
     setEngine(null);
     setState(null);
-    // Joker waits on the setup screen until the player has chosen the table rules.
-    if (gameType === "joker" && !rulesKey) return;
-    const [ruleset, setBonus, hist, nineTrump, pairsFlag] = rulesKey.split("|");
+    if (!configKey) return;
+    const wantedConfig = JSON.parse(configKey) as Record<string, unknown>;
     void (async () => {
       const [{ loadEngine }, { cryptoRng }] = await Promise.all([import("@croco/game-engine/registry"), import("@croco/game-engine/rng")]);
       const e = await loadEngine(gameType);
       if (cancelled) return;
       rngRef.current = cryptoRng();
-      // Shorter matches for practice; the rules themselves are the defaults.
-      const wanted = e.configSchema.safeParse(
-        gameType === "joker" ? { ruleset, setBonus, hist, nineTrump, pairs: pairsFlag === "1" } : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant ? { variant } : {}) },
-      );
+      const wanted = e.configSchema.safeParse(wantedConfig);
       // A hand-edited address (e.g. an unknown variant) falls back to the default rules.
-      const config = wanted.success ? wanted.data : e.configSchema.parse({});
+      const parsed = wanted.success ? wanted.data : e.configSchema.parse({});
       setEngine(e);
-      setState(e.create(config, players, { rng: rngRef.current, now: Date.now() }));
+      setState(e.create(parsed, players, { rng: rngRef.current, now: Date.now() }));
       setError(null);
     })();
     return () => {
       cancelled = true;
     };
-  }, [gameType, version, rulesKey, players, variant]);
+  }, [gameType, version, configKey, players]);
 
   const humanOut = Boolean(engine && state !== null && (engine.view(state, 0) as { players?: Array<{ busted?: boolean }> }).players?.[0]?.busted);
 
@@ -211,19 +211,31 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   const [version, setVersion] = useState(0);
   const [params, setParams] = useSearchParams();
   const isJoker = gameType === "joker";
+  const buraKind: BuraKind | null = gameType === "bura3" || gameType === "bura5" ? gameType : null;
   const [jokerRules, setJokerRules] = useState(() => jokerRulesFromParams(params));
+  const [buraRules, setBuraRules] = useState<BuraTableRules>(() => (buraKind ? buraRulesFromParams(buraKind, params) : buraRulesFromParams("bura3", params)));
+  const [rulesOpen, setRulesOpen] = useState(false);
   // Keep the chosen rules in the address, so a reload or a shared link opens the same table.
   useEffect(() => {
     if (isJoker) setParams(jokerRulesToParams(jokerRules), { replace: true });
-  }, [isJoker, jokerRules, setParams]);
-  /** Joker practice opens on the table-rules screen; "New game" returns to it. */
-  const [started, setStarted] = useState(!isJoker);
-  const players = practicePlayers(gameType, params.get("players"));
+    else if (buraKind) setParams(buraRulesToParams(buraKind, buraRules), { replace: true });
+  }, [isJoker, buraKind, jokerRules, buraRules, setParams]);
+  /** Joker and Bura open on the table-rules screen; "New game" returns to it. */
+  const needsSetup = isJoker || buraKind !== null;
+  const [started, setStarted] = useState(!needsSetup);
+  const players = buraKind ? buraRules.players : practicePlayers(gameType, params.get("players"));
   // Games with rule variants can be opened on one from the lobby (e.g. Duraka `?variant=classic`).
   const variant = PRACTICE_VARIANT_GAMES.includes(gameType) ? params.get("variant") : null;
-  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, isJoker && started ? jokerRules : null, players, variant);
-  const newGame = () => (isJoker ? setStarted(false) : setVersion((v) => v + 1));
-  const startJoker = () => {
+  const tableConfig: Record<string, unknown> | null = !started && needsSetup
+    ? null
+    : isJoker
+      ? { ruleset: jokerRules.ruleset, setBonus: jokerRules.setBonus, hist: jokerRules.hist, nineTrump: jokerRules.nineTrump, pairs: jokerRules.pairs }
+      : buraKind
+        ? buraRulesToConfig(buraKind, buraRules)
+        : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant ? { variant } : {}) };
+  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, tableConfig, players);
+  const newGame = () => (needsSetup ? setStarted(false) : setVersion((v) => v + 1));
+  const startTable = () => {
     setVersion((v) => v + 1);
     setStarted(true);
   };
@@ -262,11 +274,25 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
               </span>
             </button>
           )}
+          {buraKind && started && (
+            <button
+              type="button"
+              className="gbar-rules"
+              onClick={() => setRulesOpen(true)}
+              title={buraKind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules")}
+              aria-label={buraKind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules")}
+            >
+              <ScrollText size={14} className="shrink-0 text-gold" aria-hidden="true" />
+              <span className="gbar-rules-text">
+                {t("table.target", { n: buraRules.targetPoints })} · {t(optionKey(buraKind, "value", buraRules.gameType))}
+              </span>
+            </button>
+          )}
           <p className="gbar-note" title={t("demo.practiceBanner")}>
             <Info size={12} className="shrink-0 text-primary" aria-hidden="true" />
             <span>{t("demo.practiceBanner")}</span>
           </p>
-          {(!isJoker || started) && (
+          {(!needsSetup || started) && (
             <div className="gbar-actions">
               <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
                 <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
@@ -278,7 +304,9 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
         {error && <ErrorText error={error} />}
 
         {isJoker && !started ? (
-          <JokerSetup rules={jokerRules} onChange={(patch) => setJokerRules((r) => ({ ...r, ...patch }))} onStart={startJoker} />
+          <JokerSetup rules={jokerRules} onChange={(patch) => setJokerRules((r) => ({ ...r, ...patch }))} onStart={startTable} />
+        ) : buraKind && !started ? (
+          <BuraSetup kind={buraKind} rules={buraRules} onChange={(patch) => setBuraRules((r) => ({ ...r, ...patch }))} onStart={startTable} />
         ) : !engine || state === null ? (
           <Spinner />
         ) : (
@@ -327,6 +355,21 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             <GameStage>
               <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />
             </GameStage>
+            {buraKind && (
+              <BuraRulesModal
+                open={rulesOpen}
+                onClose={() => setRulesOpen(false)}
+                kind={buraKind}
+                rules={{
+                  targetPoints: buraRules.targetPoints,
+                  gameType: buraRules.gameType,
+                  malutkaMode: buraRules.malutkaMode,
+                  royalBura: buraRules.royalBura,
+                  malutkaAnySuit: buraRules.malutkaAnySuit,
+                  teams: buraRules.players === 4,
+                }}
+              />
+            )}
             <GameChatDock />
             <ChatWindow open={chatOpen} onClose={closeChat}>
               <ChatPanel

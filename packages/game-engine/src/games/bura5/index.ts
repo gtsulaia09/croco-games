@@ -200,6 +200,8 @@ export interface Bura5View {
   toAct: number | null;
   gameType: Bura5Config["gameType"];
   malutkaMode: Bura5Config["malutkaMode"];
+  /** Host option: a malutka may be laid over any lead, not only a single card. */
+  malutkaAnySuit: boolean;
   value: number;
   offer: Omit<PendingOffer, "resume"> | null;
   lastOfferTeam: number | null;
@@ -637,6 +639,7 @@ export const bura5Engine: GameEngine<Bura5State, Bura5Action, Bura5Config, Bura5
       toAct: currentActor(state),
       gameType: state.config.gameType ?? "normal",
       malutkaMode: state.config.malutkaMode ?? "outOfTurn",
+      malutkaAnySuit: state.config.malutkaAnySuit ?? false,
       value: state.value,
       offer: state.offer ? { by: state.offer.by, team: state.offer.team, from: state.offer.from, to: state.offer.to, responder: state.offer.responder } : null,
       lastOfferTeam: state.lastOfferTeam,

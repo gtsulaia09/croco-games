@@ -1463,62 +1463,50 @@ html[lang="ka"] .parlor-title {
 }
 
 /* ============================================================================
- * Joker Pre-Game Rule Sheet — Tournament Ledger Format
+ * Pre-game table rules — choices laid on the felt, not a numbered ledger.
  * ============================================================================ */
 .jsetup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 22px;
   min-width: 0;
   width: min(980px, 100%);
   margin: 4px auto 0;
-  padding: 20px 22px;
+  padding: 22px 22px 18px;
   border-radius: var(--radius-panel);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line-strong);
-  border-top: 2px solid var(--color-primary);
+  background-color: var(--color-felt);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 42%, transparent);
+  box-shadow: inset 0 1px 0 rgba(243, 238, 227, 0.07);
 }
 
 .jsetup-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: end;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--color-line);
+  gap: 8px 16px;
 }
 
 .jsetup-head-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: block;
   min-width: 0;
 }
 
 .jsetup-head h2 {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--color-paper);
 }
 
 .jsetup-head p {
-  margin-top: 2px;
-  font-size: 12.5px;
-  color: var(--color-muted);
-}
-
-.jsetup-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-control);
-  color: var(--color-primary);
-  background-color: var(--color-surface-3);
-  border: 1px solid var(--color-line-strong);
+  margin-top: 8px;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-2);
 }
 
 .jsetup-grid {
@@ -1548,13 +1536,13 @@ html[lang="ka"] .parlor-title {
 }
 
 .jsetup-group legend {
-  margin-bottom: 6px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-primary);
+  margin-bottom: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-paper);
 }
 
 .jsetup-options {
@@ -1571,25 +1559,31 @@ html[lang="ka"] .parlor-title {
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
 }
 
+.jsetup-options[data-compact="true"] {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
 .jsetup-option {
   position: relative;
   display: grid;
-  align-content: start;
+  align-content: center;
   gap: 3px;
   min-width: 0;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
   border-radius: var(--radius-control);
   cursor: pointer;
-  background-color: var(--color-surface-3);
-  border: 1px solid var(--color-line);
+  background-color: transparent;
+  border: 1px solid rgba(243, 238, 227, 0.22);
   transition:
     border-color 0.14s ease,
-    background-color 0.14s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .jsetup-option:hover {
-  border-color: var(--color-line-strong);
-  background-color: var(--color-bg-elevated);
+  border-color: rgba(243, 238, 227, 0.5);
+  background-color: rgba(243, 238, 227, 0.06);
 }
 
 .jsetup-option input {
@@ -1604,58 +1598,55 @@ html[lang="ka"] .parlor-title {
 }
 
 .jsetup-option b {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--color-text);
-  padding-right: 16px;
-  line-height: 1.25;
-}
-
-.jsetup-option span {
-  font-size: 11.5px;
-  line-height: 1.42;
-  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--color-paper);
+  line-height: 1.3;
 }
 
 .jsetup-option[data-checked="true"] {
-  background-color: var(--color-surface-2);
-  border-color: var(--color-primary);
+  background-color: var(--color-paper);
+  border-color: var(--color-paper);
 }
 
-.jsetup-option[data-checked="true"]::after {
-  content: "";
-  position: absolute;
-  top: 11px;
-  right: 11px;
-  width: 7px;
-  height: 7px;
-  background-color: var(--color-primary);
+.jsetup-option[data-checked="true"]:hover {
+  background-color: var(--color-paper);
+  border-color: var(--color-paper);
 }
 
 .jsetup-option[data-checked="true"] b {
-  color: var(--color-paper);
+  color: var(--color-paper-ink);
+}
+
+.jsetup-options[data-compact="true"] .jsetup-option {
+  place-items: center;
+  min-height: 56px;
+  padding: 6px 4px;
+}
+
+.jsetup-options[data-compact="true"] .jsetup-option b {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.jsetup-hint {
+  margin: 8px 2px 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-2);
 }
 
 .jsetup-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-line);
-}
-
-.jsetup-note {
-  flex: 1 1 280px;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-2);
-  background-color: var(--color-surface-3);
-  border: 1px solid var(--color-line);
-  border-left: 2px solid var(--color-primary);
+  padding-top: 4px;
 }
 
 @media (max-width: 560px) {
