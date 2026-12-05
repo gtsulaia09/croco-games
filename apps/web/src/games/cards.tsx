@@ -1,11 +1,12 @@
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useId, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { cardLabel } from "../components/ui";
 import "./cards.css";
 
 /**
- * Playing cards drawn as one small SVG per card (no images, no web fonts): large double-ended
- * corner indices that stay readable when the hand overlaps, real pip layouts for 2–10,
- * illustrated court figures (king, queen, jack), jester jokers and an emerald card back.
+ * Playing cards drawn as one small SVG per card (no images): the classic Anglo-American deck —
+ * white stock, red and black suits, compact double-ended corner indices, real pip layouts for
+ * 2–10, framed double-headed court figures in the traditional yellow / red / blue / black palette,
+ * engraved-style jokers and a red lattice back with a diamond medallion.
  * Sizes are CSS variables, so one card scales everywhere without changing its 5:7 ratio.
  */
 
@@ -24,35 +25,30 @@ export const SUIT_PATH: Record<string, string> = {
   C: "M12 3.1A4.3 4.3 0 0 1 15.9 9.2A4.3 4.3 0 1 1 13.1 16C13.3 18.2 14 20 15.2 21.6H8.8C10 20 10.7 18.2 10.9 16A4.3 4.3 0 1 1 8.1 9.2A4.3 4.3 0 0 1 12 3.1Z",
 };
 
-/** Suit ink: hearts/diamonds split warm reds; clubs use deep baize green so black suits differ. */
-const SUIT_INK: Record<string, string> = {
-  H: "#c41e32",
-  D: "#c2410c",
-  S: "#121216",
-  C: "#1a3d2e",
-};
-const RED = SUIT_INK.H!;
-const BLACK = SUIT_INK.S!;
-const GOLD = "#dfb86b";
-const GOLD_DARK = "#8c6b2d";
-const NAVY = "#1d222c";
-const CRIMSON = "#a62230";
-const SKIN = "#f3d4b8";
+/** Classic two-colour deck: hearts and diamonds red, spades and clubs black. */
+const RED = "#c8202c";
+const BLACK = "#16161a";
+/** Traditional court palette. */
+const YELLOW = "#f2c12e";
+const BLUE = "#23479c";
+const SKIN = "#fde6cf";
+const WHITE = "#ffffff";
+const LINE = 0.6;
 const RANK_TEXT: Record<string, string> = { T: "10" };
-
-function suitInk(suit: string): string {
-  return SUIT_INK[suit] ?? BLACK;
-}
 
 function isRedSuit(suit: string): boolean {
   return suit === "H" || suit === "D";
 }
 
-const L = 34;
+function suitInk(suit: string): string {
+  return isRedSuit(suit) ? RED : BLACK;
+}
+
+const L = 30;
 const C = 50;
-const R = 66;
-const TOP = 30;
-const BOT = 110;
+const R = 70;
+const TOP = 25;
+const BOT = 115;
 const MID = 70;
 const Q1 = TOP + (BOT - TOP) / 3;
 const Q2 = TOP + ((BOT - TOP) * 2) / 3;
@@ -69,166 +65,201 @@ const PIPS: Record<string, Array<[number, number, boolean?]>> = {
   T: [[L, TOP], [R, TOP], [C, (TOP + Q1) / 2], [L, Q1], [R, Q1], [L, Q2, true], [R, Q2, true], [C, (Q2 + BOT) / 2, true], [L, BOT, true], [R, BOT, true]],
 };
 
-function Pip({ suit, x, y, size, flip, fill }: { suit: string; x: number; y: number; size: number; flip?: boolean; fill?: string }) {
+function Pip({ suit, x, y, size, flip, fill, stroke }: { suit: string; x: number; y: number; size: number; flip?: boolean; fill?: string; stroke?: string }) {
   const s = size / 24;
   const t = `translate(${x - size / 2} ${y - size / 2}) scale(${s})`;
-  return <path d={SUIT_PATH[suit]} transform={flip ? `rotate(180 ${x} ${y}) ${t}` : t} fill={fill} />;
+  return <path d={SUIT_PATH[suit]} transform={flip ? `rotate(180 ${x} ${y}) ${t}` : t} fill={fill} stroke={stroke} strokeWidth={stroke ? LINE / s : undefined} />;
 }
 
-/** Corner index: rank over suit, sized to stay legible in an overlapping fan. */
+/** Corner index: rank over a small suit, tucked into the corner like a printed deck. */
 function CornerIndex({ rank, suit }: { rank: string; suit: string }) {
   const text = RANK_TEXT[rank] ?? rank;
   const ink = suitInk(suit);
   return (
     <g fill={ink}>
-      <text x={12.5} y={26} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 22, lengthAdjust: "spacingAndGlyphs" } : {})}>
+      <text x={10.5} y={20} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 17, lengthAdjust: "spacingAndGlyphs" } : {})}>
         {text}
       </text>
-      <Pip suit={suit} x={12.5} y={39} size={15.5} fill={ink} />
+      <Pip suit={suit} x={10.5} y={29} size={11} fill={ink} />
     </g>
   );
 }
 
-/** Head-dress and attribute of a court figure (upper half; mirrored for the lower half). */
-function CourtDetails({ rank, robe }: { rank: string; robe: string }) {
+/** Robe colours per suit: [left panel, right panel]. */
+const ROBES: Record<string, [string, string]> = {
+  H: [RED, BLUE],
+  D: [BLUE, RED],
+  S: [BLUE, BLACK],
+  C: [RED, BLACK],
+};
+
+/** Head-dress, hair and attribute of a court figure (upper half; mirrored for the lower half). */
+function CourtDetails({ rank, accent }: { rank: string; accent: string }) {
+  const ol = { stroke: BLACK, strokeWidth: LINE, strokeLinejoin: "round" as const };
   if (rank === "K") {
     return (
       <g>
-        {/* Beard and moustache */}
-        <path d="M43.2 39.5Q43.6 49.8 50 51.2Q56.4 49.8 56.8 39.5Q55 45.2 50 45.6Q45 45.2 43.2 39.5Z" fill="#9b8466" />
-        <path d="M46 43.4Q50 41.4 54 43.4Q50 42.8 46 43.4Z" fill="#7d6a52" />
+        {/* Sword raised behind the shoulder */}
+        <path d="M29 18L31.6 18L31.6 49L29 49Z" fill={WHITE} {...ol} />
+        <path d="M30.3 18V49" stroke={BLACK} strokeWidth={0.35} />
+        <rect x={25.6} y={48.4} width={9.4} height={2.4} rx={0.5} fill={YELLOW} {...ol} />
+        <rect x={29.2} y={50.8} width={2.2} height={4.5} fill={BLACK} />
+        {/* Hair and beard */}
+        <path d="M41.6 33Q41 43.5 44.5 48.5L46 42Q45 37 44.6 33Z" fill={YELLOW} {...ol} />
+        <path d="M58.4 33Q59 43.5 55.5 48.5L54 42Q55 37 55.4 33Z" fill={YELLOW} {...ol} />
+        <path d="M44 41Q44.8 50.5 50 51.8Q55.2 50.5 56 41Q53.6 45.4 50 45.6Q46.4 45.4 44 41Z" fill={YELLOW} {...ol} />
+        <path d="M46.2 43.2Q50 41.2 53.8 43.2Q50 42.6 46.2 43.2Z" fill={BLACK} />
         {/* Crown */}
-        <path d="M41.6 31.8L40.4 22.4L45 26.6L50 19.6L55 26.6L59.6 22.4L58.4 31.8Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-        <rect x={41.4} y={29.6} width={17.2} height={2.8} rx={0.6} fill={GOLD_DARK} />
-        <circle cx={40.4} cy={22.4} r={1.4} fill={robe} />
-        <circle cx={50} cy={19.6} r={1.5} fill={robe} />
-        <circle cx={59.6} cy={22.4} r={1.4} fill={robe} />
-        {/* Sword */}
-        <path d="M33 23V50" stroke="#c3ccd6" strokeWidth={1.8} strokeLinecap="round" />
-        <path d="M33 23V50" stroke="#8d98a5" strokeWidth={0.5} />
-        <rect x={29.6} y={46.6} width={6.8} height={1.8} rx={0.6} fill={GOLD} />
-        <path d="M33 48.4V53.6" stroke="#5c3a1d" strokeWidth={1.8} strokeLinecap="round" />
+        <path d="M42 31L40.6 21.6L45.2 25.6L50 18.8L54.8 25.6L59.4 21.6L58 31Z" fill={YELLOW} {...ol} />
+        <rect x={41.8} y={28.6} width={16.4} height={3.2} fill={accent} {...ol} />
+        <circle cx={46} cy={30.2} r={0.8} fill={WHITE} />
+        <circle cx={50} cy={30.2} r={0.8} fill={WHITE} />
+        <circle cx={54} cy={30.2} r={0.8} fill={WHITE} />
+        <circle cx={50} cy={24.4} r={1.3} fill={RED} {...ol} />
       </g>
     );
   }
   if (rank === "Q") {
     return (
       <g>
-        {/* Hair */}
-        <path d="M42.4 39Q41.4 28.2 50 28.2Q58.6 28.2 57.6 39Q58.6 47.2 55.6 50.4L55 41Q54.2 32.4 50 32.4Q45.8 32.4 45 41L44.4 50.4Q41.4 47.2 42.4 39Z" fill="#6e3f22" />
-        {/* Tiara */}
-        <path d="M43.4 30.6Q50 23.6 56.6 30.6L55.2 32Q50 27.4 44.8 32Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.4} />
-        <circle cx={50} cy={26.4} r={1.7} fill={robe} stroke={GOLD} strokeWidth={0.6} />
-        {/* Rose */}
-        <path d="M33.5 53V37" stroke="#2f7d4f" strokeWidth={1.1} />
-        <path d="M33.5 46Q29.5 44 30 41.4Q33 42.6 33.5 46Z" fill="#2f7d4f" />
-        <circle cx={33.5} cy={35} r={3.2} fill={robe} />
-        <circle cx={33.5} cy={35} r={1.5} fill={GOLD} />
+        {/* Flowing hair */}
+        <path d="M42.6 38Q41.4 27.6 50 27.6Q58.6 27.6 57.4 38Q58.8 46.6 56.2 50.6L55 41Q54.4 32.6 50 32.6Q45.6 32.6 45 41L43.8 50.6Q41.2 46.6 42.6 38Z" fill={YELLOW} {...ol} />
+        {/* Crown */}
+        <path d="M43.2 29.8L42.4 22.6L46.2 25.8L50 21L53.8 25.8L57.6 22.6L56.8 29.8Z" fill={YELLOW} {...ol} />
+        <rect x={43} y={28} width={14} height={2.6} fill={accent} {...ol} />
+        <circle cx={50} cy={21} r={1.1} fill={RED} {...ol} />
+        {/* Flower */}
+        <path d="M31.5 55V36" stroke={BLACK} strokeWidth={0.9} />
+        <path d="M31.5 46Q27.4 44.4 27.8 41.2Q31 42.6 31.5 46Z" fill={YELLOW} {...ol} />
+        <path d="M31.5 49Q35.6 47.4 35.2 44.2Q32 45.6 31.5 49Z" fill={YELLOW} {...ol} />
+        <circle cx={31.5} cy={33.6} r={3.4} fill={RED} {...ol} />
+        <circle cx={31.5} cy={33.6} r={1.4} fill={YELLOW} {...ol} />
       </g>
     );
   }
   return (
     <g>
-      {/* Hair */}
-      <path d="M43 37.4Q42.4 29.6 50 29.6Q57.6 29.6 57 37.4Q55 33.2 50 33.2Q45 33.2 43 37.4Z" fill="#8a5a2b" />
-      {/* Cap with feather */}
-      <path d="M41 31.6Q41.8 23.2 50 23.2Q58.2 23.2 59 31.6Q50 28.8 41 31.6Z" fill={robe} />
-      <path d="M41 31.6Q50 28.8 59 31.6" stroke={GOLD} strokeWidth={1.1} fill="none" />
-      <path d="M57 25.4Q66 14.6 71.4 19.6Q64.4 20.8 59.6 28.2Z" fill={GOLD} />
-      {/* Halberd */}
-      <path d="M33 21V53" stroke="#7a4e25" strokeWidth={1.4} strokeLinecap="round" />
-      <path d="M33 23.4L28 25.6V31L33 28.8Z" fill="#c3ccd6" stroke="#8d98a5" strokeWidth={0.4} />
-      <path d="M33 19.4L34.4 23H31.6Z" fill="#c3ccd6" />
+      {/* Curled hair */}
+      <path d="M42.4 36.5Q41.4 45 44.4 47.6L45.6 40.8Q44.6 38 44.6 34Z" fill={YELLOW} {...ol} />
+      <path d="M57.6 36.5Q58.6 45 55.6 47.6L54.4 40.8Q55.4 38 55.4 34Z" fill={YELLOW} {...ol} />
+      {/* Cap with band and feather */}
+      <path d="M41.4 32Q42 22.6 50 22.6Q58 22.6 58.6 32Z" fill={accent} {...ol} />
+      <path d="M41 30.4H59V33H41Z" fill={YELLOW} {...ol} />
+      <path d="M56.8 24.8Q65 13.6 70.6 18.6Q63.8 20.6 59 27.4Z" fill={RED} {...ol} />
+      {/* Leaf staff */}
+      <path d="M31 22V55" stroke={BLACK} strokeWidth={1.1} strokeLinecap="round" />
+      <path d="M31 20Q25.6 24.8 31 31.6Q36.4 24.8 31 20Z" fill={YELLOW} {...ol} />
+      <path d="M31 21.4V30" stroke={BLACK} strokeWidth={0.4} />
     </g>
   );
 }
 
-function CourtHalf({ rank, suit, robe, trim }: { rank: string; suit: string; robe: string; trim: string }) {
+function CourtHalf({ rank, suit }: { rank: string; suit: string }) {
+  const [left, right] = ROBES[suit] ?? ROBES.S!;
+  const ol = { stroke: BLACK, strokeWidth: LINE, strokeLinejoin: "round" as const };
   return (
     <g>
-      {/* Robe with gold neckline and a centre band carrying the suit */}
-      <path d="M22.6 70V61Q23 53.4 33.2 51.4L44 49.4L50 57L56 49.4L66.8 51.4Q77 53.4 77.4 61V70Z" fill={robe} />
-      <path d="M23.6 62Q24.6 55.2 33.4 53.2" stroke="rgba(255,255,255,0.18)" strokeWidth={1} fill="none" />
-      <rect x={45.6} y={57} width={8.8} height={13} fill={trim} />
-      <path d="M45.6 57V70M54.4 57V70" stroke={GOLD} strokeWidth={0.8} />
-      <path d="M44 49.4L50 57L56 49.4" stroke={GOLD} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
-      <circle cx={50} cy={64} r={3.6} fill="#fffaf0" />
-      <Pip suit={suit} x={50} y={64} size={5.4} fill={suitInk(suit)} />
-      <circle cx={30} cy={60} r={0.9} fill={GOLD} />
-      <circle cx={70} cy={60} r={0.9} fill={GOLD} />
-      <circle cx={36} cy={64} r={0.9} fill={GOLD} />
-      <circle cx={64} cy={64} r={0.9} fill={GOLD} />
+      {/* Robe: two coloured panels, a yellow collar and a patterned centre band */}
+      <path d="M18.6 70V60Q19.6 52.6 30 50.6L44 48L50 56L50 70Z" fill={left} {...ol} />
+      <path d="M81.4 70V60Q80.4 52.6 70 50.6L56 48L50 56L50 70Z" fill={right} {...ol} />
+      <path d="M22 70V61Q23 55.4 30.4 53.8" stroke={YELLOW} strokeWidth={1.4} fill="none" />
+      <path d="M78 70V61Q77 55.4 69.6 53.8" stroke={YELLOW} strokeWidth={1.4} fill="none" />
+      <path d="M26 64.5H31M26 67.5H31M69 64.5H74M69 67.5H74" stroke={WHITE} strokeWidth={1} />
+      <rect x={45.2} y={56} width={9.6} height={14} fill={YELLOW} {...ol} />
+      <path d="M45.2 60.6H54.8M45.2 65.2H54.8" stroke={BLACK} strokeWidth={LINE} />
+      <path d="M50 56.6L52.4 58.3L50 60L47.6 58.3Z" fill={RED} />
+      <path d="M47.4 61.4H52.6V64.4H47.4Z" fill={BLUE} />
+      <path d="M50 65.8L52.4 67.6L50 69.4L47.6 67.6Z" fill={RED} />
+      {/* Collar */}
+      <path d="M38.6 49L44 48L50 56L56 48L61.4 49L57.4 53.6L50 60.2L42.6 53.6Z" fill={rank === "K" ? WHITE : YELLOW} {...ol} />
+      {rank === "K" && (
+        <g fill={BLACK}>
+          <circle cx={43.2} cy={51.6} r={0.55} />
+          <circle cx={46.6} cy={55} r={0.55} />
+          <circle cx={56.8} cy={51.6} r={0.55} />
+          <circle cx={53.4} cy={55} r={0.55} />
+        </g>
+      )}
       {/* Neck and face */}
-      <rect x={46.6} y={44.4} width={6.8} height={6} fill={SKIN} />
-      <ellipse cx={50} cy={38.6} rx={7} ry={8} fill={SKIN} stroke="rgba(60,30,10,0.25)" strokeWidth={0.4} />
-      <circle cx={47.3} cy={37.6} r={0.8} fill="#2b2b2b" />
-      <circle cx={52.7} cy={37.6} r={0.8} fill="#2b2b2b" />
-      <path d="M48.4 42.4Q50 43.5 51.6 42.4" stroke="#a2463c" strokeWidth={0.7} fill="none" strokeLinecap="round" />
-      <CourtDetails rank={rank} robe={trim} />
-      {/* Suit mark in the frame corner */}
-      <Pip suit={suit} x={71.5} y={24} size={8.5} />
+      <rect x={46.8} y={43.6} width={6.4} height={6.4} fill={SKIN} {...ol} />
+      <ellipse cx={50} cy={37.6} rx={7.2} ry={8.2} fill={SKIN} {...ol} />
+      <path d="M46.2 35.4Q47.4 34.6 48.6 35.4M51.4 35.4Q52.6 34.6 53.8 35.4" stroke={BLACK} strokeWidth={0.5} fill="none" />
+      <circle cx={47.4} cy={36.9} r={0.65} fill={BLACK} />
+      <circle cx={52.6} cy={36.9} r={0.65} fill={BLACK} />
+      <path d="M50 37.4L49.2 40.6H50.6" stroke={BLACK} strokeWidth={0.45} fill="none" strokeLinejoin="round" />
+      <path d="M48.4 42.3Q50 43.3 51.6 42.3" stroke={RED} strokeWidth={0.8} fill="none" strokeLinecap="round" />
+      <CourtDetails rank={rank} accent={left} />
+      {/* Large suit mark inside the frame corner */}
+      <Pip suit={suit} x={25.2} y={23.4} size={10.5} fill={suitInk(suit)} />
     </g>
   );
 }
 
 function CourtFace({ rank, suit }: { rank: string; suit: string }) {
-  const red = isRedSuit(suit);
-  const color = suitInk(suit);
-  const robe = red ? CRIMSON : suit === "C" ? "#1a3328" : NAVY;
-  const trim = red ? NAVY : CRIMSON;
+  const clip = useId();
   return (
     <g>
-      <rect x={19.5} y={15.5} width={61} height={109} rx={3} fill={red ? "#fdf3ee" : suit === "C" ? "#eef5f1" : "#f0f3f8"} stroke={color} strokeWidth={1.15} />
-      <CourtHalf rank={rank} suit={suit} robe={robe} trim={trim} />
-      <g transform="rotate(180 50 70)">
-        <CourtHalf rank={rank} suit={suit} robe={robe} trim={trim} />
+      <defs>
+        <clipPath id={clip}>
+          <rect x={18.6} y={15.6} width={62.8} height={108.8} />
+        </clipPath>
+      </defs>
+      <rect x={18.6} y={15.6} width={62.8} height={108.8} fill={WHITE} />
+      <g clipPath={`url(#${clip})`}>
+        <CourtHalf rank={rank} suit={suit} />
+        <g transform="rotate(180 50 70)">
+          <CourtHalf rank={rank} suit={suit} />
+        </g>
       </g>
-      <rect x={21.6} y={17.6} width={56.8} height={104.8} rx={2} fill="none" stroke={GOLD} strokeWidth={0.8} />
-      <path d="M21.6 70H78.4" stroke={GOLD} strokeWidth={0.9} />
+      <path d="M18.6 70H81.4" stroke={BLACK} strokeWidth={0.8} />
+      <rect x={18.6} y={15.6} width={62.8} height={108.8} fill="none" stroke={BLACK} strokeWidth={1.1} />
     </g>
   );
 }
 
+/** Engraved-style joker: single ink colour (red for the big joker, black for the small one). */
 function JokerFace({ red }: { red: boolean }) {
-  const main = red ? RED : "#1b2333";
-  const alt = red ? NAVY : CRIMSON;
+  const ink = red ? RED : BLACK;
+  const ol = { stroke: ink, strokeWidth: 0.8, strokeLinejoin: "round" as const };
   const index = (
-    <g fill={main}>
+    <g fill={ink}>
       {["J", "O", "K", "E", "R"].map((l, i) => (
-        <text key={l} x={11} y={18.5 + i * 10.2} textAnchor="middle" className="pc-joker-index">
+        <text key={l} x={10} y={15 + i * 8.6} textAnchor="middle" className="pc-joker-index">
           {l}
         </text>
       ))}
-      <path d="M11 72.5l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill={GOLD} />
+      <path d="M10 56.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5Z" />
     </g>
   );
   return (
     <g>
       {index}
       <g transform="rotate(180 50 70)">{index}</g>
-      {/* Jester's hat: three tails with bells */}
-      <path d="M31 63Q33 42 21 31Q37.5 33.5 44 51Q47 31 50 21.5Q53 31 56 51Q62.5 33.5 79 31Q67 42 69 63Z" fill={main} />
-      <path d="M31 63Q33 42 21 31Q37.5 33.5 44 51Z" fill={alt} />
-      <path d="M69 63Q67 42 79 31Q62.5 33.5 56 51Z" fill={alt} />
-      <path d="M44 51Q47 31 50 21.5Q53 31 56 51" stroke={GOLD} strokeWidth={0.9} fill="none" />
-      <circle cx={21} cy={31} r={3.4} fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-      <circle cx={50} cy={21.5} r={3.4} fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-      <circle cx={79} cy={31} r={3.4} fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-      <rect x={29} y={60.5} width={42} height={6.4} rx={2.4} fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-      <circle cx={37} cy={63.7} r={1.3} fill={main} />
-      <circle cx={50} cy={63.7} r={1.3} fill={main} />
-      <circle cx={63} cy={63.7} r={1.3} fill={main} />
+      <text x={50} y={25} textAnchor="middle" className="pc-joker-title" fill={ink}>
+        JOKER
+      </text>
+      {/* Jester's hat: three tails with bells, alternate panels hatched */}
+      <path d="M31 69Q33 50 21 40Q37.5 42 44 57Q47 39 50 30.5Q53 39 56 57Q62.5 42 79 40Q67 50 69 69Z" fill={WHITE} {...ol} />
+      <path d="M31 69Q33 50 21 40Q37.5 42 44 57L44 69Z" fill={ink} />
+      <path d="M69 69Q67 50 79 40Q62.5 42 56 57L56 69Z" fill={ink} />
+      <path d="M46 50L54 50M45.4 55L54.6 55M47 45L53 45M48 40L52 40" stroke={ink} strokeWidth={0.6} />
+      <circle cx={21} cy={40} r={3} fill={WHITE} {...ol} />
+      <circle cx={50} cy={30.5} r={3} fill={WHITE} {...ol} />
+      <circle cx={79} cy={40} r={3} fill={WHITE} {...ol} />
+      <rect x={29} y={66.5} width={42} height={6} rx={1.5} fill={WHITE} {...ol} />
+      <path d="M33 66.5V72.5M38 66.5V72.5M43 66.5V72.5M48 66.5V72.5M53 66.5V72.5M58 66.5V72.5M63 66.5V72.5M68 66.5V72.5" stroke={ink} strokeWidth={0.5} />
       {/* Face */}
-      <ellipse cx={50} cy={79} rx={12.5} ry={13} fill={SKIN} stroke="rgba(60,30,10,0.25)" strokeWidth={0.5} />
-      <path d="M43.5 76.5Q45.5 74.5 47.5 76.5M52.5 76.5Q54.5 74.5 56.5 76.5" stroke="#2b2b2b" strokeWidth={1} fill="none" strokeLinecap="round" />
-      <circle cx={42.6} cy={82} r={2.2} fill={RED} opacity={0.35} />
-      <circle cx={57.4} cy={82} r={2.2} fill={RED} opacity={0.35} />
-      <path d="M44.5 84Q50 89.5 55.5 84" stroke="#a2463c" strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      <ellipse cx={50} cy={84} rx={11.5} ry={12} fill={WHITE} {...ol} />
+      <path d="M44 81.5Q46 79.5 48 81.5M52 81.5Q54 79.5 56 81.5" stroke={ink} strokeWidth={0.9} fill="none" strokeLinecap="round" />
+      <path d="M50 83L48.8 87.2H50.8" stroke={ink} strokeWidth={0.6} fill="none" />
+      <path d="M44.5 89Q50 94 55.5 89" stroke={ink} strokeWidth={1} fill="none" strokeLinecap="round" />
+      <path d="M41 86.5l2 .6M41.4 88.4l2 .2M59 86.5l-2 .6M58.6 88.4l-2 .2" stroke={ink} strokeWidth={0.5} />
       {/* Ruff collar and tunic */}
-      <path d="M29 93L34 100L39 93L44 100L50 93L56 100L61 93L66 100L71 93V103H29Z" fill="#fffaf0" stroke={main} strokeWidth={0.7} strokeLinejoin="round" />
-      <path d="M31 103H69L72.5 123H27.5Z" fill={main} />
-      <path d="M50 103L57 113L50 123L43 113Z" fill={GOLD} />
-      <path d="M31 103L37 113L31 123ZM69 103L63 113L69 123Z" fill={alt} />
+      <path d="M30 97L35 103L40 97L45 103L50 97L55 103L60 97L65 103L70 97V106H30Z" fill={WHITE} {...ol} />
+      <path d="M32 106H68L71 124H29Z" fill={WHITE} {...ol} />
+      <path d="M50 106L56 115L50 124L44 115Z" fill={ink} />
+      <path d="M32 106L37.5 115L32 124ZM68 106L62.5 115L68 124Z" fill={ink} />
+      <path d="M38 110L42 120M62 110L58 120" stroke={ink} strokeWidth={0.5} />
     </g>
   );
 }
@@ -245,16 +276,14 @@ function CardFace({ card }: { card: string }) {
   const suit = card[1]!;
   const color = suitInk(suit);
   const court = rank === "J" || rank === "Q" || rank === "K";
-  const wash = isRedSuit(suit) ? "rgba(196, 30, 50, 0.055)" : suit === "C" ? "rgba(26, 61, 46, 0.07)" : "rgba(18, 18, 22, 0.04)";
   return (
     <svg viewBox="0 0 100 140" className="pc-face" aria-hidden="true" fill={color} data-suit={suit}>
-      <rect x={2} y={2} width={96} height={136} rx={6} fill={wash} />
       {court ? (
         <CourtFace rank={rank} suit={suit} />
       ) : rank === "A" ? (
-        <Pip suit={suit} x={50} y={70} size={suit === "S" ? 56 : 46} fill={color} />
+        <Pip suit={suit} x={50} y={70} size={suit === "S" ? 44 : 34} fill={color} />
       ) : (
-        (PIPS[rank] ?? []).map(([x, y, flip], i) => <Pip key={i} suit={suit} x={x} y={y} size={22} flip={flip} fill={color} />)
+        (PIPS[rank] ?? []).map(([x, y, flip], i) => <Pip key={i} suit={suit} x={x} y={y} size={21} flip={flip} fill={color} />)
       )}
       <CornerIndex rank={rank} suit={suit} />
       <g transform="rotate(180 50 70)">
@@ -264,15 +293,36 @@ function CardFace({ card }: { card: string }) {
   );
 }
 
-/** Emblem in the middle of the card back. */
-function BackEmblem() {
+/** Card back: white margin, red diamond lattice and a sunburst medallion in a diamond. */
+function ClassicBack() {
+  const id = useId();
+  const ink = RED;
+  const rays = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
   return (
     <svg viewBox="0 0 100 140" className="pc-face" aria-hidden="true">
-      <rect x="13" y="13" width="74" height="114" rx="3" fill="none" stroke="#dfb86b" strokeOpacity={0.28} strokeWidth={0.8} />
+      <defs>
+        <pattern id={`${id}-lattice`} width="6" height="6" patternUnits="userSpaceOnUse">
+          <rect width="6" height="6" fill={ink} />
+          <path d="M0 3L3 0L6 3L3 6Z" fill="none" stroke={WHITE} strokeWidth="0.7" />
+          <circle cx="3" cy="3" r="0.75" fill={WHITE} />
+          <circle cx="0" cy="0" r="0.5" fill={WHITE} />
+          <circle cx="6" cy="0" r="0.5" fill={WHITE} />
+          <circle cx="0" cy="6" r="0.5" fill={WHITE} />
+          <circle cx="6" cy="6" r="0.5" fill={WHITE} />
+        </pattern>
+      </defs>
+      <rect x="5" y="5" width="90" height="130" rx="2.5" fill="none" stroke={ink} strokeWidth="1" />
+      <rect x="7.5" y="7.5" width="85" height="125" rx="1.5" fill={`url(#${id}-lattice)`} />
+      <rect x="10" y="10" width="80" height="120" fill="none" stroke={WHITE} strokeWidth="0.8" />
       <g transform="translate(50 70)">
-        <path d="M0-22L16 0L0 22L-16 0Z" fill="none" stroke="#dfb86b" strokeWidth={1.2} strokeOpacity={0.85} />
-        <path d="M0-15L10.8 0L0 15L-10.8 0Z" fill="#1c1c22" stroke="#dfb86b" strokeWidth={0.85} />
-        <path d="M0-8.2C0-8.2-5.4-2.8-5.4 0.7C-5.4 2.6-3.9 3.8-2.3 3.8C-1.4 3.8-0.6 3.4 0 2.6C0.6 3.4 1.4 3.8 2.3 3.8C3.9 3.8 5.4 2.6 5.4 0.7C5.4-2.8 0-8.2 0-8.2ZM-1.8 7.6H1.8L0.6 3.6H-0.6Z" fill="#f5f2eb" />
+        <path d="M0-32L24 0L0 32L-24 0Z" fill={ink} stroke={WHITE} strokeWidth="1.6" />
+        <path d="M0-27L20 0L0 27L-20 0Z" fill="none" stroke={WHITE} strokeWidth="0.6" />
+        {rays.map((a) => (
+          <path key={a} d={`M${(Math.cos(a) * 4).toFixed(2)} ${(Math.sin(a) * 4).toFixed(2)}L${(Math.cos(a) * 14).toFixed(2)} ${(Math.sin(a) * 14).toFixed(2)}`} stroke={WHITE} strokeWidth="0.9" strokeLinecap="round" />
+        ))}
+        <circle r="4" fill={WHITE} />
+        <path d="M0-2.4L1.8 0L0 2.4L-1.8 0Z" fill={ink} />
+        <path d="M0-23L2 -19L0 -15L-2 -19ZM0 23L2 19L0 15L-2 19ZM-16.5 0L-13 -2L-10 0L-13 2ZM16.5 0L13 -2L10 0L13 2Z" fill={WHITE} />
       </g>
     </svg>
   );
@@ -302,14 +352,16 @@ export interface PlayingCardProps {
   face?: ReactNode;
   /** Accessible name to use with a custom face (default: the French card name). */
   label?: string;
+  /** Custom back for decks with their own back design (e.g. Erti). */
+  backFace?: ReactNode;
 }
 
-export function PlayingCard({ card, onClick, selected, playable = true, size = "md", back, title, animate, className = "", style, highlight, asButton, face, label }: PlayingCardProps) {
+export function PlayingCard({ card, onClick, selected, playable = true, size = "md", back, title, animate, className = "", style, highlight, asButton, face, label, backFace }: PlayingCardProps) {
   const anim = animate ? `pc-anim-${animate}` : "";
   if (back || !card) {
     return (
       <span className={`pcard pc-back ${anim} ${className}`} data-size={size} style={style} role="img" aria-label="hidden card">
-        <BackEmblem />
+        {backFace ?? <ClassicBack />}
       </span>
     );
   }

@@ -82,21 +82,23 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
 };
 
 /** Erti plate colours (same as the card faces in games/unoCards.tsx). */
-const UNO_PLATES = ["#c2463d", "#d29e3a", "#2e9466", "#2f6aa8"] as const;
+const UNO_PLATES = ["#e3262e", "#f5c518", "#3aa548", "#1f6fd1"] as const;
 
-/** Playing-card stamp: a crocodile in profile on baize, snout to the right. */
+/** Brand mark: a fanned pair of cards (a red heart behind, a green ace of spades in front). */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="1" y="1" width="34" height="34" rx="4" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
-      <rect x="3.5" y="3.5" width="29" height="29" rx="2" fill="#132C21" stroke="#D6AB56" strokeOpacity="0.65" strokeWidth="0.9" />
-      <path fill="#38B87C" d="M5.6 22.8c1.6-3.4 5.2-5.2 9.6-4.8 1.6.15 3.1.7 4.2 1.5 1.2-2.2 3.6-3.6 6.2-3.3l7.2 1.5c.7.15 1.15.7 1.2 1.25l-.9.55.7 1.15-6.4.7c-2.4 2.3-6.6 3.3-11.2 2.9-4-.35-8.2-1.7-10.6-3.45z" />
-      <path fill="#38B87C" d="M8.1 18.7 9.5 15.6 11.1 18.6zM12.4 18.2 14.1 14.6 16 18.1zM16.8 17.6 18.7 13.6 20.7 17.5z" />
-      <path fill="#132C21" d="M24.8 18.55h6.3l-.7.7h-5.2z" />
-      <path fill="#F3EEE3" d="M26.3 19.15 27.15 21.05 25.5 19.35zM28.7 19.05 29.6 21.15 27.85 19.25z" />
-      <circle cx="23.15" cy="17.15" r="1.15" fill="#0E100F" />
-      <circle cx="23.45" cy="17" r="0.4" fill="#D6AB56" />
-      <circle cx="30.7" cy="17.55" r="0.38" fill="#0E100F" />
+      <rect x="1" y="1" width="34" height="34" rx="8" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
+      <rect x="3.5" y="3.5" width="29" height="29" rx="6" fill="#132C21" />
+      <g transform="rotate(-15 15 29)">
+        <rect x="7.5" y="8" width="15" height="21" rx="2.2" fill="#F3EEE3" stroke="#0E100F" strokeWidth="0.9" />
+        <path fill="#C8202C" transform="translate(10.6 14) scale(0.36)" d="M12 21.5C12 21.5 3.2 15.3 3.2 9.1C3.2 5.9 5.7 3.5 8.7 3.5C10.5 3.5 11.4 4.5 12 5.7C12.6 4.5 13.5 3.5 15.3 3.5C18.3 3.5 20.8 5.9 20.8 9.1C20.8 15.3 12 21.5 12 21.5Z" />
+      </g>
+      <g transform="rotate(11 21 29)">
+        <rect x="13.5" y="7" width="15" height="21" rx="2.2" fill="#FFFFFF" stroke="#0E100F" strokeWidth="0.9" />
+        <path fill="#1F8A57" transform="translate(15.6 12) scale(0.45)" d="M12 2C12 2 3.8 10 3.8 14.4C3.8 17.1 5.9 19 8.5 19C10 19 11.1 18.3 11.9 17.2C11.7 18.8 10.9 20.3 9.4 21.6H14.6C13.1 20.3 12.3 18.8 12.1 17.2C12.9 18.3 14 19 15.5 19C18.1 19 20.2 17.1 20.2 14.4C20.2 10 12 2 12 2Z" />
+        <text x="16.6" y="12.4" textAnchor="middle" fontSize="4.2" fontWeight="700" fontFamily="Arial, sans-serif" fill="#16161A">A</text>
+      </g>
     </svg>
   );
 }
@@ -241,10 +243,10 @@ export function GameArtwork({ game, className = "w-full h-24" }: { game: GameTyp
           <circle cx="172" cy="48" r="46" fill="rgba(109,164,212,0.15)" />
           {UNO_PLATES.map((plate, i) => (
             <g key={plate} transform={`translate(${116 + i * 22} ${18 + Math.abs(i - 1.5) * 4}) rotate(${(i - 1.5) * 9})`}>
-              <rect width="36" height="52" rx="5" fill="#faf7f0" stroke="#d8dee9" />
-              <rect x="3" y="3" width="30" height="46" rx="3" fill={plate} />
-              <path d="M18 11L29 26L18 41L7 26Z" fill="#faf7f0" />
-              <text x="18" y="30.5" textAnchor="middle" fontSize="12" fontWeight="800" fill={plate}>{["7", "+2", "1", "9"][i]}</text>
+              <rect width="36" height="52" rx="4" fill="#ffffff" stroke="#d8dee9" />
+              <rect x="2.5" y="2.5" width="31" height="47" rx="3" fill={plate} />
+              <path d="M18 9.5L29 26L18 42.5L7 26Z" fill="#ffffff" strokeLinejoin="round" stroke="#ffffff" strokeWidth="3" transform="rotate(28 18 26)" />
+              <text x="18" y="30.5" textAnchor="middle" fontSize="13" fontWeight="900" fontStyle="italic" fill={plate} stroke="#121214" strokeWidth="1.2" paintOrder="stroke">{["7", "+2", "1", "9"][i]}</text>
             </g>
           ))}
         </svg>

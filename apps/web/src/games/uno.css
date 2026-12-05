@@ -4,20 +4,6 @@
  * Built on the premium table system (.pboard / .ptable / .pseat / .phand / .pactions).
  * ============================================================================ */
 
-/* Card faces */
-.er-index {
-  font: 800 27px/1 "Fraunces Variable", Georgia, serif;
-  font-variation-settings: "SOFT" 15, "WONK" 0;
-  letter-spacing: -0.03em;
-}
-
-.er-glyph {
-  font: 800 40px/1 "Fraunces Variable", Georgia, serif;
-  font-variation-settings: "SOFT" 15, "WONK" 0;
-  letter-spacing: -0.03em;
-  paint-order: stroke fill;
-}
-
 .er-swatch {
   display: inline-block;
   flex: none;
@@ -159,19 +145,19 @@
 }
 
 .er-discard[data-color="R"] {
-  --er-hue: #c2463d;
+  --er-hue: #e3262e;
 }
 
 .er-discard[data-color="Y"] {
-  --er-hue: #d29e3a;
+  --er-hue: #f5c518;
 }
 
 .er-discard[data-color="G"] {
-  --er-hue: #2e9466;
+  --er-hue: #3aa548;
 }
 
 .er-discard[data-color="B"] {
-  --er-hue: #2f6aa8;
+  --er-hue: #1f6fd1;
 }
 
 /* The direction of play: a dashed orbit with two arrowheads, turning slowly */
@@ -245,19 +231,19 @@
 }
 
 .er-color-tag[data-color="R"] {
-  --er-hue: #c2463d;
+  --er-hue: #e3262e;
 }
 
 .er-color-tag[data-color="Y"] {
-  --er-hue: #d29e3a;
+  --er-hue: #f5c518;
 }
 
 .er-color-tag[data-color="G"] {
-  --er-hue: #2e9466;
+  --er-hue: #3aa548;
 }
 
 .er-color-tag[data-color="B"] {
-  --er-hue: #2f6aa8;
+  --er-hue: #1f6fd1;
 }
 
 .er-over {
@@ -382,7 +368,7 @@
   width: 22px;
   height: 30.8px;
   border-radius: 3px;
-  background: #faf7f0;
+  background: #ffffff;
   box-shadow: 0 0 0 1px rgba(12, 12, 14, 0.4);
   overflow: hidden;
 }

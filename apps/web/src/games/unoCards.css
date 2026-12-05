@@ -1,0 +1,21 @@
+/* Erti card faces (loaded with the faces, so they render the same on and off the board) */
+.er-index {
+  font: 900 italic 22px/1 "Plus Jakarta Sans Variable", "Arial Black", system-ui, sans-serif;
+  letter-spacing: -0.04em;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.er-glyph {
+  font: 900 italic 50px/1 "Plus Jakarta Sans Variable", "Arial Black", system-ui, sans-serif;
+  letter-spacing: -0.05em;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.er-back-name {
+  font: 900 italic 24px/1 "Plus Jakarta Sans Variable", "Arial Black", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
