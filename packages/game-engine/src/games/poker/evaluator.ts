@@ -99,10 +99,6 @@ export function evaluate5(cards: readonly Card[]): HandValue {
   return { value, category, cards: [...cards] };
 }
 
-/** Positive if `a` beats `b`, negative if `b` wins, 0 for a tie (split). */
-export function compareHands(a: HandValue, b: HandValue): number {
-  return a.value - b.value;
-}
 
 function* combinations<T>(items: readonly T[], k: number, start = 0, acc: T[] = []): Generator<T[]> {
   if (acc.length === k) {

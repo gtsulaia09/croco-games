@@ -26,10 +26,7 @@ export const idSchema = (prefix: string) =>
 
 export const userIdSchema = idSchema("u");
 export const roomIdSchema = idSchema("r");
-export const requestIdSchema = idSchema("fr");
-export const invitationIdSchema = idSchema("inv");
 export const notificationIdSchema = idSchema("n");
-export const reportIdSchema = idSchema("rp");
 export const sessionIdSchema = idSchema("s");
 export const inviteCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, "invalid_code");
 

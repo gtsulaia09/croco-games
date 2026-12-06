@@ -39,9 +39,6 @@ export const DECK_36: readonly Card[] = makeDeck(RANKS_36);
 /** 36-card pack with the two black sixes replaced by jokers (Joker, Japanese Joker). */
 export const DECK_36_JOKERS: readonly Card[] = [...DECK_36.filter((c) => c !== "6S" && c !== "6C"), ...JOKERS];
 
-export function isValidCard(card: unknown, deck: readonly Card[]): card is Card {
-  return typeof card === "string" && deck.includes(card);
-}
 
 export function removeCards(hand: Card[], cards: readonly Card[]): Card[] {
   const out = hand.slice();
@@ -53,15 +50,6 @@ export function removeCards(hand: Card[], cards: readonly Card[]): Card[] {
   return out;
 }
 
-export function hasAll(hand: readonly Card[], cards: readonly Card[]): boolean {
-  const pool = hand.slice();
-  for (const c of cards) {
-    const i = pool.indexOf(c);
-    if (i < 0) return false;
-    pool.splice(i, 1);
-  }
-  return true;
-}
 
 export function unique<T>(items: readonly T[]): boolean {
   return new Set(items).size === items.length;

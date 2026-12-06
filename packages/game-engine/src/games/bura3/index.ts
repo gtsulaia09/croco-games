@@ -70,7 +70,6 @@ export const PARTY_DAVI_LEVELS = [
   { value: 6, name: "shashi" },
 ] as const;
 export const MAX_VALUE = 6;
-export const MATCH_TARGETS = [1, 3, 5, 7, 9, 11] as const;
 /** Clock (rules §7): 30 s per turn, 15 s in fast mode, plus one 60 s bank per player per match. */
 export const TURN_MS = 30_000;
 export const FAST_TURN_MS = 15_000;

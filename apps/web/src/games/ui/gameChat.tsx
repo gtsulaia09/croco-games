@@ -23,32 +23,6 @@ export function UnreadBadge({ n }: { n: number }) {
   return <span className="pchat-badge">{n > 99 ? "99+" : n}</span>;
 }
 
-/**
- * A chat button for a top bar (kept for pages that want one; rooms and practice use the floating
- * `GameChatDock` instead). The label hides on narrow bars; the unread count stays as a badge.
- */
-export function GameChatButton({ className = "" }: { className?: string }) {
-  const t = useT();
-  const chat = useGameChatLauncher();
-  if (!chat) return null;
-  const label = chat.unread > 0 ? `${t("chat.open")} (${chat.unread})` : t("chat.open");
-  return (
-    <button
-      type="button"
-      className={`gchat-btn ${className}`}
-      data-unread={chat.unread > 0 ? "true" : "false"}
-      data-open={chat.open ? "true" : "false"}
-      onClick={chat.toggle}
-      aria-expanded={chat.open}
-      aria-label={label}
-      title={t("chat.title")}
-    >
-      <MessageSquare size={16} aria-hidden="true" />
-      <span className="gchat-btn-label">{t("chat.title")}</span>
-      <UnreadBadge n={chat.unread} />
-    </button>
-  );
-}
 
 /**
  * The floating chat button, fixed at the bottom-right corner of a table page (above the

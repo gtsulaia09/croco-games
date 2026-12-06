@@ -23,7 +23,6 @@ import {
 import {
   botChatDelay,
   clientRoomMessageSchema,
-  GAME_CATALOG,
   LIMITS,
   WS_CLOSE,
   WS_PROTOCOL,
@@ -1542,5 +1541,3 @@ export class RoomDO extends DurableObject<Env> {
 function emptySeat(seat: number): SeatData {
   return { seat, kind: "empty", connected: false, botControlled: false, disconnectedAt: null, forfeited: false, ready: false };
 }
-
-export const ROOM_SEAT_LIMITS = Object.fromEntries(Object.values(GAME_CATALOG).map((g) => [g.type, { min: g.minPlayers, max: g.maxPlayers }]));

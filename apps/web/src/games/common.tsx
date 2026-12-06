@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Bot, WifiOff } from "lucide-react";
 import type { GameType, SeatInfo } from "@croco/shared/client";
 import { useT } from "../i18n";
-import { AdminBadge, Avatar, Countdown, SuitIcon, suitSymbol } from "../components/ui";
+import { AdminBadge, Avatar, Countdown } from "../components/ui";
 import { ACTED_FLASH_MS, paced } from "./ui/pace";
 
 export interface BoardProps<V = unknown> {
@@ -67,19 +67,6 @@ export function HudChip({ children, tone, title }: { children: ReactNode; tone?:
   return (
     <span className="hud-chip" data-tone={tone} title={title}>
       {children}
-    </span>
-  );
-}
-
-/** Face-down counter: how many cards (or tiles) a player still holds. */
-export function MiniCardCount({ count }: { count: number }) {
-  return (
-    <span className="back-count" aria-label={String(count)}>
-      <span aria-hidden="true" className="inline-flex">
-        <i />
-        <i />
-      </span>
-      {count}
     </span>
   );
 }
@@ -209,25 +196,6 @@ export function SeatStat({ label, value, tone }: { label?: string; value: ReactN
   );
 }
 
-/** Trump shown as a small white card-stock tile in the HUD. */
-export function TrumpBadge({ card, suit }: { card?: string | null; suit: string | null }) {
-  const t = useT();
-  return (
-    <span className="hud-chip">
-      <span>{t("game.trump")}:</span>
-      {suit ? (
-        <span className={`inline-flex items-center justify-center size-5 rounded-[5px] bg-[#fbf9f3] ${isRedSuit(suit) ? "text-[#c8102e]" : "text-[#161b24]"}`}>
-          <SuitIcon suit={suit} size={13} />
-          <span className="sr-only">{suitSymbol(suit)}</span>
-        </span>
-      ) : (
-        <b className="text-[#e2c27a]">{t("game.noTrump")}</b>
-      )}
-      {card && card.startsWith("X") && <b className="text-[#e2c27a]">{t("ui.jokerCard")}</b>}
-    </span>
-  );
-}
-
 /** Wooden / leather rail with a felt (or table-top) surface inside. */
 export function GameTable({
   rail,
@@ -257,19 +225,5 @@ export function GameTable({
         {children}
       </div>
     </div>
-  );
-}
-
-/** Four suit tiles (plus an optional extra button) for trump or joker choices. */
-export function SuitPicker({ onPick, size = "md", labelFor }: { onPick(suit: string): void; size?: "md" | "sm"; labelFor?: (suit: string) => string }) {
-  return (
-    <>
-      {SUITS.map((s) => (
-        <button key={s} type="button" className={`suit-tile ${size === "sm" ? "!h-11 !min-w-11" : ""}`} data-red={isRedSuit(s) ? "true" : "false"} onClick={() => onPick(s)}>
-          <SuitIcon suit={s} size={size === "sm" ? 18 : 24} />
-          {labelFor ? <span className="text-xs">{labelFor(s)}</span> : <span className="sr-only">{suitSymbol(s)}</span>}
-        </button>
-      ))}
-    </>
   );
 }

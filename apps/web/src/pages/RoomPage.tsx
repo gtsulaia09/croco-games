@@ -5,7 +5,7 @@ import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type MatchResult, type Publ
 import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../store/session";
-import { useT, type TFunction } from "../i18n";
+import { useT } from "../i18n";
 import { Avatar, BotBadge, ConfirmDialog, ErrorText, Modal, Spinner, StatusDot, UserName } from "../components/ui";
 import { GAME_THEMES, GameBadgeIcon } from "../components/GameArt";
 import { ChatPanel } from "../components/ChatPanel";
@@ -17,13 +17,6 @@ import { MatchResultsModal, type ResultRow } from "../components/MatchResultsMod
 import { GameClockStrip } from "../components/GameClock";
 import { VoicePanel, VoiceQuickButton } from "../components/VoicePanel";
 import { useVoice } from "../voice/store";
-
-export function seatName(seats: SeatInfo[], seat: number, t: TFunction): string {
-  const s = seats[seat];
-  if (!s) return `#${seat + 1}`;
-  if (s.occupant === "bot") return `${t("common.bot")} ${s.botName ?? ""}`;
-  return s.user?.username ?? t("room.emptySeat");
-}
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
