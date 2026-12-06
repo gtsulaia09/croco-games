@@ -9,31 +9,53 @@ croco-games/
 │   │   ├── e2e/                 # Playwright desktop + mobile E2E and 4x-CPU performance tests
 │   │   ├── public/              # icon.svg, manifest.webmanifest, sw.js (shell-only offline cache)
 │   │   └── src/
-│   │       ├── components/      # AppShell, ChatPanel, reusable UI primitives (ui.tsx)
-│   │       ├── games/           # 6 lazy-loaded game board families + declarative options
-│   │       ├── hooks/           # useRoom WebSocket room state hook
-│   │       ├── i18n/            # Georgian (ka, default) & English (en) dictionaries + parity tests
-│   │       ├── lib/             # api.ts, config.ts, firebase.ts (lazy), socket.ts (TicketSocket)
-│   │       ├── pages/           # 13 lazy-loaded routes (Dashboard, Rooms, RoomPage, Admin, etc.)
-│   │       └── store/           # Zustand session & lobby presence store
+│   │       ├── components/      # AppShell, ChatPanel, lobby/, notify/, reusable UI primitives (ui.tsx)
+│   │       ├── games/           # GameBoard + 10 lazy board components (8 families), ui/ (shared table parts),
+│   │       │                    # gameOptions/ (declarative room options); each board imports its own CSS
+│   │       ├── hooks/           # useRoom (room socket state), useGameChat, useUnread
+│   │       ├── i18n/            # Georgian (ka, default) & English (en) dictionaries, per-game fragments, parity tests
+│   │       ├── lib/             # api.ts, config.ts, firebase.ts (lazy), socket.ts (TicketSocket), qr.ts
+│   │       ├── pages/           # 13 lazy-loaded routes; pages/admin/ holds the Admin panel's tabs
+│   │       ├── store/           # Zustand session & lobby presence store
+│   │       └── voice/           # Voice chat state (store.ts); the Cloudflare Realtime transport loads on first use
 │   └── worker/                  # Cloudflare Worker (Hono) + Durable Objects + D1 integration
 │       ├── src/
-│       │   ├── http/            # Perimeter middleware (CORS, headers, JSON caps, rate limiting)
+│       │   ├── http/            # App factory and perimeter middleware (CORS, headers, JSON caps, rate limiting)
 │       │   ├── lobby/LobbyDO.ts # Singleton Durable Object: presence & live notifications
 │       │   ├── chat/GameChatDO.ts # One Durable Object per game type: that game's chat room
-│       │   ├── room/RoomDO.ts   # Per-room Durable Object: authoritative game engine, chat, bots, timers
-│       │   ├── routes/          # public, me, social, rooms, leaderboards, admin
-│       │   └── *.ts             # auth, audit, db, env, notify, ratings, settings, users
-│       └── test/                # Miniflare/workerd Vitest integration & security test suites
+│       │   ├── room/            # Per-room Durable Object (RoomDO.ts: sockets, alarms, flows) and its pure
+│       │   │                    # parts: state (stored shapes), turn (timers, chess clock), view (snapshots),
+│       │   │                    # password (guess limits), results / placements (match results), records (D1 rows)
+│       │   ├── routes/          # public, me, social, rooms, chat, leaderboards, admin (composition only)
+│       │   ├── admin/           # Admin API by area: mfa, users, moderation, platform, staff, tools, voice
+│       │   ├── staff/           # Staff RBAC (permissions, rank checks)
+│       │   ├── voice/           # Voice quota, Cloudflare Realtime sessions, per-room voice
+│       │   └── *.ts             # auth, audit, db, env, ids, notify, ratings, retention, sessions, settings, users
+│       └── test/                # Miniflare/workerd integration & security suites; unit/ runs in plain Node
 ├── packages/
-│   ├── game-engine/             # 10 pure, deterministic, server-authoritative game engines + CSPRNG
-│   ├── security/                # Firebase JWT verify (jose), RFC 6238 TOTP (@oslojs/otp), WebCrypto
+│   ├── game-engine/             # 11 pure, deterministic, server-authoritative game engines + CSPRNG
+│   ├── security/                # Firebase JWT verify (jose), RFC 6238 TOTP (@oslojs/otp), WebCrypto, CSP builder
 │   └── shared/                  # Zod strict schemas, limits, protocol DTOs, zod-free `/client` entry
-├── database/migrations/         # Cloudflare D1 SQL migrations (0001_initial_schema.sql)
+├── database/migrations/         # Cloudflare D1 SQL migrations 0001–0009 (append-only; never edit an applied one)
 ├── docs/                        # Security package, architecture, game rules, deployment, performance, testing
 ├── scripts/                     # security-checks.mjs, bundle-budget.mjs, generate-sbom.mjs
 └── .github/workflows/           # CI + security scans, GitHub Pages demo, Cloudflare deploy, D1 backup
 ```
+
+### 1.1 Dependency boundaries
+
+```text
+apps/web ──► @croco/shared/client (zod-free)      apps/worker ──► @croco/shared
+         └─► @croco/game-engine (lazy, see below)             ├─► @croco/security
+                                                              └─► @croco/game-engine
+@croco/game-engine ──► @croco/shared        @croco/shared, @croco/security ──► (no workspace packages)
+```
+
+- **`packages/shared`** depends on no other workspace package. The web app imports only its zod-free `/client` entry; DTO modules import each other one way (common user types live in `user.ts`).
+- **`packages/game-engine`**: `core/` (engine contract, cards, combinatorics, CSPRNG) is shared by all games; a game folder imports only `core/` and its own files, never another game. Bura 3 and Bura 5 keep separate rule sets on purpose. `registry.ts` loads engines lazily; `all.ts` is the eager map the worker uses. `testing/` (seeded RNG, fixtures) is for tests only.
+- **`apps/web`**: rooms render the server's redacted view. A board may import pure helpers from its own game (move hints, labels) through `@croco/game-engine/games/<game>`, which lands in that board's lazy chunk; the server re-validates every action. Practice loads `registry` + `rng` on demand. Board CSS lives with its board (`games/<board>.css`); `table.css`, `premium.css` and `bura.css` hold only what several boards share.
+- **`apps/worker`**: routes validate and authorize, then call a Durable Object or D1. `RoomDO` is the single writer of a room's state; its pure logic lives in `room/*.ts` modules that do not import the Durable Object. `env.ts` imports the Durable Object classes as types only (the standard Cloudflare binding pattern), the one type-level cycle left on purpose.
+- **`packages/security`** has no workspace dependencies. `csp.ts` builds the SPA Content-Security-Policy for both the Vite build (`_headers` / meta) and the tests.
 
 ## 2. High-Level Request & Realtime Flow
 

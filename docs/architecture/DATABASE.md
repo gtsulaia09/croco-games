@@ -36,7 +36,7 @@ Migration source: [`database/migrations/`](../../database/migrations/) (SQLite /
 
 | Table | Primary Key | Purpose & Key Constraints |
 |---|---|---|
-| `game_types` | `id` | Seeded catalog of all 10 game IDs (`joker`, `japanese_joker`, `bura3`, `bura5`, `holdem`, `shortdeck`, `omaha`, `omaha_hilo`, `dominoes`, `backgammon`). |
+| `game_types` | `id` | Game catalog: 0001 seeded `joker`, `japanese_joker`, `bura3`, `bura5`, `holdem`, `shortdeck`, `omaha`, `omaha_hilo`, `dominoes`, `backgammon`; 0003 added `phurti` and disabled `shortdeck` / `omaha_hilo` (rows kept for history); 0005 added `durak`, 0009 `uno`. The 11 playable ids are `GAME_TYPES` in `packages/shared/src/games.ts`. |
 | `rooms` | `id` (`r_*`) | Room browser index (`game_type`, `name`, `name_key`, `visibility`, `has_password`, `host_id`, `players`, `max_players`, `spectators`, `allow_spectators`, `phase`, `stage`). **Never stores passwords.** |
 | `room_members` | `(room_id, user_id)` | Active membership index (`role`, `seat`, `joined_at`, `left_at`). Partial unique index `room_members_one_active(user_id) WHERE left_at IS NULL` enforces one active room per user globally. |
 | `invitations` | `id` (`inv_*`) | Direct friend invitations with `expires_at` and partial unique index `invitations_one_pending(room_id, to_user)`. |

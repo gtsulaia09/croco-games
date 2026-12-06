@@ -13,7 +13,7 @@ Error responses always follow `{ "error": { "code": "<ErrorCode>", "ref": "<requ
 |---|---|---|
 | `GET` | `/api/health` | Liveness check (`{ ok: true, environment }`). |
 | `GET` | `/api/config/public` | Public flags: `{ environment, turnstileSiteKey, registrationOpen, maintenanceMessage }`. |
-| `GET` | `/api/games` | Static catalog of all 10 game types with seat limits. |
+| `GET` | `/api/games` | Static catalog of all 11 game types with seat limits. |
 
 ## 2. Account, Profile & Sessions (`apps/worker/src/routes/me.ts`)
 
@@ -28,7 +28,7 @@ Error responses always follow `{ "error": { "code": "<ErrorCode>", "ref": "<requ
 | `POST` | `/api/me/sessions/revoke-all` | Token | — | `200 { ok: true }` |
 | `GET` | `/api/me/login-history` | Token | — | `{ items: [{ ts, kind, country }] }` |
 | `GET` | `/api/me/active-game` | Profile | — | `{ active: { roomId, role, seat, gameType, name, phase } \| null }` |
-| `GET` | `/api/me/stats` | Profile | — | `{ items: PlayerStatsDto[] }` (all 10 games) |
+| `GET` | `/api/me/stats` | Profile | — | `{ items: PlayerStatsDto[] }` (all 11 games) |
 | `GET` | `/api/me/matches` | Profile | `?limit=1..50&cursor=...` | `{ items: MatchHistoryDto[], nextCursor }` |
 | `GET` | `/api/users/:id` | Profile | — | `{ user: PublicUser, stats: PlayerStatsDto[] }` |
 
@@ -79,7 +79,7 @@ Error responses always follow `{ "error": { "code": "<ErrorCode>", "ref": "<requ
 | `GET` | `/api/leaderboards/global` | Profile | Normalized cross-game percentile leaderboard (top 50) |
 | `GET` | `/api/leaderboards/:gameType` | Profile | `?period=all\|month\|week&limit=&cursor=` — includes `leadOverNext`, `winRate`, `recent` (last 5 form) |
 
-## 6. Administration & MFA (`apps/worker/src/routes/admin.ts`)
+## 6. Administration & MFA (`apps/worker/src/routes/admin.ts` → `apps/worker/src/admin/*`)
 
 All operational endpoints require `X-Admin-Step-Up: <token>` in addition to Bearer token.
 
