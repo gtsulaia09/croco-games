@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.unit.config.ts && vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:demo": "wrangler deploy --env demo",
     "deploy:production": "wrangler deploy --env production",
