@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EngineContext, PublicEvent } from "../../core/engine";
 import { seededRng, simulate, testCtx } from "../../testing";
-import { beats, BURA_DECK_20, canBeatSet, cardPoints, isMalutkaHand, sumPoints } from "../_bura/core";
+import { beats, BURA_DECK_20, canBeatSet, cardPoints, isMalutkaHand, sumPoints } from "./core";
 import {
   BANK_MS,
   bura3ConfigSchema,

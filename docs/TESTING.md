@@ -13,10 +13,11 @@ This document describes every automated and manual test suite in the **Croco Gam
 | Custom security lint | `scripts/security-checks.mjs` | Node (`pnpm run check:security`) | Secret patterns, raw SQL interpolation in D1 calls, tracked `.env` files, `VITE_*` allowlist, dangerous HTML sinks (`dangerouslySetInnerHTML`/`innerHTML`/`eval`), `Math.random()` in game engines, built bundle secret leakage |
 | Security primitives unit tests | `packages/security/src/*.test.ts` | Vitest | RS256 JWKS verification & key rotation, AES-GCM encryption/tamper rejection, PBKDF2 password hashing, TOTP/backup codes, HMAC WS ticket binding, origin allowlist, CSP/security headers, deep log redaction |
 | Shared validation tests | `packages/shared/src/validation.test.ts` | Vitest | Username canonicalization & reserved/homoglyph checks, room/chat/report Zod schemas, bounds enforcement |
-| Game engine & security tests | `packages/game-engine/src/**/*.test.ts` | Vitest | Rules, scoring, hand evaluation, tie-breakers, bot legality (easy/medium/hard), CSPRNG deck fairness, spectator/opponent hidden-card redaction, out-of-turn rejection across all 10 games |
+| Game engine & security tests | `packages/game-engine/src/**/*.test.ts` | Vitest | Rules, scoring, hand evaluation, tie-breakers, bot legality (easy/medium/hard), CSPRNG deck fairness, spectator/opponent hidden-card redaction, out-of-turn rejection across all 11 games, and the `GameEngine` contract suite every engine must pass |
 | Web unit tests | `apps/web/src/i18n/i18n.test.ts` | Vitest | Georgian (`ka`) and English (`en`) translation key parity and interpolation safety |
+| Worker unit tests | `apps/worker/test/unit/*.test.ts` | Vitest in plain Node (`vitest.unit.config.ts`) | Pure room logic without a Durable Object or D1: turn timers and chess clock, bot pacing, match placements and results, room password guess limits, room snapshots never exposing the password hash |
 | Backend integration & security tests | `apps/worker/test/*.test.ts` | Vitest + `@cloudflare/vitest-pool-workers` (Miniflare + real D1 SQLite + real Durable Objects) | Perimeter/CORS/headers/default-deny (~50 routes), Firebase auth & email verification, profile/role immutability, Admin TOTP MFA + step-up + audit log immutability, moderator least privilege, friends/requests/blocking/invitations, room lifecycle/password/invites/chat/mute/kick, WebSocket ticket/origin/hidden-card redaction, bot takeover & cross-device reconnect, server-verified ratings & leaderboards, rate limiting |
-| End-to-end & performance tests | `apps/web/e2e/*.spec.ts` | Playwright (Desktop + Mobile) | Demo honesty & redirect safety, strict CSP & anti-clickjacking frame refusal, Georgian/English switching, playing all 10 games against bots through the real UI, offline PWA shell reload, 4x-CPU-throttled CDP performance benchmark (`1366x768`), lazy game-engine chunk isolation, zero horizontal overflow across 4 viewports |
+| End-to-end & performance tests | `apps/web/e2e/*.spec.ts` | Playwright (Desktop + Mobile) | Demo honesty & redirect safety, strict CSP & anti-clickjacking frame refusal, Georgian/English switching, playing 10 of the 11 games against bots through the real UI (UNO is not covered yet), offline PWA shell reload, 4x-CPU-throttled CDP performance benchmark (`1366x768`), lazy game-engine chunk isolation, zero horizontal overflow across 4 viewports |
 | Dependency & supply chain | Root / CI | `pnpm audit`, `scripts/generate-sbom.mjs`, Gitleaks, OSV-Scanner, Semgrep | Vulnerability advisories, CycloneDX 1.5 SBOM generation, secret scanning, SAST |
 
 ---
@@ -47,8 +48,12 @@ pnpm --filter @croco/shared test
 pnpm --filter @croco/game-engine test
 pnpm --filter @croco/web test
 
-# Worker + Durable Objects + D1 integration & security tests (Miniflare / workerd)
+# Worker: pure unit tests first (plain Node, any OS), then the Durable Objects + D1 integration
+# & security tests (Miniflare / workerd)
 pnpm --filter @croco/worker test
+
+# Worker unit tests only (no workerd needed)
+pnpm --filter @croco/worker test:unit
 
 # Playwright E2E + 4x CPU performance benchmark (builds GitHub Pages demo and serves locally)
 pnpm --filter @croco/web e2e
@@ -69,17 +74,22 @@ pnpm --filter @croco/web exec playwright test e2e/performance.spec.ts
 
 | Suite | Files | Executed Tests | Result | Notes |
 |---|---:|---:|---|---|
+Observed on a Windows 11 host, December 2026 (branch `refactor/architecture-cleanup`).
+
+| Suite | Files | Executed Tests | Result | Notes |
+|---|---:|---:|---|---|
 | ESLint (`pnpm lint`) | Entire repo | — | **PASS** | 0 errors, 0 warnings |
-| TypeScript (`pnpm typecheck`) | All 5 packages | — | **PASS** | Strict mode across web, worker (incl. all 7 worker test files), engines, shared, security |
-| Custom security checks (`pnpm run check:security`) | Source + `apps/web/dist` | 6 check categories | **PASS** | 0 violations (175 files scanned) |
-| `@croco/security` | 2 (`security.test.ts`, `hardening.test.ts`) | 33 | **33 / 33 PASS** | Crypto, JWKS rotation, TOTP, tickets, origin, headers, log redaction |
-| `@croco/shared` | 1 (`validation.test.ts`) | 31 | **31 / 31 PASS** | Schemas, username normalization, bounds |
-| `@croco/game-engine` | 8 (core + security + 6 game suites covering all 10 games) | 129 | **129 / 129 PASS** | All 10 independent engines, bots (easy/medium/hard), hidden-state isolation, out-of-turn immutability |
-| `@croco/web` (Vitest) | 1 (`i18n.test.ts`) | 4 | **4 / 4 PASS** | `ka` / `en` parity |
-| `@croco/web` (Playwright E2E + Perf) | 3 (`demo.spec.ts`, `practice.spec.ts`, `performance.spec.ts`) | 34 defined | **33 PASS, 1 SKIPPED** | Desktop + Mobile; 1 desktop-only CDP 4x-CPU test intentionally skipped on `mobile` project |
-| Bundle budget (`scripts/bundle-budget.mjs`) | `apps/web/dist` | 2 budgets | **PASS** | Initial JS 120.0 KB gz (<= 200 KB), CSS 6.7 KB gz (<= 100 KB) |
-| Dependency audit (`pnpm audit`) | Lockfile (389 components) | — | **PASS** | 0 vulnerabilities |
-| `@croco/worker` (Miniflare / workerd) | 7 (`perimeter`, `auth`, `admin`, `social`, `rooms`, `ratings`, `security-hardening` — 57 test cases) | **Not executed on local Windows host** | **BLOCKED LOCALLY (host VC++ DLL)** | Typechecked (`tsc`) & linted (`eslint`) cleanly; blocked locally by host `msvcp140.dll` `14.28.29910.0`. Configured to run on `ubuntu-latest` in `.github/workflows/ci.yml`. |
+| TypeScript (`pnpm typecheck`) | All 5 packages | — | **PASS** | Strict mode across web, worker (incl. its test files), engines, shared, security |
+| Custom security checks (`pnpm run check:security`) | Source + `apps/web/dist` | 6 check categories | **PASS** | 0 violations (408 files scanned) |
+| `@croco/security` | 2 | 36 | **36 / 36 PASS** | Crypto, JWKS rotation, TOTP, tickets, origin, CSP builder and headers, log redaction |
+| `@croco/shared` | 3 | 59 | **59 / 59 PASS** | Schemas, username normalization, bounds |
+| `@croco/game-engine` | 18 | 726 | **726 / 726 PASS** | All 11 engines, bots, hidden-state isolation, out-of-turn immutability, and the `GameEngine` contract suite (`core/contract.test.ts`: full bot matches at every seat count, timeout and forfeit actions, outcomes) |
+| `@croco/web` (Vitest) | 11 | 86 | **86 / 86 PASS** | i18n parity, board helpers, practice engine |
+| `@croco/worker` unit (`test:unit`) | 3 | 28 | **28 / 28 PASS** | Room logic, the room command policy and match standings (team wins) in plain Node |
+| `@croco/web` (Playwright E2E + Perf, Edge) | 3 (`demo.spec.ts`, `practice.spec.ts`, `performance.spec.ts`) | 34 defined | **32 PASS, 2 SKIPPED** | Desktop + Mobile; the desktop-only 4x-CPU benchmark tests are intentionally skipped on the `mobile` project |
+| Bundle budget (`scripts/bundle-budget.mjs`) | `apps/web/dist` | 2 budgets | **PASS** | Initial JS 178.6 KB gz (<= 200 KB), CSS 17.1 KB gz (<= 100 KB) |
+| Dependency audit (`pnpm audit`) | Lockfile | — | **Not re-run in this pass** | Runs in CI (`dependencies` job) |
+| `@croco/worker` integration (Miniflare / workerd) | 15 | **Not executed on local Windows host** | **BLOCKED LOCALLY (host VC++ DLL)** | Typechecked and linted cleanly; `workerd` fails to start on this host (same on `main`). Runs on `ubuntu-latest` in `.github/workflows/ci.yml`. |
 
 > **Honesty policy**: Tests that could not run in the local host environment (`@croco/worker` Miniflare integration suite, live staging OWASP ZAP scan, and live Firebase/Cloudflare staging end-to-end flows) are explicitly reported as **not executed locally** rather than passed.
 

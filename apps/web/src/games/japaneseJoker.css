@@ -1,0 +1,618 @@
+/* Japanese Joker board only (.pjj-*). Shared table, seats and HUD: premium.css. */
+
+/* ---------------------------------------------------------------------------
+ * Japanese Joker: duel table with open / covered table stacks
+ * ------------------------------------------------------------------------- */
+.pjj-grid {
+  display: grid;
+  gap: clamp(6px, 1cqi, 12px);
+  padding: clamp(12px, 1.6cqi, 18px) clamp(14px, 3cqi, 40px);
+}
+
+.pjj-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.pjj-seat {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pjj-side > .pjj-stacks {
+  grid-column: 2;
+}
+
+.pjj-stacks {
+  display: flex;
+  gap: clamp(6px, 1.3cqi, 16px);
+  padding-top: 6px;
+}
+
+.pjj-stack {
+  position: relative;
+  flex: none;
+  width: var(--cw-pile);
+  height: calc(var(--cw-pile) * 1.4);
+}
+
+.pjj-stack > .pcard,
+.pjj-stack > .pc-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* The covered card peeks out behind the open one */
+.pjj-under {
+  translate: 5px -6px;
+  rotate: 4deg;
+}
+
+.pjj-stack[data-state="hidden"] .pjj-under {
+  translate: 0 0;
+  rotate: 0deg;
+}
+
+.pjj-stack[data-state="live"] .pjj-top {
+  translate: 0 -8px;
+  box-shadow:
+    0 0 0 2px #dfb86b,
+    0 12px 20px -6px rgba(0, 0, 0, 0.6);
+}
+
+@media (hover: hover) {
+  .pjj-stack[data-state="live"] .pjj-top:hover {
+    translate: 0 -16px;
+    scale: 1.04;
+  }
+}
+
+.pjj-legend {
+  grid-column: 3;
+  justify-self: end;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+}
+
+.pjj-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pjj-legend li[data-tone="teal"] {
+  color: var(--teal-hi);
+}
+
+.pjj-legend li[data-tone="gold"] {
+  color: var(--gold);
+}
+
+.pjj-center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.pjj-center > .pjj-plaque:first-child {
+  justify-self: start;
+}
+
+.pjj-center > .pjj-score {
+  justify-self: end;
+}
+
+.pjj-plaque {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 92px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  text-align: center;
+}
+
+.pjj-trump {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font: 700 24px/1 var(--font-sans, system-ui), sans-serif;
+  color: #141418;
+  background-color: #faf7f0;
+  box-shadow:
+    0 0 0 3px rgba(223, 184, 107, 0.95),
+    0 0 0 5px rgba(14, 14, 17, 0.8),
+    0 8px 18px -4px rgba(0, 0, 0, 0.6);
+}
+
+.pjj-trump[data-red="true"] {
+  color: #c82838;
+}
+
+.pjj-trump[data-pending="true"] {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.2);
+}
+
+.pjj-bez {
+  font-size: 13px;
+  color: var(--gold);
+}
+
+/* Match score card: sleek dark-slate ledger on the felt */
+.pjj-score {
+  display: grid;
+  gap: 6px;
+  width: clamp(150px, 15cqi + 40px, 210px);
+  padding: 10px 12px 11px;
+  border-radius: 16px;
+  background: var(--pp-paper);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 26px -8px rgba(0, 0, 0, 0.55);
+}
+
+.pjj-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pp-ink-soft);
+  border-bottom: 1px solid var(--pp-rule-strong);
+}
+
+.pjj-score-head b {
+  white-space: nowrap;
+  color: var(--pp-ink);
+}
+
+.pjj-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name pts"
+    "meter meter";
+  align-items: center;
+  gap: 3px 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--pp-rule);
+}
+
+.pjj-score-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-ink-2);
+}
+
+.pjj-score-row[data-you="true"] .pjj-score-name {
+  color: var(--pp-green);
+}
+
+.pjj-score-name svg {
+  color: var(--pp-gold);
+}
+
+.pjj-score-pts {
+  grid-area: pts;
+  font: 800 22px/1 var(--font-display, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-ink);
+}
+
+.pjj-score-row[data-lead="true"] .pjj-score-pts {
+  color: var(--pp-gold);
+}
+
+.pjj-meter {
+  grid-area: meter;
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.pjj-meter[data-kind="pips"] i {
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pjj-meter[data-kind="pips"] i[data-on="true"] {
+  background: var(--pp-ink-2);
+}
+
+.pjj-score-row[data-you="true"] .pjj-meter i[data-on="true"],
+.pjj-score-row[data-you="true"] .pjj-meter[data-kind="bar"] i {
+  background: var(--pp-green);
+}
+
+.pjj-meter[data-kind="bar"] {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.pjj-meter[data-kind="bar"] i {
+  background: var(--pp-ink-2);
+}
+
+.pjj-score-deal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.pjj-score-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--pp-ink-soft);
+}
+
+.pjj-score-tricks {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font: 800 17px/1 var(--font-display, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-ink);
+}
+
+.pjj-score-tricks [data-you="true"] {
+  color: var(--pp-green);
+}
+
+.pjj-score-tricks i {
+  font-style: normal;
+  color: var(--pp-ink-soft);
+}
+
+.pjj-score-tricks small {
+  margin-left: 2px;
+  font-size: 10.5px;
+  color: var(--pp-ink-soft);
+}
+
+.pjj-split {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.pjj-split i[data-side="me"] {
+  background: var(--pp-green);
+}
+
+.pjj-split i[data-side="opp"] {
+  background: var(--pp-ink-2);
+}
+
+.pjj-stage {
+  grid-area: auto;
+  min-width: calc(var(--cw-trick) * 2.5);
+  min-height: calc(var(--cw-trick) * 1.86);
+}
+
+@container (max-width: 900px) {
+  .pjj-legend {
+    display: none;
+  }
+
+  .pjj-side {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .pjj-seat {
+    justify-self: center;
+  }
+
+  .pjj-side > .pjj-stacks {
+    grid-column: 1;
+  }
+
+  .pjj-side[data-side="bottom"] .pjj-seat {
+    order: 2;
+  }
+}
+
+@container (max-width: 640px) {
+  .pjj-grid {
+    padding: 10px 8px;
+  }
+
+  .pjj-plaque {
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+
+  .pjj-plaque .pj-plaque-label {
+    font-size: 11px;
+  }
+
+  .pjj-trump {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .pjj-trump svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .pjj-score {
+    width: 92px;
+    gap: 4px;
+    padding: 7px 8px 8px;
+    rotate: none;
+  }
+
+  .pjj-score-head span,
+  .pjj-meter,
+  .pjj-score-label {
+    display: none;
+  }
+
+  .pjj-score-head {
+    justify-content: center;
+    padding-bottom: 3px;
+    font-size: 11px;
+  }
+
+  .pjj-score-row {
+    padding-bottom: 3px;
+  }
+
+  .pjj-score-name {
+    font-size: 11px;
+  }
+
+  .pjj-score-pts {
+    font-size: 17px;
+  }
+
+  .pjj-score-deal {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .pjj-score-tricks {
+    font-size: 14px;
+  }
+
+  .pjj-center {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+
+  .pjj-stage {
+    min-width: 0;
+  }
+}
+
+@media (max-height: 820px) {
+
+  /* Japanese Joker: a slimmer duel table */
+  .pjj-grid {
+    gap: 4px;
+    padding-block: clamp(8px, 1cqi, 12px);
+  }
+
+  .pjj-stage {
+    min-height: calc(var(--cw-trick) * 1.72);
+  }
+
+  .pjj-side {
+    row-gap: 4px;
+  }
+
+  .pjj-stacks {
+    padding-top: 2px;
+  }
+}
+@media (max-height: 560px) and (min-width: 640px), (orientation: landscape) and (max-height: 500px) and (min-width: 500px) {
+
+  .pjj-grid {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "oseat ostacks plaque stage score"
+      "mseat mstacks plaque stage score";
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    padding: 6px 12px;
+  }
+
+  .pjj-side,
+  .pjj-center {
+    display: contents;
+  }
+
+  .pjj-side[data-side="top"] > .pjj-seat {
+    grid-area: oseat;
+  }
+
+  .pjj-side[data-side="top"] > .pjj-stacks {
+    grid-area: ostacks;
+  }
+
+  .pjj-side[data-side="bottom"] > .pjj-seat {
+    grid-area: mseat;
+  }
+
+  .pjj-side[data-side="bottom"] > .pjj-stacks {
+    grid-area: mstacks;
+  }
+
+  .pjj-seat {
+    justify-self: start;
+  }
+
+  /* Seats: the name over the numbers (narrow plates) */
+  .pjj-seat .pseat[data-layout="row"] .pseat-body {
+    display: grid;
+    gap: 1px;
+  }
+
+  .pjj-seat .pseat-meta {
+    gap: 2px 6px;
+    font-size: 11.5px;
+  }
+
+  .pjj-center > .pjj-stage .pstage-wait {
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .pjj-stacks {
+    padding-top: 4px;
+    gap: 6px;
+  }
+
+  .pjj-legend {
+    display: none;
+  }
+
+  .pjj-center > .pjj-plaque {
+    grid-area: plaque;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+
+  .pjj-plaque .pj-plaque-label {
+    font-size: 10.5px;
+  }
+
+  .pjj-trump {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pjj-center > .pjj-stage {
+    grid-area: stage;
+    min-width: calc(var(--cw-trick) * 2.5);
+    min-height: calc(var(--cw-trick) * 1.86);
+  }
+
+  /* The score never makes the table taller: it takes the band's height and scrolls inside */
+  .pjj-center > .pjj-score {
+    grid-area: score;
+    align-self: stretch;
+    width: 118px;
+    gap: 3px;
+    padding: 6px 8px;
+    rotate: none;
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .pjj-score-head span,
+  .pjj-meter,
+  .pjj-score-label {
+    display: none;
+  }
+
+  .pjj-score-head {
+    justify-content: center;
+    padding-bottom: 2px;
+    font-size: 11px;
+  }
+
+  .pjj-score-row {
+    padding-bottom: 2px;
+  }
+
+  .pjj-score-name {
+    font-size: 11px;
+  }
+
+  .pjj-score-pts {
+    font-size: 16px;
+  }
+
+  .pjj-score-deal {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .pjj-score-tricks {
+    font-size: 14px;
+  }
+}
+@container (max-width: 399px) {
+
+  .pjj-grid {
+    gap: 4px;
+    padding: 6px 6px 8px;
+  }
+
+  .pjj-side {
+    row-gap: 2px;
+  }
+
+  .pjj-stacks {
+    padding-top: 2px;
+  }
+
+  .pjj-center > .pjj-plaque {
+    display: none;
+  }
+
+  .pjj-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pjj-center > .pjj-stage {
+    justify-self: center;
+  }
+
+  .pjj-score {
+    width: auto;
+    padding: 5px 8px;
+  }
+
+  .pjj-score-head,
+  .pjj-score-row {
+    display: none;
+  }
+}

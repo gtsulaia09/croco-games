@@ -4,7 +4,6 @@ import { LIMITS } from "./limits";
 
 import { isReservedUsername, sanitizeText, USERNAME_PATTERN } from "./username";
 import { AVATAR_IDS } from "./constants";
-import type { PlatformSettingsDto } from "./api";
 
 export * from "./username";
 export { AVATAR_IDS } from "./constants";
@@ -21,15 +20,14 @@ export const usernameSchema = z
       .refine((s) => !isReservedUsername(s), "reserved"),
   );
 
-export const idSchema = (prefix: string) =>
-  z.string().regex(new RegExp(`^${prefix}_[A-Za-z0-9]{16,32}$`), "invalid_id");
+/** Format of server-generated ids: "<prefix>_" + 16–32 letters / digits (e.g. "u_…", "r_…"). */
+export const idPattern = (prefix: string) => new RegExp(`^${prefix}_[A-Za-z0-9]{16,32}$`);
+
+export const idSchema = (prefix: string) => z.string().regex(idPattern(prefix), "invalid_id");
 
 export const userIdSchema = idSchema("u");
 export const roomIdSchema = idSchema("r");
-export const requestIdSchema = idSchema("fr");
-export const invitationIdSchema = idSchema("inv");
 export const notificationIdSchema = idSchema("n");
-export const reportIdSchema = idSchema("rp");
 export const sessionIdSchema = idSchema("s");
 export const inviteCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, "invalid_code");
 
@@ -206,10 +204,6 @@ export function safeInternalPath(candidate: unknown, fallback = "/"): string {
   if (candidate.startsWith("//")) return fallback;
   return candidate;
 }
-
-// Compile-time check that the zod-free DTO stays in sync with the schema.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-export const PLATFORM_SETTINGS_DTO_IN_SYNC: Same<PlatformSettings, PlatformSettingsDto> = true;
 
 /** UTF-8 size of a string in bytes (WebSocket frame limits are byte limits, not character counts). */
 export function utf8ByteLength(s: string): number {

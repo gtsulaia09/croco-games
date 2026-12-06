@@ -51,7 +51,3 @@ export async function rateLimit(c: Ctx, bucket: Bucket, scope: string, subject?:
   throw new ApiError("rate_limited", undefined, { "Retry-After": "60" });
 }
 
-/** Test helper: clears in-isolate fallback counters. */
-export function resetFallbackLimits(): void {
-  fallback.clear();
-}

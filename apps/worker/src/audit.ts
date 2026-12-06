@@ -32,7 +32,7 @@ async function computeHash(prev: string, ts: number, e: AuditEntry, detailsJson:
  * Appends to the hash-chained, append-only admin audit log. The insert is conditional on the
  * previous hash still being the chain head, so concurrent writers cannot fork the chain.
  */
-export async function appendAudit(env: Env, entry: AuditEntry): Promise<void> {
+export async function appendAudit(env: Pick<Env, "DB">, entry: AuditEntry): Promise<void> {
   const detailsJson = JSON.stringify(redact(entry.details ?? {}));
   for (let attempt = 0; attempt < 6; attempt++) {
     const head = await one<{ hash: string }>(env.DB, "SELECT hash FROM admin_audit_logs ORDER BY id DESC LIMIT 1");
@@ -81,7 +81,7 @@ export interface AuditRow {
  * row must link to the genesis hash). Returns the first broken row id, or `nextFrom` when more
  * rows remain: callers page through the whole log, so no part of it goes unchecked.
  */
-export async function verifyAuditChain(env: Env, fromId = 0, maxRows = 5000): Promise<{ checked: number; brokenAt: number | null; nextFrom: number | null }> {
+export async function verifyAuditChain(env: Pick<Env, "DB">, fromId = 0, maxRows = 5000): Promise<{ checked: number; brokenAt: number | null; nextFrom: number | null }> {
   let lastId = fromId;
   let prev: string | null = GENESIS;
   if (fromId === 0) {
@@ -121,7 +121,7 @@ const recent = new Map<string, number>();
 
 /** Structured security event. Noisy kinds are sampled (1/min per key per isolate) to protect D1 quotas. */
 export async function securityEvent(
-  env: Env,
+  env: Pick<Env, "DB">,
   kind: string,
   data: { userId?: string | null; ipHash?: string | null; country?: string | null; details?: Record<string, unknown> } = {},
 ): Promise<void> {

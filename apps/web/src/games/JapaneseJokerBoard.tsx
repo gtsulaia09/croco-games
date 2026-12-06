@@ -14,6 +14,7 @@ import { flyIn, rememberCardRect, seatRect, sweepTo } from "./ui/motion";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
+import "./japaneseJoker.css";
 
 type Play = JapaneseJokerView["trick"][number];
 type Pile = JapaneseJokerView["table"][number][number];

@@ -15,7 +15,7 @@ import { publicUser } from "../users";
  */
 export const chatRoutes = new Hono<AppEnv>();
 
-export function gameChatStub(env: Env, game: GameType) {
+export function gameChatStub(env: Pick<Env, "GAME_CHAT">, game: GameType) {
   return env.GAME_CHAT.get(env.GAME_CHAT.idFromName(`chat:${game}`));
 }
 

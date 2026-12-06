@@ -41,7 +41,6 @@ export const PUSTA_TILE: Tile = "0-0";
 export const PUSTA_POINTS = 10;
 /** Party Davi values 2..6 (1 = no offer accepted yet). */
 export const DAVI_MAX = 6;
-export const DAVI_NAMES = { 1: "normal", 2: "davi", 3: "se", 4: "chari", 5: "fanji", 6: "shashi" } as const;
 export const DOMINOES_CLOCK: GameClock = { turnMs: 30_000, bankMs: 120_000 };
 
 /**

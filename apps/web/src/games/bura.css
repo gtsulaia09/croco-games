@@ -45,8 +45,7 @@
   justify-self: start;
 }
 
-.pbura-center > .pbura-info,
-.pbura-center > .pbura-teams {
+.pbura-center > .pbura-info {
   justify-self: end;
 }
 
@@ -263,8 +262,7 @@
 }
 
 /* Plaques on the right of the felt */
-.pbura-info,
-.pbura-teams {
+.pbura-info {
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -280,31 +278,6 @@
   font-size: 11px;
   line-height: 1.45;
   color: var(--ink-2);
-}
-
-.pbura-team {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
-.pbura-team b {
-  font: 700 18px/1 var(--font-display, Georgia), serif;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.pbura-team[data-ours="true"] {
-  color: var(--teal-hi);
-}
-
-.pbura-team[data-ours="true"] b {
-  color: var(--gold);
 }
 
 .pmeter {
@@ -389,8 +362,7 @@
     align-items: center;
   }
 
-  .pbura-center > .pbura-info,
-  .pbura-center > .pbura-teams {
+  .pbura-center > .pbura-info {
     grid-area: info;
   }
 
@@ -426,8 +398,7 @@
     display: none;
   }
 
-  .pbura-info,
-  .pbura-teams {
+  .pbura-info {
     padding: 6px 9px;
     gap: 3px;
   }
@@ -442,10 +413,6 @@
 
   .pbura-seat {
     gap: 10px;
-  }
-
-  .pbura-team b {
-    font-size: 15px;
   }
 
   .pactions {
@@ -622,8 +589,7 @@
     margin-left: -18px;
   }
 
-  .pbura-info,
-  .pbura-teams {
+  .pbura-info {
     padding: 6px 9px;
     gap: 3px;
   }

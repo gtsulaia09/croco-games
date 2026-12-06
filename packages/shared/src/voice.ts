@@ -6,7 +6,7 @@
  * 1,000 GB each month free, then $0.05/GB. Ingress (what players publish) is free. We estimate the
  * egress every voice session causes on the server and stop voice before the free allowance runs out.
  */
-import type { PublicUser } from "./protocol";
+import type { PublicUser } from "./user";
 
 export const VOICE = {
   /** Opus target bitrate the browser is asked to send (bits/s). */

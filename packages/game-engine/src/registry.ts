@@ -1,22 +1,22 @@
 import type { GameType } from "@croco/shared";
-import type { GameEngine } from "./core/engine";
+import { erasedEngine, type GameEngine } from "./core/engine";
 
 /**
  * Lazy engine loaders. The web app imports only the engine of the selected game (code
  * splitting); the Worker imports `allEngines` eagerly.
  */
 export const engineLoaders: Record<GameType, () => Promise<GameEngine>> = {
-  joker: () => import("./games/joker").then((m) => m.jokerEngine as unknown as GameEngine),
-  japanese_joker: () => import("./games/japanese_joker").then((m) => m.japaneseJokerEngine as unknown as GameEngine),
-  bura3: () => import("./games/bura3").then((m) => m.bura3Engine as unknown as GameEngine),
-  bura5: () => import("./games/bura5").then((m) => m.bura5Engine as unknown as GameEngine),
-  holdem: () => import("./games/poker").then((m) => m.holdemEngine as unknown as GameEngine),
-  omaha: () => import("./games/poker").then((m) => m.omahaEngine as unknown as GameEngine),
-  dominoes: () => import("./games/dominoes").then((m) => m.dominoesEngine as unknown as GameEngine),
-  backgammon: () => import("./games/backgammon").then((m) => m.backgammonEngine as unknown as GameEngine),
-  phurti: () => import("./games/phurti").then((m) => m.phurtiEngine as unknown as GameEngine),
-  durak: () => import("./games/durak").then((m) => m.durakEngine as unknown as GameEngine),
-  uno: () => import("./games/uno").then((m) => m.unoEngine as unknown as GameEngine),
+  joker: () => import("./games/joker").then((m) => erasedEngine(m.jokerEngine)),
+  japanese_joker: () => import("./games/japanese_joker").then((m) => erasedEngine(m.japaneseJokerEngine)),
+  bura3: () => import("./games/bura3").then((m) => erasedEngine(m.bura3Engine)),
+  bura5: () => import("./games/bura5").then((m) => erasedEngine(m.bura5Engine)),
+  holdem: () => import("./games/poker").then((m) => erasedEngine(m.holdemEngine)),
+  omaha: () => import("./games/poker").then((m) => erasedEngine(m.omahaEngine)),
+  dominoes: () => import("./games/dominoes").then((m) => erasedEngine(m.dominoesEngine)),
+  backgammon: () => import("./games/backgammon").then((m) => erasedEngine(m.backgammonEngine)),
+  phurti: () => import("./games/phurti").then((m) => erasedEngine(m.phurtiEngine)),
+  durak: () => import("./games/durak").then((m) => erasedEngine(m.durakEngine)),
+  uno: () => import("./games/uno").then((m) => erasedEngine(m.unoEngine)),
 };
 
 export function loadEngine(type: GameType): Promise<GameEngine> {

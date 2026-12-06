@@ -64,9 +64,40 @@ describe("security hardening regression tests", () => {
     expect(API_SECURITY_HEADERS["X-Content-Type-Options"]).toBe("nosniff");
     expect(API_SECURITY_HEADERS["X-Frame-Options"]).toBe("DENY");
     expect(API_SECURITY_HEADERS["Cache-Control"]).toBe("no-store");
-    const cspWithTurnstile = spaContentSecurityPolicy({ apiOrigin: "https://api.croco.example", firebaseAuthDomain: "croco.firebaseapp.com", turnstile: true });
+    const cspWithTurnstile = spaContentSecurityPolicy({ apiBase: "https://api.croco.example", firebaseAuthDomain: "croco.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" });
     expect(cspWithTurnstile).toContain("https://challenges.cloudflare.com");
     expect(cspWithTurnstile).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
+  });
+
+  it("builds the exact SPA CSP for a full production build", () => {
+    expect(spaContentSecurityPolicy({ apiBase: "https://api.croco.example/v1", firebaseAuthDomain: "croco.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" })).toBe(
+      [
+        "default-src 'self'",
+        "script-src 'self' https://apis.google.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self' https://api.croco.example wss://api.croco.example https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://cloudflareinsights.com",
+        "frame-src https://croco.firebaseapp.com https://challenges.cloudflare.com",
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "upgrade-insecure-requests",
+      ].join("; "),
+    );
+  });
+
+  it("builds a self-only SPA CSP for the offline demo (no API, no sign-in, no analytics)", () => {
+    const csp = spaContentSecurityPolicy({ turnstile: false, cloudflareAnalytics: false, delivery: "meta" });
+    expect(csp).toContain("script-src 'self';");
+    // A meta tag cannot carry frame-ancestors (the app refuses to render inside frames instead).
+    expect(csp).not.toContain("frame-ancestors");
+    expect(csp).toMatch(/; upgrade-insecure-requests$/);
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).toContain("frame-src 'none'");
   });
 
   it("rejects malformed origins, path-bearing origins, and subdomain spoofing", () => {

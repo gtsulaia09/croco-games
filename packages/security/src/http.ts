@@ -1,5 +1,5 @@
 /**
- * HTTP perimeter helpers shared by the Worker and the static-site header generator.
+ * HTTP perimeter helpers of the Worker and its Durable Objects (origins, headers, redaction, limiters).
  */
 
 /** Exact-match origin allowlist. Never reflects arbitrary origins and never allows `*`. */
@@ -27,43 +27,6 @@ export const API_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Frame-Options": "DENY",
   "Cache-Control": "no-store",
 };
-
-export interface SpaCspOptions {
-  apiOrigin: string;
-  firebaseAuthDomain: string;
-  turnstile: boolean;
-}
-
-/**
- * Content-Security-Policy for the SPA. No 'unsafe-inline' scripts, no 'unsafe-eval'.
- * Firebase Auth popups need its auth domain (frame) and Google's API loader (script).
- */
-export function spaContentSecurityPolicy(opts: SpaCspOptions): string {
-  const api = new URL(opts.apiOrigin);
-  const wsOrigin = `${api.protocol === "https:" ? "wss:" : "ws:"}//${api.host}`;
-  const scriptSrc = ["'self'", "https://apis.google.com"];
-  const frameSrc = [`https://${opts.firebaseAuthDomain}`];
-  if (opts.turnstile) {
-    scriptSrc.push("https://challenges.cloudflare.com");
-    frameSrc.push("https://challenges.cloudflare.com");
-  }
-  return [
-    "default-src 'self'",
-    `script-src ${scriptSrc.join(" ")}`,
-    "style-src 'self'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    `connect-src 'self' ${api.origin} ${wsOrigin} https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com`,
-    `frame-src ${frameSrc.join(" ")}`,
-    "worker-src 'self'",
-    "manifest-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "upgrade-insecure-requests",
-  ].join("; ");
-}
 
 const SENSITIVE_KEYS = /^(authorization|password|pass|token|idtoken|ticket|secret|code|cookie|set-cookie|stepup|x-admin-step-up|recovery.*|totp.*)$/i;
 

@@ -19,7 +19,10 @@ export type ApplyResult<S> =
   | { ok: false; error: string };
 
 export interface MatchOutcome {
-  /** placement per seat, 1 = best; ties share a placement. */
+  /**
+   * Placement per seat, 1 = best; ties share a placement. Only the order is meaningful (ratings
+   * compare seats pairwise): ties may skip places (1, 1, 3) or not (team games: winners 1, losers 2).
+   */
   placements: number[];
   /** final score per seat (game-specific meaning). */
   scores: number[];
@@ -45,7 +48,11 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
   readonly actionSchema: z.ZodType<A>;
   seatLimits(config: C): { min: number; max: number };
   create(config: C, players: number, ctx: EngineContext): S;
-  /** Seats whose input is awaited right now. */
+  /**
+   * Seats whose input is awaited right now; empty once the match is over. The first seat is the
+   * one the turn timer runs for (timeouts, bot turns, forfeits); any further seats may act
+   * optionally meanwhile (e.g. Durak throw-ins) and are never timed out.
+   */
   actors(state: S): number[];
   /** Legal actions for a seat (possibly templates, e.g. raise ranges). Derivable from that seat's view. */
   legalActions(state: S, seat: number): A[];
@@ -56,7 +63,10 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
   botView?(state: S, seat: number): V;
   isOver(state: S): boolean;
   outcome(state: S): MatchOutcome;
-  /** Action taken when a seat's turn timer expires (conservative, never forfeits the match). */
+  /**
+   * Action taken when the turn timer of `actors(state)[0]` expires (conservative, never forfeits
+   * the match). Must be accepted by `apply` for that seat.
+   */
   timeoutAction(state: S, seat: number, ctx: EngineContext): A;
   bot(input: BotInput<V, A>): A;
   /** Short public description of the stage, e.g. "hand 3/24" or "flop". */
@@ -79,6 +89,15 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
    * for an individual game. Used by the room to show teams and let players pick a team seat.
    */
   teams?(config: C, players: number): number[] | null;
+}
+
+/**
+ * Erases an engine's state / action / config / view types for the type-keyed registries
+ * (`allEngines`, `engineLoaders`). Sound because every caller only hands an engine values that
+ * engine produced or validated itself: its own state, and config / actions parsed by its schemas.
+ */
+export function erasedEngine<S, A, C, V>(engine: GameEngine<S, A, C, V>): GameEngine {
+  return engine as unknown as GameEngine;
 }
 
 /** Per-seat clock defined by a game's rules (see `GameEngine.clock`). */

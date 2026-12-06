@@ -119,6 +119,7 @@ export default defineConfig(async () => {
     test: {
       setupFiles: ["./test/setup.ts"],
       include: ["test/**/*.test.ts"],
+      exclude: ["test/unit/**", "**/node_modules/**"],
       testTimeout: 30_000,
     },
   };

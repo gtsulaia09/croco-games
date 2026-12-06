@@ -16,6 +16,7 @@ import { flyIn, seatRect, sweepTo } from "./ui/motion";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
+import "./jokerBoard.css";
 
 type Pos = "n" | "w" | "e" | "s";
 type Play = JokerView["trick"][number];

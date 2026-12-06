@@ -429,7 +429,3 @@ useSession.subscribe((s, prev) => {
   if (prev.me && !s.me) useVoice.getState().unbind();
 });
 
-/** Server error codes on the room socket that belong to voice requests (shown in the voice panel). */
-export function isVoiceError(code: string): boolean {
-  return code.startsWith("voice_");
-}

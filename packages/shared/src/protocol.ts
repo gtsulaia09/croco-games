@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { botDifficultySchema, chatTextSchema, userIdSchema } from "./validation";
 import type { BotDifficulty, GameType } from "./games";
+import type { PublicUser } from "./user";
 import { VOICE, type VoiceEndReason, type VoiceRights, type VoiceRoomState } from "./voice";
 
 export { WS_PROTOCOL, WS_TICKET_PREFIX, WS_CLOSE } from "./constants";
@@ -80,18 +81,6 @@ export type ClientLobbyMessage = z.infer<typeof clientLobbyMessageSchema>;
 export type PresenceStatus = "online" | "away" | "in_game" | "offline";
 export type RoomPhase = "waiting" | "playing" | "finished";
 export type RoomVisibility = "public" | "private" | "invite";
-
-export interface UserBadges {
-  admin: boolean;
-  moderator: boolean;
-}
-
-export interface PublicUser {
-  id: string;
-  username: string;
-  avatar: string;
-  badges: UserBadges;
-}
 
 export interface SeatInfo {
   seat: number;

@@ -12,6 +12,7 @@ import { securityEvent } from "../audit";
 import { all, one, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { ApiError } from "../http/errors";
+import { USER_ID_RE } from "../ids";
 
 function parseGames(json: string | null): string[] | null {
   if (!json) return null;
@@ -168,7 +169,7 @@ export interface TargetInfo {
 }
 
 export async function loadTarget(c: Ctx, id: string): Promise<TargetInfo> {
-  if (!/^u_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
+  if (!USER_ID_RE.test(id)) throw new ApiError("not_found");
   const row = await one<{ id: string; tier: string | null; is_owner: number; room_id: string | null; room_game: string | null }>(
     c.env.DB,
     `SELECT u.id,

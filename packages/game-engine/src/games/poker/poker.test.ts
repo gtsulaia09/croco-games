@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DECK_52, rankValue, suitOf, type Card } from "../../core/cards";
+import { combos } from "../../core/combinatorics";
 import { simulate, testCtx } from "../../testing";
 import {
   bestHoldemHand,
@@ -7,7 +8,6 @@ import {
   buildPots,
   buyInRange,
   CATEGORY_ORDER,
-  combos,
   evaluate5,
   holdemEngine,
   omahaEngine,

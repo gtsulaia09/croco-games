@@ -18,6 +18,7 @@ import { all, decodeTimeCursor, encodeTimeCursor, one, run, stmt } from "../db";
 import type { AppEnv } from "../http/context";
 import { parseOrThrow, query, readJson } from "../http/app";
 import { ApiError } from "../http/errors";
+import { USER_ID_RE } from "../ids";
 import { rateLimit } from "../http/ratelimit";
 import { getSettings } from "../settings";
 import { publicUser } from "../users";
@@ -317,7 +318,7 @@ meRoutes.get("/users/:id", authenticate, requireProfile, async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "read", "user_profile", user.id);
   const id = c.req.param("id");
-  if (!/^u_[A-Za-z0-9]{16,32}$/.test(id)) throw new ApiError("not_found");
+  if (!USER_ID_RE.test(id)) throw new ApiError("not_found");
   const blocked = await one(c.env.DB, "SELECT 1 AS ok FROM blocks WHERE blocker = ? AND blocked = ?", id, user.id);
   const target = blocked ? null : await publicUser(c.env.DB, id);
   if (!target) throw new ApiError("not_found");

@@ -24,4 +24,3 @@ export const backgammonActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("undo") }),
 ]);
 export type BackgammonAction = z.infer<typeof backgammonActionSchema>;
-export type ActionMove = z.infer<typeof moveSchema>;

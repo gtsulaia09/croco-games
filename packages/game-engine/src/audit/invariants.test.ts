@@ -27,7 +27,7 @@ import { backgammonEngine, checkerTotal, type LongNardiState, type ShortState } 
 import { phurtiEngine, type PhurtiState } from "../games/phurti";
 import { durakEngine, type DurakState } from "../games/durak";
 import { deckFor as unoDeck, unoEngine, type UnoState } from "../games/uno";
-import { BURA_DECK_20 } from "../games/_bura/core";
+import { BURA_DECK_20 } from "../games/bura3/core";
 import { BURA5_DECK } from "../games/bura5/rules";
 
 type AnyEngine = GameEngine<unknown, unknown, unknown, unknown>;

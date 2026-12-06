@@ -23,7 +23,6 @@ import {
 import {
   botChatDelay,
   clientRoomMessageSchema,
-  GAME_CATALOG,
   LIMITS,
   WS_CLOSE,
   WS_PROTOCOL,
@@ -32,139 +31,42 @@ import {
   type ChatMessage,
   type ClientRoomMessage,
   type ErrorCode,
-  type GameClockInfo,
   type GameFrame,
   type GameType,
-  type MatchResult,
   type PublicUser,
-  type RoomPhase,
   type RoomSettings,
   type RoomSnapshot,
-  type RoomVisibility,
-  type SeatInfo,
   type ServerRoomMessage,
   type VoiceRights,
   pickBotLine,
   utf8ByteLength,
 } from "@croco/shared";
 import { securityEvent } from "../audit";
-import { run, stmt } from "../db";
 import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";
 import { finalizeMatch, type FinalizeResult } from "../ratings";
-import { forfeitAwarePlacements } from "./placements";
 import { blockedPairsAmong, chatStanding, isAdminNow } from "../users";
-import { emptyVoiceData, isVoiceMessage, RoomVoice, type VoiceData } from "../voice/roomVoice";
+import { emptyVoiceData, isVoiceMessage, RoomVoice } from "../voice/roomVoice";
+import { passwordAttempt, passwordLocked, recordPasswordFailure } from "./password";
+import { roomCommandDenied } from "./policy";
+import {
+  closeRoomRows,
+  gameSessionStartStatement,
+  insertMember,
+  markMemberLeft,
+  memberSeatStatement,
+  setMemberSeat,
+  updateRoomRow,
+  voidActiveGameSession,
+} from "./records";
+import { matchParticipants, matchResult, placementsByLeaveOrder } from "./results";
+import { emptySeat, type CreateRoomInput, type GameData, type MemberData, type RoomData, type RoomResult, type SeatData } from "./state";
+import { clockInfo, scheduleTurn } from "./turn";
+import { roomSnapshot, spectatorCount, teamsFor } from "./view";
 
-interface SeatData {
-  seat: number;
-  kind: "empty" | "human" | "bot";
-  userId?: string;
-  botName?: string;
-  difficulty?: BotDifficulty;
-  connected: boolean;
-  botControlled: boolean;
-  disconnectedAt: number | null;
-  forfeited: boolean;
-  /** When the seat was forfeited (leave order decides placements when every human left). */
-  forfeitedAt?: number | null;
-  ready: boolean;
-}
-
-interface MemberData {
-  user: PublicUser;
-  seat: number | null;
-  spectator: boolean;
-  muted: boolean;
-  joinedAt: number;
-  /**
-   * Left (or was removed from) a running match. The record stays for the result, but the member
-   * has no access to the room any more: no tickets, no socket, no invitations.
-   */
-  departed?: boolean;
-}
-
-interface RoomData {
-  id: string;
-  gameType: GameType;
-  name: string;
-  visibility: RoomVisibility;
-  passwordHash: string | null;
-  hostId: string;
-  createdAt: number;
-  closed: boolean;
-  phase: RoomPhase;
-  settings: RoomSettings;
-  maxPlayers: number;
-  seats: SeatData[];
-  members: Record<string, MemberData>;
-  banned: string[];
-  matchNumber: number;
-  botCounter: number;
-  lastResult: MatchResult | null;
-  tickets: Record<string, { userId: string; exp: number }>;
-  pwFails: Record<string, number[]>;
-  lastHumanSeenAt: number;
-  /** Voice chat state (missing in rooms created before voice existed). */
-  voice?: VoiceData;
-}
-
-interface GameData {
-  matchId: string;
-  state: unknown;
-  rev: number;
-  turnKey: string;
-  deadline: number | null;
-  botActAt: number | null;
-  /** Next bot table-talk line (default timer); optional in games saved before bot chat. */
-  botChatAt?: number | null;
-  startedAt: number;
-  processed: string[];
-  /** Rule-defined chess clock (games with `engine.clock`); missing in games saved before it existed. */
-  clock?: ClockState | null;
-  /** Whether the current turn (`turnKey`) is played by a bot (a bot seat or a seat taken over by one). */
-  turnBot?: boolean;
-  /** Deadline given to the human owner of the current turn; kept while a bot holds the seat. */
-  humanDeadline?: number | null;
-  /**
-   * Result fixed by the server when every human left a running match (placements by leave order).
-   * Recorded like a finished game, including retries from the alarm.
-   */
-  forcedResult?: { placements: number[] } | null;
-  /** Failed attempts to record the finished match (D1 errors); retried from the alarm. */
-  finalizeAttempts?: number;
-  /** When the next attempt to record the finished match is due. */
-  finalizeRetryAt?: number | null;
-}
-
-/**
- * Per-seat chess clock. A "turn" is the run of consecutive actions by the same seat: it gets
- * `turnMs`, and whatever it uses beyond that is taken from that seat's bank when the turn ends.
- */
-interface ClockState {
-  turnMs: number;
-  banks: number[];
-  actor: number | null;
-  turnStartedAt: number | null;
-}
-
-export interface CreateRoomInput {
-  roomId: string;
-  gameType: GameType;
-  name: string;
-  visibility: RoomVisibility;
-  password: string | null;
-  host: PublicUser;
-  maxPlayers: number;
-  bots: number;
-  settings: RoomSettings;
-}
-
-export type RoomResult<T = object> = ({ ok: true } & T) | { ok: false; error: ErrorCode };
+export type { CreateRoomInput, RoomResult } from "./state";
 
 const MAX_EVENTS = 1000;
-const BOT_DELAY_MS = 900;
-const IDLE_BOT_DELAY_MS = 2500;
 const ABANDON_AFTER_MS = 30 * 60_000;
 /** A refused automatic move (bot / timeout) is tried again after this delay instead of freezing the table. */
 const AUTO_MOVE_RETRY_MS = 5_000;
@@ -315,21 +217,12 @@ export class RoomDO extends DurableObject<Env> {
 
     if (room.passwordHash && !opts.inviteGrant) {
       const now = Date.now();
-      const userKey = `u:${user.id}`;
-      // Per account and per network: throwaway guest accounts do not buy extra guesses.
-      const ipKey = opts.ipHash ? `ip:${opts.ipHash}` : null;
-      const fails = (room.pwFails[userKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs);
-      const ipFails = ipKey ? (room.pwFails[ipKey] ?? []).filter((t) => now - t < LIMITS.room.passwordFailureWindowMs) : [];
-      const roomFails = (room.pwFails["room"] ?? []).filter((t) => now - t < 60 * 60_000);
-      if (fails.length >= LIMITS.room.passwordFailuresPerUser || ipFails.length >= LIMITS.room.passwordFailuresPerUser || roomFails.length >= LIMITS.room.passwordFailuresPerRoomPerHour) {
-        return { ok: false, error: "room_password_locked" };
-      }
+      const attempt = passwordAttempt(room, user.id, opts.ipHash, now);
+      if (passwordLocked(attempt)) return { ok: false, error: "room_password_locked" };
       if (!opts.password || !(await pbkdf2Verify(opts.password, room.passwordHash))) {
-        room.pwFails[userKey] = [...fails, now];
-        if (ipKey) room.pwFails[ipKey] = [...ipFails, now];
-        room.pwFails["room"] = [...roomFails, now];
+        recordPasswordFailure(room, attempt, now);
         await this.save({ room: true });
-        this.ctx.waitUntil(securityEvent(this.env, "room.password_failed", { userId: user.id, details: { roomId: room.id, attempts: fails.length + 1 } }));
+        this.ctx.waitUntil(securityEvent(this.env, "room.password_failed", { userId: user.id, details: { roomId: room.id, attempts: attempt.userFails.length + 1 } }));
         return { ok: false, error: "room_password_invalid" };
       }
     }
@@ -338,8 +231,7 @@ export class RoomDO extends DurableObject<Env> {
     const spectator = Boolean(opts.asSpectator);
     if (spectator) {
       if (!room.settings.allowSpectators) return { ok: false, error: "forbidden" };
-      const spectators = Object.values(room.members).filter((m) => m.spectator).length;
-      if (spectators >= LIMITS.room.maxSpectators) return { ok: false, error: "room_full" };
+      if (spectatorCount(room) >= LIMITS.room.maxSpectators) return { ok: false, error: "room_full" };
     } else {
       if (room.phase === "playing") return { ok: false, error: "room_full" };
       const free = room.seats.find((s) => s.kind === "empty");
@@ -349,15 +241,7 @@ export class RoomDO extends DurableObject<Env> {
 
     // The unique partial index in D1 enforces "one active room per user" globally.
     try {
-      await run(
-        this.env.DB,
-        "INSERT INTO room_members (room_id, user_id, role, seat, joined_at, left_at) VALUES (?, ?, ?, ?, ?, NULL) ON CONFLICT(room_id, user_id) DO UPDATE SET role = excluded.role, seat = excluded.seat, joined_at = excluded.joined_at, left_at = NULL",
-        room.id,
-        user.id,
-        spectator ? "spectator" : "player",
-        seat,
-        Date.now(),
-      );
+      await insertMember(this.env.DB, room.id, user.id, spectator ? "spectator" : "player", seat, Date.now());
     } catch (e) {
       if (/UNIQUE/i.test(String(e))) return { ok: false, error: "already_in_room" };
       throw e;
@@ -372,7 +256,7 @@ export class RoomDO extends DurableObject<Env> {
     else if (room.banned.includes(user.id)) refused = "forbidden";
     else if (spectator) {
       if (!room.settings.allowSpectators) refused = "forbidden";
-      else if (Object.values(room.members).filter((m) => m.spectator).length >= LIMITS.room.maxSpectators) refused = "room_full";
+      else if (spectatorCount(room) >= LIMITS.room.maxSpectators) refused = "room_full";
     } else if (room.phase !== "waiting") refused = "room_full";
     else if (room.seats[seat!]?.kind !== "empty") {
       const free = room.seats.find((s) => s.kind === "empty");
@@ -380,12 +264,12 @@ export class RoomDO extends DurableObject<Env> {
       else refused = "room_full";
     }
     if (refused) {
-      await run(this.env.DB, "UPDATE room_members SET left_at = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", Date.now(), room.id, user.id);
+      await markMemberLeft(this.env.DB, room.id, user.id, Date.now());
       return { ok: false, error: refused };
     }
     if (seat !== null) room.seats[seat] = { ...emptySeat(seat), kind: "human", userId: user.id };
     if (seat !== requested) {
-      this.ctx.waitUntil(run(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", seat, room.id, user.id).then(() => undefined));
+      this.ctx.waitUntil(setMemberSeat(this.env.DB, room.id, user.id, seat).then(() => undefined));
     }
     room.members[user.id] = { user, seat, spectator, muted: false, joinedAt: Date.now() };
     this.blockPairs = null;
@@ -652,8 +536,9 @@ export class RoomDO extends DurableObject<Env> {
     const isHost = room.hostId === userId;
     // The table's creator (host) and site admins sitting at the table manage players and bots.
     const siteAdmin = await this.isSiteAdmin(member);
-    const canManage = isHost || siteAdmin;
     if (isVoiceMessage(msg)) return this.voice.handle(userId, msg);
+    const denied = roomCommandDenied(room, { userId, member, isHost, siteAdmin }, msg, this.game !== null);
+    if (denied) return denied;
     switch (msg.type) {
       case "ping": {
         for (const ws of this.ctx.getWebSockets(userId)) this.send(ws, { type: "pong", seq: ++this.seq, id: msg.id, serverTime: Date.now() });
@@ -665,8 +550,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "chat.send": {
-        if (!room.settings.chatEnabled) return "chat_disabled";
-        if (member.muted) return "muted";
         // The limiter runs before any D1 read, so a flood cannot turn into database load.
         if (this.chatLimiter.isLimited(userId)) return "rate_limited";
         this.chatLimiter.hit(userId);
@@ -684,20 +567,15 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.ready": {
-        if (room.phase !== "waiting" || member.seat === null) return "invalid_state";
-        room.seats[member.seat]!.ready = msg.ready;
+        room.seats[member.seat!]!.ready = msg.ready;
         await this.save({ room: true });
         this.broadcastRoom();
         await this.maybeAutoStart();
         return null;
       }
-      case "room.start": {
-        if (!isHost) return "forbidden";
+      case "room.start":
         return this.startMatch();
-      }
       case "room.addBot": {
-        if (!canManage) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
         if (!this.addBot(msg.difficulty)) return "room_full";
         await this.save({ room: true });
         this.broadcastRoom();
@@ -706,10 +584,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.removeBot": {
-        if (!canManage) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
-        const seat = room.seats[msg.seat];
-        if (!seat || seat.kind !== "bot") return "invalid_target";
         room.seats[msg.seat] = emptySeat(msg.seat);
         await this.save({ room: true });
         this.broadcastRoom();
@@ -717,46 +591,29 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.seat": {
-        // Before the match: sit down at another empty seat (choosing a partner in team games).
-        if (room.phase !== "waiting" || member.seat === null || member.spectator) return "invalid_state";
-        const target = room.seats[msg.seat];
-        if (!target || target.kind !== "empty") return "invalid_target";
-        const from = member.seat;
+        const from = member.seat!;
         room.seats[msg.seat] = { ...room.seats[from]!, seat: msg.seat, ready: false };
         room.seats[from] = emptySeat(from);
         member.seat = msg.seat;
-        await run(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", msg.seat, room.id, userId);
+        await setMemberSeat(this.env.DB, room.id, userId, msg.seat);
         await this.save({ room: true });
         for (const ws of this.ctx.getWebSockets(userId)) this.sendHello(ws, userId);
         this.broadcastRoom();
         return null;
       }
       case "room.kick": {
-        if (!canManage || msg.userId === userId) return "forbidden";
-        // Removing a player from a running match forfeits their seat (last place, rated). A host
-        // could use that to hand an opponent a loss, so during a match only site admins
-        // (moderation) may remove players.
-        if (room.phase === "playing" && !siteAdmin) return "invalid_state";
-        const target = room.members[msg.userId];
-        if (!target) return "invalid_target";
-        if (target.user.badges.admin) return "forbidden";
         room.banned.push(msg.userId);
         await this.removeMember(msg.userId, "kicked");
         return null;
       }
       case "room.mute": {
-        if (!canManage || msg.userId === userId) return "forbidden";
-        const target = room.members[msg.userId];
-        if (!target || target.user.badges.admin) return "invalid_target";
-        target.muted = msg.muted;
+        room.members[msg.userId]!.muted = msg.muted;
         await this.save({ room: true });
         this.broadcastRoom();
         return null;
       }
       case "room.transferHost": {
-        if (!isHost) return "forbidden";
-        const target = room.members[msg.userId];
-        if (!target || target.spectator) return "invalid_target";
+        const target = room.members[msg.userId]!;
         room.hostId = msg.userId;
         this.systemChat("host_changed", { name: target.user.username });
         await this.save({ room: true, chat: true });
@@ -765,8 +622,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.updateSettings": {
-        if (!isHost) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
         const next = { ...room.settings, ...msg.settings } as RoomSettings;
         // Changed terms need everyone's consent again: nobody stays "ready" for different rules.
         for (const s of room.seats) s.ready = false;
@@ -781,16 +636,14 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "game.action": {
-        if (member.seat === null || !this.game) return "invalid_state";
-        const seat = room.seats[member.seat]!;
-        if (seat.botControlled || seat.forfeited) return "invalid_state";
+        if (!this.game) return "invalid_state";
         // Idempotency: a repeated action id is acknowledged without re-applying it.
         if (this.game.processed.includes(msg.id)) return null;
         if (msg.rev !== this.game.rev) {
           for (const ws of this.ctx.getWebSockets(userId)) this.sendGame(ws, userId, []);
           return "stale_revision";
         }
-        return this.applyAction(member.seat, msg.action, msg.id, "human");
+        return this.applyAction(member.seat!, msg.action, msg.id, "human");
       }
       case "room.leave": {
         await this.removeMember(userId, "left");
@@ -880,19 +733,8 @@ export class RoomDO extends DurableObject<Env> {
     const matchId = this.game.matchId;
     try {
       await this.env.DB.batch([
-        stmt(
-          this.env.DB,
-          "INSERT INTO game_sessions (id, room_id, game_type, status, rated, players, humans, started_at) VALUES (?, ?, ?, 'active', 0, ?, ?, ?)",
-          matchId,
-          room.id,
-          room.gameType,
-          occupied.length,
-          humans.length,
-          now,
-        ),
-        ...room.seats.map((s) =>
-          s.userId ? stmt(this.env.DB, "UPDATE room_members SET seat = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", s.seat, room.id, s.userId) : null,
-        ).filter((x): x is D1PreparedStatement => x !== null),
+        gameSessionStartStatement(this.env.DB, { matchId, roomId: room.id, gameType: room.gameType, players: occupied.length, humans: humans.length, startedAt: now }),
+        ...room.seats.flatMap((s) => (s.userId ? [memberSeatStatement(this.env.DB, room.id, s.userId, s.seat)] : [])),
       ]);
       await this.syncRoomRow();
     } catch (e) {
@@ -910,78 +752,11 @@ export class RoomDO extends DurableObject<Env> {
     return null;
   }
 
-  /** Sets turn deadline / bot timing whenever the acting seat changes. */
+  /** Sets turn deadline / bot timing whenever the acting seat changes (see `turn.ts`). */
   private rescheduleTurn(force: boolean): void {
-    const room = this.room!;
     const game = this.game;
-    if (!game || room.phase !== "playing") return;
-    const engine = this.engine();
-    const actor = engine.actors(game.state)[0];
-    const now = Date.now();
-    const clock = game.clock ?? null;
-    if (actor === undefined) {
-      if (clock) this.endClockTurn(clock, now);
-      game.deadline = null;
-      game.botActAt = null;
-      return;
-    }
-    const key = `${game.rev}:${actor}`;
-    const seat = room.seats[actor]!;
-    const botTurn = seat.kind === "bot" || seat.botControlled;
-    const sameKey = key === game.turnKey;
-    // `force` re-times the turn only when its controller changed (a bot took the acting seat
-    // over, or its owner took it back). Events at other seats leave the running timer alone.
-    if (sameKey && (!force || game.turnBot === botTurn)) return;
-    game.turnKey = key;
-    game.turnBot = botTurn;
-    if (clock) {
-      // A new turn starts when another seat (or a bot) has to act. The same human seat acting
-      // again (e.g. one nardi move after another) continues its running turn, and so does a
-      // turn whose seat a bot takes over (or hands back) before it is played.
-      const running = clock.actor === actor && clock.turnStartedAt !== null;
-      if (!(running && (!botTurn || sameKey))) {
-        this.endClockTurn(clock, now);
-        clock.actor = botTurn ? null : actor;
-        clock.turnStartedAt = botTurn ? null : now;
-      }
-    }
-    if (botTurn) {
-      const humansOnline = room.seats.some((s) => s.kind === "human" && s.connected && !s.botControlled);
-      game.botActAt = now + (humansOnline ? BOT_DELAY_MS : IDLE_BOT_DELAY_MS);
-      game.deadline = null;
-      if (!sameKey) game.humanDeadline = null;
-    } else {
-      game.botActAt = null;
-      game.deadline =
-        clock && clock.turnStartedAt !== null
-          ? clock.turnStartedAt + clock.turnMs + (clock.banks[actor] ?? 0)
-          : // An owner taking the seat back mid-turn keeps the deadline the turn already had.
-            sameKey && game.humanDeadline
-            ? game.humanDeadline
-            : now + room.settings.turnSeconds * 1000;
-      game.humanDeadline = game.deadline;
-    }
-  }
-
-  /** Charges the time the finished turn used beyond its normal turn time to that seat's bank. */
-  private endClockTurn(clock: ClockState, now: number): void {
-    if (clock.actor !== null && clock.turnStartedAt !== null) {
-      const over = Math.max(0, now - clock.turnStartedAt - clock.turnMs);
-      clock.banks[clock.actor] = Math.max(0, (clock.banks[clock.actor] ?? 0) - over);
-    }
-    clock.actor = null;
-    clock.turnStartedAt = null;
-  }
-
-  private clockInfo(): GameClockInfo | null {
-    const clock = this.game?.clock;
-    if (!clock) return null;
-    return {
-      turnMs: clock.turnMs,
-      banks: [...clock.banks],
-      actor: clock.actor,
-      turnEndsAt: clock.turnStartedAt !== null ? clock.turnStartedAt + clock.turnMs : null,
-    };
+    if (!game || this.room!.phase !== "playing") return;
+    scheduleTurn(this.room!, game, this.engine().actors(game.state)[0], Date.now(), force);
   }
 
   private async applyAction(seat: number, rawAction: unknown, actionId: string | null, source: "human" | "bot" | "timeout"): Promise<string | null> {
@@ -1058,24 +833,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private async recordFinishedMatch(room: RoomData, game: GameData): Promise<void> {
-    const engine = this.engine();
-    const forced = game.forcedResult ?? null;
-    const outcome = forced ? { placements: forced.placements, scores: room.seats.map(() => 0) } : engine.outcome(game.state);
-    const placements = forced
-      ? forced.placements
-      : forfeitAwarePlacements(
-          room.seats.map((s) => s.forfeited),
-          room.seats.map((_, i) => outcome.placements[i]!),
-          room.seats.map((s) => s.forfeitedAt ?? null),
-        );
-    const participants = room.seats.map((s, i) => ({
-      seat: i,
-      userId: s.kind === "human" ? (s.userId ?? null) : null,
-      isBot: s.kind === "bot",
-      forfeited: s.forfeited,
-      placement: placements[i]!,
-      score: outcome.scores[i] ?? 0,
-    }));
+    const participants = matchParticipants(room, game, () => this.engine().outcome(game.state));
     let finishedAt = Date.now();
     let recorded: FinalizeResult | null = null;
     for (let attempt = 1; attempt <= FINALIZE_TRIES_PER_CALL && !recorded; attempt++) {
@@ -1091,6 +849,7 @@ export class RoomDO extends DurableObject<Env> {
           participants,
           eventsJson: JSON.stringify(this.events.slice(-500)),
           eventsTruncated: this.events.length > 500,
+          teams: teamsFor(this.engine(), room),
         });
       } catch (e) {
         console.error(JSON.stringify({ level: "error", msg: "finalize_match_failed", room: room.id, attempt, error: String(e) }));
@@ -1109,23 +868,7 @@ export class RoomDO extends DurableObject<Env> {
       }
       console.error(JSON.stringify({ level: "error", msg: "finalize_match_gave_up", room: room.id, match: game.matchId }));
     }
-    const rated = recorded?.rated ?? false;
-    const changes = recorded?.changes ?? [];
-    const result: MatchResult = {
-      matchId: game.matchId,
-      gameType: room.gameType,
-      rated,
-      finishedAt,
-      entries: participants.map((p) => ({
-        seat: p.seat,
-        userId: p.userId ?? undefined,
-        username: p.userId ? room.members[p.userId]?.user.username : undefined,
-        isBot: p.isBot,
-        placement: p.placement,
-        score: p.score,
-        ratingDelta: changes.find((c) => c.userId === p.userId)?.delta,
-      })),
-    };
+    const result = matchResult(room, game, participants, finishedAt, recorded);
     room.lastResult = result;
     this.game = null;
     await this.save({ room: true, game: true });
@@ -1145,11 +888,7 @@ export class RoomDO extends DurableObject<Env> {
    * ranks highest, the first to leave last); bots come after them and never affect ratings.
    */
   private async finishForfeitedByAll(game: GameData): Promise<void> {
-    const room = this.room!;
-    const humans = room.seats.filter((s) => s.kind === "human").sort((a, b) => (b.forfeitedAt ?? 0) - (a.forfeitedAt ?? 0));
-    const placements = room.seats.map(() => humans.length + 1);
-    humans.forEach((s, i) => (placements[s.seat] = i + 1));
-    game.forcedResult = { placements };
+    game.forcedResult = { placements: placementsByLeaveOrder(this.room!.seats) };
     await this.save({ room: true, chat: true, game: true });
     await this.finishMatch();
   }
@@ -1185,11 +924,11 @@ export class RoomDO extends DurableObject<Env> {
         /* ignore */
       }
     }
-    await run(this.env.DB, "UPDATE room_members SET left_at = ? WHERE room_id = ? AND user_id = ? AND left_at IS NULL", now, room.id, userId);
+    await markMemberLeft(this.env.DB, room.id, userId, now);
     this.systemChat(reason === "kicked" ? "player_kicked" : "player_left", { name: member.user.username });
     this.ctx.waitUntil(this.setActivity(userId, false, true));
 
-    const humansLeft = room.seats.filter((s) => s.kind === "human" && !s.forfeited).length + Object.values(room.members).filter((m) => m.spectator).length;
+    const humansLeft = room.seats.filter((s) => s.kind === "human" && !s.forfeited).length + spectatorCount(room);
     if (humansLeft === 0) {
       // Every player left a running match: record it (leave order decides) instead of voiding it,
       // so walking away after a forfeit can never erase the forfeit.
@@ -1220,7 +959,7 @@ export class RoomDO extends DurableObject<Env> {
     room.closed = true;
     room.phase = "finished";
     if (this.game) {
-      await run(this.env.DB, "UPDATE game_sessions SET status = 'void', finished_at = ? WHERE id = ? AND status = 'active'", Date.now(), this.game.matchId);
+      await voidActiveGameSession(this.env.DB, this.game.matchId, Date.now());
       this.game = null;
     }
     for (const ws of this.ctx.getWebSockets()) {
@@ -1230,10 +969,7 @@ export class RoomDO extends DurableObject<Env> {
         /* ignore */
       }
     }
-    await this.env.DB.batch([
-      stmt(this.env.DB, "UPDATE rooms SET phase = 'closed', players = 0, spectators = 0, updated_at = ? WHERE id = ?", Date.now(), room.id),
-      stmt(this.env.DB, "UPDATE room_members SET left_at = ? WHERE room_id = ? AND left_at IS NULL", Date.now(), room.id),
-    ]);
+    await closeRoomRows(this.env.DB, room.id, Date.now());
     for (const uid of Object.keys(room.members)) this.ctx.waitUntil(this.setActivity(uid, false, true));
     room.members = {};
     room.tickets = {};
@@ -1379,7 +1115,7 @@ export class RoomDO extends DurableObject<Env> {
     const game = this.game;
     if (!game) return null;
     // Spectators and seatless members receive the public view only.
-    return { rev: game.rev, view: this.engine().view(game.state, this.seatOf(userId)), deadline: game.deadline, clock: this.clockInfo() };
+    return { rev: game.rev, view: this.engine().view(game.state, this.seatOf(userId)), deadline: game.deadline, clock: clockInfo(game.clock) };
   }
 
   private sendHello(ws: WebSocket, userId: string): void {
@@ -1415,7 +1151,7 @@ export class RoomDO extends DurableObject<Env> {
     const game = this.game;
     if (!game) return;
     const cache = new Map<number | null, unknown>();
-    const clock = this.clockInfo();
+    const clock = clockInfo(game.clock);
     for (const ws of this.ctx.getWebSockets()) {
       const { userId } = ws.deserializeAttachment() as { userId: string };
       const seat = this.seatOf(userId);
@@ -1473,61 +1209,22 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private buildSnapshot(): RoomSnapshot {
-    const room = this.room!;
-    const seats: SeatInfo[] = room.seats.map((s) => ({
-      seat: s.seat,
-      occupant: s.kind,
-      ...(s.userId && room.members[s.userId] ? { user: room.members[s.userId]!.user } : {}),
-      ...(s.botName ? { botName: s.botName } : {}),
-      ...(s.difficulty ? { botDifficulty: s.difficulty } : {}),
-      connected: s.kind === "bot" ? true : s.connected,
-      botControlled: s.botControlled,
-      ready: s.ready,
-    }));
-    return {
-      id: room.id,
-      gameType: room.gameType,
-      name: room.name,
-      visibility: room.visibility,
-      hasPassword: room.passwordHash !== null,
-      hostId: room.hostId,
-      phase: room.closed ? "finished" : room.phase,
-      maxPlayers: room.maxPlayers,
-      seats,
-      spectators: Object.values(room.members).filter((m) => m.spectator).length,
-      settings: room.settings,
-      matchNumber: room.matchNumber,
-      teams: this.teamsFor(room.maxPlayers),
-      createdAt: room.createdAt,
-    };
-  }
-
-  /** Team of every seat when this table is played in teams of two (see `engine.teams`). */
-  private teamsFor(players: number): number[] | null {
-    const engine = this.engine();
-    if (!engine.teams) return null;
-    const parsed = engine.configSchema.safeParse(this.room!.settings.gameConfig);
-    return parsed.success ? (engine.teams(parsed.data, players) ?? null) : null;
+    return roomSnapshot(this.room!, teamsFor(this.engine(), this.room!));
   }
 
   private async syncRoomRow(): Promise<void> {
     const room = this.room;
     if (!room || room.closed) return;
-    const players = room.seats.filter((s) => s.kind !== "empty").length;
-    const spectators = Object.values(room.members).filter((m) => m.spectator).length;
-    const stage = this.game ? this.engine().stage(this.game.state).slice(0, 60) : null;
-    await run(
-      this.env.DB,
-      "UPDATE rooms SET players = ?, spectators = ?, phase = ?, stage = ?, host_id = ?, max_players = ?, updated_at = ? WHERE id = ?",
-      players,
-      spectators,
-      room.phase,
-      stage,
-      room.hostId,
-      room.maxPlayers,
-      Date.now(),
-      room.id,
-    );
+    await updateRoomRow(this.env.DB, {
+      roomId: room.id,
+      players: room.seats.filter((s) => s.kind !== "empty").length,
+      spectators: spectatorCount(room),
+      phase: room.phase,
+      stage: this.game ? this.engine().stage(this.game.state).slice(0, 60) : null,
+      hostId: room.hostId,
+      maxPlayers: room.maxPlayers,
+      now: Date.now(),
+    });
   }
 
   private async setActivity(userId: string, playing: boolean, left = false): Promise<void> {
@@ -1538,9 +1235,3 @@ export class RoomDO extends DurableObject<Env> {
     }
   }
 }
-
-function emptySeat(seat: number): SeatData {
-  return { seat, kind: "empty", connected: false, botControlled: false, disconnectedAt: null, forfeited: false, ready: false };
-}
-
-export const ROOM_SEAT_LIMITS = Object.fromEntries(Object.values(GAME_CATALOG).map((g) => [g.type, { min: g.minPlayers, max: g.maxPlayers }]));
