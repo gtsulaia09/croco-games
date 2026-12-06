@@ -39,7 +39,6 @@ export const DECK_36: readonly Card[] = makeDeck(RANKS_36);
 /** 36-card pack with the two black sixes replaced by jokers (Joker, Japanese Joker). */
 export const DECK_36_JOKERS: readonly Card[] = [...DECK_36.filter((c) => c !== "6S" && c !== "6C"), ...JOKERS];
 
-
 export function removeCards(hand: Card[], cards: readonly Card[]): Card[] {
   const out = hand.slice();
   for (const c of cards) {
@@ -49,7 +48,6 @@ export function removeCards(hand: Card[], cards: readonly Card[]): Card[] {
   }
   return out;
 }
-
 
 export function unique<T>(items: readonly T[]): boolean {
   return new Set(items).size === items.length;

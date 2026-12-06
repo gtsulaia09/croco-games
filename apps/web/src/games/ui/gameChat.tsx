@@ -23,7 +23,6 @@ export function UnreadBadge({ n }: { n: number }) {
   return <span className="pchat-badge">{n > 99 ? "99+" : n}</span>;
 }
 
-
 /**
  * The floating chat button, fixed at the bottom-right corner of a table page (above the
  * safe-area inset), with the unread count and room for other quick controls (voice). It never

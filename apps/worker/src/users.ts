@@ -28,7 +28,6 @@ export async function publicUsers(db: D1Database, ids: string[]): Promise<Map<st
   return new Map(rows.map((r) => [r.id, toPublicUser(r)]));
 }
 
-
 export async function publicUser(db: D1Database, id: string): Promise<PublicUser | null> {
   return (await publicUsers(db, [id])).get(id) ?? null;
 }

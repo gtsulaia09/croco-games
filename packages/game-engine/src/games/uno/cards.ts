@@ -31,7 +31,6 @@ export const CLASSIC_DECK: readonly string[] = Object.freeze(buildClassic());
 /** Every card id that can exist (classic + optional newer wilds). */
 export const ALL_CARDS: readonly string[] = Object.freeze([...CLASSIC_DECK, SWAP_CARD, SHUFFLE_CARD, ...CUSTOM_CARDS]);
 
-
 /** Colour of a coloured card, or null for every wild card. */
 export function colorOf(card: string): Color | null {
   const k = card[0]!;

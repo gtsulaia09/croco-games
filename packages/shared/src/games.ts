@@ -68,7 +68,6 @@ export const GAME_CATALOG: Readonly<Record<GameType, GameInfo>> = {
   uno: { type: "uno", family: "uno", minPlayers: 2, maxPlayers: 10, defaultPlayers: 4, i18nKey: "games.uno" },
 };
 
-
 export function isGameType(value: unknown): value is GameType {
   return typeof value === "string" && (GAME_TYPES as readonly string[]).includes(value);
 }

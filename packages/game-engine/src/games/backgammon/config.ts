@@ -13,7 +13,6 @@ export type Variant = (typeof VARIANTS)[number];
 /** Owner decision: a new table without an explicit variant plays Georgian Nardi. */
 export const DEFAULT_VARIANT: Variant = "georgian";
 
-
 export const backgammonConfigSchema = z.strictObject({
   variant: z.enum(VARIANTS).default(DEFAULT_VARIANT),
   matchLength: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7), z.literal(9), z.literal(11)]).default(3),

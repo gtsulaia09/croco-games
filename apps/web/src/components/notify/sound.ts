@@ -70,7 +70,6 @@ const CHIMES: Partial<Record<NotificationDto["kind"], Array<[number, number]>>> 
   room_joined: [[740, 0]],
 };
 
-
 export function playChime(kind: NotificationDto["kind"]): void {
   const notes = CHIMES[kind];
   const c = notes && context();
