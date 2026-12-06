@@ -260,9 +260,11 @@ describe("HTTP perimeter helpers", () => {
 
   it("builds a CSP without unsafe-inline or unsafe-eval", () => {
     const csp = spaContentSecurityPolicy({
-      apiOrigin: "https://api.example.com",
+      apiBase: "https://api.example.com",
       firebaseAuthDomain: "croco.firebaseapp.com",
       turnstile: false,
+      cloudflareAnalytics: false,
+      delivery: "header",
     });
     expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
     expect(csp).toContain("frame-ancestors 'none'");
