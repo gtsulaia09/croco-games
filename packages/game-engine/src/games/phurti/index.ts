@@ -5,7 +5,8 @@
  *    cards goes back into the deck (which is reshuffled) and is replaced until no jack is left;
  *  - on a turn a player plays one card and may capture with it (capturing is optional):
  *      · 2–10 and aces (= 1) take one or more independent, disjoint combinations of table number
- *        cards / aces, each combination plus the played card totalling exactly 11;
+ *        cards / aces, each combination plus the played card totalling exactly 11; no two of the
+ *        combinations may be made of the same ranks (a 2 takes one 9, never every 9 on the table);
  *      · a queen takes exactly one queen, a king exactly one king; face cards never count in sums;
  *      · a jack ("phurti") always takes numbers, aces and other jacks; with an even number of
  *        cards on the table it also sweeps kings and queens (regional even-count sweep). With
@@ -187,30 +188,55 @@ export function sumCombinations(table: readonly Card[], need: number): Card[][] 
   return out;
 }
 
-/** Maximal sets of disjoint combinations (bounded), largest captures first. */
+/**
+ * The ranks a combination is made of (by capture value, order-free): "9", "5+4", "1+10"… Two
+ * combinations with the same key are alternatives for one capture — a 2 facing three 9s may take
+ * one of them, not all three — so one play never holds two groups with the same key.
+ */
+export function comboKey(group: readonly Card[]): string {
+  return group
+    .map((c) => captureValue(c) ?? 0)
+    .sort((a, b) => a - b)
+    .join("+");
+}
+
+/** Tie-break among captures of the same size: the scoring cards (10♦, 2♣, clubs) first. */
+function packingValue(p: readonly (readonly Card[])[]): number {
+  return p.flat().reduce((s, c) => s + (c === TEN_OF_DIAMONDS || c === TWO_OF_CLUBS ? 10 : 0) + (suitOf(c) === "C" ? 1 : 0), 0);
+}
+const packingKey = (p: readonly (readonly Card[])[]) => p.flat().slice().sort().join(",");
+
+/**
+ * Maximal sets of disjoint combinations (bounded). Each set holds at most one combination per
+ * rank pattern (`comboKey`). Order: most cards taken first, then the more valuable capture
+ * (`packingValue`), then card order — deterministic, so every client ranks the same table alike.
+ */
 function maximalPackings(groups: Card[][], limit: number): Card[][][] {
   const sorted = groups.slice().sort((a, b) => b.length - a.length);
   const out: Card[][][] = [];
   const seen = new Set<string>();
   const chosen: Card[][] = [];
   const used = new Set<Card>();
+  const keys = new Set<string>();
   let budget = 4000;
-  const disjoint = (g: Card[]) => g.every((c) => !used.has(c));
+  const addable = (g: Card[]) => g.every((c) => !used.has(c)) && !keys.has(comboKey(g));
   const walk = (start: number) => {
     if (out.length >= limit || budget-- <= 0) return;
     let extended = false;
     for (let i = start; i < sorted.length; i++) {
       const g = sorted[i]!;
-      if (!disjoint(g)) continue;
+      if (!addable(g)) continue;
       extended = true;
       chosen.push(g);
       g.forEach((c) => used.add(c));
+      keys.add(comboKey(g));
       walk(i + 1);
+      keys.delete(comboKey(g));
       g.forEach((c) => used.delete(c));
       chosen.pop();
       if (out.length >= limit) return;
     }
-    if (!extended && chosen.length > 0 && sorted.every((g) => !disjoint(g))) {
+    if (!extended && chosen.length > 0 && sorted.every((g) => !addable(g))) {
       const key = chosen
         .map((g) => g.slice().sort().join(","))
         .sort()
@@ -222,7 +248,7 @@ function maximalPackings(groups: Card[][], limit: number): Card[][][] {
     }
   };
   walk(0);
-  return out.sort((a, b) => b.flat().length - a.flat().length);
+  return out.sort((a, b) => b.flat().length - a.flat().length || packingValue(b) - packingValue(a) || (packingKey(a) < packingKey(b) ? -1 : packingKey(a) > packingKey(b) ? 1 : 0));
 }
 
 // ───────────────────────────── validation ─────────────────────────────
@@ -253,6 +279,8 @@ export function resolvePlay(table: readonly Card[], card: Card, captures: readon
     if (g.some((c) => captureValue(c) === null)) return { ok: false, error: "capture_face_card" };
     if (g.reduce((s, c) => s + captureValue(c)!, v) !== CAPTURE_SUM) return { ok: false, error: "capture_wrong_sum" };
   }
+  // Identical combinations are alternatives: one played card takes only one of them.
+  if (new Set(groups.map(comboKey)).size !== groups.length) return { ok: false, error: "capture_duplicate_combination" };
   return { ok: true, kind: "sum", groups };
 }
 
@@ -266,6 +294,16 @@ export function optionsFor(table: readonly Card[], card: Card): PhurtiAction[] {
   }
   const groups = sumCombinations(table, CAPTURE_SUM - captureValue(card)!);
   return [place, ...maximalPackings(groups, MAX_OPTIONS_PER_CARD).map((p): PhurtiAction => ({ type: "play", card, captures: p }))];
+}
+
+/**
+ * The "Best" (საუკეთესო) capture for a number card, queen or king: ONE legal choice — the first
+ * (largest, then most valuable) of `optionsFor` — or null when the card takes nothing. A jack
+ * needs no choice (it always takes `jackTakes`).
+ */
+export function bestCapture(table: readonly Card[], card: Card): Card[][] | null {
+  if (isJack(card)) return null;
+  return optionsFor(table, card).find((a) => a.captures?.length)?.captures ?? null;
 }
 
 // ───────────────────────────── scoring ─────────────────────────────

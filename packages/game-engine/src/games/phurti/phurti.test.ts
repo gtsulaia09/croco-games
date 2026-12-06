@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DECK_52 } from "../../core/cards";
 import { simulate, testCtx } from "../../testing";
 import {
+  bestCapture,
+  comboKey,
   jackTakes,
   layTable,
   optionsFor,
@@ -206,6 +208,129 @@ describe("Phurti captures", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = fresh(2, seed);
       for (const a of E.legalActions(s, s.toAct)) expect(E.apply(s, s.toAct, a, testCtx()).ok).toBe(true);
+    }
+  });
+});
+
+describe("Phurti identical combinations and the Best capture", () => {
+  const nines = (n: number) => ["9S", "9H", "9D"].slice(0, n);
+
+  it.each([3, 2])("a 2 facing %i nines takes exactly one nine (Best and legal options)", (n) => {
+    const table = [...nines(n), "5C"];
+    const best = bestCapture(table, "2D")!;
+    expect(best).toHaveLength(1);
+    expect(best.flat()).toHaveLength(1);
+    expect(best[0]![0]![0]).toBe("9");
+    // No legal option over-collects.
+    for (const a of optionsFor(table, "2D")) expect((a.captures ?? []).flat().length).toBeLessThanOrEqual(1);
+    // Applied: one nine leaves, the others and the 5 stay in place.
+    let s = rig([["2D", "4C"], ["4D"]], table);
+    s = ok(s, 0, { card: "2D", captures: best });
+    expect(s.table).toEqual(table.filter((c) => c !== best[0]![0]));
+    expect(s.table.filter((c) => c[0] === "9")).toHaveLength(n - 1);
+    expect(s.piles[0]!.sort()).toEqual(["2D", best[0]![0]!].sort());
+  });
+
+  it("a 2 facing one nine takes it", () => {
+    expect(bestCapture(["9S", "5C"], "2D")).toEqual([["9S"]]);
+    const s = ok(rig([["2D", "4C"], ["4D"]], ["9S", "5C"]), 0, { card: "2D", captures: [["9S"]] });
+    expect(s.table).toEqual(["5C"]);
+  });
+
+  it("the server rejects several identical combinations sent at once", () => {
+    const s = rig([["2D", "4C"], ["4D"]], ["9S", "9H", "9D", "5C"]);
+    expect(play(s, 0, { card: "2D", captures: [["9S"], ["9H"]] })).toEqual({ ok: false, error: "capture_duplicate_combination" });
+    expect(play(s, 0, { card: "2D", captures: [["9S"], ["9H"], ["9D"]] })).toEqual({ ok: false, error: "capture_duplicate_combination" });
+    // Same ranks in a different order and suit are still the same combination: 4 + 7 = 4 + 3 + 4.
+    expect(resolvePlay(["4S", "3H", "4D", "3C"], "4H", [["4S", "3H"], ["3C", "4D"]])).toEqual({ ok: false, error: "capture_duplicate_combination" });
+    expect(resolvePlay(["4S", "3H", "4D", "3C"], "4H", [["4S", "3H"]])).toMatchObject({ ok: true, kind: "sum" });
+  });
+
+  it("different combinations are still taken together (3 takes 8 and 6+2), but only one of two 8s", () => {
+    expect(resolvePlay(["8H", "6D", "2H"], "3S", [["8H"], ["6D", "2H"]])).toMatchObject({ ok: true });
+    const best = bestCapture(["8H", "8C", "6D", "2H", "KC"], "3S")!;
+    expect(best.map((g) => g.length).sort()).toEqual([1, 2]);
+    expect(best.flat().filter((c) => c[0] === "8")).toHaveLength(1);
+    expect(best.flat()).toEqual(expect.arrayContaining(["6D", "2H"]));
+  });
+
+  it("several options: Best is one legal choice, the largest, with a deterministic tie-break", () => {
+    // 2 needs 9: a lone 9 or 5+4 (different ranks → both taken), and the second 9 must stay.
+    const table = ["9S", "9C", "5H", "4D", "KH"];
+    const best = bestCapture(table, "2D")!;
+    expect(resolvePlay(table, "2D", best)).toMatchObject({ ok: true });
+    expect(best.flat()).toHaveLength(3);
+    expect(best.flat()).toEqual(expect.arrayContaining(["5H", "4D"]));
+    // Tie between the nines: the club (scoring suit) is preferred, whatever the table order.
+    expect(best.flat()).toContain("9C");
+    expect(bestCapture(["9C", "9S", "4D", "5H", "KH"], "2D")!.flat().sort()).toEqual(best.flat().sort());
+    // 10♦ beats a plain ten for an ace.
+    expect(bestCapture(["TS", "TD", "TH"], "AC")).toEqual([["TD"]]);
+  });
+
+  it("repeated Best never duplicates or over-collects", () => {
+    const table = ["9S", "9H", "9D", "5C"];
+    const first = bestCapture(table, "2D");
+    for (let i = 0; i < 5; i++) expect(bestCapture(table, "2D")).toEqual(first);
+    const groups = first!.flat();
+    expect(new Set(groups).size).toBe(groups.length);
+    // Sending the same play twice: the second is refused (the card has left the hand).
+    const s = rig([["2D", "4C"], ["4D"]], table);
+    const after = ok(s, 0, { card: "2D", captures: first! });
+    expect(play(after, 0, { card: "2D", captures: first! })).toMatchObject({ ok: false });
+  });
+
+  it("the jack still sweeps every identical card (phurti rules unchanged)", () => {
+    const table = ["9S", "9H", "9D", "5C"];
+    expect(bestCapture(table, "JS")).toBeNull();
+    let s = rig([["JS", "4C"], ["4D"]], table);
+    s = ok(s, 0, { card: "JS" });
+    expect(s.table).toEqual([]);
+    expect(s.piles[0]!.sort()).toEqual(["5C", "9D", "9H", "9S", "JS"].sort());
+    expect(s.lastPlay?.kind).toBe("sweep");
+  });
+
+  it("no capture, an empty table and a table of only face cards leave the card on the table", () => {
+    expect(bestCapture(["5C", "3H"], "2D")).toBeNull();
+    expect(bestCapture([], "2D")).toBeNull();
+    expect(bestCapture(["KH", "QD"], "2D")).toBeNull();
+    expect(bestCapture(["KH", "QD"], "QS")).toEqual([["QD"]]);
+    expect(bestCapture(["QH", "QD"], "QS")).toHaveLength(1);
+    const s = ok(rig([["2D", "4C"], ["4D"]], ["KH", "QD"]), 0, { card: "2D" });
+    expect(s.table).toEqual(["KH", "QD", "2D"]);
+    expect(s.lastCapture).toBeNull();
+  });
+
+  it("the next player sees the remaining cards and can take another identical card", () => {
+    let s = rig([["2D", "4C"], ["2H", "4D"]], ["9S", "9H", "9D", "5C"]);
+    s = ok(s, 0, { card: "2D", captures: bestCapture(s.table, "2D")! });
+    const v = E.view(s, 1);
+    expect(v.toAct).toBe(1);
+    expect(v.table).toEqual(s.table);
+    expect(v.table.filter((c) => c[0] === "9")).toHaveLength(2);
+    // Every seat (and a spectator) sees the same table.
+    expect(E.view(s, 0).table).toEqual(v.table);
+    expect(E.view(s, null).table).toEqual(v.table);
+    const second = bestCapture(v.table, "2H")!;
+    expect(second.flat()).toHaveLength(1);
+    s = ok(s, 1, { card: "2H", captures: second });
+    expect(s.table.filter((c) => c[0] === "9")).toHaveLength(1);
+    expect(s.table).toContain("5C");
+  });
+
+  it("random tables: every Best capture is legal and never repeats a combination", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = fresh(2, seed);
+      for (const card of s.hands[s.toAct]!) {
+        const best = bestCapture(s.table, card);
+        if (!best) continue;
+        expect(resolvePlay(s.table, card, best)).toMatchObject({ ok: true });
+        expect(new Set(best.map(comboKey)).size).toBe(best.length);
+      }
+      for (const a of E.legalActions(s, s.toAct)) {
+        const g = a.captures ?? [];
+        expect(new Set(g.map(comboKey)).size).toBe(g.length);
+      }
     }
   });
 });

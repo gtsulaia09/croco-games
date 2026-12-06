@@ -23,7 +23,10 @@ nothing (or whose player chooses not to capture) stays face up on the table.
 - **Number cards 2–10 and aces (ace = 1)** take one or more *independent, disjoint* combinations
   of table number cards / aces; each combination plus the played card must total exactly 11.
   Example: a 3 takes an 8 and also 6+2 in the same turn. Kings, queens and jacks never count in
-  a sum.
+  a sum. Combinations made of the same ranks are *alternatives*, not extra captures: a 2 facing
+  9♠ 9♥ 9♦ takes one 9 and the other two stay (a 3 facing 8, 8, 6, 2 takes one 8 plus 6+2).
+- **Best (საუკეთესო)** sends one legal choice: the largest capture; between equally large ones,
+  the one with more scoring cards (10♦ / 2♣ = 10, each club = 1), then card order.
 - **Queen** takes exactly one queen; **king** takes exactly one king.
 - **Jack (phurti)** always takes numbers, aces and other jacks. With an **even** number of cards
   on the table it also sweeps kings and queens (regional even-count sweep); with an odd count,
@@ -34,7 +37,7 @@ nothing (or whose player chooses not to capture) stays face up on the table.
 Action: `{ type: "play", card, captures?: Card[][] }` — the groups are validated on the server
 (cards on the table, disjoint, each group a valid capture for the played card). A jack sends no
 groups. Error codes: `card_not_in_hand`, `not_your_turn`, `capture_wrong_sum`, `capture_overlap`,
-`capture_not_on_table`, `capture_face_card`, `capture_empty_group`, `face_takes_one`,
+`capture_not_on_table`, `capture_duplicate_combination`, `capture_face_card`, `capture_empty_group`, `face_takes_one`,
 `face_takes_same_rank`, `jack_takes_all`, `match_over`.
 
 ## End of a deal
@@ -78,5 +81,7 @@ whether 10♦ / 2♣ is in them), as every capture is made face up.
   Both sides over the target: the higher score wins.
 - **Initial-table jack**: returned into the remaining deck, which is reshuffled before the
   replacement is drawn (so the jack can be dealt to a player later).
+- **Identical combinations** (owner's ruling, 2026-12): one number card takes only one of several
+  combinations with the same ranks (suits do not matter); the jack is exempt and still sweeps.
 - **Legal-move list**: the engine lists "place" plus up to 24 maximal sets of disjoint
   combinations per card; `apply` accepts every valid choice, including non-maximal ones.
