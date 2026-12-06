@@ -2032,8 +2032,7 @@
   box-shadow: none;
 }
 
-.gbar-btn,
-.gchat-btn {
+.gbar-btn {
   position: relative;
   display: inline-flex;
   flex: none;
@@ -2055,14 +2054,12 @@
     border-color 0.14s ease;
 }
 
-.gbar-btn:hover,
-.gchat-btn:hover {
+.gbar-btn:hover {
   background-color: #232a26;
   border-color: #4b5850;
 }
 
-.gbar-btn:focus-visible,
-.gchat-btn:focus-visible {
+.gbar-btn:focus-visible {
   outline: 2px solid var(--color-gold, #dfb86b);
   outline-offset: 2px;
 }
@@ -2079,22 +2076,6 @@
 }
 
 /* Chat: unread messages turn the button gold */
-.gchat-btn[data-unread="true"] {
-  border-color: var(--color-gold, #dfb86b);
-  color: #fff;
-}
-
-.gchat-btn[data-open="true"] {
-  color: #0c0c0e;
-  background-color: #f3efe6;
-  border-color: #f3efe6;
-}
-
-.gchat-btn .pchat-badge {
-  min-width: 19px;
-  height: 19px;
-  font-size: 11px;
-}
 
 .gbar-title {
   display: flex;
@@ -2206,21 +2187,13 @@
 }
 
 @container gbar (max-width: 759px) {
-  .gbar-btn-label,
-  .gchat-btn-label {
+  .gbar-btn-label {
     display: none;
   }
 
-  .gbar-btn,
-  .gchat-btn {
+  .gbar-btn {
     padding: 0;
     width: 38px;
-  }
-
-  .gchat-btn .pchat-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
   }
 }
 
@@ -2246,22 +2219,6 @@
 }
 
 /* The room header's chat button on phones: icon and badge only */
-@media (max-width: 639px) {
-  .room-bar-playing .gchat-btn {
-    width: 38px;
-    padding: 0;
-  }
-
-  .room-bar-playing .gchat-btn-label {
-    display: none;
-  }
-
-  .room-bar-playing .gchat-btn .pchat-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-  }
-}
 
 /* Short screens (landscape phones, small laptops): slimmer bars so the table keeps the height */
 @media (max-height: 560px) {
@@ -2269,8 +2226,7 @@
     padding: 3px 4px;
   }
 
-  .gbar-btn,
-  .gchat-btn {
+  .gbar-btn {
     height: 32px;
     min-width: 34px;
   }
