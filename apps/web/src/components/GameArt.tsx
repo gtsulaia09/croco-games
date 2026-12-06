@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { GameType } from "@croco/shared/client";
 
 /**
@@ -101,7 +102,7 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 }
 
 /** Mini icon emblem for game pills, headers, and room browser badges (zero emojis). */
-export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: number }) {
+export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: number }): ReactElement {
   switch (game) {
     case "joker":
       return (

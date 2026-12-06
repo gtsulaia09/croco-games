@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { useNavigate, useParams } from "react-router";
 import { isGameType, type GameType, type PublicUser } from "@croco/shared/client";
 import { get, post } from "../lib/api";
@@ -7,7 +7,8 @@ import { Avatar, ErrorText, Spinner, UserName } from "../components/ui";
 import { GAME_THEMES } from "../components/GameArt";
 import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
 
-function InviteArt({ game }: { game: GameType }) {
+/** A new game type does not compile until it has art here (explicit return type, no default). */
+function InviteArt({ game }: { game: GameType }): ReactElement {
   switch (game) {
     case "joker":
       return <JokerArt cw={56} className="w-full h-full" />;
