@@ -1,5 +1,7 @@
 import type { GameType } from "./games";
-import type { PresenceStatus, PublicUser, RoomPhase, RoomVisibility } from "./protocol";
+import type { PresenceStatus, RoomPhase, RoomVisibility } from "./protocol";
+import type { PublicUser } from "./user";
+import type { PlatformSettings } from "./validation";
 
 /** Stable error codes returned by the API. Messages are localised on the client. */
 export const ERROR_CODES = [
@@ -230,3 +232,7 @@ export interface PlatformSettingsDto {
   /** Guests may sign in anonymously and play. */
   guestAccess: boolean;
 }
+
+// Compile-time check that the zod-free DTO stays in sync with the schema.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+export const PLATFORM_SETTINGS_DTO_IN_SYNC: Same<PlatformSettings, PlatformSettingsDto> = true;

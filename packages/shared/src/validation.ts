@@ -4,7 +4,6 @@ import { LIMITS } from "./limits";
 
 import { isReservedUsername, sanitizeText, USERNAME_PATTERN } from "./username";
 import { AVATAR_IDS } from "./constants";
-import type { PlatformSettingsDto } from "./api";
 
 export * from "./username";
 export { AVATAR_IDS } from "./constants";
@@ -203,10 +202,6 @@ export function safeInternalPath(candidate: unknown, fallback = "/"): string {
   if (candidate.startsWith("//")) return fallback;
   return candidate;
 }
-
-// Compile-time check that the zod-free DTO stays in sync with the schema.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-export const PLATFORM_SETTINGS_DTO_IN_SYNC: Same<PlatformSettings, PlatformSettingsDto> = true;
 
 /** UTF-8 size of a string in bytes (WebSocket frame limits are byte limits, not character counts). */
 export function utf8ByteLength(s: string): number {
