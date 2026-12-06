@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { Crown, Layers, ListChecks, Sparkles, Trophy, Wand2, X } from "lucide-react";
-import { captureValue, CAPTURE_SUM, jackTakes, optionsFor, sumCombinations, type DealResult, type PhurtiView } from "@croco/game-engine/games/phurti";
+import { bestCapture, captureValue, CAPTURE_SUM, comboKey, jackTakes, optionsFor, sumCombinations, type DealResult, type PhurtiView } from "@croco/game-engine/games/phurti";
 import { useT } from "../i18n";
 import { cardLabel } from "../components/ui";
 import { PlayingCard } from "./cards";
@@ -157,7 +157,9 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
       return out;
     }
     const free = table.filter((c) => !used.has(c));
-    for (const g of sumCombinations(free, need!)) if (building.every((c) => g.includes(c))) g.forEach((c) => out.add(c));
+    // A combination identical to one already chosen is an alternative, not an extra capture.
+    const chosenKeys = new Set(groups.map(comboKey));
+    for (const g of sumCombinations(free, need!)) if (!chosenKeys.has(comboKey(g)) && building.every((c) => g.includes(c))) g.forEach((c) => out.add(c));
     building.forEach((c) => out.delete(c));
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +167,7 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
 
   const sweep = card && isJack(card) ? new Set(jackTakes(table)) : null;
   const options = useMemo(() => (card ? optionsFor(table, card) : []), [card, table]);
-  const best = options.reduce<string[][] | null>((b, a) => (a.captures && a.captures.flat().length > (b?.flat().length ?? 0) ? a.captures : b), null);
+  const best = useMemo(() => (card ? bestCapture(table, card) : null), [card, table]);
   const canCapture = Boolean(card && (isJack(card) ? (sweep?.size ?? 0) > 0 : options.some((a) => a.captures)));
 
   function pick(c: string) {
