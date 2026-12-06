@@ -9,36 +9,9 @@ export const platform: FragmentPair = {
   en: {
     nav: {
       short: { dashboard: "Home", leaderboards: "Leaders", friends: "Friends", practice: "Practice", settings: "Profile", admin: "Admin" },
-      mainLabel: "Main",
-      mobileLabel: "Sections",
-    },
-    lobby: {
-      heroText: "Joker, Bura, Nardi and the rest of the Georgian table classics. Sit down with friends in a live room, or practise against bots — on any screen.",
-      playGame: "Play {game}",
-      playOnline: "Play online",
-      filterLabel: "Show games by type",
-      allGames: "All games",
-    },
-    ui: {
-      playersEither: "{a} or {b} players",
-    },
-    rooms: {
-      filterLabel: "Show rooms",
-    },
-    room: {
-      seatN: "Seat {n}",
-      connection: "Connection",
-    },
-    leaderboard: {
-      periodLabel: "Period",
-      gamesLabel: "Choose a leaderboard",
-      topThree: "Top three",
-      place: "Place {n}",
-      record: "Won {wins} of {matches}, {rate}%",
     },
     notifications: {
       kinds: { announcement: "Announcement: {title}" },
-      unread: "Unread",
     },
     notify: {
       region: "New notifications",
@@ -123,36 +96,9 @@ export const platform: FragmentPair = {
   ka: {
     nav: {
       short: { dashboard: "მთავარი", leaderboards: "ლიდერები", friends: "მეგობრები", practice: "ვარჯიში", settings: "პროფილი", admin: "ადმინი" },
-      mainLabel: "მთავარი მენიუ",
-      mobileLabel: "განყოფილებები",
-    },
-    lobby: {
-      heroText: "ჯოკერი, ბურა, ნარდი და სხვა ქართული სამაგიდო კლასიკა. დაჯექი მეგობრებთან ცოცხალ ოთახში ან ივარჯიშე ბოტებთან — ნებისმიერ ეკრანზე.",
-      playGame: "ითამაშე {game}",
-      playOnline: "ონლაინ თამაში",
-      filterLabel: "თამაშების ჩვენება ტიპის მიხედვით",
-      allGames: "ყველა თამაში",
-    },
-    ui: {
-      playersEither: "{a} ან {b} მოთამაშე",
-    },
-    rooms: {
-      filterLabel: "ოთახების ჩვენება",
-    },
-    room: {
-      seatN: "ადგილი {n}",
-      connection: "კავშირი",
-    },
-    leaderboard: {
-      periodLabel: "პერიოდი",
-      gamesLabel: "აირჩიე ლიდერბორდი",
-      topThree: "პირველი სამეული",
-      place: "{n} ადგილი",
-      record: "{matches}-დან {wins} მოგება, {rate}%",
     },
     notifications: {
       kinds: { announcement: "განცხადება: {title}" },
-      unread: "წაუკითხავი",
     },
     notify: {
       region: "ახალი შეტყობინებები",

@@ -45,8 +45,8 @@ capture.
 - Loading has a `Spinner` or skeleton, not a blank area. Empty uses `EmptyState`. Errors use
   `ErrorText` (`role="alert"`). Confirmations use `role="status"`.
 
-**Consistency** — against the `project-design-system` skill: materials, radii, type sizes,
-no mono numbers, components reused rather than rebuilt.
+**Consistency** — against `docs/DESIGN.md` ("Four-Colour Deck, After Dark"): suit inks and section
+colours, radii, type sizes, sentence-case labels (no tracked uppercase), components reused rather than rebuilt.
 
 **Accessibility basics** — headings in order with one `h1`; icon-only buttons named with their
 target; focus visible and trapped in dialogs; no text under 12 px; touch targets ≥ 36 px

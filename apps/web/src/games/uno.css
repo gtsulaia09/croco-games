@@ -79,7 +79,7 @@
   gap: 6px;
   padding: 6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -107,7 +107,7 @@
 }
 
 .er-deck[data-live="true"] .er-deck-stack .pcard {
-  outline: 2px solid rgba(56, 184, 124, 0.85);
+  outline: 2px solid color-mix(in srgb, var(--color-club) 85%, transparent);
   outline-offset: 2px;
 }
 
@@ -222,7 +222,7 @@
   gap: 7px;
   height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   font-weight: 800;
   color: var(--ink);
@@ -298,11 +298,8 @@
 .er-summary th {
   padding: 6px 8px;
   text-align: start;
-  font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--color-muted);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -325,16 +322,16 @@
 }
 
 .er-summary tr[data-winner="true"] td {
-  color: var(--color-gold, #d6ab56);
+  color: var(--color-gold, var(--color-marigold));
   font-weight: 800;
 }
 
 .er-summary tr[data-you="true"] td {
-  background: rgba(214, 171, 86, 0.07);
+  background: color-mix(in srgb, var(--color-marigold) 7%, transparent);
 }
 
 .er-summary tr[data-out="true"] td {
-  color: #ff8f8f;
+  color: var(--color-danger);
 }
 
 .er-summary-name {
@@ -349,11 +346,11 @@
   font-style: normal;
   font-size: 11px;
   font-weight: 800;
-  color: var(--color-gold, #d6ab56);
+  color: var(--color-gold, var(--color-marigold));
 }
 
 .er-summary-name em[data-tone="bad"] {
-  color: #ff8f8f;
+  color: var(--color-danger);
 }
 
 .er-summary-cards {
@@ -384,7 +381,7 @@
 }
 
 .er-summary-note[data-tone="bad"] {
-  color: #ff8f8f;
+  color: var(--color-danger);
 }
 
 .er-summary-last summary {

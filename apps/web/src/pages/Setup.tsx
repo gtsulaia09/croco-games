@@ -6,6 +6,7 @@ import { config } from "../lib/config";
 import { useSession } from "../store/session";
 import { useLocale, useT } from "../i18n";
 import { Avatar, ErrorText } from "../components/ui";
+import { BrandMark } from "../components/GameArt";
 
 declare global {
   interface Window {
@@ -83,37 +84,44 @@ export default function Setup() {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="auth-stage fade-in">
+    <form onSubmit={(e) => void submit(e)} className="auth-stage border-t-2 border-t-primary fade-in">
       <div className="auth-stage-head">
-        <h1 className="auth-stage-title type-display">{t("setup.title")}</h1>
+        <div className="flex items-center gap-3">
+          <BrandMark size={36} />
+          <div className="min-w-0">
+            <p className="auth-brand">
+              Croco <span>Games</span>
+            </p>
+            <h1 className="text-sm font-semibold text-text-2 mt-1">{t("setup.title")}</h1>
+          </div>
+        </div>
       </div>
       <div className="auth-stage-body grid grid-cols-1 gap-4">
         <div className="flex items-center gap-3.5 panel-inset p-3.5">
           <Avatar id={avatar} size={46} ring="primary" />
           <div className="min-w-0">
             <div className="font-bold text-text truncate">{username.trim() || t("setup.username")}</div>
-            <div className="text-[13px] text-text-2">{locale === "ka" ? "ქართული" : "English"}</div>
+            <div className="font-mono text-xs text-muted">{locale === "ka" ? "ქართული" : "English"}</div>
           </div>
         </div>
         <div>
           <label className="label" htmlFor="username">{t("setup.username")}</label>
           <input id="username" className="input" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} autoComplete="nickname" />
-          <p className="text-[13px] text-text-2 mt-1.5">{t("setup.usernameHint")}</p>
+          <p className="text-xs text-muted mt-1.5">{t("setup.usernameHint")}</p>
           {localError && <div className="mt-2"><ErrorText error={localError === "reserved" ? "reserved" : localError === "invalid_characters" ? "invalid_characters" : "validation_failed"} /></div>}
         </div>
         <fieldset>
           <legend className="label">{t("setup.avatar")}</legend>
           <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2 p-2.5 panel-inset justify-items-center">
-            {AVATAR_IDS.map((id, i) => (
+            {AVATAR_IDS.map((id) => (
               <button
                 type="button"
                 key={id}
                 onClick={() => setAvatar(id)}
-                className={`rounded-full p-0.5 transition-transform hover:scale-105 ${avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
+                className={`rounded-full p-0.5 ${avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
                 aria-pressed={avatar === id}
-                aria-label={`${t("setup.avatar")} ${i + 1}`}
               >
-                <Avatar id={id} size={36} />
+                <Avatar id={id} size={34} />
               </button>
             ))}
           </div>
@@ -130,7 +138,7 @@ export default function Setup() {
         </div>
         {siteKey && <div ref={turnstileRef} />}
         <ErrorText error={error} />
-        <button className="btn-primary btn-lg w-full" disabled={busy || !local.ok || Boolean(siteKey && !turnstileToken)}>
+        <button className="btn-primary h-11 w-full" disabled={busy || !local.ok || Boolean(siteKey && !turnstileToken)}>
           {t("setup.create")}
         </button>
       </div>

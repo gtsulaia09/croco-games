@@ -86,14 +86,14 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="1" y="1" width="34" height="34" rx="9" fill="#3B2A1E" stroke="#5A4434" strokeWidth="1.25" />
-      <rect x="3.5" y="3.5" width="29" height="29" rx="7" fill="#1E4836" />
+      <rect x="1" y="1" width="34" height="34" rx="8" fill="#0E100F" stroke="#36403A" strokeWidth="1.25" />
+      <rect x="3.5" y="3.5" width="29" height="29" rx="6" fill="#132C21" />
       <g transform="rotate(-15 15 29)">
-        <rect x="7.5" y="8" width="15" height="21" rx="2.2" fill="#F3EEE3" stroke="#1A1411" strokeWidth="0.9" />
+        <rect x="7.5" y="8" width="15" height="21" rx="2.2" fill="#F3EEE3" stroke="#0E100F" strokeWidth="0.9" />
         <path fill="#C8202C" transform="translate(10.6 14) scale(0.36)" d="M12 21.5C12 21.5 3.2 15.3 3.2 9.1C3.2 5.9 5.7 3.5 8.7 3.5C10.5 3.5 11.4 4.5 12 5.7C12.6 4.5 13.5 3.5 15.3 3.5C18.3 3.5 20.8 5.9 20.8 9.1C20.8 15.3 12 21.5 12 21.5Z" />
       </g>
       <g transform="rotate(11 21 29)">
-        <rect x="13.5" y="7" width="15" height="21" rx="2.2" fill="#FFFFFF" stroke="#1A1411" strokeWidth="0.9" />
+        <rect x="13.5" y="7" width="15" height="21" rx="2.2" fill="#FFFFFF" stroke="#0E100F" strokeWidth="0.9" />
         <path fill="#1F8A57" transform="translate(15.6 12) scale(0.45)" d="M12 2C12 2 3.8 10 3.8 14.4C3.8 17.1 5.9 19 8.5 19C10 19 11.1 18.3 11.9 17.2C11.7 18.8 10.9 20.3 9.4 21.6H14.6C13.1 20.3 12.3 18.8 12.1 17.2C12.9 18.3 14 19 15.5 19C18.1 19 20.2 17.1 20.2 14.4C20.2 10 12 2 12 2Z" />
         <text x="16.6" y="12.4" textAnchor="middle" fontSize="4.2" fontWeight="700" fontFamily="Arial, sans-serif" fill="#16161A">A</text>
       </g>

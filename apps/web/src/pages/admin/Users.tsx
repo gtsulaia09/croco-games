@@ -104,7 +104,7 @@ export function Users({ guard }: { guard: Guard }) {
             {data.items.map((u) => (
               <li key={u.id} className="p-3.5 grid gap-2 text-sm min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <button className="text-left font-semibold text-white hover:text-primary underline-offset-2 hover:underline min-w-0 break-all py-1.5 -my-1.5" onClick={() => setProfileId(u.id)}>
+                  <button className="text-left font-semibold text-text hover:text-primary underline-offset-2 hover:underline min-w-0 break-all py-1.5 -my-1.5" onClick={() => setProfileId(u.id)}>
                     {u.username ?? <span className="text-muted">({u.id})</span>}
                   </button>
                   {u.roles.includes("admin") && <AdminBadge />}
@@ -125,7 +125,7 @@ export function Users({ guard }: { guard: Guard }) {
             ))}
           </ul>
           <table className="hidden md:table w-full text-sm">
-            <thead className="data-head">
+            <thead className="text-xs text-muted bg-surface-2 border-b border-line font-semibold">
               <tr>
                 <th className="p-3 text-left">{t("leaderboard.player")}</th>
                 {showEmail && <th className="p-3 text-left hidden lg:table-cell">{t("admin.email")}</th>}
@@ -139,7 +139,7 @@ export function Users({ guard }: { guard: Guard }) {
                 const target = u.roles.includes("admin");
                 return (
                   <tr key={u.id} className="table-row hover:bg-surface-hover/50">
-                    <td className="p-3 font-semibold text-white">
+                    <td className="p-3 font-semibold text-text">
                       <button className="text-left hover:text-primary underline-offset-2 hover:underline py-1.5 -my-1.5" onClick={() => setProfileId(u.id)}>
                         {u.username ?? <span className="text-muted">({u.id})</span>}
                       </button>{" "}
@@ -289,7 +289,7 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
           <ErrorText error={error} />
 
           {!protectedTarget && (
-            <section className="grid grid-cols-1 gap-2.5 rounded-2xl border border-line p-3.5">
+            <section className="grid grid-cols-1 gap-2.5 rounded-[3px] border border-line p-3.5">
               <h3 className="label">{t("admin.moderation")}</h3>
               {!staff.hasAny("users.mute") ? null : muted ? (
                 <button className="btn-secondary btn-sm justify-self-start" onClick={() => act(post(`/api/admin/users/${u.id}/unmute`), t("admin.unmuted"))}>
@@ -378,7 +378,7 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
 
           {staff.hasAny("users.modify_rating") && u.id !== myId && (
             <form
-              className="grid sm:grid-cols-[1fr_7rem_auto] gap-2 items-end rounded-2xl border border-line p-3.5"
+              className="grid sm:grid-cols-[1fr_7rem_auto] gap-2 items-end rounded-[3px] border border-line p-3.5"
               onSubmit={(e) => {
                 e.preventDefault();
                 void act(post(`/api/admin/users/${u.id}/rating`, { gameType: ratingGame, rating: ratingValue }), t("admin.ratingSaved"));
@@ -412,9 +412,9 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
             ) : (
               <ul className="grid sm:grid-cols-2 gap-1.5">
                 {data.ratings.map((r) => (
-                  <li key={r.game_type} className="flex justify-between rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                  <li key={r.game_type} className="flex justify-between rounded-[3px] bg-surface-2 px-3 py-2 text-xs">
                     <span className="text-text-2">{t(`games.${r.game_type}.name`)}</span>
-                    <span className="tabular-nums font-bold text-white">
+                    <span className="tabular-nums font-bold text-text">
                       {r.rating} · {r.wins}/{r.draws}/{r.losses}
                     </span>
                   </li>
@@ -431,7 +431,7 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
             ) : (
               <ul className="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto">
                 {data.matches.map((m) => (
-                  <li key={m.match_id} className="flex flex-wrap justify-between gap-x-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs">
+                  <li key={m.match_id} className="flex flex-wrap justify-between gap-x-2 rounded-[3px] bg-surface-2 px-3 py-1.5 text-xs">
                     <span className="text-text-2">
                       {t(`games.${m.game_type}.name`)} · #{m.placement}/{m.players} · {m.score}
                       {m.forfeited ? ` · ${t("admin.forfeited")}` : ""}
@@ -452,7 +452,7 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
               <h3 className="label">{t("admin.reportsAgainst")}</h3>
               <ul className="grid grid-cols-1 gap-1.5">
                 {data.reports.recent.map((r) => (
-                  <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                  <li key={r.id} className="rounded-[3px] bg-surface-2 px-3 py-2 text-xs">
                     <span className="chip bg-danger/20 text-danger border border-danger/35 mr-2">{r.reason}</span>
                     <span className="text-muted">
                       {r.status} · {new Date(r.created_at).toLocaleDateString()}
@@ -485,9 +485,9 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-surface-2 border border-line/70 px-3 py-2">
-      <div className="text-[13px] font-semibold text-text-2">{label}</div>
-      <div className="text-white break-words">{value}</div>
+    <div className="rounded-[3px] bg-surface-2 border border-line/70 px-3 py-2">
+      <div className="text-xs text-muted font-bold">{label}</div>
+      <div className="text-text break-words">{value}</div>
     </div>
   );
 }

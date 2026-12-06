@@ -83,7 +83,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
       />
 
       <div className="poker-rule flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#a3acb7] text-center" title={t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}>
-        <Info size={13} className="text-[#e2c27a] shrink-0" />
+        <Info size={13} className="text-[#f2b544] shrink-0" />
         <span>{t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}</span>
       </div>
 
@@ -185,7 +185,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
                   {p.busted && <span className="seat-flag">{t("poker.busted")}</span>}
                   {shownHand && view.board.length === 0 && <span className="seat-flag">{t(`poker.hands.${shownHand.category}`)}</span>}
                   {last?.mucked?.includes(s) && view.board.length === 0 && <span className="seat-flag">{t("poker.mucked")}</span>}
-                  {winnerSeats.has(s) && view.board.length === 0 && <Trophy size={13} className="text-[#e2c27a]" />}
+                  {winnerSeats.has(s) && view.board.length === 0 && <Trophy size={13} className="text-[#f2b544]" />}
                 </SeatTag>
               </div>
 

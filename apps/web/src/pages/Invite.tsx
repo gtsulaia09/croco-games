@@ -57,21 +57,22 @@ export default function Invite() {
   const theme = GAME_THEMES[validGame];
 
   return (
-    <div className="ledger-sheet max-w-md mx-auto mt-8 fade-in">
-      <div className="relative h-40 border-b border-line">
+    <div className="ledger-sheet border-t-2 border-t-primary max-w-md mx-auto mt-8 fade-in">
+      <div className="px-4 py-2.5 bg-bg-elevated border-b border-line flex items-center justify-between">
+        <span className="text-xs text-muted font-semibold">{t("room.invite")}</span>
+        <span className={`chip ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
+      </div>
+      <div className="relative h-36 border-b border-line">
         <InviteArt game={validGame} />
       </div>
       <div className="p-6 grid gap-4 text-center">
-        <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-text-2">
-          {t("room.invite")} <span className={`chip ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
-        </p>
-        <h1 className="auth-stage-title type-display break-words">{room.name}</h1>
-        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 mx-auto max-w-full min-w-0">
-          <Avatar id={room.host.avatar} size={24} />
+        <h1 className="text-xl font-bold text-text break-words">{room.name}</h1>
+        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-[3px] px-3 py-1.5 mx-auto max-w-full min-w-0">
+          <Avatar id={room.host.avatar} size={22} />
           <UserName user={room.host} />
         </div>
         <button
-          className="btn-primary btn-lg w-full"
+          className="btn-primary h-11 w-full"
           onClick={() =>
             post(`/api/rooms/${room.id}/join`, { inviteCode: code })
               .then(() => navigate(`/room/${room.id}`))

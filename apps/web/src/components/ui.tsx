@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, Clock, Shield, X } from "lucide-react";
 import type { PublicUser } from "@croco/shared/client";
 import { ApiError } from "../lib/api";
@@ -10,24 +10,24 @@ const AVATAR_PALETTES = [
   { bg: "#2a171c", fg: "#dc5353", accent: "#f3dfb8", shape: "heart" },
   { bg: "#262015", fg: "#e6c680", accent: "#faf6ed", shape: "diamond" },
   { bg: "#15241e", fg: "#52b788", accent: "#e3f2ea", shape: "club" },
-  { bg: "#211b2b", fg: "#b49ce0", accent: "#dfb86b", shape: "star" },
+  { bg: "#14262a", fg: "#7cc4c9", accent: "#dfb86b", shape: "star" },
   { bg: "#192229", fg: "#9bc2d9", accent: "#dfb86b", shape: "shield" },
   { bg: "#291d15", fg: "#d9915b", accent: "#f5ebd6", shape: "bolt" },
   { bg: "#16241f", fg: "#68c298", accent: "#f5f2eb", shape: "hex" },
-  { bg: "#261826", fg: "#cfa0cf", accent: "#f3dfb8", shape: "gem" },
+  { bg: "#2a1a12", fg: "#e39a62", accent: "#f3dfb8", shape: "gem" },
   { bg: "#19202c", fg: "#8caad9", accent: "#dfb86b", shape: "dice" },
   { bg: "#252012", fg: "#e0be72", accent: "#faf6ed", shape: "chip" },
   { bg: "#17261d", fg: "#6bc496", accent: "#e4f2ea", shape: "spade" },
   { bg: "#2b171a", fg: "#e06c75", accent: "#f7e6e6", shape: "crown" },
   { bg: "#172229", fg: "#7ec2cf", accent: "#e2f1f4", shape: "star" },
-  { bg: "#211b29", fg: "#baa3e0", accent: "#efeaf7", shape: "diamond" },
+  { bg: "#1f2416", fg: "#a9c26a", accent: "#f1f5e6", shape: "diamond" },
   { bg: "#261e13", fg: "#dea854", accent: "#f7eedb", shape: "shield" },
   { bg: "#14241e", fg: "#58b88a", accent: "#dfb86b", shape: "chip" },
   { bg: "#1b212c", fg: "#9db6de", accent: "#e6ecf7", shape: "bolt" },
   { bg: "#291820", fg: "#d9829f", accent: "#f7e8ee", shape: "heart" },
   { bg: "#162320", fg: "#73c2b4", accent: "#dfb86b", shape: "hex" },
   { bg: "#261b14", fg: "#dba070", accent: "#f7ebe1", shape: "dice" },
-  { bg: "#1a1e2b", fg: "#969ee0", accent: "#e8eaf7", shape: "gem" },
+  { bg: "#2a2412", fg: "#d8c06a", accent: "#faf3dc", shape: "gem" },
   { bg: "#16241a", fg: "#7ac792", accent: "#dfb86b", shape: "club" },
 ] as const;
 
@@ -113,12 +113,11 @@ export function Avatar({ id, size = 36, title, ring }: { id: string | undefined;
   const n = Math.max(0, Math.min(AVATAR_PALETTES.length - 1, Number.parseInt((id ?? "a01").slice(1), 10) - 1 || 0));
   const p = AVATAR_PALETTES[n]!;
   const ringCls = ring === "primary" ? "ring-2 ring-primary" : ring === "gold" ? "ring-2 ring-gold" : "";
-  // Decorative next to a name (the usual case); announced only when it stands for something.
-  const a11y = title ? { role: "img", "aria-label": title } : { "aria-hidden": true as const };
   return (
     <span
-      {...a11y}
-      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-white/18 overflow-hidden ${ringCls}`}
+      role="img"
+      aria-label={title ?? "avatar"}
+      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-white/10 overflow-hidden ${ringCls}`}
       style={{ width: size, height: size, background: p.bg }}
     >
       <svg width={size * 0.78} height={size * 0.78} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -142,8 +141,8 @@ export function StatusDot({ status }: { status: "online" | "in_game" | "away" | 
 
 export function AdminBadge() {
   return (
-    <span className="chip bg-gold/16 text-gold border border-gold/40 h-5 px-1.5 text-xs gap-1 shrink-0">
-      <Shield size={11} aria-hidden="true" /> Admin
+    <span className="chip bg-gold/16 text-gold border border-gold/40 h-5 px-1.5 text-[11px] gap-1 shrink-0">
+      <Shield size={10} /> Admin
     </span>
   );
 }
@@ -155,8 +154,8 @@ export function UserName({ user, you, className = "" }: { user: PublicUser | und
     <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
       <span className="truncate">{user.username}</span>
       {user.badges.admin && <AdminBadge />}
-      {!user.badges.admin && user.badges.moderator && <span className="chip bg-accent/14 text-accent border border-accent/35 h-5 px-1.5 text-xs shrink-0">{t("common.moderator")}</span>}
-      {you && <span className="text-muted text-xs font-normal shrink-0">({t("common.you")})</span>}
+      {!user.badges.admin && user.badges.moderator && <span className="chip bg-accent/14 text-accent border border-accent/35 h-5 px-1.5 text-[11px] shrink-0">{t("common.moderator")}</span>}
+      {you && <span className="text-muted text-[11px] font-normal shrink-0">({t("common.you")})</span>}
     </span>
   );
 }
@@ -164,8 +163,8 @@ export function UserName({ user, you, className = "" }: { user: PublicUser | und
 export function BotBadge({ difficulty }: { difficulty?: string }) {
   const t = useT();
   return (
-    <span className="chip bg-surface-3 text-text-2 border border-line-strong h-5 px-2 text-xs max-w-full">
-      <Bot size={12} className="text-accent" aria-hidden="true" />
+    <span className="chip bg-surface-3 text-text-2 border border-line-strong h-5 px-2 text-[11px] max-w-full">
+      <Bot size={11} className="text-accent" />
       {t("common.bot")}
       {difficulty ? ` · ${t(`difficulty.${difficulty}`)}` : ""}
     </span>
@@ -176,7 +175,7 @@ export function Spinner({ label }: { label?: string }) {
   const t = useT();
   return (
     <div className="flex items-center justify-center gap-3 py-12 text-muted text-sm" role="status">
-      <span className="size-5 rounded-full border-2 border-line-strong border-t-primary animate-spin" aria-hidden="true" />
+      <span className="size-5 rounded-full border-2 border-line-strong border-t-primary animate-spin" />
       <span>{label ?? t("common.loading")}</span>
     </div>
   );
@@ -190,11 +189,11 @@ export function ErrorText({ error }: { error: unknown }) {
   else if (typeof error === "string") key = error.startsWith("errors.") ? error : `errors.${error}`;
   else if (typeof error === "object" && "key" in error && typeof (error as { key: unknown }).key === "string") {
     const e = error as { key: string; params?: Record<string, string | number> };
-    return <p role="alert" className="form-alert">{t(e.key, e.params)}</p>;
+    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[3px] px-3.5 py-2.5">{t(e.key, e.params)}</p>;
   }
   const text = t(key);
   return (
-    <p role="alert" className="form-alert">
+    <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[3px] px-3.5 py-2.5">
       {text.startsWith("errors.") ? t("errors.generic") : text}
     </p>
   );
@@ -205,36 +204,13 @@ export function ErrorText({ error }: { error: unknown }) {
  * the title bar and the optional `footer` (primary actions) stay put and only the body scrolls.
  */
 export function Modal({ open, onClose, title, children, wide, footer }: { open: boolean; onClose(): void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
-  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const focusables = () =>
-      Array.from(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
-    // Start on the dialog's own content; the close button is the fallback.
-    const first = focusables().find((el) => !el.classList.contains("modal-close")) ?? focusables()[0];
-    first?.focus();
+    ref.current?.querySelector<HTMLElement>("input, button, select, textarea")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      // Keep keyboard focus inside the dialog while it is open.
-      const list = focusables();
-      if (!list.length) return;
-      const head = list[0]!;
-      const tail = list[list.length - 1]!;
-      const active = document.activeElement;
-      if (e.shiftKey && (active === head || !ref.current?.contains(active))) {
-        e.preventDefault();
-        tail.focus();
-      } else if (!e.shiftKey && (active === tail || !ref.current?.contains(active))) {
-        e.preventDefault();
-        head.focus();
-      }
+      if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -244,24 +220,28 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`modal-sheet ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} modal-in`}>
-        <div className="modal-head">
-          <h2 id={titleId} className="modal-title">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgb(0_0_0/0.72)] p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[2px] border-line-strong border-t-[3px] border-t-text shadow-[var(--shadow-card)] modal-in`}
+      >
+        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3.5 border-b border-line bg-bg-elevated">
+          <h2 className="min-w-0 font-extrabold text-[17px] tracking-tight text-text truncate">
             {title}
           </h2>
-          <button type="button" className="modal-close btn-ghost btn-sm size-10 px-0 shrink-0" onClick={onClose} aria-label={t("common.close")}>
-            <X size={18} aria-hidden="true" />
+          <button className="btn-ghost btn-sm size-8 px-0 shrink-0" onClick={onClose} aria-label="close">
+            <X size={16} />
           </button>
         </div>
         <div className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 ${footer ? "" : "pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5"}`}>{children}</div>
-        {footer && <div className="modal-foot">{footer}</div>}
+        {footer && <div className="shrink-0 border-t border-line bg-bg-elevated px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">{footer}</div>}
       </div>
     </div>
   );
 }
-
-const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * In-app confirmation (replaces the browser's confirm()): the site's own modal on every screen,
@@ -309,13 +289,11 @@ export function ConfirmDialog({
 
 export function EmptyState({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="empty-state">
+    <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-12 px-4 text-sm">
       {icon && (
-        <div className="empty-state-icon" aria-hidden="true">
-          {icon}
-        </div>
+        <div className="flex items-center justify-center text-muted">{icon}</div>
       )}
-      <p className="max-w-sm leading-relaxed">{children}</p>
+      <p className="max-w-sm leading-relaxed text-text-2">{children}</p>
     </div>
   );
 }
@@ -386,24 +364,20 @@ export function Countdown({ deadline }: { deadline: number | null }) {
   if (s === null) return null;
   return (
     <span className="hud-chip tabular-nums" data-tone={s <= 5 ? "danger" : undefined}>
-      <Clock size={12} aria-hidden="true" /> {t("game.seconds", { s })}
+      <Clock size={12} /> {t("game.seconds", { s })}
     </span>
   );
 }
 
 export function Section({ title, subtitle, action, icon, children }: { title: string; subtitle?: string; action?: ReactNode; icon?: ReactNode; children: ReactNode }) {
   return (
-    <section className="card section-card">
-      <div className="section-card-head">
+    <section className="card overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-line bg-bg-elevated">
         <div className="flex items-center gap-2.5 min-w-0">
-          {icon && (
-            <span className="text-primary flex items-center justify-center shrink-0" aria-hidden="true">
-              {icon}
-            </span>
-          )}
+          {icon && <span className="text-primary flex items-center justify-center shrink-0">{icon}</span>}
           <div className="min-w-0">
-            <h2 className="section-card-title">{title}</h2>
-            {subtitle && <p className="text-[13px] text-text-2 mt-0.5">{subtitle}</p>}
+            <h2 className="font-extrabold text-[15px] sm:text-base text-text tracking-tight truncate">{title}</h2>
+            {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
           </div>
         </div>
         {action}

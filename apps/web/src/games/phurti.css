@@ -4,7 +4,7 @@
  * ============================================================================ */
 
 .pboard[data-game="phurti"] .ptable-felt {
-  background-color: #12302a;
+  background-color: #17423a;
 }
 
 .phu-grid2 {
@@ -47,11 +47,11 @@
   gap: 8px;
   min-width: 0;
   padding: 4px 12px 4px 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-2);
-  background: rgba(6, 13, 24, 0.45);
+  background: color-mix(in srgb, var(--color-bg) 45%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -63,7 +63,7 @@
 .phu-deck-empty {
   width: var(--cw-mini);
   height: calc(var(--cw-mini) * 1.4);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   border: 1px dashed rgba(255, 255, 255, 0.2);
 }
 
@@ -73,7 +73,7 @@
 
 .phu-last[data-kind="sweep"] {
   color: var(--gold);
-  border-color: rgba(223, 184, 107, 0.4);
+  border-color: color-mix(in srgb, var(--color-marigold) 40%, transparent);
 }
 
 /* The table cards */
@@ -86,7 +86,7 @@
   min-height: calc(var(--cw-trick) * 1.4 + 12px);
   max-width: 100%;
   padding: 6px;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   transition: background-color 0.2s ease;
 }
 
@@ -116,7 +116,7 @@
 
 .phu-tcard[data-state="available"] .pcard {
   box-shadow:
-    0 0 0 2px #52b788,
+    0 0 0 2px var(--color-club),
     0 12px 20px -6px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
@@ -137,7 +137,7 @@
 
 .phu-tcard[data-state="sweep"] .pcard {
   box-shadow:
-    0 0 0 2.5px #dfb86b,
+    0 0 0 2.5px var(--color-marigold),
     0 12px 20px -6px rgba(0, 0, 0, 0.6);
 }
 
@@ -154,8 +154,8 @@
   font-size: 11px;
   font-style: normal;
   font-weight: 900;
-  color: #141008;
-  background: #52b788;
+  color: var(--color-on-accent);
+  background: var(--color-club);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
@@ -165,8 +165,8 @@
   gap: 4px;
   width: min(100%, 420px);
   padding: 8px 12px;
-  border-radius: 14px;
-  background: rgba(6, 13, 24, 0.5);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-bg) 50%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -174,10 +174,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -191,7 +189,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 11px;
   font-weight: 800;
   text-transform: none;
@@ -258,11 +256,11 @@
 
 .phu-badge {
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-size: 11px;
   font-weight: 900;
   color: #141418;
-  background: #f5f2eb;
+  background: var(--color-paper);
 }
 
 .phu-badge[data-red="true"] {
@@ -283,9 +281,9 @@
   margin-top: calc(var(--cw-hand) * 0.24);
   margin-bottom: -22px;
   padding: 9px 10px 9px 16px;
-  border-radius: 14px;
-  background-color: #151519;
-  border: 1px solid #2b2b34;
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
   box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.65);
 }
 
@@ -318,7 +316,7 @@
 
 .phu-breakdown thead th {
   font-size: 12px;
-  color: var(--color-text-2, #c9c5bc);
+  color: var(--color-text-2, var(--color-text-2));
 }
 
 .phu-breakdown tbody th {
@@ -327,7 +325,7 @@
 }
 
 .phu-breakdown td[data-on="true"] b {
-  color: #52b788;
+  color: var(--color-club);
 }
 
 .phu-detail {

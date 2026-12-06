@@ -1,58 +1,43 @@
 import { useState, type ReactNode } from "react";
-import { GAME_CATALOG, type GameLeaderDto, type GameType } from "@croco/shared/client";
+import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
 import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
 type Category = "all" | "cards" | "poker" | "board";
 
+/** The nine games are dealt in suit order, so the index runs through all four inks. */
+const DEAL = ["H", "D", "C", "S"] as const;
+const suitOf = (index: string) => DEAL[(index === "A" ? 0 : Number(index) - 1) % DEAL.length] ?? "S";
+
 interface CatalogItem {
   id: string;
-  games: readonly GameType[];
+  /** Rank in the suit: the nine games read A, 2 … 9. */
+  index: string;
   category: Exclude<Category, "all">;
-  featured?: boolean;
   title: string;
+  tag: string;
   description: string;
   art: ReactNode;
   leader?: GameLeaderDto;
   modes: LobbyMode[];
 }
 
-/** Every table size the entry's games allow, e.g. Bura: 2 (three cards) and 2 or 4 (five cards). */
-function seatCounts(games: readonly GameType[]): number[] {
-  const all = new Set<number>();
-  for (const g of games) {
-    const info = GAME_CATALOG[g];
-    const counts = info.seatCounts ?? Array.from({ length: info.maxPlayers - info.minPlayers + 1 }, (_, i) => info.minPlayers + i);
-    for (const n of counts) all.add(n);
-  }
-  return [...all].sort((a, b) => a - b);
-}
-
 /**
- * The game directory: category tabs over a grid of game tables. Joker, the flagship, is the
- * large table when every game is shown.
+ * The game index: one ruled sheet in which the nine games read from ace to nine, dealt in turn
+ * to hearts, diamonds, clubs and spades (each suit has its own ink), filtered by the category tabs.
  */
-export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; leaders?: Record<string, GameLeaderDto>; title: string }) {
+export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; leaders?: Record<string, GameLeaderDto>; header?: ReactNode }) {
   const t = useT();
   const [cat, setCat] = useState<Category>("all");
-
-  const playersLabel = (games: readonly GameType[]) => {
-    const counts = seatCounts(games);
-    const min = counts[0]!;
-    const max = counts[counts.length - 1]!;
-    if (counts.length === 1) return t("ui.playersExact", { n: min });
-    if (counts.length === 2 && max - min > 1) return t("ui.playersEither", { a: min, b: max });
-    return t("ui.playersRange", { min, max });
-  };
 
   const items: CatalogItem[] = [
     {
       id: "joker",
-      games: ["joker"],
+      index: "A",
       category: "cards",
-      featured: true,
       title: t("games.joker.name"),
+      tag: t("games.joker.tag"),
       description: t("games.joker.desc"),
       art: <JokerArt />,
       leader: leaders["joker"],
@@ -63,9 +48,10 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "japanese_joker",
-      games: ["japanese_joker"],
+      index: "2",
       category: "cards",
       title: t("games.japanese_joker.name"),
+      tag: t("games.japanese_joker.tag"),
       description: t("games.japanese_joker.desc"),
       art: <JapaneseJokerArt />,
       leader: leaders["japanese_joker"],
@@ -73,22 +59,24 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "bura",
-      games: ["bura3", "bura5"],
+      index: "3",
       category: "cards",
       title: t("lobby.buraName"),
+      tag: t("lobby.buraTag"),
       description: t("lobby.buraDesc"),
       art: <BuraArt />,
       leader: leaders["bura3"] ?? leaders["bura5"],
       modes: [
-        { label: t("lobby.bura3Mode"), playTo: online ? "/games/bura3" : undefined, practiceTo: "/practice/bura3" },
-        { label: t("lobby.bura5Mode"), playTo: online ? "/games/bura5" : undefined, practiceTo: "/practice/bura5" },
+        { label: t("lobby.bura3Mode"), note: t("games.bura3.tag"), playTo: online ? "/games/bura3" : undefined, practiceTo: "/practice/bura3" },
+        { label: t("lobby.bura5Mode"), note: t("games.bura5.tag"), playTo: online ? "/games/bura5" : undefined, practiceTo: "/practice/bura5" },
       ],
     },
     {
       id: "phurti",
-      games: ["phurti"],
+      index: "4",
       category: "cards",
       title: t("games.phurti.name"),
+      tag: t("games.phurti.tag"),
       description: t("games.phurti.desc"),
       art: <PhurtiArt />,
       leader: leaders["phurti"],
@@ -99,9 +87,10 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "durak",
-      games: ["durak"],
+      index: "5",
       category: "cards",
       title: t("games.durak.name"),
+      tag: t("games.durak.tag"),
       description: t("games.durak.desc"),
       art: <DurakArt />,
       leader: leaders["durak"],
@@ -112,9 +101,10 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "uno",
-      games: ["uno"],
+      index: "6",
       category: "cards",
       title: t("games.uno.name"),
+      tag: t("games.uno.tag"),
       description: t("games.uno.desc"),
       art: <UnoArt />,
       leader: leaders["uno"],
@@ -126,22 +116,24 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "poker",
-      games: ["holdem", "omaha"],
+      index: "7",
       category: "poker",
       title: t("lobby.pokerName"),
+      tag: t("lobby.pokerTag"),
       description: t("lobby.pokerDesc"),
       art: <PokerArt />,
       leader: leaders["holdem"] ?? leaders["omaha"],
       modes: [
-        { label: t("games.holdem.name"), playTo: online ? "/games/holdem" : undefined, practiceTo: "/practice/holdem" },
-        { label: t("games.omaha.name"), playTo: online ? "/games/omaha" : undefined, practiceTo: "/practice/omaha" },
+        { label: t("games.holdem.name"), note: t("games.holdem.tag"), playTo: online ? "/games/holdem" : undefined, practiceTo: "/practice/holdem" },
+        { label: t("games.omaha.name"), note: t("games.omaha.tag"), playTo: online ? "/games/omaha" : undefined, practiceTo: "/practice/omaha" },
       ],
     },
     {
       id: "dominoes",
-      games: ["dominoes"],
+      index: "8",
       category: "board",
       title: t("games.dominoes.name"),
+      tag: t("games.dominoes.tag"),
       description: t("games.dominoes.desc"),
       art: <DominoesArt />,
       leader: leaders["dominoes"],
@@ -149,9 +141,10 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
     {
       id: "backgammon",
-      games: ["backgammon"],
+      index: "9",
       category: "board",
       title: t("games.backgammon.name"),
+      tag: t("games.backgammon.tag"),
       description: t("games.backgammon.desc"),
       art: <BackgammonArt />,
       leader: leaders["backgammon"],
@@ -163,54 +156,53 @@ export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; le
     },
   ];
 
-  const countFor = (c: Category) => (c === "all" ? items.length : items.filter((i) => i.category === c).length);
+  const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length);
 
-  const categories: Array<{ id: Category; label: string }> = [
-    { id: "all", label: t("ui.catAll") },
-    { id: "cards", label: t("ui.catCards") },
-    { id: "poker", label: t("ui.catPoker") },
-    { id: "board", label: t("ui.catBoard") },
+  const categories: Array<{ id: Category; label: string; count: string }> = [
+    { id: "all", label: t("ui.catAll"), count: countFor("all") },
+    { id: "cards", label: t("ui.catCards"), count: countFor("cards") },
+    { id: "poker", label: t("ui.catPoker"), count: countFor("poker") },
+    { id: "board", label: t("ui.catBoard"), count: countFor("board") },
   ];
 
   const visible = cat === "all" ? items : items.filter((i) => i.category === cat);
 
   return (
-    <section className="lobby-catalog" aria-labelledby="catalog-title">
+    <div className="lobby-catalog">
       <div className="catalog-toolbar">
-        <h2 id="catalog-title" className="catalog-title type-display">
-          {title}
-        </h2>
-        <div className="rule-tabs max-w-full" role="group" aria-label={t("lobby.filterLabel")}>
+        <div className="pb-2">{header}</div>
+        <div className="rule-tabs max-w-full" role="tablist" aria-label={t("lobby.choose")}>
           {categories.map((c) => (
             <button
               key={c.id}
               type="button"
-              aria-pressed={cat === c.id}
-              data-active={cat === c.id ? "true" : undefined}
+              role="tab"
+              aria-selected={cat === c.id}
               className="rule-tab shrink-0"
               onClick={() => setCat(c.id)}
             >
               <span>{c.label}</span>
-              <span className="rule-tab-count">{countFor(c.id)}</span>
+              <span className="rule-tab-count">{c.count}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <ul className="table-grid">
+      <ol className="deck-list">
         {visible.map((item) => (
           <GameLobbyCard
             key={item.id}
-            featured={cat === "all" && item.featured}
+            index={item.index}
+            suit={suitOf(item.index)}
             title={item.title}
-            players={playersLabel(item.games)}
+            tag={item.tag}
             description={item.description}
             art={item.art}
             leader={item.leader}
             modes={item.modes}
           />
         ))}
-      </ul>
-    </section>
+      </ol>
+    </div>
   );
 }

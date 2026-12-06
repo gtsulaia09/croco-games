@@ -16,8 +16,8 @@ export interface BuraMatchRules {
 
 function Section({ title, children }: { title: string; children: string }) {
   return (
-    <section>
-      <h3 className="form-section-title !text-gold">{title}</h3>
+    <section className="rules-sec">
+      <h3 className="rules-sec-h">{title}</h3>
       <p className="text-sm text-text-2 mt-1 leading-relaxed">{children}</p>
     </section>
   );

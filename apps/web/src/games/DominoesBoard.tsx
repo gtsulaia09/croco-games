@@ -163,7 +163,8 @@ export default function DominoesBoard({ view, mySeat, seats, deadline, onAction 
   };
 
   function placed(key: string, tile: ReactNode, here: End[], cell: CSSProperties, tileLabel: string) {
-    const tags = here.map((e) => (
+    // An end that is not open yet (the spinner's up/down before both sides are played) has no value: no tag
+    const tags = here.filter((e) => ends?.[e] !== undefined).map((e) => (
       <span key={e} className="end-tag" data-side={e}>
         {e === "right" || e === "down" ? `${ends![e]} ${GLYPH[e]}` : `${GLYPH[e]} ${ends![e]}`}
       </span>
@@ -265,7 +266,7 @@ export default function DominoesBoard({ view, mySeat, seats, deadline, onAction 
           <div className="w-full grid gap-2 min-h-[150px] content-center">
             <div ref={chainRef} className="domino-scroll" role="group" aria-label={t("ui.openEnds")}>
               {view.line.length === 0 ? (
-                <span className="felt-label block text-center !text-[#3a1f0c]/60">{t("games.dominoes.name")}</span>
+                <span className="felt-label block text-center !text-white/25">{t("games.dominoes.name")}</span>
               ) : (
                 <div className="domino-cross" style={{ "--dh": `${dh}px` } as CSSProperties}>
                   {view.up.map((p, k) =>

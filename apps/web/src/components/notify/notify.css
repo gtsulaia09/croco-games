@@ -48,7 +48,7 @@
 
 .notify-toast {
   --tone: var(--color-primary);
-  --tone-ink: #110e07;
+  --tone-ink: var(--color-on-accent);
   pointer-events: auto;
   position: relative;
   overflow: hidden;
@@ -57,10 +57,10 @@
   gap: 0.75rem;
   align-items: start;
   padding: 0.75rem 0.85rem 0.9rem 1rem;
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--color-line));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: var(--shadow-card);
   color: var(--color-text);
   text-align: left;
   min-width: 0;
@@ -79,26 +79,24 @@
 }
 
 .notify-toast[data-tone="invite"] {
-  --tone: #d6ab56;
-  background: #191d19;
-  border-color: rgba(214, 171, 86, 0.55);
+  --tone: var(--color-primary);
+  border-color: var(--color-text);
   padding: 0.9rem 0.95rem 1.05rem 1.05rem;
 }
 .notify-toast[data-tone="friend"] {
-  --tone: #6da4d4;
+  --tone: var(--color-accent);
 }
 .notify-toast[data-tone="success"] {
   --tone: var(--color-lime);
 }
 .notify-toast[data-tone="match"] {
-  --tone: #d6ab56;
+  --tone: var(--color-gold);
 }
 .notify-toast[data-tone="info"] {
-  --tone: #6da4d4;
+  --tone: var(--color-accent);
 }
 .notify-toast[data-tone="announce"] {
-  --tone: #df9b3e;
-  background: #181a17;
+  --tone: var(--color-warning);
 }
 .notify-toast[data-tone="quiet"] {
   --tone: var(--color-lime);
@@ -113,9 +111,8 @@
   justify-content: center;
   width: 2.35rem;
   height: 2.35rem;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
   color: var(--tone);
   flex-shrink: 0;
 }
@@ -131,15 +128,13 @@
   right: -0.4rem;
   bottom: -0.4rem;
   border-radius: 999px;
-  box-shadow: 0 0 0 2px #18181d;
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 .notify-title {
-  font-size: 11.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--tone);
 }
 .notify-toast[data-tone="invite"] .notify-title {
@@ -174,12 +169,12 @@
   width: 2rem;
   height: 2rem;
   margin: -0.3rem -0.35rem 0 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--color-muted);
 }
 .notify-close:hover {
   color: var(--color-text);
-  background: #24242c;
+  background: var(--color-surface-2);
 }
 .notify-main {
   display: block;
@@ -206,19 +201,20 @@
   pointer-events: auto;
   align-self: flex-end;
   flex-shrink: 0;
-  height: 2rem;
-  padding: 0 0.8rem;
+  height: 1.75rem;
+  padding: 0 0.7rem;
   border-radius: var(--radius-control);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--color-text-2);
   background: var(--color-surface);
-  border: 1px solid var(--color-line-strong);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--color-control-line);
+  box-shadow: var(--shadow-card);
 }
 .notify-more:hover {
   color: var(--color-text);
-  border-color: #464655;
+  border-color: var(--color-text);
 }
 
 /* Phones: a little tighter so two toasts leave the page usable. */
@@ -269,27 +265,21 @@
   min-width: 1.15rem;
   height: 1.15rem;
   padding: 0 0.25rem;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--color-danger);
-  color: #fff;
-  font-size: 11px;
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.15rem;
   text-align: center;
   box-shadow: 0 0 0 2px var(--color-bg-elevated);
 }
-.notify-badge::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid var(--color-danger);
-  animation: notify-pulse 1.8s ease-out infinite;
-}
+/* No perpetual pulse: the count itself is the signal */
 .notify-bell[data-unread="true"] {
   color: var(--color-text);
-  border-color: color-mix(in srgb, var(--color-danger) 50%, var(--color-line));
+  border-color: var(--color-text);
 }
 
 @keyframes notify-in {
@@ -348,9 +338,6 @@
   .notify-toast,
   .notify-toast[data-leaving="true"],
   .notify-toast[data-tone="invite"] .notify-icon,
-  .notify-badge::after {
-    animation: none !important;
-  }
   /* The global rule shortens every animation; the timer bar would read as "already over". */
   .notify-timer {
     display: none;

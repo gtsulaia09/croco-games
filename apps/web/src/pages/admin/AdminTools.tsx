@@ -113,7 +113,7 @@ export function GameStats({ guard }: { guard: Guard }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="data-head">
+            <thead className="text-xs text-muted font-semibold">
               <tr>
                 <th className="p-2 text-left sticky left-0 z-[1] bg-surface">{t("admin.filterGame")}</th>
                 <th className="p-2 text-left">{t("admin.perDay")}</th>
@@ -126,7 +126,7 @@ export function GameStats({ guard }: { guard: Guard }) {
             <tbody>
               {games.map((g) => (
                 <tr key={g.gameType} className="table-row">
-                  <td className="p-2 font-semibold text-white whitespace-nowrap sticky left-0 z-[1] bg-surface">{t(`games.${g.gameType}.name`)}</td>
+                  <td className="p-2 font-semibold text-text whitespace-nowrap sticky left-0 z-[1] bg-surface">{t(`games.${g.gameType}.name`)}</td>
                   <td className="p-2">
                     <div className="flex items-end gap-px h-7 min-w-28" role="img" aria-label={`${t(`games.${g.gameType}.name`)}: ${g.perDay.join(", ")}`}>
                       {g.perDay.map((n, i) => (
@@ -134,7 +134,7 @@ export function GameStats({ guard }: { guard: Guard }) {
                       ))}
                     </div>
                   </td>
-                  <td className="p-2 text-right tabular-nums font-bold text-white">{g.finished}</td>
+                  <td className="p-2 text-right tabular-nums font-bold text-text">{g.finished}</td>
                   <td className={`p-2 text-right tabular-nums ${g.voided ? "text-danger" : "text-muted"}`}>{g.voided}</td>
                   <td className="p-2 text-right tabular-nums text-text-2">{g.avgDurationMs === null ? "—" : t("admin.minutesShort", { n: minutes(g.avgDurationMs) })}</td>
                   <td className="p-2 text-right tabular-nums text-text-2 whitespace-nowrap">{t("admin.waitingPlaying", { w: g.waitingRooms, p: g.playingRooms })}</td>
@@ -292,7 +292,7 @@ export function MatchesTab({ guard, initialUser }: { guard: Guard; initialUser?:
         items.map((m) => (
           <div key={m.id} className="card p-3.5 grid grid-cols-1 gap-2 text-sm min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-white text-sm">{t(`games.${m.game_type}.name`)}</span>
+              <span className="font-bold text-text text-sm">{t(`games.${m.game_type}.name`)}</span>
               <span className={`chip ${m.status === "finished" ? "bg-primary/15 text-primary" : m.status === "void" ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning"}`}>
                 {m.status === "finished" ? t("admin.statusFinished") : m.status === "void" ? t("admin.statusVoid") : t("admin.statusActive")}
               </span>
@@ -307,9 +307,9 @@ export function MatchesTab({ guard, initialUser }: { guard: Guard; initialUser?:
             </div>
             <ul className="flex flex-wrap gap-1.5">
               {m.participants.map((p) => (
-                <li key={p.seat} className="rounded-lg bg-surface-2 px-2.5 py-1 text-xs">
+                <li key={p.seat} className="rounded-[3px] bg-surface-2 px-2.5 py-1 text-xs">
                   <span className={p.placement === 1 ? "text-gold font-bold" : "text-muted"}>#{p.placement}</span>{" "}
-                  <span className="text-white">{p.isBot ? t("common.bot") : (p.user?.username ?? "—")}</span> <span className="tabular-nums text-text-2">{p.score}</span>
+                  <span className="text-text">{p.isBot ? t("common.bot") : (p.user?.username ?? "—")}</span> <span className="tabular-nums text-text-2">{p.score}</span>
                   {p.ratingDelta !== null && <span className={`tabular-nums ${p.ratingDelta >= 0 ? "text-primary" : "text-danger"}`}> {p.ratingDelta > 0 ? `+${p.ratingDelta}` : p.ratingDelta}</span>}
                 </li>
               ))}
@@ -379,7 +379,7 @@ export function AnnouncementsTab({ guard }: { guard: Guard }) {
               .finally(() => setBusy(false));
           }}
         >
-          <h2 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-text flex items-center gap-2">
             <Megaphone size={16} className="text-warning" /> {t("admin.announceTitle")}
           </h2>
           <p className="text-xs text-muted">{t("admin.announceHint")}</p>
@@ -410,13 +410,13 @@ export function AnnouncementsTab({ guard }: { guard: Guard }) {
         ) : (
           <ul className="grid grid-cols-1 gap-2">
             {data.items.map((a) => (
-              <li key={a.id} className="rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 text-sm min-w-0">
+              <li key={a.id} className="rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 text-sm min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className={`chip ${a.audience === "all" ? "bg-warning/15 text-warning" : "bg-accent/15 text-accent"}`}>{a.audience === "all" ? t("admin.audienceAll") : (a.target?.username ?? "—")}</span>
                   <span>{t("admin.by", { name: a.actor?.username ?? "—" })}</span>
                   <span className="ml-auto tabular-nums">{new Date(a.ts).toLocaleString()}</span>
                 </div>
-                <div className="font-bold text-white mt-1 break-words">{a.title}</div>
+                <div className="font-bold text-text mt-1 break-words">{a.title}</div>
                 <p className="text-text-2 break-words">{a.text}</p>
               </li>
             ))}
@@ -449,7 +449,7 @@ function PlayerExtrasInner({ guard, userId, canMessage, canHistory }: { guard: G
     <>
       {canMessage && (
       <form
-        className="grid grid-cols-1 gap-2 rounded-2xl border border-line p-3.5"
+        className="grid grid-cols-1 gap-2 rounded-[3px] border border-line p-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           setSent(false);
@@ -488,12 +488,12 @@ function PlayerExtrasInner({ guard, userId, canMessage, canHistory }: { guard: G
         ) : (
           <ul className="grid grid-cols-1 gap-1 max-h-56 overflow-y-auto">
             {data.history.map((h) => (
-              <li key={h.id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap gap-x-2 gap-y-0.5">
-                <span className="font-bold text-white">{h.action}</span>
+              <li key={h.id} className="rounded-[3px] bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap gap-x-2 gap-y-0.5">
+                <span className="font-bold text-text">{h.action}</span>
                 <span className="text-muted">{t("admin.by", { name: h.actor?.username ?? "—" })}</span>
                 <span className="text-muted ml-auto tabular-nums">{new Date(h.ts).toLocaleString()}</span>
                 {Object.keys(h.details).length > 0 && (
-                  <span className="basis-full font-mono text-xs text-text-2 break-all">
+                  <span className="basis-full font-mono text-[11px] text-text-2 break-all">
                     {Object.entries(h.details)
                       .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
                       .join(" · ")}
@@ -511,9 +511,9 @@ function PlayerExtrasInner({ guard, userId, canMessage, canHistory }: { guard: G
           <h3 className="label">{t("admin.reportsFiledList")}</h3>
           <ul className="grid grid-cols-1 gap-1">
             {data.reportsFiled.map((r) => (
-              <li key={r.id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap items-center gap-2">
+              <li key={r.id} className="rounded-[3px] bg-surface-2 px-3 py-1.5 text-xs flex flex-wrap items-center gap-2">
                 <span className="chip bg-danger/20 text-danger border border-danger/35">{r.reason}</span>
-                <UserName user={r.target ?? undefined} className="text-white" />
+                <UserName user={r.target ?? undefined} className="text-text" />
                 <span className="text-muted ml-auto">
                   {r.status} · {new Date(r.created_at).toLocaleDateString()}
                 </span>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { Bot, ChevronRight, Info, Play, PlayCircle, Trophy, Users } from "lucide-react";
+import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Trophy, Users } from "lucide-react";
 import type { FriendDto, GameLeaderDto, GameType, MatchHistoryDto, PresenceStatus, PublicUser } from "@croco/shared/client";
 import { get } from "../lib/api";
 import { useSession } from "../store/session";
@@ -43,97 +43,118 @@ export default function Dashboard() {
   if (status === "signedOut") return <Navigate to="/login" replace />;
   if (status === "needsProfile" || status === "needsVerification") return <Navigate to={status === "needsProfile" ? "/setup" : "/verify"} replace />;
 
-  const joker = t("games.joker.name");
-
   return (
-    <div className="grid grid-cols-1 gap-8 sm:gap-10 fade-in">
+    <div className="grid grid-cols-1 gap-6 fade-in">
       {status === "unconfigured" && (
         <div className="notice-pill text-text-2">
           <span className="flex items-center gap-2.5 min-w-0">
-            <Info size={16} className="text-primary shrink-0" aria-hidden="true" />
+            <Info size={14} className="text-primary shrink-0" />
             <span>{t("demo.notConfigured")}</span>
           </span>
         </div>
       )}
 
       {ready && me?.activeRoomId && (
-        <div className="notice-pill border-l-lime" role="status">
-          <span className="flex items-center gap-2.5 font-semibold text-text min-w-0">
-            <span className="size-2 rounded-full bg-lime turn-dot" aria-hidden="true" />
+        <div className="notice-pill border-l-lime">
+          <span className="flex items-center gap-2.5 font-bold text-text min-w-0">
+            <span className="size-2 rounded-full bg-lime turn-dot" />
             {t("dashboard.activeGame")}
           </span>
           <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-sm">
-            <PlayCircle size={15} aria-hidden="true" /> {t("dashboard.returnToGame")}
+            <PlayCircle size={14} /> {t("dashboard.returnToGame")}
           </Link>
         </div>
       )}
 
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          {ready && me?.profile && (
-            <p className="home-hero-greeting">
-              <Avatar id={me.profile.avatar} size={26} ring={me.profile.badges.admin ? "gold" : "none"} />
-              <span className="truncate">{t("dashboard.hello", { name: me.profile.username })}</span>
-              {me.profile.badges.admin && <AdminBadge />}
-            </p>
-          )}
-          <h1 id="home-title" className="home-hero-title type-display">
+      {/* Hero: real cards dropped on the page, overhanging the ruled base */}
+      <section className="deck-hero" aria-labelledby="lobby-title">
+        <div className="deck-hero-copy">
+          <p className="deck-hero-kicker">
+            <span>{t("lobby.eyebrow")}</span>
+            {ready && me?.profile && (
+              <span className="deck-hero-who">
+                <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
+                <span className="truncate max-w-40">{me.profile.username}</span>
+                {me.profile.badges.admin && <AdminBadge />}
+              </span>
+            )}
+          </p>
+          <h1 id="lobby-title" className="deck-hero-title">
             {t("lobby.heroTitle")}
           </h1>
-          <p className="home-hero-lead">{t("lobby.heroText")}</p>
-          <div className="home-hero-actions">
-            {ready && me?.activeRoomId ? (
-              <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                <PlayCircle size={18} aria-hidden="true" /> {t("dashboard.returnToGame")}
-              </Link>
+          <p className="deck-hero-lead">{t("lobby.heroText")}</p>
+          <div className="deck-hero-cta">
+            {ready ? (
+              me?.activeRoomId ? (
+                <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
+                  <PlayCircle size={17} /> {t("dashboard.returnToGame")}
+                </Link>
+              ) : (
+                <Link to="/games/joker" className="btn-primary btn-lg">
+                  <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+                </Link>
+              )
             ) : (
-              <Link to={ready ? "/games/joker" : "/practice/joker"} className="btn-primary btn-lg">
-                <Play size={15} className="fill-current" aria-hidden="true" /> {t("lobby.playGame", { game: joker })}
+              <Link to="/practice/joker" className="btn-primary btn-lg">
+                <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
               </Link>
             )}
             {ready && (
               <Link to="/practice" className="btn-secondary btn-lg">
-                <Bot size={18} /> {t("lobby.practice")}
+                <Dumbbell size={16} /> {t("lobby.practice")}
               </Link>
+            )}
+            {ready && (
+              <span className="deck-hero-online">
+                <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
+              </span>
             )}
           </div>
         </div>
-
-        <div className="home-table" aria-hidden="true">
-          <div className="home-table-rail">
-            <div className="home-table-felt">
-              <HeroArt />
-            </div>
-          </div>
+        <div className="suit-rule" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="deck-hero-spread" aria-hidden="true">
+          <HeroArt />
         </div>
       </section>
 
-      <div className={ready ? "home-split grid grid-cols-1 gap-8 items-start xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_330px]" : ""}>
-        <LobbyGrid online={ready} leaders={leaders} title={t("lobby.choose")} />
+      <div className={`grid grid-cols-1 gap-6 items-start mt-6 sm:mt-10 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+        <div className="min-w-0">
+          <LobbyGrid
+            online={ready}
+            leaders={leaders}
+            header={<h2>{t("lobby.choose")}</h2>}
+          />
+        </div>
 
+        {/* Unified Parlor Activity Ledger (Authenticated) */}
         {ready && (
-          <aside className="ledger-sheet min-w-0 xl:sticky xl:top-20">
+          <aside className="ledger-sheet min-w-0">
             <section className="ledger-block">
               <div className="ledger-head">
-                <h2 className="ledger-head-title">
-                  <Users size={16} className="text-primary" aria-hidden="true" /> {t("dashboard.friendsOnline")}
-                </h2>
-                <Link to="/friends" className="ledger-link">
-                  {t("nav.friends")} <ChevronRight size={14} aria-hidden="true" />
+                <span className="ledger-head-title">
+                  <Users size={15} className="text-primary" /> {t("dashboard.friendsOnline")}
+                </span>
+                <Link to="/friends" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                  {t("nav.friends")} <ArrowRight size={11} />
                 </Link>
               </div>
               {friends.length ? (
-                <ul className="pb-2">
+                <ul className="divide-y divide-line">
                   {friends.map((f) => (
-                    <li key={f.user.id} className="flex items-center gap-3 px-4 py-2.5">
-                      <Avatar id={f.user.avatar} size={32} />
+                    <li key={f.user.id} className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm">
+                      <Avatar id={f.user.avatar} size={28} />
                       <div className="min-w-0 flex-1">
-                        <UserName user={f.user} className="font-semibold text-sm text-text" />
-                        <div className="flex items-center gap-1.5 text-[13px] text-text-2 mt-0.5 min-w-0">
+                        <UserName user={f.user} className="font-bold text-xs text-text" />
+                        <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
                           <StatusDot status={f.status} />
                           <span className="truncate">
                             {t(`friends.status.${f.status}`)}
-                            {f.gameType ? `, ${t(`games.${f.gameType}.name`)}` : ""}
+                            {f.gameType ? ` · ${t(`games.${f.gameType}.name`)}` : ""}
                           </span>
                         </div>
                       </div>
@@ -141,56 +162,52 @@ export default function Dashboard() {
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 pb-4 text-sm text-text-2">{t("friends.empty")}</p>
+                <p className="px-3.5 py-4 text-xs text-muted">{t("friends.empty")}</p>
               )}
             </section>
 
             <section className="ledger-block">
               <div className="ledger-head">
-                <h2 className="ledger-head-title">
+                <span className="ledger-head-title">
                   <StatusDot status="online" /> {t("dashboard.online")}
-                </h2>
-                <span className="text-sm font-bold text-text-2 tabular-nums">{online.length}</span>
+                </span>
+                <span className="font-mono text-xs font-bold text-text-2 tabular-nums">{online.length}</span>
               </div>
               {online.length ? (
-                <ul className="max-h-60 overflow-y-auto pb-2">
+                <ul className="divide-y divide-line max-h-56 overflow-y-auto">
                   {online.map((o) => (
-                    <li key={o.user.id} className="flex items-center gap-2.5 text-sm py-2 px-4 min-w-0">
-                      <Avatar id={o.user.avatar} size={24} />
-                      <UserName user={o.user} you={o.user.id === me?.profile?.id} className="text-text" />
-                      <span className="ml-auto">
-                        <StatusDot status={o.status} />
-                      </span>
+                    <li key={o.user.id} className="flex items-center gap-2 text-xs py-2 px-3.5 hover:bg-surface-2 transition-colors min-w-0">
+                      <StatusDot status={o.status} />
+                      <Avatar id={o.user.avatar} size={20} />
+                      <UserName user={o.user} you={o.user.id === me?.profile?.id} />
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 pb-4 text-sm text-text-2">{t("dashboard.nobodyOnline")}</p>
+                <p className="px-3.5 py-4 text-xs text-muted">{t("dashboard.nobodyOnline")}</p>
               )}
             </section>
 
             {recentMatches.length > 0 && (
               <section className="ledger-block">
                 <div className="ledger-head">
-                  <h2 className="ledger-head-title">
-                    <Trophy size={16} className="text-gold" aria-hidden="true" /> {t("settings.matches")}
-                  </h2>
-                  <Link to="/settings" className="ledger-link">
-                    {t("nav.settings")} <ChevronRight size={14} aria-hidden="true" />
+                  <span className="ledger-head-title">
+                    <Trophy size={15} className="text-gold" /> {t("settings.matches")}
+                  </span>
+                  <Link to="/settings" className="text-xs font-semibold text-primary hover:underline">
+                    {t("nav.settings")}
                   </Link>
                 </div>
-                <ul className="pb-2">
+                <ul className="divide-y divide-line">
                   {recentMatches.map((m) => (
-                    <li key={m.matchId} className="flex items-center justify-between gap-2 px-4 py-2 text-sm">
+                    <li key={m.matchId} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
-                        <GameBadgeIcon game={m.gameType as GameType} size={16} />
-                        <span className="text-text truncate">{t(`games.${m.gameType}.name`)}</span>
-                        <span className="text-text-2 shrink-0">
-                          {m.placement}/{m.players}
-                        </span>
+                        <GameBadgeIcon game={m.gameType as GameType} size={14} />
+                        <span className="font-semibold text-text-2 truncate">{t(`games.${m.gameType}.name`)}</span>
+                        <span className="font-mono text-muted">#{m.placement}/{m.players}</span>
                       </div>
                       <span
-                        className={`font-bold tabular-nums ${
+                        className={`font-mono font-bold tabular-nums ${
                           m.ratingDelta && m.ratingDelta > 0 ? "text-lime" : m.ratingDelta && m.ratingDelta < 0 ? "text-danger" : "text-muted"
                         }`}
                       >

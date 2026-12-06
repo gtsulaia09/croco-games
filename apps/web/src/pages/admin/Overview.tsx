@@ -9,7 +9,7 @@ import { useLoad, useStaff, type Guard } from "./shared";
 import { GameStats } from "./AdminTools";
 
 function Stat({ label, value, tone = "default", icon }: { label: string; value: ReactNode; tone?: "default" | "primary" | "danger" | "warning"; icon?: ReactNode }) {
-  const accent = tone === "primary" ? "text-primary" : tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-white";
+  const accent = tone === "primary" ? "text-primary" : tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-text";
   return (
     <div className="card p-3.5 min-w-0">
       <div className="flex items-start justify-between gap-2 text-xs text-muted">
@@ -61,9 +61,9 @@ export function Overview({ guard }: { guard: Guard }) {
         <Section title={t("admin.matchesToday")}>
           <ul className="grid grid-cols-1 gap-1.5 text-sm">
             {Object.entries(data.matchesToday).map(([g, n]) => (
-              <li key={g} className="flex justify-between rounded-lg bg-surface-2 px-3 py-2">
+              <li key={g} className="flex justify-between rounded-[3px] bg-surface-2 px-3 py-2">
                 <span className="text-text-2">{t(`games.${g}.name`)}</span>
-                <span className="tabular-nums font-bold text-white">{n}</span>
+                <span className="tabular-nums font-bold text-text">{n}</span>
               </li>
             ))}
             {Object.keys(data.matchesToday).length === 0 && <li className="text-muted text-xs">—</li>}
@@ -79,7 +79,7 @@ export function Overview({ guard }: { guard: Guard }) {
           ) : (
             <ul className="grid grid-cols-1 gap-1.5 text-sm max-h-64 overflow-y-auto">
               {online.data.items.map((o) => (
-                <li key={o.user.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 min-w-0">
+                <li key={o.user.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[3px] bg-surface-2 px-3 py-2 min-w-0">
                   <UserName user={o.user} className="font-semibold max-w-full" />
                   <span className="text-xs text-muted min-w-0">
                     {o.status}
@@ -121,7 +121,7 @@ function DailyBars({ daily }: { daily: Array<{ day: string; signups: number; mat
               <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.signups / max) * 100}%` }} title={`${t("admin.signups")}: ${d.signups}`} />
               <div className="w-1/2 rounded-t bg-gold/80" style={{ height: `${(d.matches / max) * 100}%` }} title={`${t("admin.matches")}: ${d.matches}`} />
             </div>
-            <span className="text-xs text-muted tabular-nums whitespace-nowrap">{d.day.slice(5)}</span>
+            <span className="text-[11px] text-muted tabular-nums whitespace-nowrap">{d.day.slice(5)}</span>
           </div>
         ))}
       </div>

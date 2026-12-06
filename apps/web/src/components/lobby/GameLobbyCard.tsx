@@ -1,91 +1,107 @@
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Bot, Crown, Play, Users } from "lucide-react";
+import { Crown, Dumbbell, Play } from "lucide-react";
 import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
-import { UserName } from "../ui";
+import { SuitIcon, UserName } from "../ui";
 
 export interface LobbyMode {
-  /** Mode name, e.g. "Standard" or "Five cards". */
+  /** Mode name, e.g. "Standard · 24 deals". */
   label: string;
-  /** Online rooms for this mode (signed-in players). Modes that are only rule options share one rooms page. */
+  /** Short player / format note. */
+  note?: string;
+  /** Online rooms for this mode (signed-in players). */
   playTo?: string;
-  /** Local practice against bots, opened on this mode. */
+  /** Local practice against bots. */
   practiceTo: string;
 }
 
 /**
- * One game in the directory, drawn as a small table: the game's felt in a walnut rim, its name,
- * who plays it, and two ways to sit down. A game with several modes shows them as a radio group;
- * the buttons follow the chosen mode, so every tile has the same two actions in the same place.
+ * One entry of the game index: a corner index (rank over suit, like the corner of a card), the
+ * game's felt with real cards, its name and description, the leader, and one row per mode.
+ * The corner index and the art are decorative; the game name is the entry's heading.
  */
 export function GameLobbyCard({
+  index,
+  suit,
   title,
-  players,
+  tag,
   description,
   art,
   modes,
   leader,
-  featured = false,
 }: {
+  index: string;
+  suit: "H" | "D" | "C" | "S";
   title: string;
-  players: string;
+  tag: string;
   description: string;
   art: ReactNode;
   modes: LobbyMode[];
   leader?: GameLeaderDto | undefined;
-  featured?: boolean;
 }) {
   const t = useT();
-  const group = useId();
-  const [chosen, setChosen] = useState(0);
-  const mode = modes[chosen] ?? modes[0]!;
-  const forMode = modes.length > 1 ? `${title}, ${mode.label}` : title;
-
   return (
-    <li className="table-tile" data-featured={featured ? "true" : undefined}>
-      <div className="table-tile-top">{art}</div>
-      <div className="table-tile-body">
-        <div className="table-tile-head">
-          <h3 className="table-tile-name type-display">{title}</h3>
-          <span className="table-tile-players">
-            <Users size={14} aria-hidden="true" /> {players}
-          </span>
-        </div>
-        <p className="table-tile-desc">{description}</p>
-
+    <li className="deck-entry" data-suit={suit}>
+      <div className="deck-cindex" aria-hidden="true">
+        <span className="deck-cindex-rank">{index}</span>
+        <SuitIcon suit={suit} size={18} />
+      </div>
+      <div className="deck-art">{art}</div>
+      <div className="deck-body">
+        <h3 className="deck-title">{title}</h3>
+        <p className="deck-tag">{tag}</p>
+        <p className="deck-desc">{description}</p>
         {leader?.leader && (
-          <p className="table-tile-leader">
-            <Crown size={14} className="text-gold shrink-0" aria-hidden="true" />
-            <span className="shrink-0">{t("lobby.leaderTitle")}</span>
+          <p className="deck-leader">
+            <Crown size={13} className="text-gold shrink-0" aria-hidden="true" />
+            <span className="text-muted">{t("lobby.leaderTitle")}</span>
             <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
             <b className="tabular-nums">{leader.leader.rating.toLocaleString()}</b>
           </p>
         )}
-
-        {modes.length > 1 && (
-          <fieldset className="mode-picker">
-            <legend className="sr-only">{t("lobby.modes")}</legend>
-            {modes.map((m, i) => (
-              <label key={m.label} className="mode-option">
-                <input type="radio" name={group} checked={i === chosen} onChange={() => setChosen(i)} />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
-        )}
-
-        <div className="table-tile-actions">
-          {mode.playTo && (
-            <Link to={mode.playTo} className="btn-primary" aria-label={`${t("lobby.playOnline")} — ${forMode}`}>
-              <Play size={13} className="fill-current" aria-hidden="true" /> {t("lobby.playOnline")}
-            </Link>
-          )}
-          <Link to={mode.practiceTo} className={mode.playTo ? "btn-secondary" : "btn-primary"} aria-label={`${t("lobby.practice")} — ${forMode}`}>
-            <Bot size={16} aria-hidden="true" /> {t("lobby.practice")}
-          </Link>
-        </div>
+      </div>
+      <div className="deck-modes lobby-modes">
+        {modes.map((m) => (
+          <ModeRow key={m.label} mode={m} />
+        ))}
       </div>
     </li>
+  );
+}
+
+function ModeRow({ mode: m }: { mode: LobbyMode }) {
+  const t = useT();
+  return (
+    <div className="lobby-mode">
+      <div className="min-w-0">
+        <div className="lobby-mode-name">{m.label}</div>
+        {m.note && <div className="lobby-mode-note">{m.note}</div>}
+      </div>
+      <div className="lobby-mode-actions">
+        {m.playTo && (
+          <Link to={m.playTo} className="btn-secondary btn-sm mode-play" aria-label={`${t("lobby.play")} · ${m.label}`}>
+            <Play size={11} className="fill-current" /> {t("lobby.play")}
+          </Link>
+        )}
+        <Link
+          to={m.practiceTo}
+          className={m.playTo ? "btn-ghost btn-sm px-2.5" : "btn-secondary btn-sm mode-play"}
+          aria-label={`${t("lobby.practice")} · ${m.label}`}
+          title={t("lobby.practice")}
+        >
+          {m.playTo ? (
+            <>
+              <Dumbbell size={14} />
+              <span className="hidden sm:inline">{t("lobby.practiceShort")}</span>
+            </>
+          ) : (
+            <>
+              <Play size={11} className="fill-current" /> {t("lobby.practiceShort")}
+            </>
+          )}
+        </Link>
+      </div>
+    </div>
   );
 }

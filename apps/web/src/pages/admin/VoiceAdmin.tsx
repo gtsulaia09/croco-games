@@ -36,7 +36,7 @@ export function VoiceTab({ guard }: { guard: Guard }) {
       {!data.configured && <p className="card p-4 text-sm text-warning border-warning/40 bg-warning/10">{t("admin.voice.notConfigured")}</p>}
       <section className="card p-4 sm:p-5 grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-extrabold text-white">{t("admin.voice.usageTitle", { period: data.period })}</h2>
+          <h2 className="font-extrabold text-text">{t("admin.voice.usageTitle", { period: data.period })}</h2>
           <span className="text-xs text-muted">{t("admin.voice.resets", { date: reset })}</span>
         </div>
         <div className="h-3 rounded-full bg-surface-3 overflow-hidden" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={t("admin.voice.usageTitle", { period: data.period })}>
@@ -58,11 +58,11 @@ export function VoiceTab({ guard }: { guard: Guard }) {
           <dd>{data.turnConfigured ? t("admin.voice.yes") : t("admin.voice.no")}</dd>
         </dl>
         {data.exhausted && <p className="text-sm font-semibold text-danger">{t("admin.voice.exhausted", { date: reset })}</p>}
-        <p className="text-xs text-muted leading-snug">{t("admin.voice.estimateNote")}</p>
+        <p className="text-[11px] text-muted leading-snug">{t("admin.voice.estimateNote")}</p>
       </section>
 
       <section className="card p-4 sm:p-5 grid gap-3">
-        <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+        <label className="flex items-center gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
           <input type="checkbox" className="accent-[var(--color-primary)]" checked={data.enabled} disabled={!data.canEdit.enabled || busy} onChange={(e) => update({ enabled: e.target.checked })} />
           {t("admin.voice.enabled")}
         </label>
@@ -83,7 +83,7 @@ export function VoiceTab({ guard }: { guard: Guard }) {
             </button>
           )}
         </form>
-        <p className="text-xs text-muted leading-snug">{t("admin.voice.budgetHint", { max: VOICE.maxBudgetGb })}</p>
+        <p className="text-[11px] text-muted leading-snug">{t("admin.voice.budgetHint", { max: VOICE.maxBudgetGb })}</p>
         {data.exhausted && data.canEdit.budget && (
           <button type="button" className="btn-secondary btn-sm justify-self-start" disabled={busy} onClick={() => update({ clearProviderBlock: true })}>
             {t("admin.voice.clearBlock")}
