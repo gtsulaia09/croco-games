@@ -849,6 +849,7 @@ export class RoomDO extends DurableObject<Env> {
           participants,
           eventsJson: JSON.stringify(this.events.slice(-500)),
           eventsTruncated: this.events.length > 500,
+          teams: teamsFor(this.engine(), room),
         });
       } catch (e) {
         console.error(JSON.stringify({ level: "error", msg: "finalize_match_failed", room: room.id, attempt, error: String(e) }));

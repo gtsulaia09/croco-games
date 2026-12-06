@@ -101,6 +101,34 @@ describe("match finalisation and leaderboards", () => {
     expect(global.status).toBe(200);
   });
 
+  it("counts a team's win as a win for both partners, and a tie between teams as a draw", async () => {
+    const a = await player("tm_a");
+    const b = await player("tm_b");
+    const c = await player("tm_c");
+    const d = await player("tm_d");
+    const seats = [a, b, c, d];
+    const base = { roomId: "r_TEAMROOM000000000000", gameType: "bura5" as const, startedAt: Date.now() - 1000, finalRev: 10, eventsJson: "[]", eventsTruncated: false, teams: [0, 1, 0, 1] };
+    const play = (matchId: string, placements: number[], at: number) =>
+      finalizeMatch(env.DB, {
+        ...base,
+        matchId,
+        finishedAt: at,
+        participants: seats.map((p, seat) => ({ seat, userId: p.userId, isBot: false, forfeited: false, placement: placements[seat]!, score: 0 })),
+      });
+    await play("m_TEAMWIN0000000000000", [1, 2, 1, 2], Date.now());
+    await play("m_TEAMTIE0000000000000", [1, 1, 1, 1], Date.now() + 1);
+
+    const stats = await a.json("GET", "/api/me/stats");
+    const bura = stats.body.items.find((s: { gameType: string }) => s.gameType === "bura5");
+    expect([bura.wins, bura.draws, bura.losses]).toEqual([1, 1, 0]);
+    const loser = (await b.json("GET", "/api/me/stats")).body.items.find((s: { gameType: string }) => s.gameType === "bura5");
+    expect([loser.wins, loser.draws, loser.losses]).toEqual([0, 1, 1]);
+
+    const board = await a.json("GET", "/api/leaderboards/bura5");
+    const row = board.body.items.find((i: { user: { id: string } }) => i.user.id === a.userId);
+    expect([...row.recent].sort()).toEqual(["D", "W"]);
+  });
+
   it("rejects unknown game types and bad pagination", async () => {
     const p = await player("lb_bad");
     expect((await p.json("GET", "/api/leaderboards/chess")).status).toBe(404);

@@ -36,7 +36,7 @@ croco-games/
 │   ├── game-engine/             # 11 pure, deterministic, server-authoritative game engines + CSPRNG
 │   ├── security/                # Firebase JWT verify (jose), RFC 6238 TOTP (@oslojs/otp), WebCrypto, CSP builder
 │   └── shared/                  # Zod strict schemas, limits, protocol DTOs, zod-free `/client` entry
-├── database/migrations/         # Cloudflare D1 SQL migrations 0001–0009 (append-only; never edit an applied one)
+├── database/migrations/         # Cloudflare D1 SQL migrations 0001–0010 (append-only; never edit an applied one)
 ├── docs/                        # Security package, architecture, game rules, deployment, performance, testing
 ├── scripts/                     # security-checks.mjs, bundle-budget.mjs, generate-sbom.mjs
 └── .github/workflows/           # CI + security scans, GitHub Pages demo, Cloudflare deploy, D1 backup

@@ -1,6 +1,6 @@
 # Architecture cleanup — engineering report (December 2026)
 
-Branch `refactor/architecture-cleanup`: 15 code commits and one docs commit on top of `main` (3a18acd). Each commit
+Branch `refactor/architecture-cleanup`: 15 refactoring commits, one docs commit and one behaviour change (team wins, §8) on top of `main` (3a18acd). Each commit
 builds, typechecks and lints on its own. Nothing was pushed, merged, migrated or deployed.
 
 ## 1. Problems found
@@ -62,7 +62,7 @@ packages/security/src/     + csp.ts (exported as @croco/security/csp)
 
 ## 5. Compatibility
 
-- **D1**: no migration added or edited; every SQL statement moved into `room/records.ts` is textually identical.
+- **D1**: the refactoring added or edited no migration; every SQL statement moved into `room/records.ts` is textually identical. The team-win change (§8) adds migration `0010_match_participant_team.sql`: one nullable column, no rewrite of existing rows.
 - **Durable Object storage**: `room`, `game`, `chat`, `events` keys and the stored shapes (`RoomData`, `GameData`, `SeatData`, `ClockState`) are unchanged, moved verbatim into `room/state.ts`.
 - **Protocol / API**: no DTO, schema, route, status code, error code or WebSocket frame changed. Persisted game ids unchanged.
 - **Game rules**: no engine behaviour changed (the 663 existing engine tests pass unchanged; 63 contract tests added).
@@ -105,9 +105,9 @@ alone where an abstraction would add more than it removes.
 - **`RoomDO` is still 1,236 lines.** What remains shares Durable Object state, storage writes and alarms; splitting it into classes would need shared mutable state passed around and could only be verified with the workerd suites, which do not run on this host.
 - **Practice mode has small per-game UI affordances** (the Joker and Bura rules buttons). They are presentation choices, not logic, and a registry for two buttons would be more code than the branches.
 
-### Found, not changed (affects stored data)
+### Found and changed on request: team wins
 
-- `ratings.ts` (lines 158–201) counts a match as a **draw** for every human at the best placement when more than one participant shares it. In team games such as Bura 5 both partners of the winning team share placement 1, so a team win is stored as a draw in `game_ratings.draws`, not a win. Changing it changes stored statistics and what players see, so it is reported here for a product decision rather than changed.
+- `ratings.ts` counted a match as a **draw** for every human at the best placement when more than one participant shared it, so in team games (Bura 5 and Phurti with four players, team Joker) a team win was stored as a draw. On the owner's decision a team win now counts as a **win** for both partners; teams sharing first place, and players sharing first place in individual games, still draw. One pure function, `standings()`, classifies every seat, and match recording, admin void and the leaderboard recent form (W/D/L) all use it. Migration 0010 adds `match_participants.team`, so a void takes back exactly what was counted. Rows recorded earlier have no team and keep the result they were counted with; past statistics are not rewritten. **Migration 0010 must be applied before the worker is deployed**, because the new insert writes the `team` column; both deploy workflows already apply migrations first.
 
 ## 9. Test results (this branch, HEAD eb937cd)
 
@@ -120,7 +120,7 @@ alone where an abstraction would add more than it removes.
 | `@croco/shared` | 59 / 59 |
 | `@croco/game-engine` | 726 / 726 (baseline 663; contract suite added) |
 | `@croco/web` (Vitest) | 86 / 86 |
-| `@croco/worker` unit (new) | 22 / 22 |
+| `@croco/worker` unit (new) | 28 / 28 (room logic, room policy, match standings) |
 | `@croco/worker` integration (15 files, workerd) | **not run locally**: workerd fails to start on this Windows host, same as on `main` (environment, see TESTING.md); they run in CI on Linux |
 | `pnpm build`, `pnpm run build:pages-demo` | pass |
 | `node scripts/bundle-budget.mjs` | pass; initial JS 178.6 KB gz (unchanged), initial CSS 17.1 KB gz (17.2) |
@@ -142,7 +142,6 @@ produces the same chunks and sizes as the previous `switch`.
 
 ## 11. Remaining debt (not changed on purpose)
 
-- The team-win-as-draw statistic in `ratings.ts` (§8).
 - `RoomDO.ts` (1,236 lines): see §8.
 - `premium.css` (2,922 lines) still mixes the shared design system with Bura-specific rules used by several boards' shared components; a per-family split needs the same rule-by-rule cascade check.
 - `pages/admin/StaffPermissions.tsx` (967 lines) and `AdminTools.tsx` (527 lines) can be split the same way as `Admin.tsx`.

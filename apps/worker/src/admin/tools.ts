@@ -14,6 +14,7 @@ import { parseOrThrow, query, readJson } from "../http/app";
 import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { broadcastAnnouncement, notify } from "../notify";
+import { standings } from "../ratings";
 import { publicUsers } from "../users";
 import { assertCan, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "./common";
 import { MATCH_ID_RE, ROOM_ID_RE } from "../ids";
@@ -59,13 +60,14 @@ interface PartRow {
   placement: number;
   score: number;
   rating_delta: number | null;
+  team: number | null;
 }
 
 async function loadParticipants(c: Ctx, ids: string[]): Promise<PartRow[]> {
   if (!ids.length) return [];
   return all<PartRow>(
     c.env.DB,
-    "SELECT match_id, seat, user_id, is_bot, placement, score, rating_delta FROM match_participants WHERE match_id IN (SELECT value FROM json_each(?)) ORDER BY placement, seat",
+    "SELECT match_id, seat, user_id, is_bot, placement, score, rating_delta, team FROM match_participants WHERE match_id IN (SELECT value FROM json_each(?)) ORDER BY placement, seat",
     JSON.stringify(ids),
   );
 }
@@ -141,15 +143,15 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
     // A running match is voided through its room (POST /admin/rooms/:id/void-match).
     if (match.status !== "finished") throw new ApiError("conflict");
     const parts = await loadParticipants(c, [id]);
-    const best = Math.min(...parts.map((p) => p.placement));
-    const winners = parts.filter((p) => p.placement === best).length;
+    // The same classification the match was counted with (`finalizeMatch`), so exactly that is taken back.
+    const standing = standings(parts);
     const now = Date.now();
     const reverted: Array<{ userId: string; delta: number }> = [];
     const statements: D1PreparedStatement[] = [];
     for (const p of parts) {
       if (p.is_bot === 1 || !p.user_id) continue;
-      const win = p.placement === best && winners === 1 ? 1 : 0;
-      const draw = p.placement === best && winners > 1 ? 1 : 0;
+      const win = standing.get(p.seat) === "win" ? 1 : 0;
+      const draw = standing.get(p.seat) === "draw" ? 1 : 0;
       const delta = p.rating_delta ?? 0;
       reverted.push({ userId: p.user_id, delta });
       statements.push(

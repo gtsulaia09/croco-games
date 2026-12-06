@@ -33,11 +33,12 @@ function periodStart(period: "all" | "month" | "week", now = new Date()): number
 }
 
 async function recentForm(db: D1Database, gameType: GameType, userIds: string[]): Promise<Map<string, Array<"W" | "L" | "D">>> {
+  // Sides sharing first place: partners of one team are one side (see `standings` in ratings.ts).
   const rows = await all<{ user_id: string; placement: number; winners: number }>(
     db,
     `SELECT user_id, placement, winners FROM (
        SELECT mp.user_id, mp.placement,
-         (SELECT COUNT(*) FROM match_participants w WHERE w.match_id = mp.match_id AND w.placement = 1) AS winners,
+         (SELECT COUNT(DISTINCT COALESCE('team:' || w.team, 'seat:' || w.seat)) FROM match_participants w WHERE w.match_id = mp.match_id AND w.placement = 1) AS winners,
          ROW_NUMBER() OVER (PARTITION BY mp.user_id ORDER BY mp.finished_at DESC) AS rn
        FROM match_participants mp
        WHERE mp.game_type = ? AND mp.user_id IN (SELECT value FROM json_each(?))

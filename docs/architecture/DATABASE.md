@@ -48,7 +48,7 @@ Migration source: [`database/migrations/`](../../database/migrations/) (SQLite /
 |---|---|---|
 | `game_sessions` | `id` (`m_*`) | Authoritative match record (`room_id`, `game_type`, `status`, `rated`, `players`, `humans`, `started_at`, `finished_at`, `final_rev`). |
 | `match_events` | `match_id` | Compact JSON array of up to 500 public match events (one row per match to protect D1 free-tier write quota). |
-| `match_participants` | `(match_id, seat)` | Per-seat placement, score, `forfeited`, `rating_before`, `rating_after`, `rating_delta`, `finished_at`. Bots have `user_id = NULL`. |
+| `match_participants` | `(match_id, seat)` | Per-seat placement, score, `forfeited`, `rating_before`, `rating_after`, `rating_delta`, `finished_at`, and `team` (0010: the seat's team in a team game, else NULL). A team's shared first place is a win for both partners; sides sharing first place draw (`standings` in `apps/worker/src/ratings.ts`). Bots have `user_id = NULL`. |
 | `game_ratings` | `(user_id, game_type)` | Per-game Elo rating (initial 1500), total `matches`, `rated` count, `wins`, `draws`, `losses`. Indexed on `(game_type, rating DESC)`. |
 
 ### Moderation, Audit & Platform Settings

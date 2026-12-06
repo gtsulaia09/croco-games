@@ -54,6 +54,20 @@ export function computeRatingChanges(
   return deltas;
 }
 
+export type Standing = "win" | "draw" | "loss";
+
+/**
+ * Win, draw or loss of every seat (by seat number). The best placement wins when one side holds it
+ * alone: one player, or the partners of one team. When several sides share it, each of them drew.
+ * A seat without a team (an individual game, or a match recorded before teams were stored) is its
+ * own side, so older matches keep the result they were counted with.
+ */
+export function standings(parts: ReadonlyArray<{ seat: number; placement: number; team: number | null }>): Map<number, Standing> {
+  const best = Math.min(...parts.map((p) => p.placement));
+  const sides = new Set(parts.filter((p) => p.placement === best).map((p) => (p.team === null ? `seat:${p.seat}` : `team:${p.team}`)));
+  return new Map(parts.map((p): [number, Standing] => [p.seat, p.placement !== best ? "loss" : sides.size === 1 ? "win" : "draw"]));
+}
+
 export interface FinalizeInput {
   matchId: string;
   roomId: string;
@@ -64,6 +78,8 @@ export interface FinalizeInput {
   participants: RatedParticipant[];
   eventsJson: string;
   eventsTruncated: boolean;
+  /** Team of every seat when the match was played in teams (`engine.teams`); absent or null otherwise. */
+  teams?: readonly number[] | null;
 }
 
 export interface FinalizeResult {
@@ -155,8 +171,8 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
     return { userId: h.userId, before: h.rating, after: h.rating + delta, delta };
   });
   const changeBy = new Map(changes.map((c) => [c.userId, c]));
-  const bestPlacement = Math.min(...input.participants.map((p) => p.placement));
-  const winners = input.participants.filter((p) => p.placement === bestPlacement).length;
+  const teamOf = (seat: number): number | null => input.teams?.[seat] ?? null;
+  const standingBySeat = standings(input.participants.map((p) => ({ seat: p.seat, placement: p.placement, team: teamOf(p.seat) })));
 
   const statements: D1PreparedStatement[] = [
     stmt(
@@ -179,7 +195,7 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
     statements.push(
       stmt(
         db,
-        "INSERT OR REPLACE INTO match_participants (match_id, seat, user_id, is_bot, forfeited, placement, score, rating_before, rating_after, rating_delta, finished_at, game_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO match_participants (match_id, seat, user_id, is_bot, forfeited, placement, score, rating_before, rating_after, rating_delta, finished_at, game_type, team) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         input.matchId,
         p.seat,
         p.userId,
@@ -192,13 +208,14 @@ export async function finalizeMatch(db: D1Database, input: FinalizeInput): Promi
         rated && ch ? ch.delta : null,
         input.finishedAt,
         input.gameType,
+        teamOf(p.seat),
       ),
     );
   }
   for (const h of humans) {
     const ch = changeBy.get(h.userId!)!;
-    const win = h.placement === bestPlacement && winners === 1 ? 1 : 0;
-    const draw = h.placement === bestPlacement && winners > 1 ? 1 : 0;
+    const win = standingBySeat.get(h.seat) === "win" ? 1 : 0;
+    const draw = standingBySeat.get(h.seat) === "draw" ? 1 : 0;
     statements.push(
       stmt(
         db,

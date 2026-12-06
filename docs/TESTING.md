@@ -85,7 +85,7 @@ Observed on a Windows 11 host, December 2026 (branch `refactor/architecture-clea
 | `@croco/shared` | 3 | 59 | **59 / 59 PASS** | Schemas, username normalization, bounds |
 | `@croco/game-engine` | 18 | 726 | **726 / 726 PASS** | All 11 engines, bots, hidden-state isolation, out-of-turn immutability, and the `GameEngine` contract suite (`core/contract.test.ts`: full bot matches at every seat count, timeout and forfeit actions, outcomes) |
 | `@croco/web` (Vitest) | 11 | 86 | **86 / 86 PASS** | i18n parity, board helpers, practice engine |
-| `@croco/worker` unit (`test:unit`) | 2 | 22 | **22 / 22 PASS** | Room logic and the room command policy in plain Node |
+| `@croco/worker` unit (`test:unit`) | 3 | 28 | **28 / 28 PASS** | Room logic, the room command policy and match standings (team wins) in plain Node |
 | `@croco/web` (Playwright E2E + Perf, Edge) | 3 (`demo.spec.ts`, `practice.spec.ts`, `performance.spec.ts`) | 34 defined | **32 PASS, 2 SKIPPED** | Desktop + Mobile; the desktop-only 4x-CPU benchmark tests are intentionally skipped on the `mobile` project |
 | Bundle budget (`scripts/bundle-budget.mjs`) | `apps/web/dist` | 2 budgets | **PASS** | Initial JS 178.6 KB gz (<= 200 KB), CSS 17.1 KB gz (<= 100 KB) |
 | Dependency audit (`pnpm audit`) | Lockfile | — | **Not re-run in this pass** | Runs in CI (`dependencies` job) |

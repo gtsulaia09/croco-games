@@ -107,7 +107,7 @@ platform settings (Settings tab).
 
 Each `match_participants` row stores that player's own `rating_delta`. Voiding subtracts that delta
 from the player's current rating (it does not restore `rating_before`, which would erase later
-games), decrements matches / rated / win / draw / loss, clears `rating_delta` (so period
+games), decrements matches / rated / win / draw / loss (classified with the stored `team` exactly as the match was counted), clears `rating_delta` (so period
 leaderboards drop it) and sets `game_sessions.status = 'void'`. Everything runs in one D1 batch; each
 statement is guarded by "the match is still finished" and the status flip runs last, so repeated or
 concurrent requests change nothing. Later matches are not recalculated (Elo is path dependent).
