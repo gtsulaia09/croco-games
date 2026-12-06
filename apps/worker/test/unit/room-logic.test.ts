@@ -6,51 +6,9 @@ import { describe, expect, it } from "vitest";
 import { LIMITS, type MatchResult } from "@croco/shared";
 import { passwordAttempt, passwordLocked, recordPasswordFailure } from "../../src/room/password";
 import { matchParticipants, matchResult, placementsByLeaveOrder } from "../../src/room/results";
-import { emptySeat, type GameData, type RoomData, type SeatData } from "../../src/room/state";
+import { bot, game, human, NOW, room, user } from "./fixtures";
 import { BOT_DELAY_MS, clockInfo, endClockTurn, IDLE_BOT_DELAY_MS, scheduleTurn } from "../../src/room/turn";
 import { roomSnapshot, spectatorCount } from "../../src/room/view";
-
-const NOW = 1_800_000_000_000;
-const user = (id: string) => ({ id, username: id, avatar: "a1", badges: { admin: false, moderator: false } });
-
-function human(seat: number, userId: string, extra: Partial<SeatData> = {}): SeatData {
-  return { ...emptySeat(seat), kind: "human", userId, connected: true, ...extra };
-}
-function bot(seat: number): SeatData {
-  return { ...emptySeat(seat), kind: "bot", botName: `#${seat}`, difficulty: "medium", connected: true, ready: true };
-}
-
-function room(seats: SeatData[], extra: Partial<RoomData> = {}): RoomData {
-  const members: RoomData["members"] = {};
-  for (const s of seats) if (s.userId) members[s.userId] = { user: user(s.userId), seat: s.seat, spectator: false, muted: false, joinedAt: NOW };
-  return {
-    id: "r_test",
-    gameType: "joker",
-    name: "Table",
-    visibility: "public",
-    passwordHash: null,
-    hostId: seats.find((s) => s.userId)?.userId ?? "u_host",
-    createdAt: NOW,
-    closed: false,
-    phase: "playing",
-    settings: { turnSeconds: 30, autoStart: false, chatEnabled: true, allowSpectators: true, allowInvites: true, botDifficulty: "medium", disconnectGraceMs: 30_000, gameConfig: {} },
-    maxPlayers: seats.length,
-    seats,
-    members,
-    banned: [],
-    matchNumber: 1,
-    botCounter: 0,
-    lastResult: null,
-    tickets: {},
-    pwFails: {},
-    lastHumanSeenAt: NOW,
-    ...extra,
-  };
-}
-
-function game(extra: Partial<GameData> = {}): GameData {
-  return { matchId: "m_test", state: {}, rev: 0, turnKey: "", deadline: null, botActAt: null, startedAt: NOW, processed: [], ...extra };
-}
 
 describe("turn scheduling", () => {
   it("gives a human the room's turn time and a bot its short delay", () => {

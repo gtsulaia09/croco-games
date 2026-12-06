@@ -48,6 +48,7 @@ import { finalizeMatch, type FinalizeResult } from "../ratings";
 import { blockedPairsAmong, chatStanding, isAdminNow } from "../users";
 import { emptyVoiceData, isVoiceMessage, RoomVoice } from "../voice/roomVoice";
 import { passwordAttempt, passwordLocked, recordPasswordFailure } from "./password";
+import { roomCommandDenied } from "./policy";
 import {
   closeRoomRows,
   gameSessionStartStatement,
@@ -535,8 +536,9 @@ export class RoomDO extends DurableObject<Env> {
     const isHost = room.hostId === userId;
     // The table's creator (host) and site admins sitting at the table manage players and bots.
     const siteAdmin = await this.isSiteAdmin(member);
-    const canManage = isHost || siteAdmin;
     if (isVoiceMessage(msg)) return this.voice.handle(userId, msg);
+    const denied = roomCommandDenied(room, { userId, member, isHost, siteAdmin }, msg, this.game !== null);
+    if (denied) return denied;
     switch (msg.type) {
       case "ping": {
         for (const ws of this.ctx.getWebSockets(userId)) this.send(ws, { type: "pong", seq: ++this.seq, id: msg.id, serverTime: Date.now() });
@@ -548,8 +550,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "chat.send": {
-        if (!room.settings.chatEnabled) return "chat_disabled";
-        if (member.muted) return "muted";
         // The limiter runs before any D1 read, so a flood cannot turn into database load.
         if (this.chatLimiter.isLimited(userId)) return "rate_limited";
         this.chatLimiter.hit(userId);
@@ -567,20 +567,15 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.ready": {
-        if (room.phase !== "waiting" || member.seat === null) return "invalid_state";
-        room.seats[member.seat]!.ready = msg.ready;
+        room.seats[member.seat!]!.ready = msg.ready;
         await this.save({ room: true });
         this.broadcastRoom();
         await this.maybeAutoStart();
         return null;
       }
-      case "room.start": {
-        if (!isHost) return "forbidden";
+      case "room.start":
         return this.startMatch();
-      }
       case "room.addBot": {
-        if (!canManage) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
         if (!this.addBot(msg.difficulty)) return "room_full";
         await this.save({ room: true });
         this.broadcastRoom();
@@ -589,10 +584,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.removeBot": {
-        if (!canManage) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
-        const seat = room.seats[msg.seat];
-        if (!seat || seat.kind !== "bot") return "invalid_target";
         room.seats[msg.seat] = emptySeat(msg.seat);
         await this.save({ room: true });
         this.broadcastRoom();
@@ -600,11 +591,7 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.seat": {
-        // Before the match: sit down at another empty seat (choosing a partner in team games).
-        if (room.phase !== "waiting" || member.seat === null || member.spectator) return "invalid_state";
-        const target = room.seats[msg.seat];
-        if (!target || target.kind !== "empty") return "invalid_target";
-        const from = member.seat;
+        const from = member.seat!;
         room.seats[msg.seat] = { ...room.seats[from]!, seat: msg.seat, ready: false };
         room.seats[from] = emptySeat(from);
         member.seat = msg.seat;
@@ -615,31 +602,18 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.kick": {
-        if (!canManage || msg.userId === userId) return "forbidden";
-        // Removing a player from a running match forfeits their seat (last place, rated). A host
-        // could use that to hand an opponent a loss, so during a match only site admins
-        // (moderation) may remove players.
-        if (room.phase === "playing" && !siteAdmin) return "invalid_state";
-        const target = room.members[msg.userId];
-        if (!target) return "invalid_target";
-        if (target.user.badges.admin) return "forbidden";
         room.banned.push(msg.userId);
         await this.removeMember(msg.userId, "kicked");
         return null;
       }
       case "room.mute": {
-        if (!canManage || msg.userId === userId) return "forbidden";
-        const target = room.members[msg.userId];
-        if (!target || target.user.badges.admin) return "invalid_target";
-        target.muted = msg.muted;
+        room.members[msg.userId]!.muted = msg.muted;
         await this.save({ room: true });
         this.broadcastRoom();
         return null;
       }
       case "room.transferHost": {
-        if (!isHost) return "forbidden";
-        const target = room.members[msg.userId];
-        if (!target || target.spectator) return "invalid_target";
+        const target = room.members[msg.userId]!;
         room.hostId = msg.userId;
         this.systemChat("host_changed", { name: target.user.username });
         await this.save({ room: true, chat: true });
@@ -648,8 +622,6 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "room.updateSettings": {
-        if (!isHost) return "forbidden";
-        if (room.phase !== "waiting") return "invalid_state";
         const next = { ...room.settings, ...msg.settings } as RoomSettings;
         // Changed terms need everyone's consent again: nobody stays "ready" for different rules.
         for (const s of room.seats) s.ready = false;
@@ -664,16 +636,14 @@ export class RoomDO extends DurableObject<Env> {
         return null;
       }
       case "game.action": {
-        if (member.seat === null || !this.game) return "invalid_state";
-        const seat = room.seats[member.seat]!;
-        if (seat.botControlled || seat.forfeited) return "invalid_state";
+        if (!this.game) return "invalid_state";
         // Idempotency: a repeated action id is acknowledged without re-applying it.
         if (this.game.processed.includes(msg.id)) return null;
         if (msg.rev !== this.game.rev) {
           for (const ws of this.ctx.getWebSockets(userId)) this.sendGame(ws, userId, []);
           return "stale_revision";
         }
-        return this.applyAction(member.seat, msg.action, msg.id, "human");
+        return this.applyAction(member.seat!, msg.action, msg.id, "human");
       }
       case "room.leave": {
         await this.removeMember(userId, "left");
