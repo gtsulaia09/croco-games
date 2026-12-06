@@ -18,6 +18,7 @@ import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db
 import type { AppEnv, Ctx } from "../http/context";
 import { parseOrThrow, query, readJson } from "../http/app";
 import { ApiError } from "../http/errors";
+import { ROOM_ID_RE } from "../ids";
 import { rateLimit } from "../http/ratelimit";
 import { lobbyStub } from "../notify";
 import { gameChatStub } from "./chat";
@@ -26,10 +27,9 @@ import { isBlockedEitherWay, publicUser } from "../users";
 
 export const roomRoutes = new Hono<AppEnv>();
 
-const ROOM_ID = /^r_[A-Za-z0-9]{16,32}$/;
 function roomId(c: Ctx): string {
   const id = c.req.param("id");
-  if (!id || !ROOM_ID.test(id)) throw new ApiError("not_found");
+  if (!id || !ROOM_ID_RE.test(id)) throw new ApiError("not_found");
   return id;
 }
 const roomStub = (c: Ctx, id: string) => c.env.ROOM.get(c.env.ROOM.idFromName(id));

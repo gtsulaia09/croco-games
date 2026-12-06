@@ -20,8 +20,10 @@ export const usernameSchema = z
       .refine((s) => !isReservedUsername(s), "reserved"),
   );
 
-export const idSchema = (prefix: string) =>
-  z.string().regex(new RegExp(`^${prefix}_[A-Za-z0-9]{16,32}$`), "invalid_id");
+/** Format of server-generated ids: "<prefix>_" + 16–32 letters / digits (e.g. "u_…", "r_…"). */
+export const idPattern = (prefix: string) => new RegExp(`^${prefix}_[A-Za-z0-9]{16,32}$`);
+
+export const idSchema = (prefix: string) => z.string().regex(idPattern(prefix), "invalid_id");
 
 export const userIdSchema = idSchema("u");
 export const roomIdSchema = idSchema("r");

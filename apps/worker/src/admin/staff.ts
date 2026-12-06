@@ -24,7 +24,8 @@ import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { publicUsers } from "../users";
 import { invalidateStaffSessions, loadStaffAccess, staffConfig, syncStaffTier } from "../staff/access";
-import { assertCan, assertRecentStaffProof, assertTargetRank, audit, loadTarget, perm, staffAccess, staffGuard, USER_ID_RE } from "./common";
+import { assertCan, assertRecentStaffProof, assertTargetRank, audit, loadTarget, perm, staffAccess, staffGuard } from "./common";
+import { USER_ID_RE } from "../ids";
 import { staffAssignSchema, staffConfigSchema, staffDecisionSchema, staffGrantSchema, staffNoteSchema, staffRoleSchema } from "./schemas";
 
 const APPROVAL_TTL_MS = 3 * 86_400_000;

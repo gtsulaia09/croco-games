@@ -15,7 +15,8 @@ import { ApiError } from "../http/errors";
 import { rateLimit } from "../http/ratelimit";
 import { broadcastAnnouncement, notify } from "../notify";
 import { publicUsers } from "../users";
-import { assertCan, assertRecentStaffProof, audit, gameFilter, loadTarget, MATCH_ID_RE, perm, ROOM_ID_RE, staffAccess, staffGuard } from "./common";
+import { assertCan, assertRecentStaffProof, audit, gameFilter, loadTarget, perm, staffAccess, staffGuard } from "./common";
+import { MATCH_ID_RE, ROOM_ID_RE } from "../ids";
 import { ANNOUNCEMENT_LIMITS, adminAnnouncementSchema, adminEmptyQuerySchema, adminMatchQuerySchema, adminStatsQuerySchema, adminVoidSchema, type AdminMatchQuery } from "./schemas";
 import { toCsv } from "./csv";
 
