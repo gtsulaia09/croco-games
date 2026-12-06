@@ -8,6 +8,9 @@ overrides:
   # Security: ws < 8.23.0 (GHSA-37g9-w4hg-h9qr, memory exhaustion via automatic pong replies). It only
   # comes in through miniflare (local dev / Worker tests). Drop this once miniflare resolves ≥ 8.23.0.
   ws: 8.23.1
+  # Security: minimatch < 11.0.10 (GHSA-3924-r96c-gp9w, low). It only comes in through eslint and
+  # typescript-eslint (dev tooling), whose ranges (^11.0.x) accept the patched release. Drop this once they resolve ≥ 11.0.10.
+  minimatch: 11.0.10
 # Supply-chain hardening: only these packages may run install scripts.
 onlyBuiltDependencies:
   - esbuild
