@@ -7,6 +7,7 @@ import { Avatar } from "../components/ui";
 import { useSeatName } from "./common";
 import { buildSheet, type SheetCell, type SheetSet, type SheetTeams } from "./jokerSheet";
 import { bidLabel, dealPoints, sheetTotal, signedPoints } from "./ui/labels";
+import "./jokerSheet.css";
 import "./jokerTeams.css";
 
 /*
