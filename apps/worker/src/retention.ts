@@ -15,7 +15,7 @@ import type { Env } from "./env";
 const DAY = 86_400_000;
 const BATCH = 5000;
 
-export async function runRetention(env: Env, now = Date.now()): Promise<void> {
+export async function runRetention(env: Pick<Env, "DB">, now = Date.now()): Promise<void> {
   const db = env.DB;
   await db.batch([
     stmt(db, "UPDATE security_events SET ip_hash = NULL, country = NULL WHERE id IN (SELECT id FROM security_events WHERE ts < ? AND (ip_hash IS NOT NULL OR country IS NOT NULL) LIMIT ?)", now - 90 * DAY, BATCH),

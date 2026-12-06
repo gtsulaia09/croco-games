@@ -3,7 +3,7 @@ import type { NotificationDto, PublicUser } from "@croco/shared";
 import { run } from "./db";
 import type { Env } from "./env";
 
-export function lobbyStub(env: Env) {
+export function lobbyStub(env: Pick<Env, "LOBBY">) {
   return env.LOBBY.get(env.LOBBY.idFromName("global"));
 }
 
@@ -50,7 +50,7 @@ export function broadcastNotificationId(base: string, userId: string): string {
  * Stores one announcement for every active player in a single statement and pushes it live to
  * every open lobby socket. Returns how many players received a stored copy.
  */
-export async function broadcastAnnouncement(env: Env, data: { title: string; text: string }): Promise<{ stored: number; live: number }> {
+export async function broadcastAnnouncement(env: Pick<Env, "DB" | "LOBBY">, data: { title: string; text: string }): Promise<{ stored: number; live: number }> {
   const base = randomId("n", 10).slice(2);
   const createdAt = Date.now();
   const payload: NotificationDto["data"] = { title: data.title, text: data.text, scope: "all" };

@@ -88,7 +88,7 @@ export interface VoiceGate {
 }
 
 /** May voice run right now (globally)? Reads D1; any failure blocks voice (fail closed). */
-export async function voiceGate(env: Env, now = Date.now(), freshSettings = false): Promise<VoiceGate> {
+export async function voiceGate(env: Pick<Env, "DB">, now = Date.now(), freshSettings = false): Promise<VoiceGate> {
   const resetsAt = voicePeriodResetsAt(now);
   try {
     const [settings, usage] = await Promise.all([getVoiceSettings(env.DB, freshSettings), getVoiceUsage(env.DB, voicePeriod(now))]);
@@ -135,7 +135,7 @@ const MEASURE_EVERY_MS = 10 * 60_000;
  * rooms (claimed with a conditional UPDATE). Any failure keeps the estimate; the measurement can
  * only make the limit stricter (see voiceUsedBytes).
  */
-export async function maybeRefreshMeasuredUsage(env: Env, cfg: VoiceConfig, now = Date.now(), fetcher: typeof fetch = (i, init) => fetch(i, init)): Promise<void> {
+export async function maybeRefreshMeasuredUsage(env: Pick<Env, "DB">, cfg: VoiceConfig, now = Date.now(), fetcher: typeof fetch = (i, init) => fetch(i, init)): Promise<void> {
   if (!cfg.analytics) return;
   const period = voicePeriod(now);
   await run(env.DB, "INSERT INTO voice_usage (period, updated_at) VALUES (?, ?) ON CONFLICT(period) DO NOTHING", period, now);

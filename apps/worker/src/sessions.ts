@@ -9,7 +9,7 @@ import type { Env } from "./env";
 import { lobbyStub } from "./notify";
 import { gameChatStub } from "./routes/chat";
 
-export async function disconnectUserEverywhere(env: Env, userId: string, code: number = WS_CLOSE.unauthorized, reason = "session ended"): Promise<void> {
+export async function disconnectUserEverywhere(env: Pick<Env, "DB" | "ROOM" | "LOBBY" | "GAME_CHAT">, userId: string, code: number = WS_CLOSE.unauthorized, reason = "session ended"): Promise<void> {
   const tasks: Promise<unknown>[] = [lobbyStub(env).disconnectUser(userId, code, reason)];
   for (const game of GAME_TYPES) tasks.push(gameChatStub(env, game).disconnectUser(userId, code, reason));
   const room = await one<{ room_id: string }>(env.DB, "SELECT room_id FROM room_members WHERE user_id = ? AND left_at IS NULL", userId);

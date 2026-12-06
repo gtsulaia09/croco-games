@@ -4,7 +4,7 @@ import type { Env } from "./env";
 
 let cache: { at: number; value: PlatformSettings } | null = null;
 
-export async function getSettings(env: Env, fresh = false): Promise<PlatformSettings> {
+export async function getSettings(env: Pick<Env, "DB">, fresh = false): Promise<PlatformSettings> {
   if (!fresh && cache && Date.now() - cache.at < 30_000) return cache.value;
   const rows = await all<{ key: string; value_json: string }>(env.DB, "SELECT key, value_json FROM platform_settings");
   const merged: Record<string, unknown> = { ...DEFAULT_PLATFORM_SETTINGS };
