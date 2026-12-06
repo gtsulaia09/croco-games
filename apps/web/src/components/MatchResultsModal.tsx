@@ -39,20 +39,20 @@ export function MatchResultsModal({
   return (
     <Modal open={open} onClose={onClose} title={t("room.results")}>
       <div className="grid gap-4">
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-3 border border-line border-l-2 border-l-gold rounded-[4px]">
-          <p className="flex items-center gap-2 font-bold text-text min-w-0">
-            <Trophy size={16} className="text-gold shrink-0" />
-            <span className="min-w-0 break-words">{sorted[0] ? t("results.winner", { name: sorted[0].name }) : t("game.finished")}</span>
+        <div className="results-winner">
+          <p className="flex items-center gap-2.5 min-w-0">
+            <Trophy size={22} className="text-gold shrink-0" />
+            <span className="results-winner-name min-w-0 break-words">{sorted[0] ? t("results.winner", { name: sorted[0].name }) : t("game.finished")}</span>
           </p>
           {rated !== undefined && (
-            <span className={`chip border shrink-0 ${rated ? "bg-primary/14 text-primary border-primary/35" : "bg-surface-2 text-muted border-line"}`}>
+            <span className={`chip border shrink-0 ${rated ? "bg-primary/14 text-primary border-primary/35" : "bg-surface-2 text-text-2 border-line"}`}>
               {rated ? t("room.rated") : t("room.unrated")}
             </span>
           )}
         </div>
-        <div className="border border-line rounded-[4px] overflow-hidden">
+        <div className="border border-line rounded-control overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-bg-elevated text-muted font-mono text-[10.5px] uppercase tracking-wider border-b border-line">
+            <thead className="data-head">
               <tr>
                 <th className="text-left px-3 py-2">{t("game.placement")}</th>
                 <th className="text-left px-2 py-2">{t("leaderboard.player")}</th>
@@ -63,16 +63,16 @@ export function MatchResultsModal({
             <tbody>
               {sorted.map((r) => (
                 <tr key={r.seat} className={`table-row ${r.you ? "bg-primary/8" : ""}`}>
-                  <td className={`px-3 py-2.5 font-mono font-extrabold ${r.placement === 1 ? "text-gold" : r.placement === 2 ? "text-silver" : r.placement === 3 ? "text-bronze" : "text-muted"}`}>#{r.placement}</td>
+                  <td className={`px-3 py-2.5 font-extrabold tabular-nums ${r.placement === 1 ? "text-gold" : r.placement === 2 ? "text-silver" : r.placement === 3 ? "text-bronze" : "text-text-2"}`}>{r.placement}</td>
                   <td className="font-semibold text-text px-2 py-2.5 max-w-0 w-full">
                     <span className="flex items-baseline gap-1 min-w-0">
                       <span className="truncate">{r.isBot ? `${t("common.bot")} ${r.name}`.trim() : r.name}</span>
-                      {r.you && r.name !== t("common.you") && <span className="text-xs text-primary font-bold shrink-0">· {t("common.you")}</span>}
+                      {r.you && r.name !== t("common.you") && <span className="text-xs text-primary font-bold shrink-0">({t("common.you")})</span>}
                     </span>
                   </td>
-                  <td className="text-right px-3 py-2.5 font-mono tabular-nums text-text-2 whitespace-nowrap">{r.score}</td>
+                  <td className="text-right px-3 py-2.5 tabular-nums text-text whitespace-nowrap">{r.score}</td>
                   {showRating && (
-                    <td className={`text-right px-3 py-2.5 font-mono tabular-nums font-bold whitespace-nowrap ${r.ratingDelta && r.ratingDelta > 0 ? "text-lime" : r.ratingDelta && r.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
+                    <td className={`text-right px-3 py-2.5 tabular-nums font-bold whitespace-nowrap ${r.ratingDelta && r.ratingDelta > 0 ? "text-lime" : r.ratingDelta && r.ratingDelta < 0 ? "text-danger" : "text-muted"}`}>
                       {r.ratingDelta === undefined || r.ratingDelta === null ? "—" : r.ratingDelta > 0 ? `+${r.ratingDelta}` : r.ratingDelta}
                     </td>
                   )}
@@ -81,7 +81,7 @@ export function MatchResultsModal({
             </tbody>
           </table>
         </div>
-        {note && <p className="text-xs text-muted">{note}</p>}
+        {note && <p className="text-[13px] text-text-2">{note}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           {actions}
           <button className="btn-secondary" onClick={onClose}>

@@ -7,14 +7,14 @@
  * ============================================================================ */
 
 .board {
-  --brand: #38b87c;
+  --brand: var(--color-lime);
   --brand-hi: #f3eee3;
-  --navy: #0e100f;
-  --navy-2: #121514;
-  --navy-3: #0a0c0b;
-  --navy-4: #1c211e;
+  --navy: var(--color-bg);
+  --navy-2: var(--color-bg-elevated);
+  --navy-3: var(--color-surface-3);
+  --navy-4: var(--color-surface-2);
   --ink: #f3eee3;
-  --ink-2: #878379;
+  --ink-2: var(--color-muted);
   --gold: #d6ab56;
   --gold-deep: #bc913d;
   --select: #d6ab56;
@@ -45,7 +45,7 @@
   padding: 6px 8px;
   border-radius: 6px;
   background: var(--navy-2);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
 }
 
 .hud-info {
@@ -68,7 +68,7 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
 }
 
 .hud-chip[data-tone="gold"] {
@@ -110,7 +110,7 @@ button.hud-chip:hover {
   white-space: nowrap;
   background: var(--navy-3);
   color: var(--ink);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
   transition: background-color 0.2s, color 0.2s;
 }
 
@@ -124,7 +124,7 @@ button.hud-chip:hover {
 }
 
 .turn-pill[data-state="mine"] {
-  background-color: #38b87c;
+  background-color: var(--color-lime);
   color: #07160f;
   border-color: #55cc94;
 }
@@ -1744,7 +1744,7 @@ button.chain-end {
   padding: 0 11px;
   border-radius: 4px;
   background: var(--navy-2);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;

@@ -34,7 +34,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font: 700 15px/1.1 var(--font-display, system-ui), sans-serif;
+  font: 700 15px/1.1 var(--font-paper, system-ui), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--pp-ink);
 }
@@ -229,7 +229,7 @@
 
 .scc-total {
   grid-area: total;
-  font: 800 18px/1 var(--font-display, system-ui), sans-serif;
+  font: 800 18px/1 var(--font-paper, system-ui), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--pp-ink);
 }
@@ -343,7 +343,7 @@
   .scc-set tfoot > tr > * {
     padding: 6px 4px 2px 3px;
     text-align: right;
-    font: 800 14px/1 var(--font-display, system-ui), sans-serif;
+    font: 800 14px/1 var(--font-paper, system-ui), sans-serif;
     border-top: 1.5px solid var(--pp-rule-strong);
   }
 
@@ -396,7 +396,7 @@
 }
 
 .ok-title {
-  font: 800 20px/1.2 var(--font-display, system-ui), sans-serif;
+  font: 800 20px/1.2 var(--font-paper, system-ui), sans-serif;
 }
 
 .ok-sub {
@@ -603,7 +603,7 @@
 }
 
 .ok-sub-row td {
-  font: 800 16px/1 var(--font-display, system-ui), sans-serif;
+  font: 800 16px/1 var(--font-paper, system-ui), sans-serif;
 }
 
 .ok-sub-row td[data-sign="minus"] {
@@ -619,7 +619,7 @@
   color: var(--pp-ink);
   background-color: #0e0e11;
   border-top: 2px solid rgba(223, 184, 107, 0.35);
-  font: 700 22px/1 var(--font-display, Georgia), serif;
+  font: 700 22px/1 var(--font-paper, Georgia), serif;
 }
 
 .ok-table tfoot th {

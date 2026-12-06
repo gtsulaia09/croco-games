@@ -125,7 +125,7 @@ export function Users({ guard }: { guard: Guard }) {
             ))}
           </ul>
           <table className="hidden md:table w-full text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted bg-surface-2 border-b border-line">
+            <thead className="data-head">
               <tr>
                 <th className="p-3 text-left">{t("leaderboard.player")}</th>
                 {showEmail && <th className="p-3 text-left hidden lg:table-cell">{t("admin.email")}</th>}
@@ -486,7 +486,7 @@ function PlayerModal({ id, guard, onClose, onChanged }: { id: string; guard: Gua
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-surface-2 border border-line/70 px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wider text-muted font-bold">{label}</div>
+      <div className="text-[13px] font-semibold text-text-2">{label}</div>
       <div className="text-white break-words">{value}</div>
     </div>
   );

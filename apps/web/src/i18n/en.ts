@@ -740,7 +740,6 @@ const enBase = {
     roundScore: "Round",
   },
   lobby: {
-    eyebrow: "Tbilisi club night",
     heroTitle: "Sit down at a real card table",
     heroText: "Georgian classics on warm baize — live rooms or practice bots, large readable cards, clear scores, smooth play on any screen.",
     play: "Play",

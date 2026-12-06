@@ -36,7 +36,7 @@
 }
 
 .jteam b {
-  font: 800 16px/1 var(--font-display, system-ui), sans-serif;
+  font: 800 16px/1 var(--font-paper, system-ui), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--pp-ink, #fff);
 }

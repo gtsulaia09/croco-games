@@ -26,7 +26,7 @@ const hand = (page: Page) => page.getByRole("group", { name: "Your hand" });
 async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
   const dialog = page.getByRole("dialog");
   if (await dialog.isVisible()) {
-    await clickFirst(dialog.locator("button:not([aria-label=close])"));
+    await clickFirst(dialog.locator("button:not([aria-label=close]):not(.modal-close)"));
     return;
   }
   switch (game) {

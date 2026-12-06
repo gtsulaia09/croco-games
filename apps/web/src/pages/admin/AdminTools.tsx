@@ -113,7 +113,7 @@ export function GameStats({ guard }: { guard: Guard }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="data-head">
               <tr>
                 <th className="p-2 text-left sticky left-0 z-[1] bg-surface">{t("admin.filterGame")}</th>
                 <th className="p-2 text-left">{t("admin.perDay")}</th>
@@ -493,7 +493,7 @@ function PlayerExtrasInner({ guard, userId, canMessage, canHistory }: { guard: G
                 <span className="text-muted">{t("admin.by", { name: h.actor?.username ?? "—" })}</span>
                 <span className="text-muted ml-auto tabular-nums">{new Date(h.ts).toLocaleString()}</span>
                 {Object.keys(h.details).length > 0 && (
-                  <span className="basis-full font-mono text-[11px] text-text-2 break-all">
+                  <span className="basis-full font-mono text-xs text-text-2 break-all">
                     {Object.entries(h.details)
                       .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
                       .join(" · ")}

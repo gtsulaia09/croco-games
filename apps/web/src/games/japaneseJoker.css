@@ -223,7 +223,7 @@
 
 .pjj-score-pts {
   grid-area: pts;
-  font: 800 22px/1 var(--font-display, system-ui), sans-serif;
+  font: 800 22px/1 var(--font-paper, system-ui), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--pp-ink);
 }
@@ -281,7 +281,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  font: 800 17px/1 var(--font-display, system-ui), sans-serif;
+  font: 800 17px/1 var(--font-paper, system-ui), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--pp-ink);
 }

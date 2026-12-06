@@ -172,7 +172,7 @@ function Members({ guard, roles }: { guard: Guard; roles: RoleDto[] }) {
                       <UserName user={m.user} />
                     </button>
                     {m.user.id === myId && <span className="text-xs text-muted ml-1.5">({t("staff.you")})</span>}
-                    <div className="text-[11px] text-muted mt-0.5">{t("staff.lastSeen", { time: when(m.lastSeenAt) })}</div>
+                    <div className="text-xs text-muted mt-0.5">{t("staff.lastSeen", { time: when(m.lastSeenAt) })}</div>
                   </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-1">
@@ -505,7 +505,7 @@ function EffectiveList({ permissions, roles }: { permissions: EffectivePermissio
     <div className="grid sm:grid-cols-2 gap-2">
       {groups.map(({ group, held }) => (
         <div key={group} className="rounded-xl border border-line/70 p-2.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-bold mb-1">{t(`perm.groups.${group}`)}</div>
+          <div className="text-[13px] font-semibold text-text-2 mb-1">{t(`perm.groups.${group}`)}</div>
           <ul className="grid gap-1 text-xs">
             {held.map((p) => {
               const e = byKey.get(p.key)!;
@@ -649,7 +649,7 @@ function RoleEditor({ guard, role, onClose, onSaved }: { guard: Guard; role: Rol
             const assignable = visible.filter((p) => !("ownerOnly" in p));
             return (
               <fieldset key={group} className="rounded-xl border border-line p-2.5 grid gap-1">
-                <legend className="px-1 text-[11px] uppercase tracking-wider text-muted font-bold">{t(`perm.groups.${group as PermissionGroup}`)}</legend>
+                <legend className="px-1 text-[13px] font-semibold text-text-2">{t(`perm.groups.${group as PermissionGroup}`)}</legend>
                 <div className="flex gap-1.5 mb-1">
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setPerms(new Set([...perms, ...assignable.map((p) => p.key)]))}>
                     {t("staff.selectGroup")}
@@ -665,7 +665,7 @@ function RoleEditor({ guard, role, onClose, onSaved }: { guard: Guard; role: Rol
                       <input type="checkbox" className="mt-0.5 accent-[var(--color-primary)]" disabled={ownerOnly} checked={perms.has(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />
                       <span className="min-w-0">
                         <span className="text-white text-xs font-semibold">{t(`perm.${p.key}`)}</span>
-                        <span className="block font-mono text-[10px] text-muted">{p.key}</span>
+                        <span className="block font-mono text-[11px] text-text-2">{p.key}</span>
                         <span className="flex flex-wrap gap-1 mt-0.5">
                           {ownerOnly && <Pill tone="gold">{t("staff.ownerOnly")}</Pill>}
                           {"elevated" in p && <Pill tone="warning">{t("staff.elevated")}</Pill>}
@@ -861,7 +861,7 @@ function ActivityList({ items }: { items: ActivityRow[] | Array<Omit<ActivityRow
           {!h.target && h.targetType && <span className="text-muted">→ {h.targetType}</span>}
           <span className="ml-auto text-muted tabular-nums">{when(h.ts)}</span>
           {Object.keys(h.details).length > 0 && (
-            <span className="basis-full font-mono text-[11px] text-text-2 break-all">
+            <span className="basis-full font-mono text-xs text-text-2 break-all">
               {Object.entries(h.details)
                 .filter(([, v]) => v !== null && v !== "")
                 .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)

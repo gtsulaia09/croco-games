@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { GameLeaderDto } from "@croco/shared/client";
+import { GAME_CATALOG, type GameLeaderDto, type GameType } from "@croco/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
 import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
@@ -8,33 +8,51 @@ type Category = "all" | "cards" | "poker" | "board";
 
 interface CatalogItem {
   id: string;
-  index: string;
+  games: readonly GameType[];
   category: Exclude<Category, "all">;
   featured?: boolean;
   title: string;
-  tag: string;
   description: string;
   art: ReactNode;
   leader?: GameLeaderDto;
   modes: LobbyMode[];
 }
 
+/** Every table size the entry's games allow, e.g. Bura: 2 (three cards) and 2 or 4 (five cards). */
+function seatCounts(games: readonly GameType[]): number[] {
+  const all = new Set<number>();
+  for (const g of games) {
+    const info = GAME_CATALOG[g];
+    const counts = info.seatCounts ?? Array.from({ length: info.maxPlayers - info.minPlayers + 1 }, (_, i) => info.minPlayers + i);
+    for (const n of counts) all.add(n);
+  }
+  return [...all].sort((a, b) => a - b);
+}
+
 /**
- * Architectural game directory: Joker as the horizontal split centerpiece when showing all games,
- * paired with editorial underline category tabs and a 1px hairline game matrix.
+ * The game directory: category tabs over a grid of game tables. Joker, the flagship, is the
+ * large table when every game is shown.
  */
-export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; leaders?: Record<string, GameLeaderDto>; header?: ReactNode }) {
+export function LobbyGrid({ online, leaders = {}, title }: { online: boolean; leaders?: Record<string, GameLeaderDto>; title: string }) {
   const t = useT();
   const [cat, setCat] = useState<Category>("all");
+
+  const playersLabel = (games: readonly GameType[]) => {
+    const counts = seatCounts(games);
+    const min = counts[0]!;
+    const max = counts[counts.length - 1]!;
+    if (counts.length === 1) return t("ui.playersExact", { n: min });
+    if (counts.length === 2 && max - min > 1) return t("ui.playersEither", { a: min, b: max });
+    return t("ui.playersRange", { min, max });
+  };
 
   const items: CatalogItem[] = [
     {
       id: "joker",
-      index: "01",
+      games: ["joker"],
       category: "cards",
       featured: true,
       title: t("games.joker.name"),
-      tag: t("games.joker.tag"),
       description: t("games.joker.desc"),
       art: <JokerArt />,
       leader: leaders["joker"],
@@ -45,10 +63,9 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "japanese_joker",
-      index: "02",
+      games: ["japanese_joker"],
       category: "cards",
       title: t("games.japanese_joker.name"),
-      tag: t("games.japanese_joker.tag"),
       description: t("games.japanese_joker.desc"),
       art: <JapaneseJokerArt />,
       leader: leaders["japanese_joker"],
@@ -56,24 +73,22 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "bura",
-      index: "03",
+      games: ["bura3", "bura5"],
       category: "cards",
       title: t("lobby.buraName"),
-      tag: t("lobby.buraTag"),
       description: t("lobby.buraDesc"),
       art: <BuraArt />,
       leader: leaders["bura3"] ?? leaders["bura5"],
       modes: [
-        { label: t("lobby.bura3Mode"), note: t("games.bura3.tag"), playTo: online ? "/games/bura3" : undefined, practiceTo: "/practice/bura3" },
-        { label: t("lobby.bura5Mode"), note: t("games.bura5.tag"), playTo: online ? "/games/bura5" : undefined, practiceTo: "/practice/bura5" },
+        { label: t("lobby.bura3Mode"), playTo: online ? "/games/bura3" : undefined, practiceTo: "/practice/bura3" },
+        { label: t("lobby.bura5Mode"), playTo: online ? "/games/bura5" : undefined, practiceTo: "/practice/bura5" },
       ],
     },
     {
       id: "phurti",
-      index: "04",
+      games: ["phurti"],
       category: "cards",
       title: t("games.phurti.name"),
-      tag: t("games.phurti.tag"),
       description: t("games.phurti.desc"),
       art: <PhurtiArt />,
       leader: leaders["phurti"],
@@ -84,10 +99,9 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "durak",
-      index: "05",
+      games: ["durak"],
       category: "cards",
       title: t("games.durak.name"),
-      tag: t("games.durak.tag"),
       description: t("games.durak.desc"),
       art: <DurakArt />,
       leader: leaders["durak"],
@@ -98,10 +112,9 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "uno",
-      index: "06",
+      games: ["uno"],
       category: "cards",
       title: t("games.uno.name"),
-      tag: t("games.uno.tag"),
       description: t("games.uno.desc"),
       art: <UnoArt />,
       leader: leaders["uno"],
@@ -113,24 +126,22 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "poker",
-      index: "07",
+      games: ["holdem", "omaha"],
       category: "poker",
       title: t("lobby.pokerName"),
-      tag: t("lobby.pokerTag"),
       description: t("lobby.pokerDesc"),
       art: <PokerArt />,
       leader: leaders["holdem"] ?? leaders["omaha"],
       modes: [
-        { label: t("games.holdem.name"), note: t("games.holdem.tag"), playTo: online ? "/games/holdem" : undefined, practiceTo: "/practice/holdem" },
-        { label: t("games.omaha.name"), note: t("games.omaha.tag"), playTo: online ? "/games/omaha" : undefined, practiceTo: "/practice/omaha" },
+        { label: t("games.holdem.name"), playTo: online ? "/games/holdem" : undefined, practiceTo: "/practice/holdem" },
+        { label: t("games.omaha.name"), playTo: online ? "/games/omaha" : undefined, practiceTo: "/practice/omaha" },
       ],
     },
     {
       id: "dominoes",
-      index: "08",
+      games: ["dominoes"],
       category: "board",
       title: t("games.dominoes.name"),
-      tag: t("games.dominoes.tag"),
       description: t("games.dominoes.desc"),
       art: <DominoesArt />,
       leader: leaders["dominoes"],
@@ -138,10 +149,9 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "backgammon",
-      index: "09",
+      games: ["backgammon"],
       category: "board",
       title: t("games.backgammon.name"),
-      tag: t("games.backgammon.tag"),
       description: t("games.backgammon.desc"),
       art: <BackgammonArt />,
       leader: leaders["backgammon"],
@@ -153,62 +163,47 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
   ];
 
-  const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length).padStart(2, "0");
+  const countFor = (c: Category) => (c === "all" ? items.length : items.filter((i) => i.category === c).length);
 
-  const categories: Array<{ id: Category; label: string; count: string }> = [
-    { id: "all", label: t("ui.catAll"), count: countFor("all") },
-    { id: "cards", label: t("ui.catCards"), count: countFor("cards") },
-    { id: "poker", label: t("ui.catPoker"), count: countFor("poker") },
-    { id: "board", label: t("ui.catBoard"), count: countFor("board") },
+  const categories: Array<{ id: Category; label: string }> = [
+    { id: "all", label: t("ui.catAll") },
+    { id: "cards", label: t("ui.catCards") },
+    { id: "poker", label: t("ui.catPoker") },
+    { id: "board", label: t("ui.catBoard") },
   ];
 
   const visible = cat === "all" ? items : items.filter((i) => i.category === cat);
-  const featured = cat === "all" ? visible.find((i) => i.featured) : undefined;
-  const rest = featured ? visible.filter((i) => i.id !== featured.id) : visible;
 
   return (
-    <div className="lobby-catalog">
+    <section className="lobby-catalog" aria-labelledby="catalog-title">
       <div className="catalog-toolbar">
-        <div className="pb-2">{header}</div>
-        <div className="rule-tabs max-w-full" role="tablist" aria-label={t("lobby.choose")}>
+        <h2 id="catalog-title" className="catalog-title type-display">
+          {title}
+        </h2>
+        <div className="rule-tabs max-w-full" role="group" aria-label={t("lobby.filterLabel")}>
           {categories.map((c) => (
             <button
               key={c.id}
               type="button"
-              role="tab"
-              aria-selected={cat === c.id}
+              aria-pressed={cat === c.id}
+              data-active={cat === c.id ? "true" : undefined}
               className="rule-tab shrink-0"
               onClick={() => setCat(c.id)}
             >
               <span>{c.label}</span>
-              <span className="rule-tab-count">{c.count}</span>
+              <span className="rule-tab-count">{countFor(c.id)}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {featured && (
-        <ul className="lobby-featured">
-          <GameLobbyCard
-            featured
-            index={featured.index}
-            title={featured.title}
-            tag={featured.tag}
-            description={featured.description}
-            art={featured.art}
-            leader={featured.leader}
-            modes={featured.modes}
-          />
-        </ul>
-      )}
-
-      <ul className="lobby-strip">
-        {rest.map((item) => (
+      <ul className="table-grid">
+        {visible.map((item) => (
           <GameLobbyCard
             key={item.id}
-            index={item.index}
+            featured={cat === "all" && item.featured}
             title={item.title}
-            tag={item.tag}
+            players={playersLabel(item.games)}
             description={item.description}
             art={item.art}
             leader={item.leader}
@@ -216,6 +211,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
           />
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

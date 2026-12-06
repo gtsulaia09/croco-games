@@ -58,8 +58,8 @@ export function Audit({ guard }: { guard: Guard }) {
                   {a.actor_id ?? "system"}
                   {a.target_type ? ` → ${a.target_type}:${a.target_id ?? ""}` : ""}
                 </div>
-                <div className="font-mono text-[11px] text-text-2 break-all line-clamp-3">{JSON.stringify(a.details)}</div>
-                <div className="font-mono text-[11px] text-gold">{a.hash.slice(0, 12)}</div>
+                <div className="font-mono text-xs text-text-2 break-all line-clamp-3">{JSON.stringify(a.details)}</div>
+                <div className="font-mono text-xs text-gold">{a.hash.slice(0, 12)}</div>
               </li>
             ))}
           </ul>
@@ -72,10 +72,10 @@ export function Audit({ guard }: { guard: Guard }) {
                   <td className="p-2.5 font-bold text-white">{a.action}</td>
                   <td className="p-2.5 text-muted">{a.actor_id ?? "system"}</td>
                   <td className="p-2.5 text-muted">{a.target_type ? `${a.target_type}:${a.target_id ?? ""}` : ""}</td>
-                  <td className="p-2.5 font-mono text-[11px] text-muted max-w-60 truncate" title={JSON.stringify(a.details)}>
+                  <td className="p-2.5 font-mono text-xs text-muted max-w-60 truncate" title={JSON.stringify(a.details)}>
                     {JSON.stringify(a.details)}
                   </td>
-                  <td className="p-2.5 font-mono text-[11px] text-gold">{a.hash.slice(0, 12)}</td>
+                  <td className="p-2.5 font-mono text-xs text-gold">{a.hash.slice(0, 12)}</td>
                 </tr>
               ))}
             </tbody>
@@ -111,7 +111,7 @@ export function SecurityEvents({ guard }: { guard: Guard }) {
                   <span className="ml-auto text-muted tabular-nums">{new Date(e.ts).toLocaleString()}</span>
                 </div>
                 <div className="text-muted break-all">{e.user_id ?? "—"}</div>
-                <div className="font-mono text-[11px] text-text-2 break-all line-clamp-3">{JSON.stringify(e.details)}</div>
+                <div className="font-mono text-xs text-text-2 break-all line-clamp-3">{JSON.stringify(e.details)}</div>
               </li>
             ))}
           </ul>
@@ -123,7 +123,7 @@ export function SecurityEvents({ guard }: { guard: Guard }) {
                   <td className="p-2.5 font-bold text-white">{e.kind}</td>
                   <td className="p-2.5 text-muted">{e.user_id ?? "—"}</td>
                   <td className="p-2.5 text-muted">{e.country ?? ""}</td>
-                  <td className="p-2.5 font-mono text-[11px] text-muted max-w-80 truncate" title={JSON.stringify(e.details)}>
+                  <td className="p-2.5 font-mono text-xs text-muted max-w-80 truncate" title={JSON.stringify(e.details)}>
                     {JSON.stringify(e.details)}
                   </td>
                 </tr>

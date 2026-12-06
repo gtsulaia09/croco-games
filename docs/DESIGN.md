@@ -1,9 +1,13 @@
-# Croco Games — Tbilisi Parlor & Architectural Ledger (2026 Redesign)
+# Croco Games — Card room after dark (December 2026)
 
-The card and board games sit on crisp wool baize and walnut joinery; the platform around them is
-designed as an architectural parlor broadsheet and tournament ledger (`ოქმი`) — flat mineral-slate
-planes, `1px` structural hairlines, uncoated warm chalk-ivory tactile controls, and zero ambient
-gradient blobs or glassmorphism.
+The platform is a private card room in the evening: walnut room, felt only on the tables, ivory
+card stock for the main action, brass for honour. This file covers the games and tables; the
+platform design lives in:
+
+- [`design-research.md`](design-research.md) — product, audit of the previous interface, category
+- [`design-direction.md`](design-direction.md) — the three directions and why this one
+- [`design-system.md`](design-system.md) — tokens, type, components, motion, accessibility rules
+- [`visual-qa-report.md`](visual-qa-report.md) — browser screenshots, responsive and accessibility review
 
 ## Games offered in the directory
 
@@ -11,27 +15,14 @@ All nine catalog entries (**Joker**, **Japanese Joker**, **Bura** 3-card & 5-car
 **Duraka**, **Erti**, **Poker** Hold'em & Omaha, **Dominoes**, and **Nardi**) are presented in the parlor
 directory ([`apps/web/src/lib/availability.ts`](../apps/web/src/lib/availability.ts)).
 
-## Palette & Typography (`apps/web/src/styles.css` & `apps/web/src/fonts/fonts.css`)
+## Palette & Typography
 
-| Token                                                           | Value                             | Use                                                        |
-| --------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------- |
-| `--color-bg`                                                    | `#0e100f`                         | Flat matte mineral-slate canvas (zero radial spotlight)    |
-| `--color-bg-elevated` / `--color-surface` / `--color-surface-2` | `#121514` / `#151917` / `#1c211e` | Masthead, architectural ledger plates, raised controls     |
-| `--color-felt` / `--color-felt-hi`                              | `#132c21` / `#1b3d2e`             | Flat botanical hunter wool baize                           |
-| `--color-paper` / `--color-paper-ink`                           | `#f3eee3` / `#0e100f`             | Uncoated warm chalk-ivory card stock & primary CTA         |
-| `--color-primary` / `--color-gold`                              | `#d6ab56`                         | Tempered tournament brass for indices, rules, crowns       |
-| `--color-lime`                                                  | `#38b87c`                         | Parlor emerald for active turns, presence, and ready seals |
-| `--color-danger`                                                | `#d95348`                         | Saperavi vermilion for penalties, khishti, urgent timers   |
-| `--color-text` / `--color-text-2` / `--color-muted`             | `#f3eee3` / `#c2bdb2` / `#878379` | Warm chalk-ivory, aged stone, and pewter ink hierarchy     |
-| `--font-display`                                                | `Fraunces Variable`, `Noto Serif Georgian Variable` | Self-hosted variable editorial serif for EN & KA headings, card ranks, and totals |
-| `--font-sans`                                                   | `Plus Jakarta Sans Variable`, `Noto Sans Georgian Variable` | Self-hosted variable UI sans-serif for EN & KA controls and body |
-| `--font-mono`                                                   | `JetBrains Mono Variable`         | Tabular numerals for catalog indices, clocks, and ratings  |
-
-Surfaces are flat architectural planes with crisp `1px` hairlines (`--radius-panel: 6px`,
-`--radius-control: 4px`). Primary buttons (`.btn-primary`) use solid uncoated warm ivory (`#f3eee3`)
-with deep press ink (`#0e100f`); secondary buttons (`.btn-secondary`) use matte slate (`#1c211e`)
-with crisp `1px` borders; navigation and category filters use open underline `.rule-tabs` anchored
-directly on `1px` structural rules.
+See [`design-system.md`](design-system.md). In short: walnut surfaces (`--color-bg #1a1411` →
+`--color-surface-2 #30261f`), felt `#1e4836` only under games, ivory `#f5eee2` primary buttons,
+brass `#d6ab5a` for ranks and focus. Platform text is **Croco Sans** (Noto Sans Georgian,
+variable width and weight; condensed for titles). Score sheets, bid chips and declaration
+bubbles at the tables use **Croco Paper** (`--font-paper`: Fraunces + Noto Serif Georgian);
+codes and IDs use **Croco Code** (JetBrains Mono).
 
 ## Where things are
 
@@ -120,8 +111,11 @@ the table and the hand.
 
 ## Lobby
 
-Hero with a fan of real cards, then one premium tile per game (Joker, Japanese Joker, Bura) with
-card-art on felt, description, the game's modes and Play (online rooms) / Practice buttons.
+Home opens on a felt table in a walnut rail, dealt with real `PlayingCard`s (the site's one
+staged animation). Below it, the game directory: every game is a small table (felt top in a
+wooden rim) with its name, seat counts, description, best player, its modes as a radio group,
+and the same two actions — Play online (signed in) and Practice — which follow the chosen mode.
+Joker, the flagship, is the large table when all games are shown.
 
 ## Responsive layout
 

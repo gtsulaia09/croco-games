@@ -121,7 +121,7 @@ function DailyBars({ daily }: { daily: Array<{ day: string; signups: number; mat
               <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.signups / max) * 100}%` }} title={`${t("admin.signups")}: ${d.signups}`} />
               <div className="w-1/2 rounded-t bg-gold/80" style={{ height: `${(d.matches / max) * 100}%` }} title={`${t("admin.matches")}: ${d.matches}`} />
             </div>
-            <span className="text-[11px] text-muted tabular-nums whitespace-nowrap">{d.day.slice(5)}</span>
+            <span className="text-xs text-muted tabular-nums whitespace-nowrap">{d.day.slice(5)}</span>
           </div>
         ))}
       </div>

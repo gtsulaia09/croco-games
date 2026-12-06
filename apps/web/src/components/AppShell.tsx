@@ -9,15 +9,17 @@ import { Avatar, StatusDot } from "./ui";
 import { BrandMark } from "./GameArt";
 import { NotificationToasts } from "./notify/NotificationToasts";
 
-function LanguageToggle() {
+function LanguageToggle({ className = "" }: { className?: string }) {
   const { locale, setLocale } = useLocale();
+  const t = useT();
   return (
     <button
       type="button"
-      className="lang-toggle"
+      className={`lang-toggle ${className}`}
       onClick={() => setLocale(locale === "ka" ? "en" : "ka")}
-      aria-label="language"
     >
+      {/* The visible codes stay part of the accessible name (WCAG 2.5.3). */}
+      <span className="sr-only">{t("settings.language")}: </span>
       {locale === "ka" ? (
         <>
           <b>ქარ</b>
@@ -76,14 +78,14 @@ export function AppShell() {
   return (
     <div className="min-h-dvh flex flex-col">
       <header className={`sticky top-0 z-30 shell-header ${atTable ? "hidden sm:block [@media(max-height:600px)]:hidden" : ""}`}>
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 px-3.5 sm:px-6 h-14">
+        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-4 px-3.5 sm:px-6 h-15">
           <button
             type="button"
-            className="shell-brand-wrap text-left shrink-0 rounded-[4px]"
+            className="shell-brand-wrap text-left shrink-0 rounded-control"
             onClick={() => navigate("/")}
             aria-label="Croco Games"
           >
-            <BrandMark size={28} />
+            <BrandMark size={32} />
             <span className="shell-brand">
               <span className="shell-brand-row">
                 <span className="shell-brand-name">Croco</span>
@@ -92,58 +94,60 @@ export function AppShell() {
             </span>
           </button>
 
-          <nav className="shell-nav" aria-label="main">
+          <nav className="shell-nav" aria-label={t("nav.mainLabel")}>
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
-                <l.icon size={14} className="shrink-0" />
-                <span className="hidden lg:inline">{l.label}</span>
-                <span className="lg:hidden">{l.short}</span>
+                <l.icon size={16} className="shrink-0" aria-hidden="true" />
+                <span>{l.label}</span>
               </NavLink>
             ))}
             {isStaff && (
               <NavLink to="/admin" className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
-                <Shield size={14} className="shrink-0" /> {t("nav.admin")}
+                <Shield size={16} className="shrink-0" aria-hidden="true" />
+                {/* Icon-only until 1280 px, so a staff header still fits at 1024 px. */}
+                <span className="max-xl:sr-only">{t("nav.admin")}</span>
               </NavLink>
             )}
           </nav>
 
           <div className="ml-auto flex items-center gap-2 shrink-0">
-            <LanguageToggle />
+            {/* Signed in on a phone, the header keeps notifications and the profile; the language stays one tap away in Settings. */}
+            <LanguageToggle className={status === "ready" ? "max-sm:hidden" : ""} />
             {status === "ready" && (
               <>
                 <NavLink
                   to="/notifications"
-                  className="notify-bell relative inline-flex items-center justify-center size-8 rounded-[4px] bg-surface border border-line-strong text-text-2 hover:text-text hover:bg-surface-2 transition-colors"
+                  className="notify-bell shell-icon-btn"
                   data-unread={unread > 0}
                   aria-label={unread > 0 ? `${t("nav.notifications")} (${unread})` : t("nav.notifications")}
                 >
-                  <Bell size={15} />
+                  <Bell size={17} aria-hidden="true" />
                   {unread > 0 && <span className="notify-badge">{unread > 99 ? "99+" : unread}</span>}
                 </NavLink>
                 <NavLink
                   to="/settings"
-                  className="inline-flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-2.5 md:pr-1.5 xl:pr-2.5 h-8 min-w-0 rounded-[4px] bg-surface border border-line-strong hover:bg-surface-2 transition-colors"
+                  className={({ isActive }) => `shell-profile${isActive ? " is-active" : ""}`}
                   aria-label={t("nav.settings")}
                 >
-                  <Avatar id={me?.profile?.avatar} size={22} />
-                  <span className="hidden sm:flex md:hidden xl:flex items-center gap-1.5 text-xs font-semibold text-text max-w-32 min-w-0">
+                  <Avatar id={me?.profile?.avatar} size={26} />
+                  <span className="hidden sm:flex lg:hidden xl:flex items-center gap-1.5 max-w-36 min-w-0">
                     <StatusDot status="online" />
                     <span className="truncate">{me?.profile?.username}</span>
                   </span>
                 </NavLink>
                 <button
                   type="button"
-                  className="hidden sm:inline-flex items-center justify-center size-8 rounded-[4px] bg-surface border border-line-strong text-muted hover:text-danger hover:border-danger/50 transition-colors"
+                  className="shell-icon-btn hidden sm:inline-flex hover:!text-danger"
                   onClick={() => void signOut()}
                   aria-label={t("nav.logout")}
                   title={t("nav.logout")}
                 >
-                  <LogOut size={14} />
+                  <LogOut size={16} aria-hidden="true" />
                 </button>
               </>
             )}
-            {status === "signedOut" && backendConfigured && (
-              <NavLink to="/login" className="btn-primary btn-sm">
+            {status === "signedOut" && backendConfigured && pathname !== "/login" && (
+              <NavLink to="/login" className="btn-primary">
                 {t("nav.login")}
               </NavLink>
             )}
@@ -153,13 +157,13 @@ export function AppShell() {
 
       <main
         className={`flex-1 w-full min-w-0 mx-auto px-3.5 sm:px-6 ${
-          atTable ? "max-w-[1600px] pt-2 sm:pt-2.5 [@media(max-height:600px)]:pt-1.5 pb-3 [@media(max-height:600px)]:pb-1.5" : "max-w-7xl pt-4 sm:pt-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-12"
+          atTable ? "max-w-[1600px] pt-2 sm:pt-2.5 [@media(max-height:600px)]:pt-1.5 pb-3 [@media(max-height:600px)]:pb-1.5" : "max-w-7xl pt-5 sm:pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-16"
         }`}
       >
         {maintenance && (
           <div role="status" className="notice-pill mb-4 border-l-warning text-text-2">
             <span className="flex items-center gap-2.5">
-              <AlertTriangle size={15} className="text-warning shrink-0" />
+              <AlertTriangle size={16} className="text-warning shrink-0" aria-hidden="true" />
               <span>{maintenance}</span>
             </span>
           </div>
@@ -167,19 +171,19 @@ export function AppShell() {
         {announcement && announcement !== hiddenAnnouncement && (
           <div role="status" className="notice-pill mb-4 text-text-2">
             <span className="flex items-center gap-2.5 flex-1 min-w-0">
-              <Megaphone size={15} className="text-primary shrink-0" />
+              <Megaphone size={16} className="text-primary shrink-0" aria-hidden="true" />
               <span className="flex-1 whitespace-pre-line">{announcement}</span>
             </span>
             <button
               type="button"
-              className="btn-ghost btn-sm size-7 px-0 shrink-0"
+              className="btn-ghost btn-sm size-9 px-0 shrink-0"
               aria-label={t("common.close")}
               onClick={() => {
                 sessionStorage.setItem("croco:hidden-announcement", announcement);
                 setHiddenAnnouncement(announcement);
               }}
             >
-              <X size={14} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -187,23 +191,23 @@ export function AppShell() {
       </main>
 
       <nav
-        className={`${atTable ? "hidden" : "md:hidden"} fixed bottom-0 inset-x-0 z-30 mobile-dock grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]`}
-        aria-label="mobile"
+        className={`${atTable ? "hidden" : "lg:hidden"} fixed bottom-0 inset-x-0 z-30 mobile-dock grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]`}
+        aria-label={t("nav.mobileLabel")}
       >
         {mobileLinks.map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
             end={"end" in l ? l.end : false}
-            aria-label={l.label}
             className={({ isActive }) => `mobile-tab${isActive ? " is-active" : ""}`}
           >
             {({ isActive }) => (
               <>
                 <span className={`mobile-tab-icon${isActive ? " is-active" : ""}`}>
-                  <l.icon size={17} />
+                  <l.icon size={19} aria-hidden="true" />
                 </span>
-                <span className="truncate max-w-full px-0.5 max-[359px]:hidden" aria-hidden="true">
+                {/* The visible label is the link's name; below 360 px it stays for screen readers only. */}
+                <span className="truncate max-w-full px-0.5 max-[359px]:sr-only">
                   {l.short}
                 </span>
               </>

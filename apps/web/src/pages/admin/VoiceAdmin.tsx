@@ -58,7 +58,7 @@ export function VoiceTab({ guard }: { guard: Guard }) {
           <dd>{data.turnConfigured ? t("admin.voice.yes") : t("admin.voice.no")}</dd>
         </dl>
         {data.exhausted && <p className="text-sm font-semibold text-danger">{t("admin.voice.exhausted", { date: reset })}</p>}
-        <p className="text-[11px] text-muted leading-snug">{t("admin.voice.estimateNote")}</p>
+        <p className="text-xs text-muted leading-snug">{t("admin.voice.estimateNote")}</p>
       </section>
 
       <section className="card p-4 sm:p-5 grid gap-3">
@@ -83,7 +83,7 @@ export function VoiceTab({ guard }: { guard: Guard }) {
             </button>
           )}
         </form>
-        <p className="text-[11px] text-muted leading-snug">{t("admin.voice.budgetHint", { max: VOICE.maxBudgetGb })}</p>
+        <p className="text-xs text-muted leading-snug">{t("admin.voice.budgetHint", { max: VOICE.maxBudgetGb })}</p>
         {data.exhausted && data.canEdit.budget && (
           <button type="button" className="btn-secondary btn-sm justify-self-start" disabled={busy} onClick={() => update({ clearProviderBlock: true })}>
             {t("admin.voice.clearBlock")}

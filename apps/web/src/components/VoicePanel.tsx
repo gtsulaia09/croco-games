@@ -44,7 +44,7 @@ function ParticipantRow({ p, me }: { p: VoiceParticipantDto; me: boolean }) {
   const [open, setOpen] = useState(false);
   const speaking = level > SPEAKING && p.micOn && !localMuted;
   return (
-    <li className="rounded-[4px] bg-surface border border-line px-2.5 py-1.5">
+    <li className="rounded-control bg-surface border border-line px-2.5 py-1.5">
       <div className="flex items-center gap-2 min-w-0">
         <span className={`rounded-full ring-2 transition-shadow ${speaking ? "ring-lime" : "ring-transparent"}`} aria-hidden="true">
           <Avatar id={p.user.avatar} size={22} />
@@ -70,7 +70,7 @@ function ParticipantRow({ p, me }: { p: VoiceParticipantDto; me: boolean }) {
       </div>
       {open && !me && (
         <div className="mt-1.5 grid gap-1.5">
-          <label className="flex items-center gap-2 text-[11px] text-muted">
+          <label className="flex items-center gap-2 text-xs text-muted">
             <span className="shrink-0">{t("voice.volume")}</span>
             <input type="range" min={0} max={200} step={5} value={Math.round(volume * 100)} onChange={(e) => setVolume(p.userId, Number(e.target.value) / 100)} className="flex-1 accent-[var(--color-primary)]" aria-label={t("voice.volumeOf", { name: p.user.username })} />
             <span className="tabular-nums w-9 text-right">{Math.round(volume * 100)}%</span>
@@ -136,7 +136,7 @@ function VoiceSettings({ onClose }: { onClose(): void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [capturing, setPrefs]);
   return (
-    <div className="rounded-[4px] bg-surface border border-line-strong p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
+    <div className="rounded-control bg-surface border border-line-strong p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
       <div className="flex items-center justify-between">
         <span className="font-bold text-text-2">{t("voice.settings")}</span>
         <button type="button" className="btn-ghost btn-sm size-6.5 px-0" onClick={onClose} aria-label={t("common.close")}>
@@ -199,7 +199,7 @@ function RoomVoiceSwitches() {
   const roomSwitch = useVoice((s) => s.roomSwitch);
   if (!room || !rights?.manageRoom) return null;
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
       <label className="flex items-center gap-1.5 cursor-pointer">
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={room.roomEnabled} onChange={(e) => roomSwitch({ enabled: e.target.checked })} />
         {t("voice.roomEnabled")}
@@ -217,9 +217,9 @@ function BlockedNotice({ blocked, resetsAt }: { blocked: string; resetsAt: numbe
   const locale = useLocale((s) => s.locale);
   if (blocked === "quota") {
     const date = resetsAt ? new Date(resetsAt).toLocaleDateString(locale === "ka" ? "ka-GE" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
-    return <p className="text-[11px] leading-snug text-warning">{t("voice.blocked.quota", { date })}</p>;
+    return <p className="text-xs leading-snug text-warning">{t("voice.blocked.quota", { date })}</p>;
   }
-  return <p className="text-[11px] leading-snug text-muted">{t(`voice.blocked.${blocked === "disabled" || blocked === "room_disabled" ? blocked : "unavailable"}`)}</p>;
+  return <p className="text-xs leading-snug text-muted">{t(`voice.blocked.${blocked === "disabled" || blocked === "room_disabled" ? blocked : "unavailable"}`)}</p>;
 }
 
 /** The voice channel of a table, shown at the top of the table chat. */
@@ -253,7 +253,7 @@ export function VoicePanel() {
         <span className="font-bold text-text-2">{t("voice.title")}</span>
         {room.participants.length > 0 && <span className="chip bg-surface-3 border border-line text-muted tabular-nums">{room.participants.length}</span>}
         {inVoice && (
-          <span className="ml-auto flex items-center gap-1.5 text-[11px] text-muted">
+          <span className="ml-auto flex items-center gap-1.5 text-xs text-muted">
             {status === "reconnecting" ? <span className="text-warning">{t("voice.reconnecting")}</span> : status === "failed" ? <span className="text-danger">{t("voice.failed")}</span> : <QualityIcon q={quality} />}
           </span>
         )}
@@ -266,7 +266,7 @@ export function VoicePanel() {
           <button type="button" className="btn-primary btn-sm" disabled={status === "joining"} onClick={() => void join()}>
             <Headphones size={14} /> {status === "joining" ? t("voice.joining") : t("voice.join")}
           </button>
-          <span className="text-[11px] text-muted leading-snug">{t("voice.joinHint")}</span>
+          <span className="text-xs text-muted leading-snug">{t("voice.joinHint")}</span>
         </div>
       )}
 
@@ -306,9 +306,9 @@ export function VoicePanel() {
         </div>
       )}
 
-      {inVoice && me?.serverMuted && <p className="text-[11px] text-danger">{t("voice.youAreServerMuted")}</p>}
+      {inVoice && me?.serverMuted && <p className="text-xs text-danger">{t("voice.youAreServerMuted")}</p>}
       {inVoice && audioBlocked && (
-        <p role="alert" className="text-[11px] text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
+        <p role="alert" className="text-xs text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
           <VolumeX size={13} className="shrink-0" />
           <span className="flex-1 min-w-40">{t("voice.audioBlocked")}</span>
           <button type="button" className="btn-primary btn-sm" onClick={resumeAudio}>
@@ -317,7 +317,7 @@ export function VoicePanel() {
         </p>
       )}
       {(error || rejoined) && (
-        <p className="text-[11px] text-warning flex items-start gap-1.5">
+        <p className="text-xs text-warning flex items-start gap-1.5">
           <span className="flex-1">{error ? (error.startsWith("mic_") ? t(`voice.errors.${error}`) : t(`voice.errors.${error.startsWith("voice_") ? error : "voice_failed"}`)) : t("voice.rejoinedMicOff")}</span>
           <button type="button" className="shrink-0" onClick={clearError} aria-label={t("common.close")}>
             <X size={12} />

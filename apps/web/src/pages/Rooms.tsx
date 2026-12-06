@@ -29,7 +29,7 @@ function SeatBlocks({ occupied, max }: { occupied: number; max: number }) {
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          className={`w-1.5 h-2.5 rounded-[1px] ${
+          className={`w-1.5 h-2.5 rounded-[2px] ${
             i < filled ? (full ? "bg-danger" : "bg-primary") : "bg-surface-3 border border-line-strong"
           }`}
         />
@@ -82,36 +82,35 @@ function RoomBrowser({ game }: { game: GameType }) {
       <header className="doc-head">
         <div className="doc-head-main">
           <div className="doc-kicker">
-            <Link to="/" className="inline-flex items-center gap-1 text-text-2 hover:text-text transition-colors">
-              <ArrowLeft size={12} /> {t("rooms.backToGames")}
+            <Link to="/">
+              <ArrowLeft size={15} aria-hidden="true" /> {t("rooms.backToGames")}
             </Link>
-            <span className="text-line-strong" aria-hidden="true">/</span>
-            <span className="inline-flex items-center gap-1.5">
-              <GameBadgeIcon game={game} size={14} /> {t(`games.${game}.tag`)}
-            </span>
           </div>
-          <h1 className="truncate">{t("rooms.title", { game: t(`games.${game}.name`) })}</h1>
+          <h1 className="type-display flex items-center gap-3 min-w-0">
+            <GameBadgeIcon game={game} size={30} />
+            <span className="min-w-0 break-words">{t("rooms.title", { game: t(`games.${game}.name`) })}</span>
+          </h1>
           <p className="doc-head-sub">{t(`games.${game}.desc`)}</p>
         </div>
         <div className="doc-head-actions">
-          <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
-            <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
+          <button className="btn-secondary" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
+            <RefreshCw size={15} aria-hidden="true" /> <span className="hidden sm:inline">{t("common.refresh")}</span>
           </button>
         </div>
       </header>
 
       {/* The two ways to start: a clear, large call to action on every screen size */}
-      <section className="rooms-cta" aria-label={t("rooms.ctaTitle")}>
+      <section className="rooms-cta" aria-labelledby="rooms-cta-title">
         <div className="rooms-cta-text">
-          <h2>{t("rooms.ctaTitle")}</h2>
+          <h2 id="rooms-cta-title">{t("rooms.ctaTitle")}</h2>
           <p>{t("rooms.ctaText")}</p>
         </div>
         <div className="rooms-cta-actions">
           <button className="btn-primary btn-lg rooms-cta-create" onClick={() => setCreating(true)}>
-            <Plus size={18} strokeWidth={2.6} /> {t("rooms.create")}
+            <Plus size={18} strokeWidth={2.6} aria-hidden="true" /> {t("rooms.create")}
           </button>
           <button className="btn-secondary btn-lg" onClick={() => setInviteOpen(true)}>
-            <KeyRound size={16} /> {t("rooms.joinWithCode")}
+            <KeyRound size={16} aria-hidden="true" /> {t("rooms.joinWithCode")}
           </button>
         </div>
       </section>
@@ -120,13 +119,14 @@ function RoomBrowser({ game }: { game: GameType }) {
         <div className="grid grid-cols-1 gap-3.5 min-w-0">
           <ErrorText error={error} />
 
-          {/* Unified Server Directory Ledger (Toolbar + Table) */}
+          {/* Open rooms: search and filters over the list */}
           <div className="ledger-sheet overflow-x-auto">
-            <div className="p-3 bg-bg-elevated border-b border-line flex flex-wrap gap-2.5 items-center justify-between">
-              <div className="relative w-full sm:w-60">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <div className="p-3 border-b border-line flex flex-wrap gap-2.5 items-center justify-between">
+              <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-64 sm:max-w-md">
+                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden="true" />
                 <input
-                  className="input pl-8.5 h-8.5 text-xs"
+                  type="search"
+                  className="input pl-10"
                   placeholder={t("rooms.searchPlaceholder")}
                   value={q}
                   maxLength={40}
@@ -134,13 +134,15 @@ function RoomBrowser({ game }: { game: GameType }) {
                   aria-label={t("common.search")}
                 />
               </div>
-              <div className="seg-bar max-w-full overflow-x-auto [scrollbar-width:none]" role="tablist">
+              {/* Seven filters: chips that wrap, so none hides off-screen on phones. */}
+              <div className="chip-filters" role="group" aria-label={t("rooms.filterLabel")}>
                 {FILTERS.map((f) => (
                   <button
                     key={f}
-                    role="tab"
-                    aria-selected={filter === f}
-                    className="seg-pill !h-7 !px-2.5 shrink-0"
+                    type="button"
+                    aria-pressed={filter === f}
+                    data-active={filter === f ? "true" : undefined}
+                    className="seg-pill shrink-0"
                     onClick={() => setFilter(f)}
                   >
                     {t(`rooms.filters.${f}`)}
@@ -152,7 +154,7 @@ function RoomBrowser({ game }: { game: GameType }) {
             {rooms === null ? (
               <Spinner />
             ) : rooms.length === 0 ? (
-              <EmptyState icon={<Users size={18} />}>{t("rooms.empty")}</EmptyState>
+              <EmptyState icon={<Users size={20} />}>{t("rooms.empty")}</EmptyState>
             ) : (
               <>
                 <ul className="xl:hidden divide-y divide-line">
@@ -161,18 +163,17 @@ function RoomBrowser({ game }: { game: GameType }) {
                     return (
                       <li key={r.id} className="flex items-center gap-3 px-3.5 py-3 hover:bg-surface-2/60 transition-colors">
                         <RoomAccessIcon room={r} />
-                        <button type="button" className="min-w-0 flex-1 text-left rounded-[4px]" onClick={() => setDetailsFor(r)} aria-label={`${r.name} · ${t("rooms.details")}`}>
+                        <button type="button" className="min-w-0 flex-1 text-left rounded-control py-1" onClick={() => setDetailsFor(r)} aria-label={`${r.name}, ${t("rooms.details")}`}>
                           <span className="block font-bold text-text truncate">{r.name}</span>
-                          <span className="flex items-center gap-1.5 text-[11.5px] text-muted mt-0.5 min-w-0">
-                            <span className="truncate">{r.host.username}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className={`font-mono tabular-nums font-bold shrink-0 ${full ? "text-danger" : "text-text-2"}`}>
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-text-2 mt-0.5 min-w-0">
+                            <span className="truncate max-w-full">{r.host.username}</span>
+                            <span className={`tabular-nums font-bold shrink-0 ${full ? "text-danger" : "text-text"}`}>
                               {r.players}/{r.maxPlayers}
                             </span>
-                            {r.phase === "playing" && <span className="text-gold font-semibold shrink-0">· {t("rooms.status.playing")}</span>}
+                            {r.phase === "playing" && <span className="text-gold font-semibold shrink-0">{t("rooms.status.playing")}</span>}
                             {r.spectators > 0 && (
-                              <span className="inline-flex items-center gap-0.5 shrink-0 font-mono">
-                                · <Eye size={11} /> {r.spectators}
+                              <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
+                                <Eye size={13} aria-hidden="true" /> {r.spectators}
                               </span>
                             )}
                           </span>
@@ -183,7 +184,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                           </button>
                         ) : r.allowSpectators ? (
                           <button className="btn-secondary btn-sm shrink-0" onClick={() => void join(r, { asSpectator: true }).catch(setError)}>
-                            <Eye size={14} /> {t("rooms.spectate")}
+                            <Eye size={14} aria-hidden="true" /> {t("rooms.spectate")}
                           </button>
                         ) : null}
                       </li>
@@ -192,7 +193,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                 </ul>
 
                 <table className="hidden xl:table w-full text-sm">
-                  <thead className="bg-bg-elevated text-muted font-mono text-[10.5px] uppercase tracking-wider border-b border-line">
+                  <thead className="data-head">
                     <tr>
                       <th className="text-left px-3.5 py-2.5 w-10" aria-label={t("rooms.cols.access")} />
                       <th className="text-left px-3 py-2.5">{t("rooms.cols.name")}</th>
@@ -215,23 +216,23 @@ function RoomBrowser({ game }: { game: GameType }) {
                             <div className="font-bold text-text truncate" title={r.name}>
                               {r.name}
                             </div>
-                            <div className="text-[11px] text-muted md:hidden truncate">{r.host.username}</div>
+                            <div className="text-xs text-text-2 md:hidden truncate">{r.host.username}</div>
                           </td>
                           <td className="px-3 py-2.5 hidden md:table-cell">
                             <div className="flex items-center gap-2 max-w-44 min-w-0">
-                              <Avatar id={r.host.avatar} size={22} />
-                              <UserName user={r.host} className="text-xs font-semibold text-text-2" />
+                              <Avatar id={r.host.avatar} size={24} />
+                              <UserName user={r.host} className="text-[13px] font-semibold text-text-2" />
                             </div>
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-text tabular-nums text-xs">
+                              <span className="font-bold text-text tabular-nums">
                                 {r.players}/{r.maxPlayers}
                               </span>
                               <SeatBlocks occupied={r.players} max={r.maxPlayers} />
                               {r.spectators > 0 && (
-                                <span className="inline-flex items-center gap-1 text-muted font-mono text-[11px] tabular-nums">
-                                  <Eye size={12} /> {r.spectators}
+                                <span className="inline-flex items-center gap-1 text-text-2 text-xs tabular-nums">
+                                  <Eye size={13} aria-hidden="true" /> {r.spectators}
                                 </span>
                               )}
                             </div>
@@ -249,15 +250,15 @@ function RoomBrowser({ game }: { game: GameType }) {
                               {r.phase === "playing" ? t("rooms.status.playing") : full ? t("rooms.status.full") : t("rooms.status.waiting")}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 hidden 2xl:table-cell font-mono text-muted text-xs whitespace-nowrap">{r.stage ?? "—"}</td>
+                          <td className="px-3 py-2.5 hidden 2xl:table-cell text-text-2 text-[13px] whitespace-nowrap">{r.stage ?? "—"}</td>
                           <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
-                              <button className="btn-ghost btn-sm size-8 px-0" onClick={() => setDetailsFor(r)} title={t("rooms.details")} aria-label={t("rooms.details")}>
-                                <Info size={14} />
+                              <button className="btn-ghost btn-sm size-9 px-0" onClick={() => setDetailsFor(r)} title={t("rooms.details")} aria-label={`${t("rooms.details")}: ${r.name}`}>
+                                <Info size={16} aria-hidden="true" />
                               </button>
                               {r.allowSpectators && (
-                                <button className="btn-secondary btn-sm size-8 px-0" onClick={() => void join(r, { asSpectator: true }).catch(setError)} title={t("rooms.spectate")} aria-label={t("rooms.spectate")}>
-                                  <Eye size={14} />
+                                <button className="btn-secondary btn-sm size-9 px-0" onClick={() => void join(r, { asSpectator: true }).catch(setError)} title={t("rooms.spectate")} aria-label={`${t("rooms.spectate")}: ${r.name}`}>
+                                  <Eye size={16} aria-hidden="true" />
                                 </button>
                               )}
                               {!full && r.phase === "waiting" && (
@@ -277,7 +278,7 @@ function RoomBrowser({ game }: { game: GameType }) {
           </div>
         </div>
 
-        {/* Game-isolated parlor chat ledger */}
+        {/* This game's lobby chat */}
         <GameChat game={game} />
       </div>
 
@@ -297,7 +298,7 @@ function RoomBrowser({ game }: { game: GameType }) {
   );
 }
 
-/** Public / password / invite-only architectural stamp. */
+/** Public, password or invite-only, as an icon with its name for assistive tech. */
 function RoomAccessIcon({ room }: { room: RoomSummary }) {
   const t = useT();
   const [cls, label, Icon] =
@@ -307,8 +308,8 @@ function RoomAccessIcon({ room }: { room: RoomSummary }) {
         ? (["bg-warning/12 border-warning/35 text-warning", t("rooms.filters.password"), Lock] as const)
         : (["bg-surface-2 border-line-strong text-text-2", t("create.public"), Globe] as const);
   return (
-    <span className={`inline-flex size-7.5 shrink-0 rounded-[4px] border items-center justify-center ${cls}`} title={label} role="img" aria-label={label}>
-      <Icon size={13} />
+    <span className={`inline-flex size-8 shrink-0 rounded-control border items-center justify-center ${cls}`} title={label} role="img" aria-label={label}>
+      <Icon size={15} aria-hidden="true" />
     </span>
   );
 }
@@ -328,14 +329,14 @@ function GameChat({ game }: { game: GameType }) {
         chatGame={game}
         title={t("chat.gameTitle", { game: t(`games.${game}.name`) })}
         meta={
-          <span className="chip bg-surface-3 border border-line-strong text-primary font-mono tabular-nums" title={t("chat.gameOnly")}>
+          <span className="chip bg-surface-3 border border-line-strong text-text-2 tabular-nums" title={t("chat.gameOnly")}>
             {live ? t("chat.online", { n: chat.online }) : t("chat.connecting")}
           </span>
         }
         disabledText={chat.status === "closed" ? t("chat.unavailable") : t("chat.connecting")}
         onSend={chat.send}
       />
-      {chat.lastError === "rate_limited" && <p className="mt-1.5 text-[11px] text-warning">{t("errors.rate_limited")}</p>}
+      {chat.lastError === "rate_limited" && <p className="mt-1.5 text-xs text-warning" role="status">{t("errors.rate_limited")}</p>}
     </div>
   );
 }
@@ -352,18 +353,18 @@ function RoomDetailsDialog({ room, onClose, onJoin }: { room: RoomSummary | null
         <dt className="text-muted text-xs">{t("rooms.cols.host")}</dt>
         <dd><UserName user={room.host} /></dd>
         <dt className="text-muted text-xs">{t("rooms.cols.players")}</dt>
-        <dd className="font-mono tabular-nums font-semibold">{room.players}/{room.maxPlayers}</dd>
+        <dd className="tabular-nums font-semibold">{room.players}/{room.maxPlayers}</dd>
         <dt className="text-muted text-xs">{t("rooms.cols.access")}</dt>
         <dd>{t(`create.${room.visibility}`)}{room.hasPassword ? ` · ${t("rooms.filters.password")}` : ""}</dd>
         <dt className="text-muted text-xs">{t("rooms.cols.status")}</dt>
         <dd>{t(`rooms.status.${room.phase}`)}</dd>
         <dt className="text-muted text-xs">{t("rooms.cols.stage")}</dt>
-        <dd className="font-mono">{room.stage ?? "—"}</dd>
+        <dd>{room.stage ?? "—"}</dd>
       </dl>
       <div className="flex flex-wrap gap-2 justify-end">
         {room.allowSpectators && (
           <button className="btn-secondary" onClick={() => onJoin(room, true)}>
-            <Eye size={14} /> {t("rooms.spectate")}
+            <Eye size={14} aria-hidden="true" /> {t("rooms.spectate")}
           </button>
         )}
         {!full && room.phase === "waiting" && (
@@ -393,8 +394,8 @@ function InviteCodeDialog({ open, onClose, onCode }: { open: boolean; onClose():
         }}
       >
         <label className="label" htmlFor="invite-code-input">{t("rooms.enterInviteCode")}</label>
-        <input id="invite-code-input" className="input font-mono" value={raw} onChange={(e) => setRaw(e.target.value)} maxLength={200} />
-        <button className="btn-primary h-10.5" disabled={extracted.length < 22}>
+        <input id="invite-code-input" className="input type-code" value={raw} onChange={(e) => setRaw(e.target.value)} maxLength={200} autoComplete="off" spellCheck={false} />
+        <button className="btn-primary btn-lg" disabled={extracted.length < 22}>
           {t("rooms.join")}
         </button>
       </form>
@@ -418,7 +419,7 @@ function PasswordDialog({ room, onClose, onJoin }: { room: RoomSummary | null; o
         <label className="label" htmlFor="room-password">{t("rooms.enterPassword")}</label>
         <input id="room-password" className="input" type="password" autoComplete="off" maxLength={64} value={password} onChange={(e) => setPassword(e.target.value)} />
         <ErrorText error={error} />
-        <button className="btn-primary h-10.5" disabled={password.length < 1}>
+        <button className="btn-primary btn-lg" disabled={password.length < 1}>
           {t("rooms.join")}
         </button>
       </form>
@@ -486,7 +487,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
     >
       <form id="create-room-form" onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-4">
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">01 · {t("ui.roomBasics")}</div>
+          <h3 className="sm:col-span-2 form-section-title">{t("ui.roomBasics")}</h3>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="room-name">{t("create.name")}</label>
             <input id="room-name" className="input" required minLength={3} maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -508,7 +509,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">02 · {t("ui.seatsAndTimer")}</div>
+          <h3 className="sm:col-span-2 form-section-title">{t("ui.seatsAndTimer")}</h3>
           <div>
             <label className="label" htmlFor="max-players">{t("create.maxPlayers")}</label>
             <select id="max-players" className="input" value={form.maxPlayers} onChange={(e) => set("maxPlayers", Number(e.target.value))}>
@@ -535,16 +536,16 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
           </div>
           <div>
             <label className="label" htmlFor="turn">{t("create.turnSeconds")}</label>
-            <input id="turn" className="input font-mono" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
+            <input id="turn" className="input tabular-nums" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
           </div>
         </div>
 
-        <div className="panel-inset p-4 grid sm:grid-cols-2 gap-2.5 text-sm">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">03 · {t("ui.roomRules")}</div>
+        <div className="panel-inset p-4 grid sm:grid-cols-2 gap-2.5">
+          <h3 className="sm:col-span-2 form-section-title">{t("ui.roomRules")}</h3>
           {(["allowSpectators", "autoStart", "chatEnabled", "allowInvites"] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2.5 rounded-[4px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
-              <input type="checkbox" className="accent-[var(--color-primary)]" checked={form[k]} onChange={(e) => set(k, e.target.checked)} />
-              <span className="text-xs font-semibold text-text-2">
+            <label key={k} className="check-row">
+              <input type="checkbox" checked={form[k]} onChange={(e) => set(k, e.target.checked)} />
+              <span>
                 {t(`create.${k === "allowSpectators" ? "spectators" : k === "chatEnabled" ? "chat" : k === "allowInvites" ? "invites" : "autoStart"}`)}
               </span>
             </label>
@@ -552,12 +553,12 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         <fieldset className="panel-inset p-4 grid sm:grid-cols-2 gap-3 min-w-0">
-          <legend className="font-mono text-[11px] font-bold uppercase tracking-wider text-gold px-1">04 · {t("create.gameOptions")}</legend>
+          <legend className="form-section-title float-left w-full sm:col-span-2 mb-1">{t("create.gameOptions")}</legend>
           {GAME_OPTIONS[game].map((opt) => (
             <div key={opt.key}>
               {opt.kind === "boolean" ? (
-                <label className="flex items-center gap-2.5 text-xs font-semibold text-text-2 mt-4 rounded-[4px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
-                  <input type="checkbox" className="accent-[var(--color-primary)]" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
+                <label className="check-row sm:mt-6">
+                  <input type="checkbox" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
                   {t(optionKey(game, "label", opt.key))}
                 </label>
               ) : (
@@ -575,12 +576,12 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
                           <option key={String(v)} value={String(v)}>{typeof v === "number" ? v : t(optionKey(game, "value", String(v)))}</option>
                         ))}
                       </select>
-                      {opt.hints && <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t(optionKey(game, "hint", String(gameConfig[opt.key])))}</p>}
+                      {opt.hints && <p className="field-hint">{t(optionKey(game, "hint", String(gameConfig[opt.key])))}</p>}
                     </>
                   ) : (
                     <input
                       id={`opt-${opt.key}`}
-                      className="input font-mono"
+                      className="input tabular-nums"
                       type="number"
                       min={opt.min}
                       max={opt.max}

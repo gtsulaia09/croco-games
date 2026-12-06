@@ -152,18 +152,18 @@ export function ChatPanel({
   }
 
   return (
-    <div className={`card border-line-strong flex flex-col h-full min-h-72 overflow-hidden ${className}`}>
-      <div className="px-3.5 py-2.5 border-b border-line bg-bg-elevated flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text min-w-0">
-          <MessageSquare size={14} className="text-primary shrink-0" />
+    <div className={`card flex flex-col h-full min-h-72 overflow-hidden ${className}`}>
+      <div className="px-3.5 py-2 border-b border-line flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-h-12">
+        <h2 className="flex items-center gap-2 text-[15px] font-bold text-text min-w-0 max-w-full">
+          <MessageSquare size={16} className="text-primary shrink-0" />
           <span className="truncate">{title ?? t("chat.title")}</span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {meta ?? <span className="chip bg-surface-3 border border-line text-muted font-mono tabular-nums">{visible.length}</span>}
+        </h2>
+        <div className="flex items-center gap-1 shrink-0 ml-auto">
+          {meta ?? <span className="chip bg-surface-3 border border-line text-text-2 tabular-nums">{visible.length}</span>}
           {hasBots && (
             <button
               type="button"
-              className="btn-ghost btn-sm size-7 px-0"
+              className="btn-ghost btn-sm size-9 px-0"
               aria-pressed={hideBots}
               title={hideBots ? t("chat.showBots") : t("chat.hideBots")}
               aria-label={hideBots ? t("chat.showBots") : t("chat.hideBots")}
@@ -174,12 +174,12 @@ export function ChatPanel({
                 });
               }}
             >
-              {hideBots ? <BotOff size={14} /> : <Bot size={14} />}
+              {hideBots ? <BotOff size={16} /> : <Bot size={16} />}
             </button>
           )}
           {onClose && (
-            <button type="button" className="btn-ghost btn-sm size-7 px-0" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
-              <X size={15} />
+            <button type="button" className="btn-ghost btn-sm size-9 px-0" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
+              <X size={17} />
             </button>
           )}
         </div>
@@ -187,57 +187,57 @@ export function ChatPanel({
 
       {voice}
 
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 flex flex-col gap-1 text-sm [&>*]:shrink-0" aria-live="polite">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 flex flex-col gap-1 text-sm [&>*]:shrink-0" role="log" aria-live="polite">
         {visible.map((m) =>
           m.kind === "system" ? (
             <div
               key={m.id}
-              className="font-mono text-[10.5px] text-muted py-1 px-2 text-center border-y border-line/60 my-0.5 truncate"
+              className="text-xs text-text-2 py-1 px-2 text-center my-0.5 truncate"
               title={m.key ? t(`chat.system.${m.key}`, m.params) : m.text}
             >
               {m.key ? t(`chat.system.${m.key}`, m.params) : m.text}
             </div>
           ) : m.kind === "bot" ? (
-            <div key={m.id} className="flex gap-2 items-start px-2.5 py-1.5 border-l-2 border-l-accent bg-accent/6">
-              <span className="size-5 rounded-[3px] bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
-                <Bot size={12} />
+            <div key={m.id} className="flex gap-2 items-start px-2.5 py-1.5 rounded-control bg-accent/6">
+              <span className="size-6 rounded-full bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                <Bot size={13} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[11px]">
+                <div className="flex items-center gap-1.5 text-xs">
                   <span className="font-bold text-text-2">
                     {t("common.bot")} {m.bot?.name}
                   </span>
-                  <time className="font-mono text-[10px] text-muted ml-auto tabular-nums whitespace-nowrap shrink-0">
+                  <time className="text-xs text-text-2 ml-auto tabular-nums whitespace-nowrap shrink-0">
                     {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </time>
                 </div>
-                <p className="break-words text-[12.5px] text-text mt-0.5 leading-snug italic">{t(`botChat.${m.key}`)}</p>
+                <p className="break-words text-[13px] text-text mt-0.5 leading-snug">{t(`botChat.${m.key}`)}</p>
               </div>
             </div>
           ) : (
             <div
               key={m.id}
-              className={`group flex gap-2 items-start px-2.5 py-1.5 border-l-2 transition-colors ${
-                m.user?.id === myUserId ? "border-l-primary bg-primary/7" : "border-l-transparent hover:bg-surface-2/65"
+              className={`group flex gap-2 items-start px-2.5 py-1.5 rounded-control transition-colors ${
+                m.user?.id === myUserId ? "bg-primary/8" : "hover:bg-surface-2/65"
               }`}
             >
-              <Avatar id={m.user?.avatar} size={22} />
+              <Avatar id={m.user?.avatar} size={24} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[11px] min-w-0">
+                <div className="flex items-center gap-1.5 text-xs min-w-0">
                   <UserName user={m.user} you={m.user?.id === myUserId} className="font-bold text-text-2" />
-                  <time className="font-mono text-[10px] text-muted ml-auto tabular-nums whitespace-nowrap shrink-0">
+                  <time className="text-xs text-text-2 ml-auto tabular-nums whitespace-nowrap shrink-0">
                     {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </time>
                 </div>
-                <p className="break-words whitespace-pre-wrap text-[13px] text-text mt-0.5 leading-snug">{m.text}</p>
+                <p className="break-words whitespace-pre-wrap text-sm text-text mt-0.5 leading-snug">{m.text}</p>
               </div>
               {canReport && m.user && m.user.id !== myUserId && (
                 <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-70 flex shrink-0 -mr-1">
-                  <button className="btn-ghost btn-sm size-6.5 [@media(pointer:coarse)]:size-8 px-0" title={t("chat.muteLocal")} aria-label={t("chat.muteLocal")} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
-                    <EyeOff size={12} />
+                  <button className="btn-ghost btn-sm size-8 [@media(pointer:coarse)]:size-9 px-0" title={t("chat.muteLocal")} aria-label={`${t("chat.muteLocal")}: ${m.user.username}`} onClick={() => setHidden((h) => new Set(h).add(m.user!.id))}>
+                    <EyeOff size={14} />
                   </button>
-                  <button className="btn-ghost btn-sm size-6.5 [@media(pointer:coarse)]:size-8 px-0 hover:text-danger" title={t("chat.report")} aria-label={t("chat.report")} onClick={() => void report(m)}>
-                    <Flag size={12} />
+                  <button className="btn-ghost btn-sm size-8 [@media(pointer:coarse)]:size-9 px-0 hover:text-danger" title={t("chat.report")} aria-label={`${t("chat.report")}: ${m.user.username}`} onClick={() => void report(m)}>
+                    <Flag size={14} />
                   </button>
                 </div>
               )}
@@ -246,16 +246,20 @@ export function ChatPanel({
         )}
       </div>
 
-      {notice && <p className="px-3.5 py-1.5 text-xs font-semibold text-primary bg-primary/10 border-t border-primary/25">{notice}</p>}
+      {notice && (
+        <p className="px-3.5 py-2 text-[13px] font-semibold text-text bg-primary-soft border-t border-brass-line" role="status">
+          {notice}
+        </p>
+      )}
 
       {enabled && !muted ? (
-        <div className="p-2.5 border-t border-line bg-bg-elevated grid gap-2">
+        <div className="p-2.5 border-t border-line grid gap-2">
           <div className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
                 type="button"
-                className="h-6.5 [@media(pointer:coarse)]:h-8 min-w-7.5 px-2 rounded-[3px] bg-surface border border-line-strong text-[11px] font-mono font-bold text-text-2 hover:border-primary hover:text-text transition-colors shrink-0"
+                className="h-8 [@media(pointer:coarse)]:h-9 min-w-9 px-2 rounded-tag bg-surface-2 border border-line-strong text-sm font-semibold text-text-2 hover:border-primary hover:text-text transition-colors shrink-0"
                 onClick={() => insert(`${text && !text.endsWith(" ") ? " " : ""}${e}`)}
                 aria-label={e}
               >

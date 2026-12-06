@@ -7,9 +7,6 @@ import type { FragmentPair } from "../merge";
 export const room: FragmentPair = {
   en: {
     lobby: {
-      eyebrow: "Georgian card and board classics",
-      heroText:
-        "Joker, Japanese Joker, Bura, Phurti, poker, dominoes and nardi — against live players or bots, with large cards, clear scores and smooth play on any screen.",
       bura5Mode: "Five cards",
       phurtiDuel: "One against one",
       phurtiTeams: "Two against two",
@@ -38,9 +35,6 @@ export const room: FragmentPair = {
   },
   ka: {
     lobby: {
-      eyebrow: "ქართული კარტისა და სამაგიდო თამაშების კლასიკა",
-      heroText:
-        "ჯოკერი, იაპონური ჯოკერი, ბურა, ფურთი, პოკერი, დომინო და ნარდი — ცოცხალ მოთამაშეებთან ან ბოტებთან, დიდი კარტებით, მკაფიო ქულებით და კომფორტული თამაშით ნებისმიერ ეკრანზე.",
       bura5Mode: "ხუთკარტიანი",
       phurtiDuel: "ერთი ერთის წინააღმდეგ",
       phurtiTeams: "ორი ორის წინააღმდეგ",

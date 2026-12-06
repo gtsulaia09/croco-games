@@ -58,8 +58,8 @@
   align-items: start;
   padding: 0.75rem 0.85rem 0.9rem 1rem;
   border-radius: 6px;
-  background: #151917;
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, #252c28);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--color-line));
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
   color: var(--color-text);
   text-align: left;
@@ -88,7 +88,7 @@
   --tone: #6da4d4;
 }
 .notify-toast[data-tone="success"] {
-  --tone: #38b87c;
+  --tone: var(--color-lime);
 }
 .notify-toast[data-tone="match"] {
   --tone: #d6ab56;
@@ -101,7 +101,7 @@
   background: #181a17;
 }
 .notify-toast[data-tone="quiet"] {
-  --tone: #38b87c;
+  --tone: var(--color-lime);
   padding-block: 0.6rem 0.75rem;
   opacity: 0.95;
 }
@@ -206,15 +206,14 @@
   pointer-events: auto;
   align-self: flex-end;
   flex-shrink: 0;
-  height: 1.75rem;
-  padding: 0 0.7rem;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border-radius: var(--radius-control);
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--color-text-2);
-  background: #151917;
-  border: 1px solid #36403a;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 .notify-more:hover {
@@ -270,11 +269,10 @@
   min-width: 1.15rem;
   height: 1.15rem;
   padding: 0 0.25rem;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--color-danger);
   color: #fff;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.15rem;
