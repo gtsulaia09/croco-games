@@ -1,9 +1,9 @@
 /**
- * Trick mechanics shared by the two Bura engines (3-card and 5-card). The engines differ in
- * hand size, lead limits, end-of-hand logic, combinations and match scoring.
+ * Card and trick mechanics of 3-Card Bura (5-Card Bura keeps its own in `../bura5/rules.ts`, so the
+ * two games evolve independently).
  */
 import { makeDeck, suitOf, type Card, type Suit } from "../../core/cards";
-import { combos } from "../poker/evaluator";
+import { combos } from "../../core/combinatorics";
 
 /** Bura ranking: A > 10 > K > Q > J > 9 > 8 > 7 > 6 (ten ranks above king). */
 const BURA_ORDER = ["6", "7", "8", "9", "J", "Q", "K", "T", "A"] as const;

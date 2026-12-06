@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { beats, BURA_DECK_20, BURA_DECK_32, BURA_DECK_36, canBeatSet, sumPoints } from "../_bura/core";
+import { beats, BURA_DECK_20, BURA_DECK_32, BURA_DECK_36, canBeatSet, sumPoints } from "./core";
 
-// Shared Bura trick mechanics (_bura/core). Three-card rules: bura3.test.ts; five-card rules: ../bura5/bura5.test.ts.
+// 3-Card Bura trick mechanics (./core). Three-card rules: bura3.test.ts; five-card rules: ../bura5/bura5.test.ts.
 
 describe("Bura card mechanics", () => {
   it("has 120 card points in every pack, including the 20-card one", () => {

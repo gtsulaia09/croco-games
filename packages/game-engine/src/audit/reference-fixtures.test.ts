@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { handScore, trickWinner } from "../games/joker";
 import { bestHoldemHand, bestOmahaHand, buildPots, evaluate5, splitPot, uncalledExcess } from "../games/poker";
-import { BURA_DECK_20 } from "../games/_bura/core";
+import { BURA_DECK_20 } from "../games/bura3/core";
 import { BURA5_DECK, sumPoints as bura5Points } from "../games/bura5/rules";
 import { roundHandPoints, ribaScore } from "../games/dominoes";
 import { scoreDeal } from "../games/phurti";

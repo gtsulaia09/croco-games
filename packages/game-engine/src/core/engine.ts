@@ -81,6 +81,15 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
   teams?(config: C, players: number): number[] | null;
 }
 
+/**
+ * Erases an engine's state / action / config / view types for the type-keyed registries
+ * (`allEngines`, `engineLoaders`). Sound because every caller only hands an engine values that
+ * engine produced or validated itself: its own state, and config / actions parsed by its schemas.
+ */
+export function erasedEngine<S, A, C, V>(engine: GameEngine<S, A, C, V>): GameEngine {
+  return engine as unknown as GameEngine;
+}
+
 /** Per-seat clock defined by a game's rules (see `GameEngine.clock`). */
 export interface GameClock {
   /** Time every turn gets before the bank starts to drain. */

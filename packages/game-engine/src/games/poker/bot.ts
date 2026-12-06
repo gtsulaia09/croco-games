@@ -2,7 +2,7 @@ import { DECK_52, rankValue, suitOf, type Card } from "../../core/cards";
 import type { BotInput } from "../../core/engine";
 import { shuffle } from "../../core/rng";
 import { bestHand } from "./evaluator";
-import type { PokerAction, PokerView } from "./engine";
+import type { PokerAction, PokerView } from "./types";
 
 /** Rough preflop strength in [0, 1] from the best two-card combination. */
 function preflopStrength(hole: Card[]): number {

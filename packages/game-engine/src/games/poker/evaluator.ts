@@ -1,4 +1,5 @@
 import { rankValue, suitOf, type Card } from "../../core/cards";
+import { combinations } from "../../core/combinatorics";
 
 /**
  * Standard high-hand poker evaluation (Texas Hold'em and Omaha share the rankings; only the card
@@ -97,23 +98,6 @@ export function evaluate5(cards: readonly Card[]): HandValue {
   let value = CATEGORY_ORDER.indexOf(category);
   for (let i = 0; i < 5; i++) value = value * BASE + (kickers[i] ?? 0);
   return { value, category, cards: [...cards] };
-}
-
-
-function* combinations<T>(items: readonly T[], k: number, start = 0, acc: T[] = []): Generator<T[]> {
-  if (acc.length === k) {
-    yield acc.slice();
-    return;
-  }
-  for (let i = start; i <= items.length - (k - acc.length); i++) {
-    acc.push(items[i]!);
-    yield* combinations(items, k, i + 1, acc);
-    acc.pop();
-  }
-}
-
-export function combos<T>(items: readonly T[], k: number): T[][] {
-  return [...combinations(items, k)];
 }
 
 /** Hold'em: exactly two hole cards; the best five of all seven (any 0, 1 or 2 hole cards). */
