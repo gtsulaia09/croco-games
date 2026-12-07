@@ -101,15 +101,14 @@ function DealCell({ cell, status }: { cell: SheetCell; status: "done" | "current
 }
 
 /**
- * Compact score panel shown during play: totals (in hundreds) and the current declarations for
- * every player and, when there is room, the deals of the current pulka.
+ * Compact score panel shown during play: every player's declaration, tricks and total (in
+ * hundreds). The deal-by-deal sheet is one tap away (full sheet).
  */
 export function CompactScoreboard({ view, seats, mySeat, onOpen }: { view: JokerView; seats: SeatInfo[]; mySeat: number | null; onOpen(): void }) {
   const t = useT();
   const name = useSeatName(seats);
   const sheet = buildSheet(view);
   const current = sheet.sets.find((s) => s.active) ?? sheet.sets.find((s) => !s.complete) ?? sheet.sets[sheet.sets.length - 1]!;
-  const anyDone = current.rows.some((r) => r.status === "done");
   return (
     <aside className="scc" aria-label={t("joker.sheet")}>
       <div className="scc-head">
@@ -155,42 +154,6 @@ export function CompactScoreboard({ view, seats, mySeat, onOpen }: { view: Joker
           );
         })}
       </ol>
-      <table className="scc-set">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">{t("table.deal")}</span>
-            </th>
-            {[0, 1, 2, 3].map((s) => (
-              <th key={s} scope="col" data-you={s === mySeat ? "true" : "false"}>
-                {name(s)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {current.rows.map((r) => (
-            <tr key={r.hand} data-status={r.status}>
-              <th scope="row">{r.cards}</th>
-              {r.cells.map((c, s) => (
-                <DealCell key={s} cell={c} status={r.status} />
-              ))}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" title={t("table.setTotal")}>
-              Σ
-            </th>
-            {current.subtotal.map((v, s) => (
-              <td key={s} data-sign={v < 0 ? "minus" : "plus"}>
-                {anyDone ? sheetTotal(v) : "—"}
-              </td>
-            ))}
-          </tr>
-        </tfoot>
-      </table>
     </aside>
   );
 }
@@ -217,13 +180,8 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
 
   if (!open) return null;
   const sheet = buildSheet(view);
-  // Pairs: a player's place is their team's place (partners share it).
-  const teamTotals = sheet.teams?.totals;
-  const place = (s: number) =>
-    teamTotals && view.teams
-      ? 1 + teamTotals.filter((v) => v > teamTotals[view.teams![s]!]!).length
-      : 1 + view.totals.filter((v) => v > (view.totals[s] ?? 0)).length;
-  const rules = view.rules;
+  // Only what has been played: pulkas and deals still to come stay off the sheet.
+  const sets = sheet.sets.filter((set) => set.rows.some((r) => r.status !== "upcoming"));
 
   return (
     <div className="ok-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -235,16 +193,6 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
               {t(`joker.rulesets.${view.ruleset}`)}
               {view.teams ? ` · ${t("gx.joker.pairsShort")}` : ""} · {view.phase === "over" ? t("game.finished") : t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })}
             </p>
-            {rules && (
-              <ul className="ok-rules" aria-label={t("joker.rules")}>
-                <li>
-                  {t("opt.setBonus")}: <b>{t(`opt.values.${rules.setBonus}`)}</b>
-                </li>
-                <li>
-                  {t("opt.hist")}: <b>{t(`opt.values.${rules.hist}`)}</b>
-                </li>
-              </ul>
-            )}
           </div>
           <button type="button" className="ok-close" onClick={onClose} aria-label="close">
             <X size={16} />
@@ -267,17 +215,20 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                       <span className="ok-player-name">
                         <span className="truncate">{name(s)}</span>
                         {view.teams && <span className="sr-only">{t(`gx.joker.teams.${view.teams[s]}`)}</span>}
-                        <span className="ok-place">
-                          {place(s) === 1 && sheet.leaders.length ? <Crown size={11} /> : null}#{place(s)}
-                        </span>
+                        {sheet.leaders.includes(s) && (
+                          <span className="ok-place" aria-label={t("table.leader")}>
+                            <Crown size={11} />
+                          </span>
+                        )}
                       </span>
                     </span>
                   </th>
                 ))}
               </tr>
             </thead>
-            {sheet.sets.map((set) => {
+            {sets.map((set) => {
               const anyDone = set.rows.some((r) => r.status === "done");
+              const played = set.rows.filter((r) => r.status !== "upcoming");
               const adjusted = set.premia.some((v) => v > 0) || set.erased.some((v) => v > 0);
               return (
                 <tbody key={set.index} data-active={set.active ? "true" : "false"}>
@@ -286,11 +237,10 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                       {setTitle(t, set)}
                     </th>
                   </tr>
-                  {set.rows.map((r) => (
+                  {played.map((r) => (
                     <tr key={r.hand} data-status={r.status} ref={r.status === "current" ? currentRow : undefined}>
-                      <th scope="row" className="ok-hand">
+                      <th scope="row" className="ok-hand" title={t("table.cardsShort", { n: r.cards })}>
                         <b>{r.hand}</b>
-                        <span>{t("table.cardsShort", { n: r.cards })}</span>
                       </th>
                       {r.cells.map((c, s) => (
                         <DealCell key={s} cell={c} status={r.status} />
@@ -352,24 +302,6 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
               )}
             </tfoot>
           </table>
-        </div>
-        <div className="ok-legend">
-          <span>
-            <i className="lg-made" /> {t("table.legendMade")}
-          </span>
-          <span>
-            <i className="lg-miss" /> {t("table.legendMiss")}
-          </span>
-          <span>
-            <i className="lg-minus" /> {t("table.legendMinus")}
-          </span>
-          <span>
-            <Star size={11} className="lg-star" /> {t("table.legendPremia")}
-          </span>
-          <span>
-            <s className="lg-erased">300</s> {t("table.legendErased")}
-          </span>
-          <span className="lg-units">{t("table.legendUnits")}</span>
         </div>
       </div>
     </div>
