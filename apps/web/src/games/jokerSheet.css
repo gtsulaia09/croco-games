@@ -76,205 +76,224 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Compact panel: a sleek ledger strip above the table, a side ledger when wide
+ * Pocket sheet: the current pulka as on paper (cards per deal, each player's declaration and
+ * points), Σ under the pulka and the totals at the foot. Hover or focus shows the whole sheet
+ * over the table (.jsh-peek); a click opens the full sheet.
  * ------------------------------------------------------------------------- */
-.scc {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  padding: 6px;
+.jsh {
+  display: block;
+  padding: 8px 10px 7px 8px;
   border-radius: var(--radius-control);
   background: var(--pp-paper);
   border: 1px solid rgba(255, 255, 255, 0.085);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 12px 28px -8px rgba(0, 0, 0, 0.45);
-}
-
-.scc-head {
-  display: none;
-}
-
-.scc-title {
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.scc-sub {
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--pp-ink-soft);
-}
-
-.scc-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  font-size: 11.5px;
-  font-weight: 800;
   color: var(--pp-ink);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--pp-rule-strong);
-  transition: background-color 0.15s ease;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
 }
 
-.scc-open:hover {
-  background: rgba(255, 255, 255, 0.12);
+.jsh:hover {
+  border-color: var(--pp-rule-strong);
 }
 
-.scc-players {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.jsh:focus-visible {
+  outline: 2px solid var(--pp-gold);
+  outline-offset: 2px;
 }
 
-.scc-player {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "av name decl total";
-  align-items: center;
-  column-gap: 8px;
-  padding: 5px 10px 5px 6px;
-  border-radius: var(--radius-control);
-  border: 1.5px solid transparent;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.scc-player + .scc-player {
-  box-shadow: -1px 0 0 var(--pp-rule);
-}
-
-.scc-player > :first-child {
-  grid-area: av;
-}
-
-.scc-player[data-you="true"] {
-  background: color-mix(in srgb, var(--color-heart) 9%, transparent);
-}
-
-.scc-player[data-active="true"] {
-  border-color: color-mix(in srgb, var(--color-marigold) 60%, transparent);
-}
-
-.scc-name {
-  grid-area: name;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
+.jsh-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
   font-size: 12px;
-  font-weight: 700;
-  color: var(--pp-ink-2);
-}
-
-.scc-player[data-you="true"] .scc-name {
-  color: var(--color-heart);
-}
-
-.scc-crown {
-  color: var(--pp-gold);
-}
-
-.scc-decl {
-  grid-area: decl;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--pp-ink-soft);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.scc-decl i {
-  font-style: normal;
-  padding: 1px 6px;
-  border-radius: var(--radius-control);
-  color: var(--pp-ink);
-  background: rgba(255, 255, 255, 0.08);
+.jsh-col-n {
+  width: 18px;
 }
 
-.scc-decl i[data-pass="true"] {
-  color: var(--pp-gold);
-  background: color-mix(in srgb, var(--color-marigold) 14%, transparent);
+.jsh-col-bid {
+  width: 17px;
 }
 
-.scc-decl em {
-  font-style: normal;
+.jsh-table th,
+.jsh-table td {
+  height: 18px;
+  padding: 1px 3px;
   white-space: nowrap;
 }
 
-.scc-decl em::before {
-  content: "→ ";
-  opacity: 0.6;
+.jsh-name {
+  padding: 1px 1px 6px !important;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--pp-ink-2);
 }
 
-.scc-decl[data-tone="ok"] em {
+.jsh-name span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jsh-name[data-you="true"] {
+  color: var(--color-heart);
+}
+
+.jsh-name[data-team] span {
+  box-shadow: inset 0 -2px 0 var(--jteam-color);
+  padding-bottom: 3px;
+}
+
+.jsh-n {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--pp-ink-soft);
+}
+
+.jsh-bid {
+  border-left: 1px solid var(--pp-rule-strong);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--pp-ink-soft);
+}
+
+.jsh-pts {
+  font-weight: 700;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.jsh-pts[data-state="made"] {
   color: var(--pp-green);
 }
 
-.scc-decl[data-tone="over"] em {
+.jsh-pts[data-state="miss"] {
+  color: var(--pp-ink-2);
+}
+
+.jsh-pts[data-state="khishti"] {
   color: var(--pp-red);
 }
 
-.scc-total {
-  grid-area: total;
-  font: 800 18px/1 var(--font-display, system-ui), sans-serif;
-  font-variant-numeric: tabular-nums;
+.jsh-pts[data-erased="true"] {
+  color: var(--pp-ink-soft);
+  text-decoration: line-through var(--pp-red) 1.5px;
+}
+
+.jsh-pts .ok-star {
+  display: inline;
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+
+.jsh-table tr[data-status="current"] > * {
+  background: var(--pp-hl);
+}
+
+.jsh-table tr[data-status="current"] .jsh-bid {
+  font-weight: 800;
   color: var(--pp-ink);
 }
 
-.scc-total[data-sign="minus"] {
+.jsh-table tr[data-status="current"] .jsh-n {
+  color: var(--pp-gold);
+}
+
+.jsh-sum td {
+  font-weight: 800;
+  text-align: right;
+  border-left: 1px solid var(--pp-rule-strong);
+}
+
+.jsh-sum td[data-sign="minus"] {
   color: var(--pp-red);
 }
 
-@container (min-width: 900px) {
+.jsh-table tbody + tbody tr:first-child > * {
+  border-top: 1px solid var(--pp-rule-strong);
+}
 
-  .scc {
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px 12px 12px;
-    border-radius: var(--radius-control);
-    background: var(--pp-paper);
+.jsh-table tfoot > tr > * {
+  height: auto;
+  padding-top: 7px;
+  border-top: 1px solid var(--pp-rule-strong);
+}
+
+.jsh-table tfoot td {
+  font: 800 13.5px/1 var(--font-display, system-ui), sans-serif;
+  text-align: right;
+}
+
+.jsh-table tfoot td[data-leader="true"] {
+  color: var(--pp-gold);
+}
+
+.jsh-table tfoot td[data-sign="minus"] {
+  color: var(--pp-red);
+}
+
+/* The whole sheet, floating over the table while the small one is hovered or focused */
+.jsh-peek {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border-color: color-mix(in srgb, var(--color-marigold) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 60px -12px rgba(0, 0, 0, 0.7);
+  transform-origin: top right;
+}
+
+.jsh-peek .jsh-table {
+  font-size: 13px;
+}
+
+.jsh-peek .jsh-col-n {
+  width: 22px;
+}
+
+.jsh-peek .jsh-col-bid {
+  width: 20px;
+}
+
+.jsh-peek .jsh-table th,
+.jsh-peek .jsh-table td {
+  height: 19px;
+}
+
+.jsh-peek .jsh-name {
+  font-size: 12.5px;
+}
+
+.jsh-peek .jsh-bid,
+.jsh-peek .jsh-n {
+  font-size: 12px;
+}
+
+.jsh-peek .jsh-table tfoot td {
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jsh-peek {
+    animation: jsh-peek 0.16s ease-out;
   }
+}
 
-  .scc-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--pp-rule-strong);
+@keyframes jsh-peek {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
   }
-
-  .scc-open span {
-    display: none;
-  }
-
-  .scc-players {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .scc-player {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    padding: 6px 8px 6px 6px;
-  }
-
-  .scc-player + .scc-player {
-    box-shadow: 0 -1px 0 var(--pp-rule);
-  }
-
 }
 
 /* ---------------------------------------------------------------------------
@@ -620,60 +639,4 @@
     font-size: 17px;
   }
 
-}
-
-@container (max-width: 640px) {
-
-  .scc {
-    padding: 6px;
-  }
-
-  .scc-players {
-    gap: 4px;
-  }
-
-  .scc-player {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "name name"
-      "decl total";
-    row-gap: 2px;
-    padding: 4px 7px 5px;
-  }
-
-  .scc-name {
-    font-size: 11px;
-  }
-
-  .scc-player > :first-child {
-    display: none;
-  }
-
-  .scc-total {
-    font-size: 15px;
-  }
-
-  /* Score strip cells: the bid badge and the total side by side without touching */
-  .pboard[data-game="joker"] .scc-player {
-    column-gap: 4px;
-    padding: 4px 5px;
-  }
-
-  .pboard[data-game="joker"] .scc-decl {
-    min-width: 0;
-    gap: 2px;
-  }
-
-  .pboard[data-game="joker"] .scc-decl i {
-    padding: 1px 4px;
-  }
-
-  .pboard[data-game="joker"] .scc-decl em {
-    display: none;
-  }
-
-  .pboard[data-game="joker"] .scc-total {
-    justify-self: end;
-    font-size: 14px;
-  }
 }
