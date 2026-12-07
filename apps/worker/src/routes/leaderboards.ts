@@ -10,7 +10,7 @@ import {
   type LeaderboardEntry,
 } from "@croco/shared";
 import { authenticate, requireProfile } from "../auth";
-import { all, decodeOffsetCursor, nextOffsetCursor } from "../db";
+import { all, decodeOffsetCursor, nextOffsetCursor, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { parseOrThrow, query } from "../http/app";
 import { ApiError } from "../http/errors";
@@ -33,19 +33,24 @@ function periodStart(period: "all" | "month" | "week", now = new Date()): number
 }
 
 async function recentForm(db: D1Database, gameType: GameType, userIds: string[]): Promise<Map<string, Array<"W" | "L" | "D">>> {
+  // The last 5 non-void results of each listed player, newest first. The query starts from the
+  // listed players (CROSS JOIN keeps that order) and reads at most 5 results each through
+  // match_participants_user_game, never the game's whole history.
   // Sides sharing first place: partners of one team are one side (see `standings` in ratings.ts).
   const rows = await all<{ user_id: string; placement: number; winners: number }>(
     db,
-    `SELECT user_id, placement, winners FROM (
-       SELECT mp.user_id, mp.placement,
-         (SELECT COUNT(DISTINCT COALESCE('team:' || w.team, 'seat:' || w.seat)) FROM match_participants w WHERE w.match_id = mp.match_id AND w.placement = 1) AS winners,
-         ROW_NUMBER() OVER (PARTITION BY mp.user_id ORDER BY mp.finished_at DESC) AS rn
-       FROM match_participants mp
-       WHERE mp.game_type = ? AND mp.user_id IN (SELECT value FROM json_each(?))
-         AND NOT EXISTS (SELECT 1 FROM game_sessions v WHERE v.id = mp.match_id AND v.status = 'void')
-     ) WHERE rn <= 5`,
-    gameType,
+    `SELECT mp.user_id, mp.placement,
+       (SELECT COUNT(DISTINCT COALESCE('team:' || w.team, 'seat:' || w.seat)) FROM match_participants w WHERE w.match_id = mp.match_id AND w.placement = 1) AS winners
+     FROM json_each(?1) j CROSS JOIN match_participants mp ON mp.rowid IN (
+       SELECT m.rowid FROM match_participants m
+       WHERE m.user_id = j.value AND m.game_type = ?2
+         AND NOT EXISTS (SELECT 1 FROM game_sessions v WHERE v.id = m.match_id AND v.status = 'void')
+       ORDER BY m.finished_at DESC
+       LIMIT 5
+     )
+     ORDER BY mp.user_id, mp.finished_at DESC`,
     JSON.stringify(userIds),
+    gameType,
   );
   const out = new Map<string, Array<"W" | "L" | "D">>();
   for (const r of rows) {
@@ -123,18 +128,26 @@ leaderboardRoutes.get("/leaderboards/:gameType", async (c) => {
 leaderboardRoutes.get("/leaders", async (c) => {
   const { user } = c.get("auth");
   await rateLimit(c, "read", "leaders", user.id);
-  const top = await all<PublicUserRow & { game_type: GameType; rating: number; rn: number }>(
-    c.env.DB,
-    `SELECT * FROM (
-       SELECT g.game_type, g.rating, p.user_id AS id, p.username, p.avatar,
-         EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'admin') AS is_admin,
-         EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'moderator') AS is_mod,
-         ROW_NUMBER() OVER (PARTITION BY g.game_type ORDER BY g.rating DESC, g.rated DESC, g.user_id) AS rn
-       FROM game_ratings g JOIN profiles p ON p.user_id = g.user_id JOIN users u ON u.id = g.user_id
-       WHERE g.rated >= ? AND u.status = 'active' AND u.is_guest = 0
-     ) WHERE rn <= 2`,
-    ESTABLISHED,
+  // Top two established players of each game, one small query per game in a single batch: each
+  // walks game_ratings_board from the top and stops after two eligible players (CROSS JOIN keeps
+  // that order), instead of ranking every registered player on every home page load.
+  const perGame = await c.env.DB.batch<PublicUserRow & { game_type: GameType; rating: number }>(
+    GAME_TYPES.map((t) =>
+      stmt(
+        c.env.DB,
+        `SELECT g.game_type, g.rating, p.user_id AS id, p.username, p.avatar,
+           EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'admin') AS is_admin,
+           EXISTS (SELECT 1 FROM roles r WHERE r.user_id = p.user_id AND r.role = 'moderator') AS is_mod
+         FROM game_ratings g CROSS JOIN users u ON u.id = g.user_id CROSS JOIN profiles p ON p.user_id = g.user_id
+         WHERE g.game_type = ? AND g.rated >= ? AND u.status = 'active' AND u.is_guest = 0
+         ORDER BY g.rating DESC, g.rated DESC, g.user_id
+         LIMIT 2`,
+        t,
+        ESTABLISHED,
+      ),
+    ),
   );
+  const top = perGame.flatMap((res) => res.results.map((r, i) => ({ ...r, rn: i + 1 })));
   const mine = await all<{ game_type: GameType; rank: number }>(
     c.env.DB,
     `SELECT g.game_type, (SELECT COUNT(*) + 1 FROM game_ratings o WHERE o.game_type = g.game_type AND o.rated >= ? AND o.rating > g.rating) AS rank
