@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Home, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
+import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Home, LogIn, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured } from "../lib/config";
 import { get } from "../lib/api";
@@ -150,19 +150,29 @@ export function AppShell() {
                 </button>
               </>
             )}
-            {(status === "error" || status === "suspended") && (
-              // The account could not be used: always leave a way out to the login screen.
+            {status === "error" && (
+              // The saved sign-in could not load the account: offer the login screen, not a dead end.
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                onClick={() => void signOut().then(() => navigate("/login", { replace: true }))}
+              >
+                <LogIn size={14} aria-hidden="true" className="hidden sm:block" /> {t("nav.login")}
+              </button>
+            )}
+            {(status === "suspended" || status === "needsVerification" || status === "needsProfile") && (
+              // Signed in but not playable yet (or at all): the way out to another account stays in the corner.
               <button
                 type="button"
                 className="btn-secondary btn-sm"
                 onClick={() => void signOut().then(() => navigate("/login", { replace: true }))}
               >
-                <LogOut size={14} aria-hidden="true" /> {t("nav.logout")}
+                <LogOut size={14} aria-hidden="true" className="hidden sm:block" /> {t("nav.logout")}
               </button>
             )}
             {status === "signedOut" && backendConfigured && (
               <NavLink to="/login" className="btn-primary btn-sm">
-                {t("nav.login")}
+                <LogIn size={14} aria-hidden="true" className="hidden sm:block" /> {t("nav.login")}
               </NavLink>
             )}
           </div>
