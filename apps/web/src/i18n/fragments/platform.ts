@@ -92,6 +92,10 @@ export const platform: FragmentPair = {
       reportsFiledList: "Reports filed by this player",
       by: "by {name}",
     },
+    session: {
+      loadFailed: "We couldn't load your account.",
+      signInAgain: "Sign in again",
+    },
   },
   ka: {
     nav: {
@@ -178,6 +182,10 @@ export const platform: FragmentPair = {
       moderationHistory: "მოდერაციის ისტორია",
       reportsFiledList: "ამ მოთამაშის შეტანილი საჩივრები",
       by: "შემსრულებელი: {name}",
+    },
+    session: {
+      loadFailed: "ანგარიშის ჩატვირთვა ვერ მოხერხდა.",
+      signInAgain: "ხელახლა შესვლა",
     },
   },
 };

@@ -13,6 +13,8 @@ interface SessionState {
   email: string | null;
   provider: string | null;
   me: MeResponse | null;
+  /** Why the account could not be loaded (status "error"), for the message shown instead of the lobby. */
+  loadError: unknown;
   unread: number;
   liveNotifications: NotificationDto[];
   presence: Record<string, PresenceStatus>;
@@ -78,6 +80,7 @@ export const useSession = create<SessionState>((set, getState) => ({
   email: null,
   provider: null,
   me: null,
+  loadError: null,
   unread: 0,
   liveNotifications: [],
   presence: {},
@@ -105,7 +108,7 @@ export const useSession = create<SessionState>((set, getState) => ({
   async refresh() {
     try {
       const me = await get<MeResponse>("/api/me");
-      set({ me, status: me.profile ? "ready" : "needsProfile" });
+      set({ me, loadError: null, status: me.profile ? "ready" : "needsProfile" });
       if (me.profile) {
         if (me.profile.locale !== useLocale.getState().locale) useLocale.getState().setLocale(me.profile.locale);
         startLobby(set, getState);
@@ -113,16 +116,21 @@ export const useSession = create<SessionState>((set, getState) => ({
     } catch (e) {
       if (e instanceof ApiError && e.code === "account_suspended") set({ status: "suspended" });
       else if (e instanceof ApiError && (e.code === "session_revoked" || e.code === "unauthenticated")) {
-        await signOutFirebase();
-      } else set({ status: "error" });
+        // A sign-in the server no longer accepts: back to the login screen.
+        await getState().signOut();
+      } else set({ status: "error", loadError: e });
     }
   },
 
   async signOut() {
     stopLobby();
     clearStepUp();
-    await signOutFirebase();
-    set({ status: "signedOut", me: null });
+    try {
+      await signOutFirebase();
+    } catch {
+      // Firebase could not be reached: this tab still shows the login screen rather than a dead end.
+    }
+    set({ status: "signedOut", me: null, email: null, provider: null, loadError: null });
   },
 
   bumpUnread(delta) {

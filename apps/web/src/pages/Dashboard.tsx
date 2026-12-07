@@ -9,6 +9,7 @@ import { AdminBadge, Avatar, StatusDot, UserName } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
 import { HeroArt } from "../components/lobby/LobbyArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
+import { SessionProblem } from "../components/SessionProblem";
 
 export default function Dashboard() {
   const t = useT();
@@ -42,6 +43,8 @@ export default function Dashboard() {
   if (status === "loading") return null;
   if (status === "signedOut") return <Navigate to="/login" replace />;
   if (status === "needsProfile" || status === "needsVerification") return <Navigate to={status === "needsProfile" ? "/setup" : "/verify"} replace />;
+  // A saved sign-in that cannot be used must not fall through to the lobby with no way to sign in.
+  if (status === "error" || status === "suspended") return <SessionProblem />;
 
   return (
     <div className="grid grid-cols-1 gap-6 fade-in">
