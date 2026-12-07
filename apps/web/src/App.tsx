@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { createHashRouter, Navigate, RouterProvider } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { Spinner } from "./components/ui";
+import { SessionProblem } from "./components/SessionProblem";
 import { useSession } from "./store/session";
-import { useLocale, useT } from "./i18n";
+import { useLocale } from "./i18n";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Login = lazy(() => import("./pages/Login"));
@@ -22,7 +23,6 @@ const Invite = lazy(() => import("./pages/Invite"));
 /** Client-side routing guard (UX only — every permission is enforced by the server). */
 function RequireReady({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
-  const t = useT();
   switch (status) {
     case "loading":
       return <Spinner />;
@@ -35,9 +35,8 @@ function RequireReady({ children }: { children: ReactNode }) {
     case "needsProfile":
       return <Navigate to="/setup" replace />;
     case "suspended":
-      return <p className="card p-6 text-center">{t("errors.account_suspended")}</p>;
     case "error":
-      return <p className="card p-6 text-center">{t("errors.service_unavailable")}</p>;
+      return <SessionProblem />;
     default:
       return <>{children}</>;
   }

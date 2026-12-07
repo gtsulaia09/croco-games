@@ -56,8 +56,24 @@ export function hasStepUp(): boolean {
   return Boolean(stepUpToken && stepUpToken.expiresAt > Date.now() + 5_000);
 }
 
+/**
+ * Firebase refuses to issue a token for an account it no longer accepts (deleted, disabled, or a
+ * refresh token that was revoked). That sign-in cannot recover, so it is reported as
+ * "unauthenticated", which signs the browser out. Firebase's own network failures stay "network".
+ */
+function isDeadFirebaseSession(e: unknown): boolean {
+  const code = typeof e === "object" && e !== null && "code" in e ? (e as { code: unknown }).code : null;
+  return typeof code === "string" && code.startsWith("auth/") && code !== "auth/network-request-failed";
+}
+
 async function send(method: string, path: string, body: unknown, forceRefresh: boolean): Promise<Response> {
-  const token = await getIdToken(forceRefresh);
+  let token: string | null;
+  try {
+    token = await getIdToken(forceRefresh);
+  } catch (e) {
+    if (isDeadFirebaseSession(e)) throw new ApiError("unauthenticated", 401);
+    throw e;
+  }
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -90,7 +106,8 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
       const peek = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
       if (peek?.error?.code === "token_expired") res = await send(method, path, body, true);
     }
-  } catch {
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError("network", 0);
   }
   const text = await res.text();

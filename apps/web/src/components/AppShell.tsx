@@ -150,6 +150,16 @@ export function AppShell() {
                 </button>
               </>
             )}
+            {(status === "error" || status === "suspended") && (
+              // The account could not be used: always leave a way out to the login screen.
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => void signOut().then(() => navigate("/login", { replace: true }))}
+              >
+                <LogOut size={14} aria-hidden="true" /> {t("nav.logout")}
+              </button>
+            )}
             {status === "signedOut" && backendConfigured && (
               <NavLink to="/login" className="btn-primary btn-sm">
                 {t("nav.login")}
