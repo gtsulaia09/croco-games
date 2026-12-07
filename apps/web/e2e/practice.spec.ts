@@ -14,10 +14,26 @@ async function firstEnabled(scope: Locator): Promise<Locator | null> {
   return null;
 }
 
+/**
+ * Clicks like a player would. A big hand on a narrow screen overlaps its cards, so the next card
+ * covers the middle of this one, where Playwright clicks by default. Cards are tapped on their
+ * left edge, which stays visible.
+ */
+async function tap(el: Locator): Promise<void> {
+  if (await el.evaluate((n) => n.classList.contains("pcard"))) {
+    const box = await el.boundingBox();
+    if (box) {
+      await el.click({ position: { x: Math.min(10, box.width * 0.15), y: box.height / 2 } });
+      return;
+    }
+  }
+  await el.click();
+}
+
 async function clickFirst(scope: Locator): Promise<boolean> {
   const el = await firstEnabled(scope);
   if (!el) return false;
-  await el.click();
+  await tap(el);
   return true;
 }
 
@@ -59,7 +75,7 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
       const respond = page.getByText(/Select (\d+) card\(s\) to answer|Answer the malutka: add (\d+) cards/).first();
       const need = Number((await respond.textContent({ timeout: 5000 }).catch(() => null))?.match(/\d+/)?.[0] ?? 1);
       const cards = await hand(page).locator("button.pcard").all();
-      for (const c of cards.slice(0, need)) await c.click();
+      for (const c of cards.slice(0, need)) await tap(c);
       // Giving the cards up (face down in 3-Card Bura, face up in 5-Card Bura) is always legal; beating may not be.
       await page.getByRole("button", { name: game === "bura3" ? "Throw face down" : "Give the cards" }).click();
       return;
