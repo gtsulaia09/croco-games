@@ -154,7 +154,7 @@ export function SeatTag({
         {s?.occupant === "human" ? (
           <Avatar id={s.user?.avatar} size={size} />
         ) : (
-          <span className="rounded-full flex items-center justify-center text-[#5cc8ff] border border-white/15" style={{ width: size, height: size, background: "#132238" }}>
+          <span className="rounded-full flex items-center justify-center text-text-2 border border-line-strong bg-surface-2" style={{ width: size, height: size }}>
             <Bot size={compact ? 16 : 18} />
           </span>
         )}

@@ -50,7 +50,7 @@ export function Audit({ guard }: { guard: Guard }) {
             {data.items.map((a) => (
               <li key={a.id} className="p-3 grid gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="font-bold text-white">{a.action}</span>
+                  <span className="font-bold text-text">{a.action}</span>
                   <span className="text-muted tabular-nums">#{a.id}</span>
                   <span className="ml-auto text-muted tabular-nums">{new Date(a.ts).toLocaleString()}</span>
                 </div>
@@ -69,7 +69,7 @@ export function Audit({ guard }: { guard: Guard }) {
                 <tr key={a.id} className="table-row align-top hover:bg-surface-hover/40">
                   <td className="p-2.5 tabular-nums text-muted">#{a.id}</td>
                   <td className="p-2.5 whitespace-nowrap tabular-nums">{new Date(a.ts).toLocaleString()}</td>
-                  <td className="p-2.5 font-bold text-white">{a.action}</td>
+                  <td className="p-2.5 font-bold text-text">{a.action}</td>
                   <td className="p-2.5 text-muted">{a.actor_id ?? "system"}</td>
                   <td className="p-2.5 text-muted">{a.target_type ? `${a.target_type}:${a.target_id ?? ""}` : ""}</td>
                   <td className="p-2.5 font-mono text-[11px] text-muted max-w-60 truncate" title={JSON.stringify(a.details)}>
@@ -106,7 +106,7 @@ export function SecurityEvents({ guard }: { guard: Guard }) {
             {data.items.map((e) => (
               <li key={e.id} className="p-3 grid gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="font-bold text-white">{e.kind}</span>
+                  <span className="font-bold text-text">{e.kind}</span>
                   {e.country && <span className="text-muted">{e.country}</span>}
                   <span className="ml-auto text-muted tabular-nums">{new Date(e.ts).toLocaleString()}</span>
                 </div>
@@ -120,7 +120,7 @@ export function SecurityEvents({ guard }: { guard: Guard }) {
               {data.items.map((e) => (
                 <tr key={e.id} className="table-row align-top hover:bg-surface-hover/40">
                   <td className="p-2.5 whitespace-nowrap tabular-nums">{new Date(e.ts).toLocaleString()}</td>
-                  <td className="p-2.5 font-bold text-white">{e.kind}</td>
+                  <td className="p-2.5 font-bold text-text">{e.kind}</td>
                   <td className="p-2.5 text-muted">{e.user_id ?? "—"}</td>
                   <td className="p-2.5 text-muted">{e.country ?? ""}</td>
                   <td className="p-2.5 font-mono text-[11px] text-muted max-w-80 truncate" title={JSON.stringify(e.details)}>

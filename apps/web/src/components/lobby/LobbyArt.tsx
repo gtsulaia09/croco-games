@@ -7,10 +7,12 @@ import { UnoBack, UnoFace } from "../../games/unoCards";
  * game-specific baize & walnut surfaces. Zero raster images, sharp at every DPI.
  */
 
-type FeltTone = "emerald" | "indigo" | "wine" | "jade" | "walnut";
+/** "none": no felt plate — the cards rest directly on the page (lobby hero). */
+type FeltTone = "emerald" | "indigo" | "wine" | "jade" | "walnut" | "none";
 type Placed = { card?: string; back?: boolean; x: number; y: number; r: number; z?: number };
 
-function Scene({ cards, cw, felt = "emerald", className = "" }: { cards: Placed[]; cw: number; felt?: FeltTone; className?: string }) {
+function Scene({ cards, cw, felt = "emerald", className = "" }: { cards: Placed[]; cw: number | string; felt?: FeltTone; className?: string }) {
+  const size = typeof cw === "number" ? `${cw}px` : cw;
   return (
     <div className={`lobby-art ${className}`} data-felt={felt} aria-hidden="true">
       <div className="lobby-art-felt" />
@@ -18,9 +20,9 @@ function Scene({ cards, cw, felt = "emerald", className = "" }: { cards: Placed[
         <span
           key={i}
           className="lobby-art-card"
-          style={{ left: `${c.x}%`, top: `${c.y}%`, rotate: `${c.r}deg`, zIndex: c.z ?? i, "--cw": `${cw}px` } as CSSProperties}
+          style={{ left: `${c.x}%`, top: `${c.y}%`, rotate: `${c.r}deg`, zIndex: c.z ?? i, "--cw": size } as CSSProperties}
         >
-          <PlayingCard card={c.card} back={c.back} size="md" style={{ "--cw": `${cw}px` } as CSSProperties} />
+          <PlayingCard card={c.card} back={c.back} size="md" style={{ "--cw": size } as CSSProperties} />
         </span>
       ))}
     </div>
@@ -79,18 +81,19 @@ export function BuraArt({ className, cw = 66 }: { className?: string; cw?: numbe
   );
 }
 
+/** Lobby hero: a spread dropped straight on the page (no felt), sized by the viewport. */
 export function HeroArt({ className }: { className?: string }) {
   return (
     <Scene
       className={className}
-      felt="emerald"
-      cw={82}
+      felt="none"
+      cw="clamp(68px, 4.6vw + 40px, 118px)"
       cards={[
-        { back: true, x: 21, y: 57, r: -24 },
-        { card: "AS", x: 35, y: 51, r: -13 },
-        { card: "X1", x: 50, y: 47, r: -1, z: 6 },
-        { card: "KH", x: 65, y: 51, r: 12 },
-        { card: "TD", x: 79, y: 58, r: 23 },
+        { back: true, x: 16, y: 58, r: -22 },
+        { card: "AS", x: 32, y: 50, r: -11 },
+        { card: "X1", x: 50, y: 45, r: 1, z: 6 },
+        { card: "KH", x: 68, y: 50, r: 12 },
+        { card: "TD", x: 84, y: 59, r: 23 },
       ]}
     />
   );

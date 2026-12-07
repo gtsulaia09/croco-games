@@ -293,7 +293,7 @@ function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onCl
       onCancel={() => setKickAsk(null)}
     />
     <Modal open={open && kickAsk === null} onClose={onClose} title={t("room.players")}>
-      <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
+      <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden">
         {room.seats.map((s) => (
           <li key={s.seat} className="flex items-center gap-2.5 bg-surface px-3 py-2.5 text-sm">
             <span className="font-mono text-[11px] text-muted w-6">0{s.seat + 1}</span>
@@ -341,7 +341,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
     <div className="ledger-sheet">
       <div className="px-4 sm:px-5 py-3.5 bg-bg-elevated border-b border-line flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-0.5">{t(`games.${room.gameType}.name`)}</p>
+          <p className="text-xs font-bold text-primary mb-0.5">{t(`games.${room.gameType}.name`)}</p>
           <h2 className="font-bold text-base sm:text-lg text-text">{t("room.seats")}</h2>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
             <span className="inline-flex items-center gap-1 font-mono">
@@ -366,7 +366,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
         {teams && <p className="text-xs text-text-2">{t("teams.explain")}</p>}
 
         {/* 1px Hairline Seating Matrix */}
-        <ul className={`grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden ${room.maxPlayers > 4 ? "2xl:grid-cols-3" : ""}`}>
+        <ul className={`grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[3px] overflow-hidden ${room.maxPlayers > 4 ? "2xl:grid-cols-3" : ""}`}>
           {room.seats.map((s) => (
             <li
               key={s.seat}
@@ -377,11 +377,11 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                 s.occupant === "empty"
                   ? "bg-surface-3"
                   : s.ready
-                    ? "bg-[#141f19]"
+                    ? "bg-[color-mix(in_srgb,var(--color-club)_10%,var(--color-surface))]"
                     : "bg-surface"
               }`}
             >
-              <div className="basis-full flex items-center justify-between text-[10.5px] font-mono uppercase tracking-wider text-muted mb-0.5">
+              <div className="basis-full flex items-center justify-between text-xs text-muted mb-0.5 font-semibold">
                 <span>SEAT {String(s.seat + 1).padStart(2, "0")}</span>
                 {teams && (
                   <span className={`font-bold ${teams[s.seat] === 0 ? "text-accent" : "text-gold"}`}>
@@ -432,7 +432,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                 </>
               ) : s.occupant === "bot" ? (
                 <>
-                  <span className="size-9.5 rounded-[4px] bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0">
+                  <span className="size-9.5 rounded-[3px] bg-surface-3 border border-accent/35 text-accent flex items-center justify-center shrink-0">
                     <Bot size={17} />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -457,7 +457,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
                 </>
               ) : (
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-sm text-muted flex-1 min-w-0">
-                  <span className="size-9.5 shrink-0 rounded-[4px] border border-dashed border-line-strong flex items-center justify-center font-mono text-xs font-bold">#{s.seat + 1}</span>
+                  <span className="size-9.5 shrink-0 rounded-[3px] border border-dashed border-line-strong flex items-center justify-center font-mono text-xs font-bold">#{s.seat + 1}</span>
                   <span className="flex-1 min-w-[6rem]">{t("room.emptySeat")}</span>
                   {canMove && (
                     <button className="btn-secondary btn-sm text-xs shrink-0 ml-auto" onClick={() => send({ type: "room.seat", seat: s.seat })}>
@@ -561,7 +561,7 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
           ) : friends.length === 0 ? (
             <p className="text-sm text-muted">{t("friends.empty")}</p>
           ) : (
-            <ul className="divide-y divide-line border border-line rounded-[4px] max-h-60 overflow-y-auto">
+            <ul className="divide-y divide-line border border-line rounded-[3px] max-h-60 overflow-y-auto">
               {friends.map((f) => (
                 <li key={f.user.id} className="flex items-center gap-2.5 bg-surface px-3 py-2 text-sm min-w-0">
                   <StatusDot status={f.status} />
@@ -590,7 +590,7 @@ function InviteDialog({ open, onClose, room, you, send }: { open: boolean; onClo
               (found.length === 0 ? (
                 <p className="text-sm text-muted">{t("room.noPlayersFound")}</p>
               ) : (
-                <ul className="divide-y divide-line border border-line rounded-[4px] max-h-52 overflow-y-auto">
+                <ul className="divide-y divide-line border border-line rounded-[3px] max-h-52 overflow-y-auto">
                   {found.map((u) => (
                     <li key={u.id} className="flex items-center gap-2.5 bg-surface px-3 py-2 text-sm min-w-0">
                       <Avatar id={u.avatar} size={26} />

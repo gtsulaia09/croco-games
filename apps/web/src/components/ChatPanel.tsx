@@ -154,7 +154,7 @@ export function ChatPanel({
   return (
     <div className={`card border-line-strong flex flex-col h-full min-h-72 overflow-hidden ${className}`}>
       <div className="px-3.5 py-2.5 border-b border-line bg-bg-elevated flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text min-w-0">
+        <div className="flex items-center gap-2 text-xs font-bold text-text min-w-0">
           <MessageSquare size={14} className="text-primary shrink-0" />
           <span className="truncate">{title ?? t("chat.title")}</span>
         </div>

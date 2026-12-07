@@ -10,24 +10,24 @@ const AVATAR_PALETTES = [
   { bg: "#2a171c", fg: "#dc5353", accent: "#f3dfb8", shape: "heart" },
   { bg: "#262015", fg: "#e6c680", accent: "#faf6ed", shape: "diamond" },
   { bg: "#15241e", fg: "#52b788", accent: "#e3f2ea", shape: "club" },
-  { bg: "#211b2b", fg: "#b49ce0", accent: "#dfb86b", shape: "star" },
+  { bg: "#14262a", fg: "#7cc4c9", accent: "#dfb86b", shape: "star" },
   { bg: "#192229", fg: "#9bc2d9", accent: "#dfb86b", shape: "shield" },
   { bg: "#291d15", fg: "#d9915b", accent: "#f5ebd6", shape: "bolt" },
   { bg: "#16241f", fg: "#68c298", accent: "#f5f2eb", shape: "hex" },
-  { bg: "#261826", fg: "#cfa0cf", accent: "#f3dfb8", shape: "gem" },
+  { bg: "#2a1a12", fg: "#e39a62", accent: "#f3dfb8", shape: "gem" },
   { bg: "#19202c", fg: "#8caad9", accent: "#dfb86b", shape: "dice" },
   { bg: "#252012", fg: "#e0be72", accent: "#faf6ed", shape: "chip" },
   { bg: "#17261d", fg: "#6bc496", accent: "#e4f2ea", shape: "spade" },
   { bg: "#2b171a", fg: "#e06c75", accent: "#f7e6e6", shape: "crown" },
   { bg: "#172229", fg: "#7ec2cf", accent: "#e2f1f4", shape: "star" },
-  { bg: "#211b29", fg: "#baa3e0", accent: "#efeaf7", shape: "diamond" },
+  { bg: "#1f2416", fg: "#a9c26a", accent: "#f1f5e6", shape: "diamond" },
   { bg: "#261e13", fg: "#dea854", accent: "#f7eedb", shape: "shield" },
   { bg: "#14241e", fg: "#58b88a", accent: "#dfb86b", shape: "chip" },
   { bg: "#1b212c", fg: "#9db6de", accent: "#e6ecf7", shape: "bolt" },
   { bg: "#291820", fg: "#d9829f", accent: "#f7e8ee", shape: "heart" },
   { bg: "#162320", fg: "#73c2b4", accent: "#dfb86b", shape: "hex" },
   { bg: "#261b14", fg: "#dba070", accent: "#f7ebe1", shape: "dice" },
-  { bg: "#1a1e2b", fg: "#969ee0", accent: "#e8eaf7", shape: "gem" },
+  { bg: "#2a2412", fg: "#d8c06a", accent: "#faf3dc", shape: "gem" },
   { bg: "#16241a", fg: "#7ac792", accent: "#dfb86b", shape: "club" },
 ] as const;
 
@@ -117,7 +117,7 @@ export function Avatar({ id, size = 36, title, ring }: { id: string | undefined;
     <span
       role="img"
       aria-label={title ?? "avatar"}
-      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-white/18 overflow-hidden shadow-sm ${ringCls}`}
+      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-white/10 overflow-hidden ${ringCls}`}
       style={{ width: size, height: size, background: p.bg }}
     >
       <svg width={size * 0.78} height={size * 0.78} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -189,11 +189,11 @@ export function ErrorText({ error }: { error: unknown }) {
   else if (typeof error === "string") key = error.startsWith("errors.") ? error : `errors.${error}`;
   else if (typeof error === "object" && "key" in error && typeof (error as { key: unknown }).key === "string") {
     const e = error as { key: string; params?: Record<string, string | number> };
-    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[4px] px-3.5 py-2.5">{t(e.key, e.params)}</p>;
+    return <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[3px] px-3.5 py-2.5">{t(e.key, e.params)}</p>;
   }
   const text = t(key);
   return (
-    <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[4px] px-3.5 py-2.5">
+    <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[3px] px-3.5 py-2.5">
       {text.startsWith("errors.") ? t("errors.generic") : text}
     </p>
   );
@@ -220,16 +220,16 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgb(0_0_0/0.72)] p-0 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[6px] border-line-strong border-t-2 border-t-primary modal-in`}
+        className={`card w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} flex flex-col max-h-full sm:max-h-[min(92dvh,56rem)] overflow-hidden rounded-b-none sm:rounded-[2px] border-line-strong border-t-[3px] border-t-text shadow-[var(--shadow-card)] modal-in`}
       >
-        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3 border-b border-line bg-bg-elevated">
-          <h2 className="min-w-0 font-bold text-base tracking-tight text-text truncate" style={{ fontFamily: "var(--font-display)" }}>
+        <div className="flex items-center justify-between gap-3 shrink-0 px-4 sm:px-5 py-3.5 border-b border-line bg-bg-elevated">
+          <h2 className="min-w-0 font-extrabold text-[17px] tracking-tight text-text truncate">
             {title}
           </h2>
           <button className="btn-ghost btn-sm size-8 px-0 shrink-0" onClick={onClose} aria-label="close">
@@ -291,7 +291,7 @@ export function EmptyState({ children, icon }: { children: ReactNode; icon?: Rea
   return (
     <div className="flex flex-col items-center justify-center gap-3 text-center text-muted py-12 px-4 text-sm">
       {icon && (
-        <div className="size-10 rounded-[4px] bg-surface-3 border border-line-strong flex items-center justify-center text-primary">{icon}</div>
+        <div className="flex items-center justify-center text-muted">{icon}</div>
       )}
       <p className="max-w-sm leading-relaxed text-text-2">{children}</p>
     </div>
@@ -376,7 +376,7 @@ export function Section({ title, subtitle, action, icon, children }: { title: st
         <div className="flex items-center gap-2.5 min-w-0">
           {icon && <span className="text-primary flex items-center justify-center shrink-0">{icon}</span>}
           <div className="min-w-0">
-            <h2 className="font-bold text-sm sm:text-[15px] text-text tracking-tight truncate">{title}</h2>
+            <h2 className="font-extrabold text-[15px] sm:text-base text-text tracking-tight truncate">{title}</h2>
             {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
           </div>
         </div>

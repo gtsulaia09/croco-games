@@ -59,7 +59,7 @@ export default function Invite() {
   return (
     <div className="ledger-sheet border-t-2 border-t-primary max-w-md mx-auto mt-8 fade-in">
       <div className="px-4 py-2.5 bg-bg-elevated border-b border-line flex items-center justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted">{t("room.invite")}</span>
+        <span className="text-xs text-muted font-semibold">{t("room.invite")}</span>
         <span className={`chip ${theme.badgeClass}`}>{t(`games.${validGame}.name`)}</span>
       </div>
       <div className="relative h-36 border-b border-line">
@@ -67,7 +67,7 @@ export default function Invite() {
       </div>
       <div className="p-6 grid gap-4 text-center">
         <h1 className="text-xl font-bold text-text break-words">{room.name}</h1>
-        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-[4px] px-3 py-1.5 mx-auto max-w-full min-w-0">
+        <div className="inline-flex items-center justify-center gap-2 text-sm text-text-2 bg-surface-3 border border-line rounded-[3px] px-3 py-1.5 mx-auto max-w-full min-w-0">
           <Avatar id={room.host.avatar} size={22} />
           <UserName user={room.host} />
         </div>

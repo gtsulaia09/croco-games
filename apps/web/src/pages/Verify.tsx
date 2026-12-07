@@ -17,7 +17,7 @@ export default function Verify() {
         <div className="flex items-center gap-3">
           <BrandMark size={36} />
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">{t("lobby.eyebrow")}</p>
+            <p className="text-xs font-bold text-primary">{t("lobby.eyebrow")}</p>
             <h1 className="text-lg font-bold text-text tracking-tight flex items-center gap-2 mt-0.5">
               <MailCheck size={18} className="text-primary shrink-0" /> {t("auth.verifyTitle")}
             </h1>
@@ -27,7 +27,7 @@ export default function Verify() {
       <div className="auth-stage-body grid gap-4">
         <p className="text-sm text-text-2 leading-relaxed break-words [overflow-wrap:anywhere]">{t("auth.verifyBody", { email: email ?? "" })}</p>
         {note && (
-          <p className="text-sm text-primary bg-primary/10 border border-primary/35 border-l-3 border-l-primary rounded-[4px] px-3 py-2" role="status">
+          <p className="text-sm text-primary bg-primary/10 border border-primary/35 border-l-3 border-l-primary rounded-[3px] px-3 py-2" role="status">
             {note}
           </p>
         )}

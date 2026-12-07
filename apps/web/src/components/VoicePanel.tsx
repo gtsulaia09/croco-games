@@ -44,7 +44,7 @@ function ParticipantRow({ p, me }: { p: VoiceParticipantDto; me: boolean }) {
   const [open, setOpen] = useState(false);
   const speaking = level > SPEAKING && p.micOn && !localMuted;
   return (
-    <li className="rounded-[4px] bg-surface border border-line px-2.5 py-1.5">
+    <li className="rounded-[3px] bg-surface border border-line px-2.5 py-1.5">
       <div className="flex items-center gap-2 min-w-0">
         <span className={`rounded-full ring-2 transition-shadow ${speaking ? "ring-lime" : "ring-transparent"}`} aria-hidden="true">
           <Avatar id={p.user.avatar} size={22} />
@@ -136,7 +136,7 @@ function VoiceSettings({ onClose }: { onClose(): void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [capturing, setPrefs]);
   return (
-    <div className="rounded-[4px] bg-surface border border-line-strong p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
+    <div className="rounded-[3px] bg-surface border border-line-strong p-2.5 grid gap-2 text-xs" role="group" aria-label={t("voice.settings")}>
       <div className="flex items-center justify-between">
         <span className="font-bold text-text-2">{t("voice.settings")}</span>
         <button type="button" className="btn-ghost btn-sm size-6.5 px-0" onClick={onClose} aria-label={t("common.close")}>

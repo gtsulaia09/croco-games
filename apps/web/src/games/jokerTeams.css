@@ -1,11 +1,11 @@
 /* Joker pairs (2 v 2): team colours, the team totals on the score panel and the seat team tag. */
 
 [data-team="0"] {
-  --jteam-color: #f2c14e;
+  --jteam-color: var(--color-marigold);
 }
 
 [data-team="1"] {
-  --jteam-color: #74c0fc;
+  --jteam-color: var(--color-diamond);
 }
 
 .jteams {
@@ -22,7 +22,7 @@
   align-items: center;
   gap: 7px;
   padding: 4px 9px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--pp-rule-strong, rgba(255, 255, 255, 0.14));
   font-size: 11.5px;
   font-weight: 800;
@@ -31,8 +31,8 @@
 
 .jteam[data-mine="true"] {
   color: var(--pp-ink, #fff);
-  background: rgba(34, 229, 155, 0.08);
-  border-color: rgba(34, 229, 155, 0.45);
+  background: color-mix(in srgb, var(--color-club) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-club) 45%, transparent);
 }
 
 .jteam b {
@@ -42,7 +42,7 @@
 }
 
 .jteam b[data-sign="minus"] {
-  color: var(--pp-red, #ff6b6b);
+  color: var(--pp-red, var(--color-heart));
 }
 
 .jteam-dot {

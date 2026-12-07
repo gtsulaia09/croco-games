@@ -76,7 +76,7 @@ export default function Friends() {
           </button>
         </form>
         {results.length > 0 && (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden mt-3.5">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[3px] overflow-hidden mt-3.5">
             {results.map((u) => (
               <li key={u.id} className="flex items-center gap-2.5 bg-surface px-3 py-2.5 text-sm min-w-0">
                 <Avatar id={u.avatar} size={30} />
@@ -100,7 +100,7 @@ export default function Friends() {
 
       {(requests.incoming.length > 0 || requests.outgoing.length > 0) && (
         <Section title={t("friends.requests")} icon={<UserPlus size={14} />}>
-          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
+          <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden">
             {requests.incoming.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2.5 bg-surface border-l-2 border-l-primary px-3.5 py-2.5 text-sm min-w-0">
                 <Avatar id={r.from.avatar} size={30} />
@@ -138,7 +138,7 @@ export default function Friends() {
         {friends.length === 0 ? (
           <EmptyState icon={<Users size={18} />}>{t("friends.empty")}</EmptyState>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[3px] overflow-hidden">
             {friends.map((f) => (
               <li key={f.user.id} className="flex items-center gap-3 bg-surface px-3.5 py-2.5 text-sm min-w-0">
                 <Avatar id={f.user.avatar} size={32} ring={f.status === "online" ? "primary" : f.status === "in_game" ? "gold" : "none"} />
@@ -168,7 +168,7 @@ export default function Friends() {
 
       {blocked.length > 0 && (
         <Section title={t("friends.blocked")} icon={<ShieldBan size={14} />}>
-          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
+          <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden">
             {blocked.map((u) => (
               <li key={u.id} className="flex items-center gap-2.5 bg-surface px-3 py-2 text-sm min-w-0">
                 <Avatar id={u.avatar} size={26} />

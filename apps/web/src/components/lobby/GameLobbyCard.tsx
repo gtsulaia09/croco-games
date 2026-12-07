@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Crown, Dumbbell, Play } from "lucide-react";
 import type { GameLeaderDto } from "@croco/shared/client";
 import { useT } from "../../i18n";
-import { UserName } from "../ui";
+import { SuitIcon, UserName } from "../ui";
 
 export interface LobbyMode {
   /** Mode name, e.g. "Standard · 24 deals". */
@@ -17,92 +17,55 @@ export interface LobbyMode {
 }
 
 /**
- * Architectural game directory plate: monospaced index header, flat wool-baize tabletop specimen,
- * editorial dossier, top-player ledger strip, and hairline-divided mode rows.
+ * One entry of the game index: a corner index (rank over suit, like the corner of a card), the
+ * game's felt with real cards, its name and description, the leader, and one row per mode.
+ * The corner index and the art are decorative; the game name is the entry's heading.
  */
 export function GameLobbyCard({
   index,
+  suit,
   title,
   tag,
   description,
   art,
   modes,
   leader,
-  featured = false,
 }: {
   index: string;
+  suit: "H" | "D" | "C" | "S";
   title: string;
   tag: string;
   description: string;
   art: ReactNode;
   modes: LobbyMode[];
   leader?: GameLeaderDto | undefined;
-  featured?: boolean;
 }) {
   const t = useT();
   return (
-    <li className="lobby-card" data-featured={featured ? "true" : undefined}>
-      {featured ? (
-        <>
-          <div className="lobby-card-art">{art}</div>
-          <div className="lobby-card-body">
-            <div className="grid gap-2.5">
-              <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted pb-2 border-b border-line">
-                <span className="lobby-card-idx">№ {index}</span>
-                <span className="lobby-card-spec">{tag}</span>
-              </div>
-              <div className="lobby-card-head">
-                <h3 className="lobby-card-title">{title}</h3>
-              </div>
-              <p className="lobby-card-desc">{description}</p>
-            </div>
-
-            {leader?.leader && (
-              <div className="lobby-leader">
-                <Crown size={12} className="text-gold shrink-0" />
-                <span className="text-muted">{t("lobby.leaderTitle")}</span>
-                <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
-                <b className="ml-auto tabular-nums">{leader.leader.rating.toLocaleString()}</b>
-              </div>
-            )}
-
-            <div className="lobby-modes">
-              {modes.map((m) => (
-                <ModeRow key={m.label} mode={m} />
-              ))}
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="lobby-card-meta">
-            <span className="lobby-card-idx">{index}</span>
-            <span className="lobby-card-spec">{tag}</span>
-          </div>
-          <div className="lobby-card-art">{art}</div>
-          <div className="lobby-card-body">
-            <div className="lobby-card-head">
-              <h3 className="lobby-card-title">{title}</h3>
-            </div>
-            <p className="lobby-card-desc">{description}</p>
-
-            {leader?.leader && (
-              <div className="lobby-leader">
-                <Crown size={12} className="text-gold shrink-0" />
-                <span className="text-muted">{t("lobby.leaderTitle")}</span>
-                <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
-                <b className="ml-auto tabular-nums">{leader.leader.rating.toLocaleString()}</b>
-              </div>
-            )}
-
-            <div className="lobby-modes">
-              {modes.map((m) => (
-                <ModeRow key={m.label} mode={m} />
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+    <li className="deck-entry" data-suit={suit}>
+      <div className="deck-cindex" aria-hidden="true">
+        <span className="deck-cindex-rank">{index}</span>
+        <SuitIcon suit={suit} size={18} />
+      </div>
+      <div className="deck-art">{art}</div>
+      <div className="deck-body">
+        <h3 className="deck-title">{title}</h3>
+        <p className="deck-tag">{tag}</p>
+        <p className="deck-desc">{description}</p>
+        {leader?.leader && (
+          <p className="deck-leader">
+            <Crown size={13} className="text-gold shrink-0" aria-hidden="true" />
+            <span className="text-muted">{t("lobby.leaderTitle")}</span>
+            <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
+            <b className="tabular-nums">{leader.leader.rating.toLocaleString()}</b>
+          </p>
+        )}
+      </div>
+      <div className="deck-modes lobby-modes">
+        {modes.map((m) => (
+          <ModeRow key={m.label} mode={m} />
+        ))}
+      </div>
     </li>
   );
 }
@@ -117,19 +80,19 @@ function ModeRow({ mode: m }: { mode: LobbyMode }) {
       </div>
       <div className="lobby-mode-actions">
         {m.playTo && (
-          <Link to={m.playTo} className="btn-primary btn-sm" aria-label={`${t("lobby.play")} · ${m.label}`}>
+          <Link to={m.playTo} className="btn-secondary btn-sm mode-play" aria-label={`${t("lobby.play")} · ${m.label}`}>
             <Play size={11} className="fill-current" /> {t("lobby.play")}
           </Link>
         )}
         <Link
           to={m.practiceTo}
-          className={m.playTo ? "btn-secondary btn-sm px-2.5" : "btn-primary btn-sm"}
+          className={m.playTo ? "btn-ghost btn-sm px-2.5" : "btn-secondary btn-sm mode-play"}
           aria-label={`${t("lobby.practice")} · ${m.label}`}
           title={t("lobby.practice")}
         >
           {m.playTo ? (
             <>
-              <Dumbbell size={13} />
+              <Dumbbell size={14} />
               <span className="hidden sm:inline">{t("lobby.practiceShort")}</span>
             </>
           ) : (

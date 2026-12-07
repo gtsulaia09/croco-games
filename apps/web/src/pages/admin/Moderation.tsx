@@ -25,7 +25,7 @@ export function Rooms({ guard }: { guard: Guard }) {
           {data.items.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:px-4 hover:bg-surface-hover/50 min-w-0">
               <div className="min-w-0 flex-1 basis-60">
-                <div className="font-semibold text-white break-words">{r.name}</div>
+                <div className="font-semibold text-text break-words">{r.name}</div>
                 <div className="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
                   <span className="text-text-2">{t(`games.${r.game_type}.name`)}</span>
                   <span className="tabular-nums">
@@ -97,7 +97,7 @@ export function Reports({ guard }: { guard: Guard }) {
           <div key={r.id} className="card p-4 grid gap-2 text-sm min-w-0">
             <div className="flex flex-wrap gap-2 items-center">
               <span className="chip bg-danger/20 text-danger border border-danger/35">{r.reason}</span>
-              <UserName user={r.target ?? undefined} className="font-bold text-white max-w-full" />
+              <UserName user={r.target ?? undefined} className="font-bold text-text max-w-full" />
               <span className="text-xs text-muted">
                 ← {r.reporter?.username ?? "—"} · {new Date(r.created_at).toLocaleString()}
                 {r.game_type ? ` · ${t(`games.${r.game_type}.name`)}` : ""}
@@ -138,7 +138,7 @@ export function Integrity({ guard }: { guard: Guard }) {
           <div key={f.id} className="card p-4 grid grid-cols-1 gap-2 text-sm min-w-0">
             <div className="flex flex-wrap gap-2 items-center">
               <span className="chip bg-warning/20 text-warning border border-warning/35">{f.kind}</span>
-              <UserName user={f.user ?? undefined} className="font-bold text-white" />
+              <UserName user={f.user ?? undefined} className="font-bold text-text" />
               <span className="text-xs text-muted">
                 {f.status} · {new Date(f.created_at).toLocaleString()}
               </span>

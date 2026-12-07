@@ -22,7 +22,7 @@ export function Games({ guard }: { guard: Guard }) {
           {data.items.map((g) => (
             <li key={g.id} className="card p-3.5 flex flex-wrap items-center gap-3 min-w-0">
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-white">{t(`games.${g.id}.name`)}</div>
+                <div className="font-bold text-text">{t(`games.${g.id}.name`)}</div>
                 <div className="text-xs text-muted">{t("admin.activeTables", { n: g.activeRooms })}</div>
               </div>
               <span className={`chip ${g.enabled ? "bg-primary/15 text-primary" : "bg-danger/15 text-danger"}`}>{g.enabled ? t("admin.on") : t("admin.off")}</span>
@@ -60,15 +60,15 @@ export function SettingsTab({ guard }: { guard: Guard }) {
           .catch(setError);
       }}
     >
-      <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+      <label className="flex items-center gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.registrationOpen} disabled={off("registrationOpen")} onChange={(e) => setDraft({ ...draft, registrationOpen: e.target.checked })} />
         {t("admin.registrationOpen")}
       </label>
-      <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+      <label className="flex items-center gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.roomCreationOpen} disabled={off("roomCreationOpen")} onChange={(e) => setDraft({ ...draft, roomCreationOpen: e.target.checked })} />
         {t("admin.roomCreationOpen")}
       </label>
-      <label className="flex items-center gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+      <label className="flex items-center gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={draft.guestAccess} disabled={off("guestAccess")} onChange={(e) => setDraft({ ...draft, guestAccess: e.target.checked })} />
         {t("admin.guestAccess")}
       </label>

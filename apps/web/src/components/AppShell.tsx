@@ -35,6 +35,14 @@ function LanguageToggle() {
   );
 }
 
+/** Each part of the app is dealt one suit; its ink marks the active tab, the page kicker and the selected rule. */
+function sectionOf(pathname: string): "hearts" | "diamonds" | "clubs" | "gold" {
+  if (pathname.startsWith("/leaderboards") || pathname.startsWith("/notifications")) return "gold";
+  if (pathname.startsWith("/friends") || pathname.startsWith("/invite") || pathname.startsWith("/admin")) return "clubs";
+  if (/^\/(practice|settings|setup|verify)/.test(pathname)) return "diamonds";
+  return "hearts";
+}
+
 export function AppShell() {
   const t = useT();
   const navigate = useNavigate();
@@ -74,16 +82,16 @@ export function AppShell() {
   ];
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="app-surface min-h-dvh flex flex-col" data-surface={atTable ? "table" : "face"} data-section={sectionOf(pathname)}>
       <header className={`sticky top-0 z-30 shell-header ${atTable ? "hidden sm:block [@media(max-height:600px)]:hidden" : ""}`}>
-        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 px-3.5 sm:px-6 h-14">
+        <div className="max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 px-3.5 sm:px-6 h-[60px]">
           <button
             type="button"
-            className="shell-brand-wrap text-left shrink-0 rounded-[4px]"
+            className="shell-brand-wrap text-left shrink-0 rounded-[3px]"
             onClick={() => navigate("/")}
             aria-label="Croco Games"
           >
-            <BrandMark size={28} />
+            <BrandMark size={30} />
             <span className="shell-brand">
               <span className="shell-brand-row">
                 <span className="shell-brand-name">Croco</span>
@@ -113,7 +121,7 @@ export function AppShell() {
               <>
                 <NavLink
                   to="/notifications"
-                  className="notify-bell relative inline-flex items-center justify-center size-8 rounded-[4px] bg-surface border border-line-strong text-text-2 hover:text-text hover:bg-surface-2 transition-colors"
+                  className="notify-bell shell-icon-btn relative"
                   data-unread={unread > 0}
                   aria-label={unread > 0 ? `${t("nav.notifications")} (${unread})` : t("nav.notifications")}
                 >
@@ -122,7 +130,7 @@ export function AppShell() {
                 </NavLink>
                 <NavLink
                   to="/settings"
-                  className="inline-flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-2.5 md:pr-1.5 xl:pr-2.5 h-8 min-w-0 rounded-[4px] bg-surface border border-line-strong hover:bg-surface-2 transition-colors"
+                  className="shell-icon-btn gap-2 pl-1 pr-1 sm:pr-2.5 md:pr-1 xl:pr-2.5 min-w-0"
                   aria-label={t("nav.settings")}
                 >
                   <Avatar id={me?.profile?.avatar} size={22} />
@@ -133,7 +141,7 @@ export function AppShell() {
                 </NavLink>
                 <button
                   type="button"
-                  className="hidden sm:inline-flex items-center justify-center size-8 rounded-[4px] bg-surface border border-line-strong text-muted hover:text-danger hover:border-danger/50 transition-colors"
+                  className="shell-icon-btn hidden sm:inline-flex hover:!text-danger hover:!border-danger"
                   onClick={() => void signOut()}
                   aria-label={t("nav.logout")}
                   title={t("nav.logout")}

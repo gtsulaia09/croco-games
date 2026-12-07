@@ -58,11 +58,11 @@ function Stone({ cx, cy, mine, ring }: { cx: number; cy: number; mine: boolean; 
       <circle cx={cx} cy={cy} r={R * 0.5} fill="none" stroke={mine ? "rgba(120,100,70,0.35)" : "rgba(255,255,255,0.1)"} strokeWidth={1} />
       {ring === "source" && (
         <>
-          <circle cx={cx} cy={cy} r={R + 3.5} fill="none" stroke="rgba(39,182,84,0.35)" strokeWidth={5} />
-          <circle cx={cx} cy={cy} r={R + 1} fill="none" stroke="#27b654" strokeWidth={2.6} />
+          <circle cx={cx} cy={cy} r={R + 3.5} fill="none" stroke="rgba(79,202,148,0.35)" strokeWidth={5} />
+          <circle cx={cx} cy={cy} r={R + 1} fill="none" stroke="#4fca94" strokeWidth={2.6} />
         </>
       )}
-      {ring === "selected" && <circle cx={cx} cy={cy} r={R + 1.2} fill="none" stroke="#f2c94c" strokeWidth={3.4} />}
+      {ring === "selected" && <circle cx={cx} cy={cy} r={R + 1.2} fill="none" stroke="#f2b544" strokeWidth={3.4} />}
     </g>
   );
 }
@@ -72,49 +72,44 @@ export function BackgammonDefs() {
   return (
     <defs>
       <linearGradient id="walnut" x1="0" y1="0" x2="1" y2="0.15">
-        <stop offset="0%" stopColor="#3d2314" />
-        <stop offset="22%" stopColor="#5a341e" />
-        <stop offset="45%" stopColor="#4a2a18" />
-        <stop offset="70%" stopColor="#613a22" />
-        <stop offset="100%" stopColor="#3d2314" />
+        <stop offset="0%" stopColor="#1a1f1d" />
+        <stop offset="22%" stopColor="#1a1f1d" />
+        <stop offset="45%" stopColor="#1a1f1d" />
+        <stop offset="70%" stopColor="#1a1f1d" />
+        <stop offset="100%" stopColor="#1a1f1d" />
       </linearGradient>
-      <pattern id="grain" patternUnits="userSpaceOnUse" width="260" height="34">
-        <path d="M0 5 Q65 2 130 6 T260 5" fill="none" stroke="rgba(0,0,0,0.22)" strokeWidth="0.9" />
-        <path d="M0 13 Q70 16 140 12 T260 14" fill="none" stroke="rgba(255,220,180,0.07)" strokeWidth="1.2" />
-        <path d="M0 21 Q60 18 120 22 T260 20" fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth="0.8" />
-        <path d="M0 29 Q80 31 150 28 T260 29" fill="none" stroke="rgba(0,0,0,0.2)" strokeWidth="1" />
-      </pattern>
+      <pattern id="grain" patternUnits="userSpaceOnUse" width="260" height="34"></pattern>
       <radialGradient id="leather" cx="50%" cy="45%" r="75%">
-        <stop offset="0%" stopColor="#285a3c" />
-        <stop offset="65%" stopColor="#1b4129" />
-        <stop offset="100%" stopColor="#11291a" />
+        <stop offset="0%" stopColor="#13382a" />
+        <stop offset="65%" stopColor="#13382a" />
+        <stop offset="100%" stopColor="#13382a" />
       </radialGradient>
       <linearGradient id="pt-ivory" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#efe3c6" />
-        <stop offset="100%" stopColor="#cdb88f" />
+        <stop offset="0%" stopColor="#e3dccb" />
+        <stop offset="100%" stopColor="#e3dccb" />
       </linearGradient>
       <linearGradient id="pt-wine" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#8e2333" />
-        <stop offset="100%" stopColor="#5b111d" />
+        <stop offset="0%" stopColor="#c9533f" />
+        <stop offset="100%" stopColor="#c9533f" />
       </linearGradient>
       <radialGradient id="chk-ivory" cx="38%" cy="32%" r="72%">
-        <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="55%" stopColor="#f1e8d6" />
-        <stop offset="100%" stopColor="#c9b894" />
+        <stop offset="0%" stopColor="#f3eee3" />
+        <stop offset="55%" stopColor="#f3eee3" />
+        <stop offset="100%" stopColor="#f3eee3" />
       </radialGradient>
       <radialGradient id="chk-ebony" cx="38%" cy="32%" r="72%">
-        <stop offset="0%" stopColor="#5a4a40" />
-        <stop offset="50%" stopColor="#2a211c" />
-        <stop offset="100%" stopColor="#0c0907" />
+        <stop offset="0%" stopColor="#262321" />
+        <stop offset="50%" stopColor="#262321" />
+        <stop offset="100%" stopColor="#262321" />
       </radialGradient>
       <linearGradient id="bg-ivory" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="100%" stopColor="#e9e0cb" />
+        <stop offset="0%" stopColor="#f5efe0" />
+        <stop offset="100%" stopColor="#f5efe0" />
       </linearGradient>
       <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#ffe6a3" />
-        <stop offset="55%" stopColor="#c9962f" />
-        <stop offset="100%" stopColor="#7d5a14" />
+        <stop offset="0%" stopColor="#f2b544" />
+        <stop offset="55%" stopColor="#f2b544" />
+        <stop offset="100%" stopColor="#f2b544" />
       </linearGradient>
     </defs>
   );
@@ -263,8 +258,8 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
           ))}
 
           {/* Bear-off tray */}
-          <rect x={TRAY_X} y={FR} width={TRAY} height={FIELD_H} rx={4} fill="#24150c" stroke="rgba(0,0,0,0.6)" strokeWidth={2} />
-          <line x1={TRAY_X} y1={H / 2} x2={TRAY_X + TRAY} y2={H / 2} stroke="#4a2a18" strokeWidth={4} />
+          <rect x={TRAY_X} y={FR} width={TRAY} height={FIELD_H} rx={4} fill="#111513" stroke="rgba(0,0,0,0.6)" strokeWidth={2} />
+          <line x1={TRAY_X} y1={H / 2} x2={TRAY_X + TRAY} y2={H / 2} stroke="#2c3431" strokeWidth={4} />
           {Array.from({ length: Math.min(preview.off[opp] ?? 0, 15) }, (_, k) => (
             <rect key={`o${k}`} x={TRAY_X + 5} y={FR + 6 + k * 11} width={TRAY - 10} height={8.5} rx={3} fill="url(#chk-ebony)" stroke="#000" strokeWidth={0.6} />
           ))}
@@ -299,8 +294,8 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
                 <rect x={x} y={top ? FR : H / 2} width={PW} height={HALF} fill="transparent" />
                 <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill={rel % 2 ? "url(#pt-ivory)" : "url(#pt-wine)"} />
                 <polygon points={`${x + 5},${y0} ${x + PW - 5},${y0} ${cx},${top ? y1 - 14 : y1 + 14}`} fill="none" stroke="rgba(0,0,0,0.14)" strokeWidth={1} />
-                {isTarget && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(39,182,84,0.32)" stroke="#27b654" strokeWidth={2.2} />}
-                {isSelected && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(242,201,76,0.16)" stroke="#f2c94c" strokeWidth={2} />}
+                {isTarget && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(79,202,148,0.32)" stroke="#4fca94" strokeWidth={2.2} />}
+                {isSelected && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(242,181,68,0.16)" stroke="#f2b544" strokeWidth={2} />}
 
                 {Array.from({ length: shown }, (_, k) => {
                   const topStone = k === shown - 1;
@@ -316,14 +311,14 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
 
                 {isTarget && (
                   <g>
-                    <circle cx={cx} cy={landY} r={R - 1} fill="rgba(39,182,84,0.25)" stroke="#27b654" strokeWidth={2} strokeDasharray="4 3" />
+                    <circle cx={cx} cy={landY} r={R - 1} fill="rgba(79,202,148,0.25)" stroke="#4fca94" strokeWidth={2} strokeDasharray="4 3" />
                     <text x={cx} y={landY + 4.5} textAnchor="middle" fontSize={13} fontWeight={900} fill="#ffffff">
                       {from !== null ? from - rel : rel}
                     </text>
                   </g>
                 )}
 
-                <text x={cx} y={top ? FR - 4.5 : H - 4.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={rel === HEAD || rel === oppHeadRel ? "#e2c27a" : "rgba(255,235,200,0.6)"}>
+                <text x={cx} y={top ? FR - 4.5 : H - 4.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={rel === HEAD || rel === oppHeadRel ? "#f2b544" : "rgba(255,235,200,0.6)"}>
                   {rel === HEAD || rel === oppHeadRel ? `${t("backgammon.head")} · ${rel}` : rel}
                 </text>
               </g>
@@ -333,7 +328,7 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
           {/* Bear-off target */}
           {from !== null && targets.has(0) && (
             <g onClick={() => clickPoint(0)} data-point={0} data-target role="button" aria-label={t("backgammon.off")}>
-              <rect x={TRAY_X + 1} y={H / 2 + 3} width={TRAY - 2} height={HALF - 4} rx={4} fill="rgba(39,182,84,0.35)" stroke="#27b654" strokeWidth={2.4} />
+              <rect x={TRAY_X + 1} y={H / 2 + 3} width={TRAY - 2} height={HALF - 4} rx={4} fill="rgba(79,202,148,0.35)" stroke="#4fca94" strokeWidth={2.4} />
               <text x={TRAY_X + TRAY / 2} y={H / 2 + HALF / 2} textAnchor="middle" fontSize={12} fontWeight={900} fill="#ffffff">
                 ↓
               </text>
@@ -347,7 +342,7 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
             ))}
             {view.dice.length === 4 && (
               <g transform={`translate(${diceCx + 64} ${H / 2 - 11})`}>
-                <rect width={30} height={22} rx={11} fill="#e2c27a" />
+                <rect width={30} height={22} rx={11} fill="#f2b544" />
                 <text x={15} y={15.5} textAnchor="middle" fontSize={12} fontWeight={900} fill="#1b1405">
                   ×4
                 </text>
@@ -374,7 +369,7 @@ export default function LongNardiBoard({ view, mySeat, seats, deadline, onAction
           )}
           {view.phase === "move" && (
             <>
-              <span className={`action-hint w-full sm:w-auto text-center ${complete ? "!text-[#7fe0a0]" : ""}`}>
+              <span className={`action-hint w-full sm:w-auto text-center ${complete ? "!text-[#4fca94]" : ""}`}>
                 {complete ? t("ui.movesReady") : from !== null ? t("ui.selectDestination") : t("ui.selectChecker")}
               </span>
               {partial.length > 1 && (

@@ -93,7 +93,7 @@ export function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocke
   if (codes)
     return (
       <div className="card p-6 max-w-md mx-auto mt-8 grid gap-4 border-gold/45">
-        <h1 className="font-black text-lg text-white">{t("admin.recoveryTitle")}</h1>
+        <h1 className="font-black text-lg text-text">{t("admin.recoveryTitle")}</h1>
         <p className="text-sm text-text-2">{t("admin.recoveryBody")}</p>
         <ul className="grid grid-cols-2 gap-2 font-mono text-sm panel-inset p-3.5 text-gold">
           {codes.map((c) => (
@@ -115,10 +115,10 @@ export function MfaGate({ enrolled, onUnlocked }: { enrolled: boolean; onUnlocke
       }}
     >
       <div className="bg-surface-2 px-6 py-5 border-b border-line flex items-center gap-3">
-        <span className="size-10 rounded-xl bg-gold/15 border border-gold/40 text-gold flex items-center justify-center">
+        <span className="size-10 rounded-[3px] bg-gold/15 border border-gold/40 text-gold flex items-center justify-center">
           <ShieldCheck size={20} />
         </span>
-        <h1 className="font-black text-base text-white">{enrolled ? t("admin.stepUpTitle") : t("admin.mfaSetupTitle")}</h1>
+        <h1 className="font-black text-base text-text">{enrolled ? t("admin.stepUpTitle") : t("admin.mfaSetupTitle")}</h1>
       </div>
       <div className="p-6 grid gap-4">
         {!enrolled && (
@@ -175,7 +175,7 @@ function QrImage({ text, label }: { text: string; label: string }) {
   const qr = encodeQr(text);
   const box = qr.size + 8;
   return (
-    <div className="justify-self-center rounded-2xl bg-white p-3 shadow-lg">
+    <div className="justify-self-center rounded-[3px] bg-white p-3 shadow-lg">
       <svg viewBox={`0 0 ${box} ${box}`} width={224} height={224} role="img" aria-label={label} shapeRendering="crispEdges">
         <rect width={box} height={box} fill="#ffffff" />
         <path d={qrSvgPath(qr)} fill="#000000" />

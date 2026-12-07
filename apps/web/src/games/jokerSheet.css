@@ -17,7 +17,7 @@
   top: 4px;
   left: 6px;
   padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
@@ -27,7 +27,7 @@
 
 .ok-bid[data-pass="true"] {
   color: var(--pp-gold);
-  background: rgba(244, 197, 102, 0.14);
+  background: color-mix(in srgb, var(--color-marigold) 14%, transparent);
 }
 
 .ok-pts {
@@ -70,7 +70,7 @@
 }
 
 .ok-cell[data-state="current"] .ok-bid {
-  color: #032215;
+  color: var(--color-on-accent);
   background: var(--pp-green);
   box-shadow: none;
 }
@@ -83,7 +83,7 @@
   align-items: stretch;
   gap: 10px;
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--radius-control);
   background: var(--pp-paper);
   border: 1px solid rgba(255, 255, 255, 0.085);
   box-shadow:
@@ -113,7 +113,7 @@
   align-self: flex-start;
   height: 28px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   font-size: 11.5px;
   font-weight: 800;
   color: var(--pp-ink);
@@ -143,7 +143,7 @@
   align-items: center;
   column-gap: 8px;
   padding: 5px 10px 5px 6px;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   border: 1.5px solid transparent;
   transition:
     border-color 0.2s ease,
@@ -159,11 +159,11 @@
 }
 
 .scc-player[data-you="true"] {
-  background: rgba(34, 229, 155, 0.08);
+  background: color-mix(in srgb, var(--color-heart) 9%, transparent);
 }
 
 .scc-player[data-active="true"] {
-  border-color: rgba(34, 229, 155, 0.55);
+  border-color: color-mix(in srgb, var(--color-marigold) 60%, transparent);
 }
 
 .scc-name {
@@ -178,7 +178,7 @@
 }
 
 .scc-player[data-you="true"] .scc-name {
-  color: var(--pp-green);
+  color: var(--color-heart);
 }
 
 .scc-crown {
@@ -199,14 +199,14 @@
 .scc-decl i {
   font-style: normal;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--pp-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
 .scc-decl i[data-pass="true"] {
   color: var(--pp-gold);
-  background: rgba(244, 197, 102, 0.14);
+  background: color-mix(in srgb, var(--color-marigold) 14%, transparent);
 }
 
 .scc-decl em {
@@ -247,7 +247,7 @@
     flex-direction: column;
     gap: 10px;
     padding: 14px 12px 12px;
-    border-radius: 18px;
+    border-radius: var(--radius-control);
     background: var(--pp-paper);
   }
 
@@ -299,7 +299,7 @@
   }
 
   .scc-set thead th[data-you="true"] {
-    color: var(--pp-green);
+    color: var(--color-heart);
   }
 
   .scc-set tr > :first-child {
@@ -367,7 +367,7 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(4, 8, 15, 0.7);
+  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
   backdrop-filter: blur(4px);
   animation: fade-in 0.2s ease-out both;
 }
@@ -377,9 +377,9 @@
   flex-direction: column;
   width: min(920px, 100%);
   max-height: min(92dvh, 940px);
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background-color: var(--pp-paper);
-  border: 1px solid #2b2b34;
+  border: 1px solid var(--color-line-strong);
   box-shadow: 0 40px 80px rgba(0, 0, 0, 0.65);
   animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   overflow: hidden;
@@ -411,7 +411,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--pp-ink-2);
   background: rgba(255, 255, 255, 0.06);
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -494,7 +494,7 @@
 }
 
 .ok-player[data-you="true"] .ok-player-name {
-  color: var(--pp-green);
+  color: var(--color-heart);
 }
 
 .ok-place {
@@ -617,8 +617,8 @@
   padding: 12px 10px;
   text-align: right;
   color: var(--pp-ink);
-  background-color: #0e0e11;
-  border-top: 2px solid rgba(223, 184, 107, 0.35);
+  background-color: var(--color-bg);
+  border-top: 2px solid color-mix(in srgb, var(--color-marigold) 35%, transparent);
   font: 700 22px/1 var(--font-display, Georgia), serif;
 }
 
@@ -634,7 +634,6 @@
 
 .ok-table tfoot td[data-leader="true"] {
   color: var(--pp-gold);
-  text-shadow: 0 0 18px rgba(244, 197, 102, 0.35);
 }
 
 .ok-legend {
@@ -697,7 +696,7 @@
 
   .ok {
     max-height: 94dvh;
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
   }
 
   .ok-head {

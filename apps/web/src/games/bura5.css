@@ -5,13 +5,13 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   padding: 2px 6px;
 }
 
 .pboard[data-game="bura5"][data-players="4"] .pb5-seat[data-ours="true"] {
-  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35);
-  background: rgba(45, 212, 191, 0.06);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-club) 35%, transparent);
+  background: color-mix(in srgb, var(--color-club) 6%, transparent);
 }
 
 /* Five cards per side need a wider duel stage than three-card Bura. */
@@ -68,11 +68,11 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   font-weight: 800;
   color: #fff;
-  background: rgba(190, 18, 60, 0.85);
+  background: color-mix(in srgb, var(--color-danger) 85%, transparent);
   pointer-events: none;
 }
 
@@ -130,8 +130,8 @@
 .pb5-bars > .pb5-wait {
   align-self: center;
   padding: 6px 12px;
-  border-radius: 12px;
-  background-color: #151519;
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
 }
 
 /* Short screens: a tighter hand-points panel (the fan and the padding: bura.css) */

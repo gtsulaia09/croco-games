@@ -67,7 +67,7 @@ export default function Login() {
 
   return (
     <div className="entrance-grid fade-in">
-      <div className="entrance-poster">
+      <div className="entrance-poster" data-surface="table">
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-4">
             <BrandMark size={38} />
@@ -75,8 +75,8 @@ export default function Login() {
               Croco <span>Games</span>
             </p>
           </div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-2">{t("lobby.eyebrow")}</p>
-          <h1 className="text-xl sm:text-2xl font-bold text-text leading-snug">{t("auth.title")}</h1>
+          <p className="text-sm font-bold text-primary mb-2">{t("lobby.eyebrow")}</p>
+          <h1 className="text-2xl sm:text-[2rem] font-extrabold tracking-tight text-text leading-tight">{t("auth.title")}</h1>
           <p className="text-sm text-text-2 mt-2 leading-relaxed max-w-sm">{t("auth.subtitle")}</p>
         </div>
         <div className="entrance-poster-art">
@@ -104,7 +104,7 @@ export default function Login() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 my-4 font-mono text-[11px] text-muted uppercase tracking-wider font-bold">
+        <div className="flex items-center gap-3 my-4 text-xs text-muted font-semibold">
           <span className="h-px bg-line flex-1" /> {t("auth.or")} <span className="h-px bg-line flex-1" />
         </div>
 
@@ -169,12 +169,12 @@ export default function Login() {
             </div>
           )}
           {error && (
-            <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[4px] px-3.5 py-2.5">
+            <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/35 border-l-3 border-l-danger rounded-[3px] px-3.5 py-2.5">
               {error}
             </p>
           )}
           {message && (
-            <p role="status" className="text-sm text-primary bg-primary/10 border border-primary/35 border-l-3 border-l-primary rounded-[4px] px-3.5 py-2.5">
+            <p role="status" className="text-sm text-primary bg-primary/10 border border-primary/35 border-l-3 border-l-primary rounded-[3px] px-3.5 py-2.5">
               {message}
             </p>
           )}

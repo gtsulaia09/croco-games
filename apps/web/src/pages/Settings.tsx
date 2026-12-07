@@ -109,7 +109,7 @@ export default function Settings() {
         <div className="p-5 sm:p-6 bg-bg-elevated border-b border-line flex flex-wrap items-center gap-4">
           <Avatar id={profile.avatar} size={60} ring={profile.badges.admin ? "gold" : "primary"} />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-primary mb-1">{t("lobby.eyebrow")}</p>
+            <p className="text-xs font-bold text-primary mb-1">{t("lobby.eyebrow")}</p>
             <div className="text-xl font-bold text-text flex flex-wrap items-center gap-2.5 min-w-0">
               <UserName user={profile} className="flex-wrap gap-y-1 max-w-full" />
               <button
@@ -144,7 +144,7 @@ export default function Settings() {
             { label: t("ui.bestRating"), value: bestRating !== null ? bestRating.toLocaleString() : "—" },
           ].map((k) => (
             <div key={k.label} className="p-3.5 sm:p-4 bg-surface">
-              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted font-bold">{k.label}</div>
+              <div className="text-xs text-muted font-bold">{k.label}</div>
               <div className="text-xl font-black text-text tabular-nums mt-1" style={{ fontFamily: "var(--font-display)" }}>
                 {k.value}
               </div>
@@ -158,7 +158,7 @@ export default function Settings() {
         {stats.length === 0 ? (
           <p className="text-sm text-muted">{t("leaderboard.empty")}</p>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-line-strong border border-line-strong rounded-[4px] overflow-hidden text-sm">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-line-strong border border-line-strong rounded-[3px] overflow-hidden text-sm">
             {stats.map((s) => {
               const wr = s.matches > 0 ? Math.round((s.wins / s.matches) * 100) : 0;
               return (
@@ -184,7 +184,7 @@ export default function Settings() {
             <h3 className="label flex items-center gap-1.5">
               <Award size={13} className="text-gold" /> {t("settings.matches")}
             </h3>
-            <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden text-sm">
+            <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden text-sm">
               {matches.map((m) => (
                 <li key={m.matchId} className="flex items-center justify-between gap-2 bg-surface px-3 py-2 text-xs">
                   <span className="flex items-center gap-2 font-semibold text-text-2 min-w-0">
@@ -233,7 +233,7 @@ export default function Settings() {
               {AVATAR_IDS.map((id) => (
                 <button
                   key={id}
-                  className={`rounded-full p-0.5 transition-transform hover:scale-105 ${profile.avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
+                  className={`rounded-full p-0.5 ${profile.avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
                   onClick={() => void update({ avatar: id })}
                   aria-pressed={profile.avatar === id}
                 >
@@ -253,7 +253,7 @@ export default function Settings() {
                 ))}
               </div>
             </div>
-            <label className="flex items-center gap-2.5 text-sm rounded-[4px] bg-surface-2 border border-line-strong px-3.5 py-2 cursor-pointer mt-4 sm:mt-0">
+            <label className="flex items-center gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line-strong px-3.5 py-2 cursor-pointer mt-4 sm:mt-0">
               <input type="checkbox" className="accent-[var(--color-primary)]" checked={profile.showOnline} onChange={(e) => void update({ showOnline: e.target.checked })} />
               <span className="text-text-2">{t("settings.showOnline")}</span>
             </label>
@@ -271,7 +271,7 @@ export default function Settings() {
           </button>
         }
       >
-        <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden text-sm">
+        <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden text-sm">
           {sessions.map((s) => (
             <li key={s.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 bg-surface px-3.5 py-2.5 min-w-0 ${s.revoked ? "opacity-60" : ""}`}>
               <span className="font-semibold text-text min-w-0 break-words">{s.device}</span>

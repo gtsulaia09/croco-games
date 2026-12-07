@@ -168,7 +168,7 @@ function Members({ guard, roles }: { guard: Guard; roles: RoleDto[] }) {
               {items.map((m) => (
                 <tr key={m.user.id} className="table-row hover:bg-surface-hover/50 align-top">
                   <td className="p-3 min-w-40">
-                    <button className="text-left font-semibold text-white hover:text-primary hover:underline underline-offset-2" onClick={() => setOpen(m.user.id)}>
+                    <button className="text-left font-semibold text-text hover:text-primary hover:underline underline-offset-2" onClick={() => setOpen(m.user.id)}>
                       <UserName user={m.user} />
                     </button>
                     {m.user.id === myId && <span className="text-xs text-muted ml-1.5">({t("staff.you")})</span>}
@@ -247,7 +247,7 @@ function AssignForm({ guard, userId, roles, onDone }: { guard: Guard; userId: st
       .catch((x: unknown) => setError(staffError(x)));
   };
   return (
-    <form className="grid gap-2.5 rounded-2xl border border-line p-3.5" onSubmit={submit}>
+    <form className="grid gap-2.5 rounded-[3px] border border-line p-3.5" onSubmit={submit}>
       <h3 className="label">{t("staff.assignRole")}</h3>
       <div className="grid sm:grid-cols-2 gap-2.5">
         <label>
@@ -351,8 +351,8 @@ function MemberDetail({ guard, userId, roles, onClose, onChanged }: { guard: Gua
             {data.access.roles.length === 0 && <p className="text-xs text-muted">—</p>}
             <ul className="grid gap-1.5">
               {data.access.roles.map((a) => (
-                <li key={a.assignmentId} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2">
-                  <span className="font-bold text-white">{roleName(byId.get(a.roleId), a.roleId)}</span>
+                <li key={a.assignmentId} className="flex flex-wrap items-center gap-2 rounded-[3px] bg-surface-2 px-3 py-2">
+                  <span className="font-bold text-text">{roleName(byId.get(a.roleId), a.roleId)}</span>
                   <span className="text-xs text-muted">
                     <ScopeText games={a.games} /> · {a.expiresAt ? t("staff.expires", { time: when(a.expiresAt) }) : t("staff.permanent")}
                   </span>
@@ -379,9 +379,9 @@ function MemberDetail({ guard, userId, roles, onClose, onChanged }: { guard: Gua
             ) : (
               <ul className="grid gap-1.5">
                 {data.grants.map((g) => (
-                  <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xs">
+                  <li key={g.id} className="flex flex-wrap items-center gap-2 rounded-[3px] bg-surface-2 px-3 py-2 text-xs">
                     <Pill tone={g.effect === "allow" ? "primary" : "danger"}>{g.effect === "allow" ? t("staff.allow") : t("staff.deny")}</Pill>
-                    <span className="text-white font-semibold">{t(`perm.${g.permission}`)}</span>
+                    <span className="text-text font-semibold">{t(`perm.${g.permission}`)}</span>
                     <span className="text-muted">
                       <ScopeText games={g.games} /> · {g.expiresAt ? t("staff.expires", { time: when(g.expiresAt) }) : t("staff.permanent")}
                     </span>
@@ -427,7 +427,7 @@ function GrantForm({ guard, userId, onDone }: { guard: Guard; userId: string; on
   const scopable = PERMISSIONS.find((p) => p.key === permission && "scopable" in p) !== undefined;
   return (
     <form
-      className="grid gap-2.5 rounded-2xl border border-line p-3.5"
+      className="grid gap-2.5 rounded-[3px] border border-line p-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -504,15 +504,15 @@ function EffectiveList({ permissions, roles }: { permissions: EffectivePermissio
   return (
     <div className="grid sm:grid-cols-2 gap-2">
       {groups.map(({ group, held }) => (
-        <div key={group} className="rounded-xl border border-line/70 p-2.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-bold mb-1">{t(`perm.groups.${group}`)}</div>
+        <div key={group} className="rounded-[3px] border border-line/70 p-2.5">
+          <div className="text-xs text-muted font-bold mb-1">{t(`perm.groups.${group}`)}</div>
           <ul className="grid gap-1 text-xs">
             {held.map((p) => {
               const e = byKey.get(p.key)!;
               return (
                 <li key={p.key} className="flex flex-wrap gap-x-1.5">
                   <Check size={12} className="text-primary mt-0.5 shrink-0" />
-                  <span className="text-white">{t(`perm.${p.key}`)}</span>
+                  <span className="text-text">{t(`perm.${p.key}`)}</span>
                   <span className="text-muted">
                     {e.games ? <ScopeText games={e.games} /> : null}
                     {e.expiresAt ? ` · ${t("staff.expires", { time: when(e.expiresAt) })}` : ""}
@@ -551,7 +551,7 @@ function Roles({ guard, roles, reload, error }: { guard: Guard; roles: RoleDto[]
           return (
             <li key={r.id} className="card p-3.5 grid gap-1.5 text-sm content-start">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-black text-white">{roleName(r)}</span>
+                <span className="font-black text-text">{roleName(r)}</span>
                 <Pill tone={r.id === "owner" ? "gold" : r.builtin ? "muted" : "accent"}>{r.id === "owner" ? t("staff.ownerOnly") : r.builtin ? t("staff.template") : t("staff.custom")}</Pill>
               </div>
               {desc && <p className="text-xs text-text-2 leading-relaxed">{desc}</p>}
@@ -648,8 +648,8 @@ function RoleEditor({ guard, role, onClose, onSaved }: { guard: Guard; role: Rol
             if (visible.length === 0) return null;
             const assignable = visible.filter((p) => !("ownerOnly" in p));
             return (
-              <fieldset key={group} className="rounded-xl border border-line p-2.5 grid gap-1">
-                <legend className="px-1 text-[11px] uppercase tracking-wider text-muted font-bold">{t(`perm.groups.${group as PermissionGroup}`)}</legend>
+              <fieldset key={group} className="rounded-[3px] border border-line p-2.5 grid gap-1">
+                <legend className="px-1 text-xs text-muted font-bold">{t(`perm.groups.${group as PermissionGroup}`)}</legend>
                 <div className="flex gap-1.5 mb-1">
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setPerms(new Set([...perms, ...assignable.map((p) => p.key)]))}>
                     {t("staff.selectGroup")}
@@ -661,10 +661,10 @@ function RoleEditor({ guard, role, onClose, onSaved }: { guard: Guard; role: Rol
                 {visible.map((p) => {
                   const ownerOnly = "ownerOnly" in p;
                   return (
-                    <label key={p.key} className={`flex items-start gap-2 rounded-lg px-2 py-1.5 ${ownerOnly ? "opacity-55" : "hover:bg-surface-hover/50 cursor-pointer"}`}>
+                    <label key={p.key} className={`flex items-start gap-2 rounded-[3px] px-2 py-1.5 ${ownerOnly ? "opacity-55" : "hover:bg-surface-hover/50 cursor-pointer"}`}>
                       <input type="checkbox" className="mt-0.5 accent-[var(--color-primary)]" disabled={ownerOnly} checked={perms.has(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />
                       <span className="min-w-0">
-                        <span className="text-white text-xs font-semibold">{t(`perm.${p.key}`)}</span>
+                        <span className="text-text text-xs font-semibold">{t(`perm.${p.key}`)}</span>
                         <span className="block font-mono text-[10px] text-muted">{p.key}</span>
                         <span className="flex flex-wrap gap-1 mt-0.5">
                           {ownerOnly && <Pill tone="gold">{t("staff.ownerOnly")}</Pill>}
@@ -709,7 +709,7 @@ function Compare({ roles }: { roles: RoleDto[] }) {
     <div className="card p-3 grid gap-1 content-start">
       <div className="flex items-center gap-2">
         <Pill tone={tone}>{keys.length}</Pill>
-        <span className="font-bold text-white text-sm">{title}</span>
+        <span className="font-bold text-text text-sm">{title}</span>
       </div>
       <ul className="text-xs grid gap-0.5">
         {keys.map((k) => (
@@ -769,7 +769,7 @@ function Temporary({ guard, roles }: { guard: Guard; roles: RoleDto[] }) {
         .sort((x, y) => (x.a.expiresAt ?? 0) - (y.a.expiresAt ?? 0))
         .map(({ m, a }) => (
           <li key={a.id} className="p-3 flex flex-wrap items-center gap-2">
-            <UserName user={m.user} className="font-semibold text-white" />
+            <UserName user={m.user} className="font-semibold text-text" />
             <Pill tone="warning">{roleName(byId.get(a.roleId), a.roleId)}</Pill>
             <span className="text-xs text-muted">
               <ScopeText games={a.games} /> · {t("staff.expires", { time: when(a.expiresAt!) })}
@@ -809,9 +809,9 @@ function Approvals({ guard, roles }: { guard: Guard; roles: RoleDto[] }) {
           <div key={a.id} className="card p-3.5 grid gap-1.5 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone={a.status === "pending" ? "warning" : a.status === "approved" ? "primary" : "muted"}>{t(`staff.approvalStatus.${a.status}`)}</Pill>
-              <span className="font-bold text-white">{t(`staff.approvalKinds.${a.kind}`)}</span>
+              <span className="font-bold text-text">{t(`staff.approvalKinds.${a.kind}`)}</span>
               <span className="text-text-2">{what}</span>
-              {a.target && <UserName user={a.target} className="text-white" />}
+              {a.target && <UserName user={a.target} className="text-text" />}
             </div>
             <div className="text-xs text-muted">
               {t("staff.requestedBy", { name: a.requestedBy?.username ?? "—" })} · {when(a.createdAt)}
@@ -855,7 +855,7 @@ function ActivityList({ items }: { items: ActivityRow[] | Array<Omit<ActivityRow
       {items.map((h) => (
         <li key={h.id} className="px-3 py-2 flex flex-wrap gap-x-2 gap-y-0.5">
           <History size={12} className="text-muted mt-0.5" />
-          <span className="font-bold text-white">{h.action}</span>
+          <span className="font-bold text-text">{h.action}</span>
           <span className="text-muted">{t("admin.by", { name: h.actor?.username ?? "—" })}</span>
           {h.target && <span className="text-text-2">→ {h.target.username}</span>}
           {!h.target && h.targetType && <span className="text-muted">→ {h.targetType}</span>}
@@ -892,10 +892,10 @@ function StaffSecurity({ guard }: { guard: Guard }) {
           .catch(setError);
       }}
     >
-      <label className="flex items-start gap-2.5 text-sm rounded-xl bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
+      <label className="flex items-start gap-2.5 text-sm rounded-[3px] bg-surface-2 border border-line px-3.5 py-2.5 cursor-pointer">
         <input type="checkbox" className="mt-1 accent-[var(--color-primary)]" checked={value.twoPersonApproval} onChange={(e) => setDraft({ ...value, twoPersonApproval: e.target.checked })} />
         <span>
-          <span className="font-semibold text-white">{t("staff.twoPerson")}</span>
+          <span className="font-semibold text-text">{t("staff.twoPerson")}</span>
           <span className="block text-xs text-muted mt-0.5">{t("staff.twoPersonHint")}</span>
         </span>
       </label>
@@ -922,7 +922,7 @@ export function PlayerNotes({ guard, userId }: { guard: Guard; userId: string })
   const { data, error, reload, setError } = useLoad<{ items: Array<{ id: string; body: string; author: PublicUser | null; createdAt: number; updatedAt: number }> }>(guard, `/api/admin/users/${userId}/notes`);
   const [body, setBody] = useState("");
   return (
-    <section className="grid gap-2 rounded-2xl border border-line p-3.5">
+    <section className="grid gap-2 rounded-[3px] border border-line p-3.5">
       <h3 className="label">{t("admin.tabs.notes")}</h3>
       <ErrorText error={error} />
       <form
@@ -947,7 +947,7 @@ export function PlayerNotes({ guard, userId }: { guard: Guard; userId: string })
       ) : (
         <ul className="grid gap-1.5 max-h-56 overflow-y-auto">
           {data.items.map((n) => (
-            <li key={n.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs grid gap-0.5">
+            <li key={n.id} className="rounded-[3px] bg-surface-2 px-3 py-2 text-xs grid gap-0.5">
               <div className="flex flex-wrap gap-x-2 text-muted">
                 <span className="text-text-2 font-semibold">{n.author?.username ?? "—"}</span>
                 <span className="tabular-nums">{when(n.createdAt)}</span>
@@ -957,7 +957,7 @@ export function PlayerNotes({ guard, userId }: { guard: Guard; userId: string })
                   </button>
                 )}
               </div>
-              <p className="text-white whitespace-pre-wrap break-words">{n.body}</p>
+              <p className="text-text whitespace-pre-wrap break-words">{n.body}</p>
             </li>
           ))}
         </ul>

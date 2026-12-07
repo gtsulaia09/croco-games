@@ -110,7 +110,7 @@ export default function Leaderboards() {
                   </div>
                 </div>
                 <div className="flex items-baseline justify-between pt-2.5 border-t border-line">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted font-bold">
+                  <span className="text-xs text-muted font-bold">
                     {period === "all" ? t("leaderboard.rating") : t("leaderboard.points")}
                   </span>
                   <span className="text-2xl font-black text-text tabular-nums" style={{ fontFamily: "var(--font-display)" }}>
@@ -131,7 +131,7 @@ export default function Leaderboards() {
           <EmptyState icon={<Trophy size={18} />}>{t("leaderboard.empty")}</EmptyState>
         ) : selected === "global" ? (
           <table className="w-full text-sm">
-            <thead className="font-mono text-[10.5px] uppercase tracking-wider text-muted bg-bg-elevated border-b border-line">
+            <thead className="text-xs text-muted bg-bg-elevated border-b border-line font-semibold">
               <tr>
                 <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.rank")}</th>
                 <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.player")}</th>
@@ -159,7 +159,7 @@ export default function Leaderboards() {
           </table>
         ) : (
           <table className="w-full text-sm">
-            <thead className="font-mono text-[10.5px] uppercase tracking-wider text-muted bg-bg-elevated border-b border-line">
+            <thead className="text-xs text-muted bg-bg-elevated border-b border-line font-semibold">
               <tr>
                 <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.rank")}</th>
                 <th className="p-3 sm:p-3.5 text-left">{t("leaderboard.player")}</th>

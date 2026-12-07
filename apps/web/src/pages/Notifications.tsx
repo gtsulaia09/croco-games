@@ -69,7 +69,7 @@ export default function Notifications() {
 
       {invites.length > 0 && (
         <Section title={t("room.invite")} icon={<MailOpen size={14} />}>
-          <ul className="divide-y divide-line border border-line rounded-[4px] overflow-hidden">
+          <ul className="divide-y divide-line border border-line rounded-[3px] overflow-hidden">
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-surface border-l-2 border-l-primary px-3.5 py-3 text-sm">
                 <GameBadgeIcon game={i.room.gameType as GameType} size={20} />
@@ -123,7 +123,7 @@ export default function Notifications() {
                   if (target && target !== "/notifications") navigate(target);
                 }}
               >
-                <span className={`relative row-span-2 sm:row-span-1 size-7.5 rounded-[4px] flex items-center justify-center shrink-0 border ${n.kind === "announcement" ? "bg-warning/12 border-warning/40 text-warning" : n.kind === "game_invitation" ? "bg-primary/14 border-primary/40 text-primary" : "bg-surface-2 border-line-strong text-text-2"}`}>
+                <span className={`relative row-span-2 sm:row-span-1 size-7.5 rounded-[3px] flex items-center justify-center shrink-0 border ${n.kind === "announcement" ? "bg-warning/12 border-warning/40 text-warning" : n.kind === "game_invitation" ? "bg-primary/14 border-primary/40 text-primary" : "bg-surface-2 border-line-strong text-text-2"}`}>
                   <Icon size={14} />
                   {!n.read && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger" />}
                 </span>

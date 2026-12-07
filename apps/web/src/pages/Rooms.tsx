@@ -161,7 +161,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                     return (
                       <li key={r.id} className="flex items-center gap-3 px-3.5 py-3 hover:bg-surface-2/60 transition-colors">
                         <RoomAccessIcon room={r} />
-                        <button type="button" className="min-w-0 flex-1 text-left rounded-[4px]" onClick={() => setDetailsFor(r)} aria-label={`${r.name} · ${t("rooms.details")}`}>
+                        <button type="button" className="min-w-0 flex-1 text-left rounded-[3px]" onClick={() => setDetailsFor(r)} aria-label={`${r.name} · ${t("rooms.details")}`}>
                           <span className="block font-bold text-text truncate">{r.name}</span>
                           <span className="flex items-center gap-1.5 text-[11.5px] text-muted mt-0.5 min-w-0">
                             <span className="truncate">{r.host.username}</span>
@@ -192,7 +192,7 @@ function RoomBrowser({ game }: { game: GameType }) {
                 </ul>
 
                 <table className="hidden xl:table w-full text-sm">
-                  <thead className="bg-bg-elevated text-muted font-mono text-[10.5px] uppercase tracking-wider border-b border-line">
+                  <thead className="bg-bg-elevated text-muted text-xs border-b border-line font-semibold">
                     <tr>
                       <th className="text-left px-3.5 py-2.5 w-10" aria-label={t("rooms.cols.access")} />
                       <th className="text-left px-3 py-2.5">{t("rooms.cols.name")}</th>
@@ -307,7 +307,7 @@ function RoomAccessIcon({ room }: { room: RoomSummary }) {
         ? (["bg-warning/12 border-warning/35 text-warning", t("rooms.filters.password"), Lock] as const)
         : (["bg-surface-2 border-line-strong text-text-2", t("create.public"), Globe] as const);
   return (
-    <span className={`inline-flex size-7.5 shrink-0 rounded-[4px] border items-center justify-center ${cls}`} title={label} role="img" aria-label={label}>
+    <span className={`inline-flex size-7.5 shrink-0 rounded-[3px] border items-center justify-center ${cls}`} title={label} role="img" aria-label={label}>
       <Icon size={13} />
     </span>
   );
@@ -486,7 +486,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
     >
       <form id="create-room-form" onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-4">
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">01 · {t("ui.roomBasics")}</div>
+          <div className="sm:col-span-2 text-xs font-bold text-primary">01 · {t("ui.roomBasics")}</div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="room-name">{t("create.name")}</label>
             <input id="room-name" className="input" required minLength={3} maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -508,7 +508,7 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">02 · {t("ui.seatsAndTimer")}</div>
+          <div className="sm:col-span-2 text-xs font-bold text-primary">02 · {t("ui.seatsAndTimer")}</div>
           <div>
             <label className="label" htmlFor="max-players">{t("create.maxPlayers")}</label>
             <select id="max-players" className="input" value={form.maxPlayers} onChange={(e) => set("maxPlayers", Number(e.target.value))}>
@@ -540,9 +540,9 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-2.5 text-sm">
-          <div className="sm:col-span-2 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">03 · {t("ui.roomRules")}</div>
+          <div className="sm:col-span-2 text-xs font-bold text-primary">03 · {t("ui.roomRules")}</div>
           {(["allowSpectators", "autoStart", "chatEnabled", "allowInvites"] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2.5 rounded-[4px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
+            <label key={k} className="flex items-center gap-2.5 rounded-[3px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
               <input type="checkbox" className="accent-[var(--color-primary)]" checked={form[k]} onChange={(e) => set(k, e.target.checked)} />
               <span className="text-xs font-semibold text-text-2">
                 {t(`create.${k === "allowSpectators" ? "spectators" : k === "chatEnabled" ? "chat" : k === "allowInvites" ? "invites" : "autoStart"}`)}
@@ -552,11 +552,11 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
         </div>
 
         <fieldset className="panel-inset p-4 grid sm:grid-cols-2 gap-3 min-w-0">
-          <legend className="font-mono text-[11px] font-bold uppercase tracking-wider text-gold px-1">04 · {t("create.gameOptions")}</legend>
+          <legend className="text-xs font-bold text-gold px-1">04 · {t("create.gameOptions")}</legend>
           {GAME_OPTIONS[game].map((opt) => (
             <div key={opt.key}>
               {opt.kind === "boolean" ? (
-                <label className="flex items-center gap-2.5 text-xs font-semibold text-text-2 mt-4 rounded-[4px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
+                <label className="flex items-center gap-2.5 text-xs font-semibold text-text-2 mt-4 rounded-[3px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
                   <input type="checkbox" className="accent-[var(--color-primary)]" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
                   {t(optionKey(game, "label", opt.key))}
                 </label>

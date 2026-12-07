@@ -6,11 +6,15 @@ import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt
 
 type Category = "all" | "cards" | "poker" | "board";
 
+/** The nine games are dealt in suit order, so the index runs through all four inks. */
+const DEAL = ["H", "D", "C", "S"] as const;
+const suitOf = (index: string) => DEAL[(index === "A" ? 0 : Number(index) - 1) % DEAL.length] ?? "S";
+
 interface CatalogItem {
   id: string;
+  /** Rank in the suit: the nine games read A, 2 … 9. */
   index: string;
   category: Exclude<Category, "all">;
-  featured?: boolean;
   title: string;
   tag: string;
   description: string;
@@ -20,8 +24,8 @@ interface CatalogItem {
 }
 
 /**
- * Architectural game directory: Joker as the horizontal split centerpiece when showing all games,
- * paired with editorial underline category tabs and a 1px hairline game matrix.
+ * The game index: one ruled sheet in which the nine games read from ace to nine, dealt in turn
+ * to hearts, diamonds, clubs and spades (each suit has its own ink), filtered by the category tabs.
  */
 export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; leaders?: Record<string, GameLeaderDto>; header?: ReactNode }) {
   const t = useT();
@@ -30,9 +34,8 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
   const items: CatalogItem[] = [
     {
       id: "joker",
-      index: "01",
+      index: "A",
       category: "cards",
-      featured: true,
       title: t("games.joker.name"),
       tag: t("games.joker.tag"),
       description: t("games.joker.desc"),
@@ -45,7 +48,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "japanese_joker",
-      index: "02",
+      index: "2",
       category: "cards",
       title: t("games.japanese_joker.name"),
       tag: t("games.japanese_joker.tag"),
@@ -56,7 +59,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "bura",
-      index: "03",
+      index: "3",
       category: "cards",
       title: t("lobby.buraName"),
       tag: t("lobby.buraTag"),
@@ -70,7 +73,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "phurti",
-      index: "04",
+      index: "4",
       category: "cards",
       title: t("games.phurti.name"),
       tag: t("games.phurti.tag"),
@@ -84,7 +87,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "durak",
-      index: "05",
+      index: "5",
       category: "cards",
       title: t("games.durak.name"),
       tag: t("games.durak.tag"),
@@ -98,7 +101,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "uno",
-      index: "06",
+      index: "6",
       category: "cards",
       title: t("games.uno.name"),
       tag: t("games.uno.tag"),
@@ -113,7 +116,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "poker",
-      index: "07",
+      index: "7",
       category: "poker",
       title: t("lobby.pokerName"),
       tag: t("lobby.pokerTag"),
@@ -127,7 +130,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "dominoes",
-      index: "08",
+      index: "8",
       category: "board",
       title: t("games.dominoes.name"),
       tag: t("games.dominoes.tag"),
@@ -138,7 +141,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "backgammon",
-      index: "09",
+      index: "9",
       category: "board",
       title: t("games.backgammon.name"),
       tag: t("games.backgammon.tag"),
@@ -153,7 +156,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
   ];
 
-  const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length).padStart(2, "0");
+  const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length);
 
   const categories: Array<{ id: Category; label: string; count: string }> = [
     { id: "all", label: t("ui.catAll"), count: countFor("all") },
@@ -163,8 +166,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
   ];
 
   const visible = cat === "all" ? items : items.filter((i) => i.category === cat);
-  const featured = cat === "all" ? visible.find((i) => i.featured) : undefined;
-  const rest = featured ? visible.filter((i) => i.id !== featured.id) : visible;
 
   return (
     <div className="lobby-catalog">
@@ -187,26 +188,12 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
         </div>
       </div>
 
-      {featured && (
-        <ul className="lobby-featured">
-          <GameLobbyCard
-            featured
-            index={featured.index}
-            title={featured.title}
-            tag={featured.tag}
-            description={featured.description}
-            art={featured.art}
-            leader={featured.leader}
-            modes={featured.modes}
-          />
-        </ul>
-      )}
-
-      <ul className="lobby-strip">
-        {rest.map((item) => (
+      <ol className="deck-list">
+        {visible.map((item) => (
           <GameLobbyCard
             key={item.id}
             index={item.index}
+            suit={suitOf(item.index)}
             title={item.title}
             tag={item.tag}
             description={item.description}
@@ -215,7 +202,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
             modes={item.modes}
           />
         ))}
-      </ul>
+      </ol>
     </div>
   );
 }

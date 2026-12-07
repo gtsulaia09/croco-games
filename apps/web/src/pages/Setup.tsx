@@ -118,7 +118,7 @@ export default function Setup() {
                 type="button"
                 key={id}
                 onClick={() => setAvatar(id)}
-                className={`rounded-full p-0.5 transition-transform hover:scale-105 ${avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
+                className={`rounded-full p-0.5 ${avatar === id ? "ring-2 ring-primary bg-primary/15" : ""}`}
                 aria-pressed={avatar === id}
               >
                 <Avatar id={id} size={34} />

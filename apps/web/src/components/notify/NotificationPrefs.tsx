@@ -11,7 +11,7 @@ export function NotificationPrefs() {
   const [support, setSupport] = useState<DesktopSupport>(() => desktopSupport());
   const desktopOn = desktop && support === "granted";
   return (
-    <section className="grid grid-cols-1 md:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[6px] overflow-hidden text-sm" aria-label={t("notify.prefs")}>
+    <section className="grid grid-cols-1 md:grid-cols-2 gap-px bg-line-strong border border-line-strong rounded-[2px] overflow-hidden text-sm" aria-label={t("notify.prefs")}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-surface px-4 py-3 min-w-0">
         <span className="flex items-center gap-2.5 flex-1 min-w-[10rem]">
           {sound ? <Volume2 size={16} className="text-primary shrink-0" /> : <VolumeX size={16} className="text-muted shrink-0" />}

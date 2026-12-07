@@ -39,7 +39,7 @@ export function MatchResultsModal({
   return (
     <Modal open={open} onClose={onClose} title={t("room.results")}>
       <div className="grid gap-4">
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-3 border border-line border-l-2 border-l-gold rounded-[4px]">
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-3 border border-line border-l-2 border-l-gold rounded-[3px]">
           <p className="flex items-center gap-2 font-bold text-text min-w-0">
             <Trophy size={16} className="text-gold shrink-0" />
             <span className="min-w-0 break-words">{sorted[0] ? t("results.winner", { name: sorted[0].name }) : t("game.finished")}</span>
@@ -50,9 +50,9 @@ export function MatchResultsModal({
             </span>
           )}
         </div>
-        <div className="border border-line rounded-[4px] overflow-hidden">
+        <div className="border border-line rounded-[3px] overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-bg-elevated text-muted font-mono text-[10.5px] uppercase tracking-wider border-b border-line">
+            <thead className="bg-bg-elevated text-muted text-xs border-b border-line font-semibold">
               <tr>
                 <th className="text-left px-3 py-2">{t("game.placement")}</th>
                 <th className="text-left px-2 py-2">{t("leaderboard.player")}</th>

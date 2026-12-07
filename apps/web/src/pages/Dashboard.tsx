@@ -66,30 +66,28 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Open Broadsheet Masthead — Editorial Typography + Framed Wool-Baize Specimen */}
-      <section className="parlor-masthead">
-        <div className="parlor-masthead-copy">
-          <div className="parlor-index-line">
-            <span className="parlor-index-rule" aria-hidden="true" />
+      {/* Hero: real cards dropped on the page, overhanging the ruled base */}
+      <section className="deck-hero" aria-labelledby="lobby-title">
+        <div className="deck-hero-copy">
+          <p className="deck-hero-kicker">
             <span>{t("lobby.eyebrow")}</span>
             {ready && me?.profile && (
-              <>
-                <span className="text-line-strong" aria-hidden="true">/</span>
-                <span className="inline-flex items-center gap-1.5 font-sans normal-case tracking-normal text-xs text-text">
-                  <Avatar id={me.profile.avatar} size={18} ring={me.profile.badges.admin ? "gold" : "none"} />
-                  <span className="font-semibold truncate max-w-36">{me.profile.username}</span>
-                  {me.profile.badges.admin && <AdminBadge />}
-                </span>
-              </>
+              <span className="deck-hero-who">
+                <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
+                <span className="truncate max-w-40">{me.profile.username}</span>
+                {me.profile.badges.admin && <AdminBadge />}
+              </span>
             )}
-          </div>
-          <h1 className="parlor-title">{t("lobby.heroTitle")}</h1>
-          <p className="parlor-lead">{t("lobby.heroText")}</p>
-          <div className="parlor-cta-row">
+          </p>
+          <h1 id="lobby-title" className="deck-hero-title">
+            {t("lobby.heroTitle")}
+          </h1>
+          <p className="deck-hero-lead">{t("lobby.heroText")}</p>
+          <div className="deck-hero-cta">
             {ready ? (
               me?.activeRoomId ? (
                 <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                  <PlayCircle size={16} /> {t("dashboard.returnToGame")}
+                  <PlayCircle size={17} /> {t("dashboard.returnToGame")}
                 </Link>
               ) : (
                 <Link to="/games/joker" className="btn-primary btn-lg">
@@ -103,35 +101,33 @@ export default function Dashboard() {
             )}
             {ready && (
               <Link to="/practice" className="btn-secondary btn-lg">
-                <Dumbbell size={15} /> {t("lobby.practice")}
+                <Dumbbell size={16} /> {t("lobby.practice")}
               </Link>
+            )}
+            {ready && (
+              <span className="deck-hero-online">
+                <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
+              </span>
             )}
           </div>
         </div>
-
-        <div className="parlor-specimen">
-          <div className="parlor-specimen-bar">
-            <span>♠ ♥ ♦ ♣ · CROCO PARLOR</span>
-            {ready ? (
-              <span className="inline-flex items-center gap-1.5 text-lime font-bold tabular-nums">
-                <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
-              </span>
-            ) : (
-              <span className="tabular-nums">08 {t("dashboard.games")}</span>
-            )}
-          </div>
-          <div className="parlor-specimen-stage">
-            <HeroArt />
-          </div>
+        <div className="suit-rule" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="deck-hero-spread" aria-hidden="true">
+          <HeroArt />
         </div>
       </section>
 
-      <div className={`grid grid-cols-1 gap-6 items-start ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+      <div className={`grid grid-cols-1 gap-6 items-start mt-6 sm:mt-10 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
         <div className="min-w-0">
           <LobbyGrid
             online={ready}
             leaders={leaders}
-            header={<h2 className="text-lg sm:text-xl font-bold text-text tracking-tight">{t("lobby.choose")}</h2>}
+            header={<h2>{t("lobby.choose")}</h2>}
           />
         </div>
 
@@ -141,7 +137,7 @@ export default function Dashboard() {
             <section className="ledger-block">
               <div className="ledger-head">
                 <span className="ledger-head-title">
-                  <Users size={13} className="text-primary" /> {t("dashboard.friendsOnline")}
+                  <Users size={15} className="text-primary" /> {t("dashboard.friendsOnline")}
                 </span>
                 <Link to="/friends" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
                   {t("nav.friends")} <ArrowRight size={11} />
@@ -196,7 +192,7 @@ export default function Dashboard() {
               <section className="ledger-block">
                 <div className="ledger-head">
                   <span className="ledger-head-title">
-                    <Trophy size={13} className="text-gold" /> {t("settings.matches")}
+                    <Trophy size={15} className="text-gold" /> {t("settings.matches")}
                   </span>
                   <Link to="/settings" className="text-xs font-semibold text-primary hover:underline">
                     {t("nav.settings")}

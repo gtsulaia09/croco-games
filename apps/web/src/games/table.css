@@ -7,18 +7,18 @@
  * ============================================================================ */
 
 .board {
-  --brand: #38b87c;
-  --brand-hi: #f3eee3;
-  --navy: #0e100f;
-  --navy-2: #121514;
-  --navy-3: #0a0c0b;
-  --navy-4: #1c211e;
-  --ink: #f3eee3;
-  --ink-2: #878379;
-  --gold: #d6ab56;
-  --gold-deep: #bc913d;
-  --select: #d6ab56;
-  --danger: #d95348;
+  --brand: var(--color-club);
+  --brand-hi: var(--color-paper);
+  --navy: var(--color-bg);
+  --navy-2: var(--color-bg-elevated);
+  --navy-3: var(--color-surface-3);
+  --navy-4: var(--color-surface-2);
+  --ink: var(--color-paper);
+  --ink-2: var(--color-muted);
+  --gold: var(--color-marigold);
+  --gold-deep: var(--color-marigold);
+  --select: var(--color-marigold);
+  --danger: var(--color-danger);
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   --dh: 30px;
   container-type: inline-size;
@@ -43,9 +43,9 @@
   align-items: center;
   gap: 6px 8px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--navy-2);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
 }
 
 .hud-info {
@@ -62,31 +62,31 @@
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--navy-3);
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
 }
 
 .hud-chip[data-tone="gold"] {
   color: var(--gold);
-  border-color: rgba(226, 194, 122, 0.35);
-  background: rgba(192, 171, 125, 0.12);
+  border-color: color-mix(in srgb, var(--color-marigold) 35%, transparent);
+  background: color-mix(in srgb, var(--color-marigold) 12%, transparent);
 }
 
 .hud-chip[data-tone="danger"] {
-  color: #ff8f8a;
-  border-color: rgba(217, 68, 63, 0.4);
-  background: rgba(187, 44, 44, 0.16);
+  color: var(--color-heart);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
 }
 
 .hud-chip[data-tone="brand"] {
-  color: #7fe0a0;
-  border-color: rgba(39, 182, 84, 0.4);
-  background: rgba(24, 149, 65, 0.16);
+  color: var(--color-club);
+  border-color: color-mix(in srgb, var(--color-club) 40%, transparent);
+  background: color-mix(in srgb, var(--color-club) 16%, transparent);
 }
 
 button.hud-chip {
@@ -104,13 +104,13 @@ button.hud-chip:hover {
   gap: 8px;
   height: 32px;
   padding: 0 12px 0 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
   background: var(--navy-3);
   color: var(--ink);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
   transition: background-color 0.2s, color 0.2s;
 }
 
@@ -124,19 +124,20 @@ button.hud-chip:hover {
 }
 
 .turn-pill[data-state="mine"] {
-  background-color: #38b87c;
-  color: #07160f;
-  border-color: #55cc94;
+  background-color: var(--color-marigold);
+  color: var(--color-on-accent);
+  border-color: var(--color-marigold);
 }
 
 .turn-pill[data-state="mine"]::before {
-  background-color: #081810;
-  animation: turn-pulse 1.6s ease-in-out infinite;
+  border-radius: 1px;
+  rotate: 45deg;
+  background-color: var(--color-on-accent);
 }
 
 .turn-pill[data-state="over"] {
   color: var(--gold);
-  border-color: rgba(226, 194, 122, 0.4);
+  border-color: color-mix(in srgb, var(--color-marigold) 40%, transparent);
 }
 
 .turn-pill[data-state="over"]::before {
@@ -193,121 +194,80 @@ button.hud-chip:hover {
     inset 0 -2px 3px rgba(0, 0, 0, 0.45);
 }
 
-.gt[data-rail="walnut"] {
-  background:
-    var(--noise),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.3)),
-    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 5px, rgba(255, 255, 255, 0.035) 5px 6px, transparent 6px 11px, rgba(0, 0, 0, 0.07) 11px 13px, transparent 13px 19px),
-    linear-gradient(90deg, #3b2012 0%, #5a321c 18%, #48281a 36%, #613822 55%, #4a2a18 74%, #5b331d 88%, #3b2012 100%);
+/* Rails are flat graphite; a hairline inlay in the felt's suit ink runs inside the rail.
+   The rail names (walnut, mahogany, …) stay as variants with a faint tint each. */
+.gt {
+  background-color: #1a1f1d;
+  border: 1px solid var(--color-line-strong);
 }
 
-.gt[data-rail="mahogany"] {
-  background:
-    var(--noise),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.32)),
-    repeating-linear-gradient(89deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 6px, rgba(255, 210, 180, 0.04) 6px 7px, transparent 7px 12px, rgba(0, 0, 0, 0.08) 12px 14px, transparent 14px 21px),
-    linear-gradient(90deg, #3e130c 0%, #6a2617 20%, #521c11 42%, #72301d 63%, #561e12 82%, #3e130c 100%);
-}
+.gt[data-rail="walnut"] { background-color: #1b1f1c; }
+.gt[data-rail="mahogany"] { background-color: #201a1a; }
+.gt[data-rail="oak"] { background-color: #1f1e19; }
+.gt[data-rail="lacquer"] { background-color: #151716; }
+.gt[data-rail="leather"] { background-color: #181c1f; }
 
-.gt[data-rail="oak"] {
-  background:
-    var(--noise),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.28)),
-    repeating-linear-gradient(92deg, rgba(60, 30, 5, 0.16) 0 1px, transparent 1px 7px, rgba(255, 240, 210, 0.06) 7px 8px, transparent 8px 13px, rgba(60, 30, 5, 0.09) 13px 15px, transparent 15px 22px),
-    linear-gradient(90deg, #6e4724 0%, #8f6136 22%, #7a5029 44%, #976a3c 64%, #7c522b 84%, #6e4724 100%);
-}
-
-.gt[data-rail="lacquer"] {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 55%),
-    linear-gradient(180deg, #221b19, #0f0c0b);
-}
-
-.gt[data-rail="leather"] {
-  background:
-    var(--noise),
-    radial-gradient(140% 100% at 50% 0%, rgba(255, 255, 255, 0.13), transparent 50%),
-    radial-gradient(140% 100% at 50% 100%, rgba(0, 0, 0, 0.5), transparent 60%),
-    linear-gradient(180deg, #24282d, #121417);
-}
-
-/* Stitching on the padded leather rail */
-.gt[data-rail="leather"]::before {
+.gt[data-rail]::before {
   content: "";
   position: absolute;
   inset: calc(var(--rail-pad) * 0.42);
   border-radius: inherit;
-  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--inlay, var(--color-club)) 40%, transparent);
   pointer-events: none;
 }
 
+/* Felt: one flat colour with the woven grain; depth comes from inset shade, not gradients */
 .gt-felt {
-  --felt-hi: #1d7a4c;
-  --felt: #0f5a37;
-  --felt-lo: #073320;
-  --trim: rgba(226, 194, 122, 0.35);
+  --felt: #12382a;
+  --inlay: var(--color-club);
+  --trim: color-mix(in srgb, var(--inlay) 45%, transparent);
   position: relative;
   border-radius: 20px;
   min-width: 0;
-  background:
-    var(--noise),
-    radial-gradient(ellipse 80% 75% at 50% 42%, var(--felt-hi) 0%, var(--felt) 52%, var(--felt-lo) 100%);
+  background-color: var(--felt);
+  background-image: var(--noise);
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 3px var(--trim),
-    inset 0 0 0 4px rgba(0, 0, 0, 0.3),
-    inset 0 14px 34px rgba(0, 0, 0, 0.45),
-    inset 0 -8px 26px rgba(0, 0, 0, 0.32);
+    inset 0 0 0 2px var(--trim),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.3),
+    inset 0 18px 40px rgba(0, 0, 0, 0.42),
+    inset 0 -10px 28px rgba(0, 0, 0, 0.3);
 }
 
 .gt-felt[data-felt="jj"] {
-  --felt-hi: #3a5592;
-  --felt: #243a6b;
-  --felt-lo: #111c3a;
-  --trim: rgba(200, 70, 50, 0.6);
+  --felt: #142a4c;
+  --inlay: var(--color-diamond);
 }
 
 .gt-felt[data-felt="bura3"] {
-  --felt-hi: #84303d;
-  --felt: #5c1824;
-  --felt-lo: #2c0910;
-  --trim: rgba(226, 194, 122, 0.45);
+  --felt: #3a1820;
+  --inlay: var(--color-heart);
 }
 
 .gt-felt[data-felt="bura5"] {
-  --felt-hi: #22716f;
-  --felt: #124c4d;
-  --felt-lo: #072829;
-  --trim: rgba(226, 194, 122, 0.4);
+  --felt: #0f3a3a;
+  --inlay: var(--color-club);
 }
 
 .gt-felt[data-felt="holdem"] {
-  --felt-hi: #22935a;
-  --felt: #136b3e;
-  --felt-lo: #083a21;
+  --felt: #114a30;
+  --inlay: var(--color-club);
 }
 
 .gt-felt[data-felt="phurti"] {
-  --felt-hi: #2f7d6b;
-  --felt: #1d5c4e;
-  --felt-lo: #0c2e27;
+  --felt: #17423a;
+  --inlay: var(--color-club);
 }
 
 .gt-felt[data-felt="omaha"] {
-  --felt-hi: #2a6aa4;
-  --felt: #194c7b;
-  --felt-lo: #0b2643;
+  --felt: #13304f;
+  --inlay: var(--color-diamond);
 }
 
-/* Wooden table top (dominoes) */
+/* Dominoes: a slate playing surface with a bone inlay */
 .gt-felt[data-felt="tabletop"] {
-  --trim: rgba(0, 0, 0, 0.15);
-  background:
-    var(--noise),
-    radial-gradient(ellipse 85% 80% at 50% 40%, rgba(255, 230, 190, 0.16), rgba(0, 0, 0, 0.22) 100%),
-    repeating-linear-gradient(180deg, transparent 0 calc(25% - 2px), rgba(30, 14, 4, 0.55) calc(25% - 2px) 25%),
-    repeating-linear-gradient(178.5deg, rgba(70, 35, 10, 0.14) 0 2px, transparent 2px 9px, rgba(255, 235, 200, 0.05) 9px 10px, transparent 10px 17px),
-    linear-gradient(90deg, #9a6a3f, #b07c4a 30%, #9e6c40 60%, #b3804e 85%, #9a6a3f);
+  --felt: #1e2522;
+  --inlay: var(--color-spade);
 }
 
 /* Printed felt decoration (behind everything, never over cards) */
@@ -317,9 +277,8 @@ button.hud-chip:hover {
   display: grid;
   place-items: center;
   pointer-events: none;
-  font: 700 clamp(13px, 2.6cqi, 28px) / 1 Georgia, "Times New Roman", serif;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
+  font: 800 clamp(14px, 3cqi, 32px) / 1 var(--font-display);
+  letter-spacing: -0.01em;
   color: rgba(255, 255, 255, 0.05);
   white-space: nowrap;
   overflow: hidden;
@@ -344,8 +303,8 @@ button.hud-chip:hover {
   min-width: 0;
   max-width: 100%;
   padding: 5px 14px 5px 5px;
-  border-radius: 999px;
-  background: rgba(9, 14, 24, 0.86);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
   color: #fff;
@@ -355,16 +314,16 @@ button.hud-chip:hover {
     opacity 0.25s;
 }
 
+/* Whose turn: marigold edge, no glow */
 .seat[data-active="true"] {
-  border-color: var(--brand-hi);
+  border-color: var(--color-marigold);
   box-shadow:
-    0 0 0 2px rgba(39, 182, 84, 0.35),
-    0 0 24px rgba(39, 182, 84, 0.32),
+    inset 3px 0 0 var(--color-marigold),
     0 6px 16px rgba(0, 0, 0, 0.38);
 }
 
 .seat[data-acted="true"] {
-  border-color: #f3efe6;
+  border-color: var(--color-paper);
   box-shadow:
     0 0 0 2px rgba(243, 239, 230, 0.45),
     0 6px 16px rgba(0, 0, 0, 0.38);
@@ -375,7 +334,7 @@ button.hud-chip:hover {
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  border: 2px solid #f3efe6;
+  border: 2px solid var(--color-paper);
 }
 
 .seat[data-dimmed="true"] {
@@ -384,7 +343,7 @@ button.hud-chip:hover {
 
 .seat[data-offline="true"] {
   border-style: dashed;
-  border-color: rgba(245, 158, 11, 0.6);
+  border-color: color-mix(in srgb, var(--color-marigold) 60%, transparent);
 }
 
 .seat-avatar {
@@ -399,7 +358,7 @@ button.hud-chip:hover {
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  border: 2px solid var(--brand-hi);
+  border: 2px solid var(--color-marigold);
 }
 
 .seat-badge {
@@ -412,7 +371,7 @@ button.hud-chip:hover {
   display: grid;
   place-items: center;
   background: var(--navy-4);
-  color: #8fd3ff;
+  color: var(--color-diamond);
   border: 1.5px solid var(--navy);
 }
 
@@ -468,11 +427,11 @@ button.hud-chip:hover {
 }
 
 .seat-stat[data-tone="good"] b {
-  color: #5fd68a;
+  color: var(--color-club);
 }
 
 .seat-stat[data-tone="bad"] b {
-  color: #ff8a84;
+  color: var(--color-heart);
 }
 
 .seat-flag {
@@ -481,7 +440,7 @@ button.hud-chip:hover {
   gap: 3px;
   height: 18px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -490,18 +449,18 @@ button.hud-chip:hover {
 }
 
 .seat-flag[data-tone="warn"] {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+  background: color-mix(in srgb, var(--color-marigold) 18%, transparent);
+  color: var(--color-marigold);
 }
 
 .seat-flag[data-tone="info"] {
-  background: rgba(30, 119, 166, 0.25);
-  color: #8fd3ff;
+  background: color-mix(in srgb, var(--color-diamond) 25%, transparent);
+  color: var(--color-diamond);
 }
 
 .seat-flag[data-tone="danger"] {
-  background: rgba(187, 44, 44, 0.28);
-  color: #ff9c97;
+  background: color-mix(in srgb, var(--color-danger) 28%, transparent);
+  color: var(--color-heart);
 }
 
 /* Stacked seat (narrow side positions) */
@@ -509,7 +468,7 @@ button.hud-chip:hover {
   flex-direction: column;
   gap: 4px;
   padding: 7px 8px 8px;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   text-align: center;
 }
 
@@ -539,9 +498,9 @@ button.hud-chip:hover {
   justify-content: center;
   gap: 8px 10px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   background-color: var(--navy-2);
-  border: 1px solid #282832;
+  border: 1px solid var(--color-line-strong);
 }
 
 .action-title {
@@ -562,12 +521,12 @@ button.hud-chip:hover {
   gap: 6px;
   min-height: 28px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   font-weight: 700;
-  color: #8be3a9;
-  background: rgba(24, 149, 65, 0.16);
-  border: 1px solid rgba(39, 182, 84, 0.35);
+  color: var(--color-club);
+  background: color-mix(in srgb, var(--color-club) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-club) 35%, transparent);
 }
 
 .notice {
@@ -576,13 +535,13 @@ button.hud-chip:hover {
   justify-content: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 700;
   text-align: center;
   color: var(--gold);
-  background: rgba(192, 171, 125, 0.12);
-  border: 1px solid rgba(226, 194, 122, 0.35);
+  background: color-mix(in srgb, var(--color-marigold) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-marigold) 35%, transparent);
 }
 
 /* ---------------------------------------------------------------------------
@@ -633,18 +592,18 @@ button.hud-chip:hover {
   z-index: 2;
   max-width: calc(var(--cw) * 1.5);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 10.5px;
   font-weight: 700;
   color: #fff;
-  background: rgba(0, 20, 30, 0.88);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .trick-tag[data-tone="gold"] {
-  color: #1b1405;
+  color: var(--color-on-accent);
   background: var(--gold);
 }
 
@@ -695,11 +654,11 @@ button.hud-chip:hover {
   min-width: 26px;
   height: 22px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   display: grid;
   place-items: center;
   font: 800 12px/1 system-ui, sans-serif;
-  color: #1b1405;
+  color: var(--color-on-accent);
   background: var(--gold);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
 }
@@ -753,7 +712,7 @@ button.hud-chip:hover {
   inset: var(--rail-pad);
   border-radius: 999px;
   box-shadow:
-    0 0 0 5px #6b4226,
+    0 0 0 5px #1a1f1d,
     0 0 0 6px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(0, 0, 0, 0.5),
     inset 0 14px 40px rgba(0, 0, 0, 0.5),
@@ -839,12 +798,12 @@ button.hud-chip:hover {
   gap: 5px;
   height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #fff;
-  background: rgba(0, 12, 17, 0.78);
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.12);
   white-space: nowrap;
 }
@@ -854,7 +813,7 @@ button.hud-chip:hover {
   padding: 0 14px;
   font-size: 15px;
   color: var(--gold);
-  border-color: rgba(226, 194, 122, 0.45);
+  border-color: color-mix(in srgb, var(--color-marigold) 45%, transparent);
 }
 
 .chip-stack {
@@ -901,7 +860,7 @@ button.hud-chip:hover {
 }
 
 .pchip[data-v="500"] {
-  --c: #6b2fb3;
+  --c: #d0662c;
 }
 
 .pchip[data-v="1000"] {
@@ -917,7 +876,7 @@ button.hud-chip:hover {
   place-items: center;
   font: 900 12px/1 system-ui, sans-serif;
   color: #111;
-  background: radial-gradient(circle at 35% 30%, #ffffff, #ebe6da 60%, #c9c1ad);
+  background-color: var(--color-paper);
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.3),
     0 3px 0 #9d9580,
@@ -940,17 +899,17 @@ button.hud-chip:hover {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   font-weight: 800;
-  color: #1b1405;
-  background: linear-gradient(180deg, #f1d58e, #d2ad5b);
+  color: var(--color-on-accent);
+  background-color: var(--color-marigold);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .win-tag[data-side="low"] {
-  color: #fff;
-  background: linear-gradient(180deg, #2a8fc4, #1e77a6);
+  color: var(--color-on-accent);
+  background-color: var(--color-diamond);
 }
 
 /* Bet sizing */
@@ -1005,13 +964,13 @@ button.hud-chip:hover {
 
 .bet-range::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: rgba(255, 255, 255, 0.16);
 }
 
 .bet-range::-moz-range-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: rgba(255, 255, 255, 0.16);
 }
 
@@ -1022,7 +981,7 @@ button.hud-chip:hover {
   height: 26px;
   margin-top: -10px;
   border-radius: 50%;
-  background: #f3efe6;
+  background: var(--color-paper);
   border: 2px solid var(--gold);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
 }
@@ -1031,7 +990,7 @@ button.hud-chip:hover {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f3efe6;
+  background: var(--color-paper);
   border: 2px solid var(--gold);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
 }
@@ -1039,7 +998,7 @@ button.hud-chip:hover {
 .bet-range:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-  border-radius: 999px;
+  border-radius: 1px;
 }
 
 .bet-input {
@@ -1083,7 +1042,7 @@ button.hud-chip:hover {
   padding: 0;
   border: 0;
   border-radius: calc(var(--dh) * 0.16);
-  background: linear-gradient(170deg, #fffdf6 0%, #f5efe0 60%, #e8dfc9 100%);
+  background-color: #f5efe0;
   box-shadow:
     0 0 0 1px rgba(60, 45, 20, 0.35),
     0 2px 0 #d3c7ad,
@@ -1111,13 +1070,13 @@ button.hud-chip:hover {
   flex: none;
   width: 1.5px;
   height: 78%;
-  background: linear-gradient(180deg, transparent, #8d8068 15%, #8d8068 85%, transparent);
+  background-color: #8d8068;
 }
 
 .domino[data-vertical="true"] .domino-bar {
   width: 78%;
   height: 1.5px;
-  background: linear-gradient(90deg, transparent, #8d8068 15%, #8d8068 85%, transparent);
+  background-color: #8d8068;
 }
 
 /* Brass spinner pin */
@@ -1130,7 +1089,7 @@ button.hud-chip:hover {
   width: calc(var(--dh) * 0.17);
   height: calc(var(--dh) * 0.17);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe9a8, #c99a32 60%, #8c6414);
+  background-color: var(--color-marigold);
   box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.5);
 }
 
@@ -1185,7 +1144,7 @@ button.domino:focus-visible {
   width: var(--dh);
   height: calc(var(--dh) * 2);
   border-radius: 3px;
-  background: linear-gradient(170deg, #fffdf6, #e8dfc9);
+  background-color: #f5efe0;
   box-shadow:
     0 0 0 1px rgba(60, 45, 20, 0.4),
     1px 1px 0 #a99b7e,
@@ -1236,7 +1195,7 @@ button.chain-end {
 
 .domino-stavka {
   box-shadow:
-    0 0 0 2px rgba(226, 194, 122, 0.85),
+    0 0 0 2px color-mix(in srgb, var(--color-marigold) 85%, transparent),
     0 2px 0 #d3c7ad,
     0 3px 0 #a99b7e,
     0 5px 9px rgba(0, 0, 0, 0.4);
@@ -1246,9 +1205,9 @@ button.chain-end {
   position: absolute;
   z-index: 2;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font: 800 10.5px/1.5 system-ui, sans-serif;
-  color: #1b1405;
+  color: var(--color-on-accent);
   background: var(--gold);
   white-space: nowrap;
   pointer-events: none;
@@ -1286,12 +1245,11 @@ button.chain-end {
   align-items: flex-end;
   gap: 8px;
   padding: 20px 16px 14px;
-  border-radius: 14px;
-  background:
-    var(--noise),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.25)),
-    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 6px, rgba(255, 255, 255, 0.04) 6px 7px, transparent 7px 12px),
-    linear-gradient(90deg, #4a2a18, #6a3d22 40%, #553019 70%, #4a2a18);
+  border-radius: var(--radius-control);
+  background-color: #1a1f1d;
+  background-image: var(--noise);
+  border: 1px solid var(--color-line-strong);
+  border-top: 2px solid color-mix(in srgb, var(--color-spade) 35%, transparent);
   box-shadow:
     0 12px 22px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
@@ -1428,11 +1386,9 @@ button.chain-end {
 }
 
 .felt-label {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.62);
 }
 
 /* Narrow tables (phones, or the table next to the chat) */
@@ -1567,7 +1523,7 @@ button.chain-end {
 
 /* Controls placed on the felt use a translucent navy panel */
 .gt .action-bar {
-  background: rgba(0, 20, 30, 0.82);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
 }
@@ -1608,7 +1564,7 @@ button.chain-end {
 .meter {
   display: block;
   height: 6px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
@@ -1626,11 +1582,11 @@ button.chain-end {
 }
 
 .meter[data-tone="warn"] > i {
-  background: #f59e0b;
+  background: var(--color-marigold);
 }
 
 .meter[data-tone="danger"] > i {
-  background: #ff6b63;
+  background: var(--color-heart);
 }
 
 .opp-row {
@@ -1673,7 +1629,7 @@ button.chain-end {
     flex-direction: column;
     gap: 3px;
     padding: 6px 8px 7px;
-    border-radius: 16px;
+    border-radius: var(--radius-control);
     text-align: center;
   }
 
@@ -1742,9 +1698,9 @@ button.chain-end {
   gap: 8px;
   height: 30px;
   padding: 0 11px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--navy-2);
-  border: 1px solid #252c28;
+  border: 1px solid var(--color-line);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1752,14 +1708,14 @@ button.chain-end {
 }
 
 .game-clock-seat[data-active] {
-  border-color: rgba(39, 182, 84, 0.55);
-  background: rgba(24, 149, 65, 0.16);
+  border-color: color-mix(in srgb, var(--color-club) 55%, transparent);
+  background: color-mix(in srgb, var(--color-club) 16%, transparent);
 }
 
 .game-clock-seat[data-low] {
-  border-color: rgba(217, 68, 63, 0.6);
-  background: rgba(187, 44, 44, 0.2);
-  color: #ffb3ae;
+  border-color: color-mix(in srgb, var(--color-danger) 60%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 20%, transparent);
+  color: var(--color-heart);
 }
 
 .game-clock-name {

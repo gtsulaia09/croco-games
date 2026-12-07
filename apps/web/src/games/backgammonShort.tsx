@@ -39,12 +39,12 @@ function Checker({ cx, cy, mine, ring }: { cx: number; cy: number; mine: boolean
       <circle cx={cx} cy={cy} r={R * 0.5} fill="none" stroke={mine ? "rgba(120,100,70,0.35)" : "rgba(255,255,255,0.1)"} strokeWidth={1} />
       {ring === "source" && (
         <>
-          <circle cx={cx} cy={cy} r={R + 3.5} fill="none" stroke="rgba(39,182,84,0.35)" strokeWidth={5} />
-          <circle cx={cx} cy={cy} r={R + 1} fill="none" stroke="#27b654" strokeWidth={2.6} />
+          <circle cx={cx} cy={cy} r={R + 3.5} fill="none" stroke="rgba(79,202,148,0.35)" strokeWidth={5} />
+          <circle cx={cx} cy={cy} r={R + 1} fill="none" stroke="#4fca94" strokeWidth={2.6} />
         </>
       )}
-      {ring === "selected" && <circle cx={cx} cy={cy} r={R + 1.2} fill="none" stroke="#f2c94c" strokeWidth={3.4} />}
-      {ring === "hit" && <circle cx={cx} cy={cy} r={R + 1.5} fill="none" stroke="#ff5a5a" strokeWidth={3} strokeDasharray="5 3" />}
+      {ring === "selected" && <circle cx={cx} cy={cy} r={R + 1.2} fill="none" stroke="#f2b544" strokeWidth={3.4} />}
+      {ring === "hit" && <circle cx={cx} cy={cy} r={R + 1.5} fill="none" stroke="#ff5c63" strokeWidth={3} strokeDasharray="5 3" />}
     </g>
   );
 }
@@ -252,8 +252,8 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
           </text>
 
           {/* Bear-off trays: opponent top, mine bottom */}
-          <rect x={TRAY_X} y={FR} width={TRAY} height={FIELD_H} rx={4} fill="#24150c" stroke="rgba(0,0,0,0.6)" strokeWidth={2} />
-          <line x1={TRAY_X} y1={H / 2} x2={TRAY_X + TRAY} y2={H / 2} stroke="#4a2a18" strokeWidth={4} />
+          <rect x={TRAY_X} y={FR} width={TRAY} height={FIELD_H} rx={4} fill="#111513" stroke="rgba(0,0,0,0.6)" strokeWidth={2} />
+          <line x1={TRAY_X} y1={H / 2} x2={TRAY_X + TRAY} y2={H / 2} stroke="#2c3431" strokeWidth={4} />
           {Array.from({ length: Math.min(pos.off[opp] ?? 0, 15) }, (_, k) => (
             <rect key={`o${k}`} x={TRAY_X + 5} y={FR + 6 + k * 11} width={TRAY - 10} height={8.5} rx={3} fill="url(#chk-ebony)" stroke="#000" strokeWidth={0.6} />
           ))}
@@ -287,8 +287,8 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
               >
                 <rect x={x} y={top ? FR : H / 2} width={PW} height={HALF} fill="transparent" />
                 <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill={rel % 2 ? "url(#pt-ivory)" : "url(#pt-wine)"} />
-                {isTarget && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill={hittable ? "rgba(255,90,90,0.28)" : "rgba(39,182,84,0.32)"} stroke={hittable ? "#ff5a5a" : "#27b654"} strokeWidth={2.2} />}
-                {isSelected && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(242,201,76,0.16)" stroke="#f2c94c" strokeWidth={2} />}
+                {isTarget && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill={hittable ? "rgba(255,92,99,0.28)" : "rgba(79,202,148,0.32)"} stroke={hittable ? "#ff5c63" : "#4fca94"} strokeWidth={2.2} />}
+                {isSelected && <polygon points={`${x + 1.5},${y0} ${x + PW - 1.5},${y0} ${cx},${y1}`} fill="rgba(242,181,68,0.16)" stroke="#f2b544" strokeWidth={2} />}
 
                 {Array.from({ length: shown }, (_, k) => {
                   const topStone = k === shown - 1;
@@ -301,15 +301,15 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
                   </text>
                 )}
                 {isTarget && !hittable && (
-                  <circle cx={cx} cy={landY} r={R - 1} fill="rgba(39,182,84,0.25)" stroke="#27b654" strokeWidth={2} strokeDasharray="4 3" className="bg-target-pulse" />
+                  <circle cx={cx} cy={landY} r={R - 1} fill="rgba(79,202,148,0.25)" stroke="#4fca94" strokeWidth={2} strokeDasharray="4 3" className="bg-target-pulse" />
                 )}
                 {blocked.has(rel) && (
                   <g aria-hidden="true">
-                    <line x1={cx - 9} y1={y1 + (top ? -14 : 14) - 9} x2={cx + 9} y2={y1 + (top ? -14 : 14) + 9} stroke="#ff5a5a" strokeWidth={3} />
-                    <line x1={cx + 9} y1={y1 + (top ? -14 : 14) - 9} x2={cx - 9} y2={y1 + (top ? -14 : 14) + 9} stroke="#ff5a5a" strokeWidth={3} />
+                    <line x1={cx - 9} y1={y1 + (top ? -14 : 14) - 9} x2={cx + 9} y2={y1 + (top ? -14 : 14) + 9} stroke="#ff5c63" strokeWidth={3} />
+                    <line x1={cx + 9} y1={y1 + (top ? -14 : 14) - 9} x2={cx - 9} y2={y1 + (top ? -14 : 14) + 9} stroke="#ff5c63" strokeWidth={3} />
                   </g>
                 )}
-                <text x={cx} y={top ? FR - 4.5 : H - 4.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={rel <= 6 ? "#e2c27a" : "rgba(255,235,200,0.6)"}>
+                <text x={cx} y={top ? FR - 4.5 : H - 4.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={rel <= 6 ? "#f2b544" : "rgba(255,235,200,0.6)"}>
                   {rel}
                 </text>
               </g>
@@ -322,7 +322,7 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
           {/* Bear-off destination */}
           {from !== null && targetSet.has(OFF) && (
             <g onClick={() => choose(OFF)} data-point={0} data-target role="button" aria-label={t("gx.backgammon.bearOff")}>
-              <rect x={TRAY_X + 1} y={H / 2 + 3} width={TRAY - 2} height={HALF - 4} rx={4} fill="rgba(39,182,84,0.35)" stroke="#27b654" strokeWidth={2.4} />
+              <rect x={TRAY_X + 1} y={H / 2 + 3} width={TRAY - 2} height={HALF - 4} rx={4} fill="rgba(79,202,148,0.35)" stroke="#4fca94" strokeWidth={2.4} />
               <text x={TRAY_X + TRAY / 2} y={H / 2 + HALF / 2} textAnchor="middle" fontSize={12} fontWeight={900} fill="#ffffff">
                 ↓
               </text>
@@ -341,7 +341,7 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
             ))}
             {isDouble && current.dice.length > 0 && (
               <g transform={`translate(${diceCx + 64} ${H / 2 - 11})`}>
-                <rect width={30} height={22} rx={11} fill="#e2c27a" />
+                <rect width={30} height={22} rx={11} fill="#f2b544" />
                 <text x={15} y={15.5} textAnchor="middle" fontSize={12} fontWeight={900} fill="#1b1405">
                   ×{current.dice.length}
                 </text>
@@ -389,7 +389,7 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
           )}
           {myMove && staging && (
             <>
-              <span className={`action-hint w-full sm:w-auto text-center ${complete ? "!text-[#7fe0a0]" : ""}`}>
+              <span className={`action-hint w-full sm:w-auto text-center ${complete ? "!text-[#4fca94]" : ""}`}>
                 {complete
                   ? t("ui.movesReady")
                   : pos.bar[me]! > 0

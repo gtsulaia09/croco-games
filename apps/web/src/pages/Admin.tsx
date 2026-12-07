@@ -198,12 +198,12 @@ export default function Admin() {
             </div>
           </div>
           {mode === "read_only" && (
-            <p role="status" className="text-sm rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-text-2 flex items-center gap-2">
+            <p role="status" className="text-sm rounded-[3px] border border-line bg-surface-2 px-4 py-2.5 text-text-2 flex items-center gap-2">
               <Eye size={15} className="text-muted shrink-0" /> {t("admin.modes.readOnlyBanner")}
             </p>
           )}
           {mode === "elevated" && elevatedUntil && (
-            <p role="status" className="text-sm rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p role="status" className="text-sm rounded-[3px] border border-warning/40 bg-warning/10 px-4 py-2.5 text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
               <Timer size={15} className="shrink-0" /> <strong>{t("admin.modes.elevatedLeft", { minutes: elevatedLeft })}</strong>
               <span className="text-text-2 text-xs">{t("admin.modes.elevatedHint")}</span>
             </p>
