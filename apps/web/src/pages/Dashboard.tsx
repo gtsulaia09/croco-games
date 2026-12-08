@@ -41,7 +41,8 @@ export default function Dashboard() {
   }, [ready]);
 
   if (status === "loading") return null;
-  if (status === "signedOut") return <Navigate to="/login" replace />;
+  // Signed out, the home page is still the games: practice is open to everyone, and an online
+  // table's "Play" leads to the login screen (the /games pages require a sign-in).
   if (status === "needsProfile" || status === "needsVerification") return <Navigate to={status === "needsProfile" ? "/setup" : "/verify"} replace />;
   // A saved sign-in that cannot be used must not fall through to the lobby with no way to sign in.
   if (status === "error" || status === "suspended") return <SessionProblem />;
@@ -128,7 +129,7 @@ export default function Dashboard() {
       <div className={`grid grid-cols-1 gap-6 items-start mt-6 sm:mt-10 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
         <div className="min-w-0">
           <LobbyGrid
-            online={ready}
+            online={ready || status === "signedOut"}
             leaders={leaders}
             header={<h2>{t("lobby.choose")}</h2>}
           />

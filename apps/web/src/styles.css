@@ -792,6 +792,16 @@
     color: var(--color-heart);
   }
 
+  /* The narrowest phones keep the language switch and the sign-in button in the corner: the logo gives up its words. */
+  @media (max-width: 359px) {
+    .shell-brand {
+      display: none;
+    }
+    .shell-brand-wrap {
+      padding-right: 0;
+    }
+  }
+
   .shell-nav {
     display: none;
   }
