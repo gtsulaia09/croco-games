@@ -70,6 +70,20 @@ describe("publish offer validation", () => {
   it("parses sections without a=mid by index (default direction sendrecv)", () => {
     expect(mediaSections(head + "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n")).toEqual([{ kind: "audio", mid: "0", sends: true }]);
   });
+
+  it("a stopped transceiver (port 0) does not send: re-publishing after a moderator unmute", () => {
+    const stopped = "m=audio 0 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=mid:0\r\na=sendonly\r\n";
+    const sdp = head + stopped + section("audio", "1", "recvonly") + section("audio", "2", "sendonly");
+    expect(publishOfferIssue(sdp, "2", "audio", [])).toBeNull();
+    expect(mediaSections(sdp)[0]!.sends).toBe(false);
+  });
+
+  it("keeps the earlier single-microphone shape (one audio section, no a=mid)", () => {
+    const legacy = head + "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
+    expect(publishOfferIssue(legacy, "1", "audio", [])).toBeNull();
+    expect(publishOfferIssue(legacy, "1", "video", [])).toBe("bad_message");
+    expect(publishOfferIssue(head + "m=video 9 UDP/TLS/RTP/SAVPF 96\r\n", "0", "audio", [])).toBe("bad_message");
+  });
 });
 
 describe("room command rules (lock, hands, reactions, breakouts)", () => {
