@@ -17,6 +17,16 @@ export const bura3: FragmentPair = {
     },
     gx: {
       bura3: {
+        setup: {
+          partyDavi: "Raise the stake on your turn: davi 2, se 3, chari 4, fanji 5, shashi 6.",
+          malutka: { outOfTurn: "Out of turn", byTurn: "By turn" },
+          royalBura: "Royal bura",
+          royalBuraNote: "Three aces with the trump ace win the match",
+          fast: "Fast game",
+          fastNote: "15 s per move",
+          memoryAid: "Show my counted points",
+          memoryAidNote: "Face-down cards excluded",
+        },
         opt: {
           targetPoints: "Match to (points)",
           gameType: "Game type",
@@ -40,8 +50,6 @@ export const bura3: FragmentPair = {
         levels: { "1": "Plain", "2": "Davi", "3": "Se", "4": "Chari", "5": "Fanji", "6": "Shashi" },
         rules: "Rules",
         setupTitle: "Table rules",
-        setupText: "Choose how far the match goes before the first card. These rules stay fixed while you play.",
-        targetHint: "A won hand scores 1 point, or 2–6 when a stake is called. The match ends at this score, so a low number can finish on the first hand.",
         heads: {
           length: "Match length",
           color: "Who leads",
@@ -136,6 +144,16 @@ export const bura3: FragmentPair = {
     },
     gx: {
       bura3: {
+        setup: {
+          partyDavi: "შენს სვლაზე ზრდი ფსონს: დავი 2, სე 3, ჩარი 4, ფანჯი 5, შაში 6.",
+          malutka: { outOfTurn: "რიგგარეშე", byTurn: "რიგით" },
+          royalBura: "სამეფო ბურა",
+          royalBuraNote: "სამი ტუზი კოზირის ტუზით იგებს მატჩს",
+          fast: "სწრაფი თამაში",
+          fastNote: "15 წამი სვლაზე",
+          memoryAid: "ჩემი დათვლილი ქულების ჩვენება",
+          memoryAidNote: "დახურული კარტების გარეშე",
+        },
         opt: {
           targetPoints: "მატჩი (ქულამდე)",
           gameType: "თამაშის ტიპი",
@@ -159,8 +177,6 @@ export const bura3: FragmentPair = {
         levels: { "1": "ჩვეულებრივი", "2": "დავი", "3": "სე", "4": "ჩარი", "5": "ფანჯი", "6": "შაში" },
         rules: "წესები",
         setupTitle: "მაგიდის წესები",
-        setupText: "აირჩიე, რამდენ ქულამდე გინდა მატჩი, სანამ კარტი დარიგდება. თამაშის დროს ეს წესები აღარ იცვლება.",
-        targetHint: "მოგებული ხელი 1 ქულაა, დავის შემთხვევაში კი 2–6. მატჩი ამ ქულაზე მთავრდება, ამიტომ მცირე რიცხვი პირველ ხელშივე შეიძლება დამთავრდეს.",
         heads: {
           length: "მატჩის სიგრძე",
           color: "ვინ იწყებს",

@@ -19,8 +19,6 @@ export const joker: FragmentPair = {
         teamWins: "{team} wins the match",
         teamsDraw: "The teams finish level",
         setup: {
-          text: "The usual house rules are set. Change any you like, then start.",
-          more: "More rules",
           modes: { solo: "Solo", pairs: "Pairs (2\u00a0v\u00a02)" },
           trump: { choose: "Next player calls", lastCard: "Dealer's last card" },
           perCard: "Per card",
@@ -41,8 +39,6 @@ export const joker: FragmentPair = {
         teamWins: "მატჩი მოიგო: {team}",
         teamsDraw: "გუნდებმა თანაბარი ქულით დაასრულეს",
         setup: {
-          text: "ჩვეული წესები უკვე არჩეულია. შეცვალე რაც გინდა და დაიწყე.",
-          more: "სხვა წესები",
           modes: { solo: "ყველა თავისთვის", pairs: "წყვილებში (2\u00a0×\u00a02)" },
           trump: { choose: "დილერის შემდეგი ამბობს", lastCard: "დილერის ბოლო კარტი" },
           perCard: "კარტზე",

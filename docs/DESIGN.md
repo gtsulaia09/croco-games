@@ -221,8 +221,7 @@ from the five suit inks.
 | Chips, tags, dealer button, dice tray, domino rack | Flat fills, `radius-control` corners, no pills; the purple poker chip is now burnt orange `#d0662c` |
 | Backgammon | Graphite frame, green leather field, ivory and coral points, ivory/ebony checkers, marigold highlights — all flat fills in `BackgammonDefs` |
 | Rules sheet (`BuraRules`) | Each section is dealt the next suit (`.rules-sec`): 3px suit edge and a 14px weight-800 heading in that ink |
-| Bura table setup (`.jsetup`) | Rule groups dealt H → D → C → S; legend carries a suit pip; a chosen option fills with 13% of its suit, a suit border and a filled pip |
-| Joker table rules (`.jrules`, `jokerSetup.css`) | One quiet sheet: each rule is a row (name left, segmented radio group right; stacked under 560px) on hairlines, the chosen segment in bone like `.seg-pill`. Format, players and premia show; trump and khishti fold under "More rules" (open when a link changed them; closed it lists their values). One-line hints only for premia and khishti; one full-width primary Start |
+| Table rules sheet (`RulesSheet.tsx` + `rulesSheet.css`, `.rsheet`), Joker and Bura | One quiet sheet: each rule is a row (name left, segmented radio group or square switch right; stacked under 560px) on hairlines, the chosen segment and an "on" switch in bone like `.seg-pill`. Everyday rules show (Joker: format, players, premia; Bura: table, match length, game type); the rest fold under "More rules", which opens when a link changed them and, closed, lists what is set. One-line hints only where a choice needs one; one full-width primary Start |
 | Good / bad / warning | Club, danger `#ff5c63`, warning — never raw greens or reds |
 
 `cards.css` and `unoCards.css` are untouched: card faces keep their print colours, and Uno keeps its

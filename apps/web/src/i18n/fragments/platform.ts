@@ -7,6 +7,10 @@ import type { FragmentPair } from "../merge";
  */
 export const platform: FragmentPair = {
   en: {
+    rulesSheet: {
+      text: "The usual house rules are set. Change any you like, then start.",
+      more: "More rules",
+    },
     nav: {
       short: { dashboard: "Home", leaderboards: "Leaders", friends: "Friends", practice: "Practice", settings: "Profile", admin: "Admin" },
     },
@@ -98,6 +102,10 @@ export const platform: FragmentPair = {
     },
   },
   ka: {
+    rulesSheet: {
+      text: "ჩვეული წესები უკვე არჩეულია. შეცვალე რაც გინდა და დაიწყე.",
+      more: "სხვა წესები",
+    },
     nav: {
       short: { dashboard: "მთავარი", leaderboards: "ლიდერები", friends: "მეგობრები", practice: "ვარჯიში", settings: "პროფილი", admin: "ადმინი" },
     },

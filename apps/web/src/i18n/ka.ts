@@ -314,7 +314,6 @@ const kaBase: Dictionary = {
     lastTrickTook: "წაიყვანა: {name}",
     ledFirst: "1 · დაწყება",
     setupTitle: "მაგიდის წესები",
-    setupText: "აირჩიე წესები თამაშის დაწყებამდე — თამაშის დროს ისინი არ იცვლება.",
     start: "თამაშის დაწყება",
     rules: "წესები",
   },
