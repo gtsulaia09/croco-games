@@ -5,6 +5,7 @@
  * everything once the match is over). Shown on the board at the end and, after the room closes,
  * on the room page.
  */
+import "./text";
 import type { ReactNode } from "react";
 import { Bot, ChevronDown, Clock, Moon, Skull, Sun, Trophy, Users } from "lucide-react";
 import type { MafiaView, RoleId } from "@corpo/game-engine/games/mafia";

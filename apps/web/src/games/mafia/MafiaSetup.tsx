@@ -11,6 +11,7 @@
  * "Sport" is a template over the engine's rules (FIIM-style: Don, Mafia, Sheriff, Citizens, turn
  * speeches, no abstaining), not a separate engine preset.
  */
+import "./text";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, ChevronDown, CircleAlert, Lock, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Timer, X } from "lucide-react";
 import {

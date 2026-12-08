@@ -320,13 +320,13 @@ function LastGame({ summary, myUserId, onAgain }: { summary: { view: MafiaView; 
   const [open, setOpen] = useState(true);
   const mySeat = summary.seats.find((s) => s.user?.id === myUserId)?.seat ?? null;
   return (
-    <section className="mb-4 grid gap-2" aria-label={t("mafia.social.lastGame")}>
+    <section className="mb-4 grid gap-2" aria-label={t("room.lastGame")}>
       <button type="button" className="btn-secondary btn-sm justify-self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <Trophy size={14} /> {t("mafia.social.lastGame")}
+        <Trophy size={14} /> {t("room.lastGame")}
       </button>
       {onAgain && (
         <button type="button" className="btn-gold justify-self-start" onClick={onAgain}>
-          <Play size={14} className="fill-current" /> {t("mafia.social.playAgain")}
+          <Play size={14} className="fill-current" /> {t("room.playAgain")}
         </button>
       )}
       {open && <MafiaSummary view={summary.view} seats={summary.seats} mySeat={mySeat} />}

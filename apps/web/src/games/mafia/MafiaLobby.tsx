@@ -8,6 +8,7 @@
  * room.kick, room.mute, room.transferHost, room.updateSettings, room.start); the server checks
  * every one of them.
  */
+import "./text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bot, Check, CheckCircle2, Crown, Link2, Play, ScrollText, UserMinus, UserPlus, Users, VolumeX, X } from "lucide-react";
 import { summarizeSetup } from "@corpo/game-engine/games/mafia";

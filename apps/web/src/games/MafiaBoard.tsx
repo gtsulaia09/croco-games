@@ -16,6 +16,7 @@
  * Controls are plain buttons with names (no drag, no canvas), so the board stays light on old
  * phones and works with a keyboard and a screen reader.
  */
+import "./mafia/text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Check,

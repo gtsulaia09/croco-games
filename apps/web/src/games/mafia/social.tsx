@@ -9,6 +9,7 @@
  * media and chat outside them). The UI only shows what the server sent: a camera that is not
  * delivered is simply not there, and a paused microphone is paused by the session itself.
  */
+import "./text";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Camera,

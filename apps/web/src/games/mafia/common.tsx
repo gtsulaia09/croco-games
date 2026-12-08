@@ -3,6 +3,7 @@
  * and the text of knowledge and log entries. Everything shown comes from the seat's own view;
  * nothing here decides legality.
  */
+import "./text";
 import {
   BadgeCheck,
   Bike,
