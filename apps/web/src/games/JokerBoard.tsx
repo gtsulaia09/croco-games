@@ -464,9 +464,6 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
           {/* The hand sits right under the table (in the same column), so the side panel never pushes it down */}
           {mySeat !== null && view.you && (
             <div className="pdock">
-              <div className="pdock-hint" data-on={handActive || (myTurn && view.phase === "bid") ? "true" : "false"}>
-                {handActive ? t("joker.playHint") : t("table.declareHint")}
-              </div>
               <PlayerHand
                 label={t("game.yourHand")}
                 dealKey={view.handNumber}

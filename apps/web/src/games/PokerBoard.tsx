@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Flame, Info, Trophy, Undo2 } from "lucide-react";
+import { Flame, Trophy, Undo2 } from "lucide-react";
 import type { PokerView } from "@croco/game-engine/games/poker";
 import { useT } from "../i18n";
 import { CardHand, CardSlot, PlayingCard } from "./cards";
@@ -71,21 +71,14 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
         seats={seats}
         extra={
           <>
-            <HudChip tone="brand">{t(`games.${view.variant}.name`)}</HudChip>
             <HudChip>{t("poker.handOf", { n: view.handNumber, max: view.maxHands })}</HudChip>
             <HudChip>
               {t("poker.blinds", { sb: view.blinds.small, bb: view.blinds.big })}
               {view.blinds.ante > 0 ? ` · ${t("gx.poker.ante", { n: view.blinds.ante })}` : ""}
             </HudChip>
-            <HudChip>{t(`poker.structures.${view.structure}`)}</HudChip>
           </>
         }
       />
-
-      <div className="poker-rule flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#a3acb7] text-center" title={t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}>
-        <Info size={13} className="text-[#f2b544] shrink-0" />
-        <span>{t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}</span>
-      </div>
 
       <GameTable rail="leather" felt={view.variant} className="poker-table">
         <div className="felt-line" aria-hidden="true" />
@@ -107,9 +100,8 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
               ))}
             </div>
           )}
-          <span className="felt-label">
+          <span className="felt-label" title={t(isOmaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}>
             {t(`poker.streets.${view.phase}`)}
-            {isOmaha ? ` · ${t("poker.useHole")} + ${t("poker.useBoard")}` : ""}
           </span>
           <div className="p-board" aria-label={t("ui.community")} role="group">
             {view.board.map((c, i) => (

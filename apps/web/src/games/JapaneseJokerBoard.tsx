@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
-import { Crown, Eye, EyeOff, Hand, Sparkles, TrendingUp, Trophy } from "lucide-react";
+import { Crown, Sparkles, TrendingUp, Trophy } from "lucide-react";
 import type { JapaneseJokerView } from "@croco/game-engine/games/japanese_joker";
 import { useT } from "../i18n";
 import { SuitIcon, suitSymbol } from "../components/ui";
@@ -7,7 +7,7 @@ import { CardSlot, PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";
 import { isRedSuit, SUITS, tiltFor, useSeatName, type BoardProps } from "./common";
 import { ActionSheet } from "./ui/ActionSheet";
-import { GameHud, HudFact, TrumpFact } from "./ui/GameHud";
+import { GameHud, HudFact } from "./ui/GameHud";
 import { GameNotification, type TableNotice } from "./ui/GameNotification";
 import { GameTable } from "./ui/GameTable";
 import { flyIn, rememberCardRect, seatRect, sweepTo } from "./ui/motion";
@@ -220,7 +220,6 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
         cards={s !== mySeat ? (view.handCounts[s] ?? 0) : undefined}
       >
         <SeatNumber label={t("jj.cardsWon")} value={view.won[s] ?? 0} tone="muted" />
-        <SeatNumber value={`${view.scores[s]}/${view.targetPoints}`} tone="gold" />
       </PlayerSeat>
     );
   }
@@ -275,8 +274,6 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
         chips={
           <>
             <HudFact value={t("game.round", { n: view.round })} />
-            <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[me]} : ${view.scores[opp]}`} tone="gold" />
-            {view.trumpChosen && <TrumpFact suit={view.trump} />}
             {doubling && <HudFact label={t("gx.japanese_joker.stake")} value={`×${doubling.multiplier}`} tone={doubling.multiplier > 1 ? "warn" : undefined} title={t(`gx.japanese_joker.values.x${doubling.max}`)} />}
           </>
         }
@@ -350,25 +347,15 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
           <div className="pjj-side" data-side="bottom">
             <div className="pjj-seat">{seat(me)}</div>
             {showPiles && <TableStacks piles={myPiles} label={t("jj.myTable")} playable={myTurn ? playable : new Set()} onPlay={myTurn && view.phase === "play" ? playFromTable : undefined} mine />}
-            <ul className="pjj-legend" aria-label={t("table.legend")}>
-              <li>
-                <Eye size={12} /> {t("table.open")}
-              </li>
-              <li>
-                <EyeOff size={12} /> {t("table.hidden")}
-              </li>
-              <li data-tone="teal">
-                <Hand size={12} /> {t("table.playableNow")}
-              </li>
-            </ul>
           </div>
         </div>
       </GameTable>
 
       {mySeat !== null && view.you && (
         <div className="pdock">
-          <div className="pdock-hint" data-on={handActive ? "true" : "false"}>
-            {view.you.firstFromHand ? t("jj.firstFromHand") : t("jj.playHint")}
+          {/* Playable cards are lit; words only for the first-card rule */}
+          <div className="pdock-hint" data-on={handActive && view.you.firstFromHand ? "true" : "false"}>
+            {t("jj.firstFromHand")}
           </div>
           <PlayerHand label={t("game.yourHand")} dealKey={view.round} orderKey={`${view.round}-${view.trump ?? ""}`} active={handActive} onPick={play} cards={hand.map((c) => ({ card: c, playable: playable.has(c) }))} />
         </div>

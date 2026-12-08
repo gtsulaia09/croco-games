@@ -466,7 +466,6 @@ export default function UnoBoard({ view, mySeat, seats, deadline, onAction }: Bo
             </span>
             <HudFact label={t("gx.uno.round")} value={view.round} optional />
             <HudFact value={t("gx.uno.to", { n: view.target })} optional />
-            <HudFact value={modeLabel} optional />
           </>
         }
         actions={

@@ -250,8 +250,8 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
   const dealNotice: TableNotice | null = ld ? { id: `d-${ld.deal}`, tone: "gold", icon: <Trophy size={15} />, text: t("gx.phurti.dealDone", { n: ld.deal, a: ld.total[mySide] ?? 0, b: ld.total[1 - mySide] ?? 0 }) } : null;
   const notice = lp ? playNotice : dealNotice;
 
-  // Hint for the dock.
-  let hint = t("gx.phurti.hintPick");
+  // Hint for the dock: a few words once a card is chosen (playable cards are lit before that).
+  let hint = "";
   if (card) {
     if (isJack(card)) hint = (sweep?.size ?? 0) > 0 ? t("gx.phurti.hintJack", { n: sweep!.size }) : t("gx.phurti.hintJackNothing");
     else if (!canCapture) hint = t("gx.phurti.hintNoCapture");
@@ -339,7 +339,6 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
         chips={
           <>
             <HudFact value={t("game.hand", { n: view.deal })} />
-            <HudFact label={t("table.target", { n: view.targetPoints })} value={`${view.scores[mySeat === null ? 0 : mySide] ?? 0} : ${view.scores[mySeat === null ? 1 : 1 - mySide] ?? 0}`} tone="gold" />
             <HudFact label={t("table.deck")} value={view.deckCount} optional />
           </>
         }
@@ -365,9 +364,9 @@ export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }:
 
       {mySeat !== null && view.you && (
         <div className="pdock">
-          {myTurn && (
+          {myTurn && card && (
             <div className="phu-actions" role="group" aria-label={hint}>
-              <span className="phu-actions-hint">{hint}</span>
+              {hint && <span className="phu-actions-hint">{hint}</span>}
               {card && isJack(card) && (
                 <button type="button" className="btn-gold btn-lg px-6" onClick={() => send()}>
                   <Sparkles size={16} /> {(sweep?.size ?? 0) > 0 ? t("gx.phurti.playPhurti", { n: sweep!.size }) : t("gx.phurti.place")}

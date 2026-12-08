@@ -198,8 +198,6 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
             {view.crawford && view.phase !== "over" && <HudFact value={t("gx.bura3.crawford")} tone="danger" title={t("gx.bura3.crawfordHint")} />}
             <TrumpFact suit={view.trump} pending={view.trump === null} />
             {clock && <HudFact value={<><Timer size={12} aria-hidden="true" /> {clock}</>} optional />}
-            <HudFact value={view.malutkaMode === "byTurn" ? t("gx.bura3.modeBy") : t("gx.bura3.modeOut")} optional />
-            {view.royalBura && <HudFact value={t("gx.bura3.royal")} tone="gold" optional />}
           </>
         }
         actions={
