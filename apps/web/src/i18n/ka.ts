@@ -829,7 +829,6 @@ const kaBase: Dictionary = {
     ledJokerTrumped: "მაღალი ჯოკრით შესვლა კოზირის წინააღმდეგ",
     targetPoints: "სამიზნე ქულა",
     revealMode: "გათამაშებული ღია კარტის ქვედა კარტი",
-    lastPileToHand: "ბოლო წყების ხელში აღება (ვარიანტი)",
     deck: "დასტის ზომა",
     closedDiscards: "გატანებული კარტები დახურულად",
     memoryAid: "დათვლილი ქულების ჩვენება",

@@ -818,7 +818,6 @@ const enBase = {
     ledJokerTrumped: "Led High Joker vs trump",
     targetPoints: "Target score",
     revealMode: "Uncovered table card",
-    lastPileToHand: "Move last table stack to hand",
     deck: "Deck size",
     closedDiscards: "Face-down discards",
     memoryAid: "Show my counted points",
