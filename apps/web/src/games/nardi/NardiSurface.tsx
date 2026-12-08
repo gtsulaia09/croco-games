@@ -33,7 +33,7 @@ const TRAY_X = RIGHT_X + 6 * PW + MIDF;
 const FIELD_H = H - FR * 2;
 const HALF = FIELD_H / 2;
 const PL = 196; // point length
-const R = PW / 2 - 3; // checker radius
+const R = PW / 2 - 1.2; // checker radius
 const BAR_R = BARW / 2 - 2;
 const SLAB_H = 9;
 const SLAB_STEP = 11.2;
@@ -271,44 +271,22 @@ function Checker({
       className={arrival ? "nd-checker nd-fly" : "nd-checker"}
       style={flightStyle(arrival, { x: cx, y: cy })}
     >
-      <ellipse
-        cx={cx + 1.5}
-        cy={cy + 3.2}
-        rx={r}
-        ry={r * 0.96}
-        fill="rgba(0,0,0,0.42)"
-      />
+      <circle cx={cx + 1} cy={cy + 2} r={r} fill="rgba(0,0,0,0.3)" />
       <circle
         cx={cx}
         cy={cy}
         r={r}
-        fill={mine ? "url(#nd-ivory)" : "url(#nd-ebony)"}
-        stroke={mine ? "#9c8762" : "#000"}
-        strokeWidth={1.1}
+        fill={mine ? "#eee5d1" : "#2b2725"}
+        stroke={mine ? "#b5a17c" : "#0b0a09"}
+        strokeWidth={1.2}
       />
       <circle
         cx={cx}
         cy={cy}
-        r={r * 0.8}
+        r={r * 0.68}
         fill="none"
-        stroke={mine ? "rgba(110,86,52,0.38)" : "rgba(255,255,255,0.13)"}
+        stroke={mine ? "rgba(120,96,60,0.35)" : "rgba(255,255,255,0.12)"}
         strokeWidth={1.4}
-      />
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r * 0.56}
-        fill={mine ? "url(#nd-ivory-dish)" : "url(#nd-ebony-dish)"}
-        stroke={mine ? "rgba(110,86,52,0.3)" : "rgba(255,255,255,0.08)"}
-        strokeWidth={1}
-      />
-      <ellipse
-        cx={cx - r * 0.3}
-        cy={cy - r * 0.42}
-        rx={r * 0.42}
-        ry={r * 0.18}
-        fill={mine ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.16)"}
-        transform={`rotate(-24 ${cx - r * 0.3} ${cy - r * 0.42})`}
       />
       {ring === "source" && (
         <circle
@@ -421,7 +399,7 @@ export function Die({
           width={size}
           height={size}
           rx={size * 0.2}
-          fill="rgba(0,0,0,0.45)"
+          fill="rgba(0,0,0,0.3)"
         />
         <rect
           x={-size / 2}
@@ -429,28 +407,12 @@ export function Die({
           width={size}
           height={size}
           rx={size * 0.2}
-          fill="url(#nd-die)"
-          stroke="#b6a37f"
+          fill="#f4efe4"
+          stroke="#c9bb9c"
           strokeWidth={1}
-        />
-        <rect
-          x={-size / 2 + 2.5}
-          y={-size / 2 + 2.5}
-          width={size - 5}
-          height={size - 5}
-          rx={size * 0.16}
-          fill="none"
-          stroke="rgba(255,255,255,0.75)"
-          strokeWidth={1.2}
         />
         {(PIP[value] ?? []).map(([px, py], i) => (
           <g key={i}>
-            <circle
-              cx={-size / 2 + px * size}
-              cy={-size / 2 + py * size + 0.6}
-              r={size * 0.085}
-              fill="rgba(255,255,255,0.7)"
-            />
             <circle
               cx={-size / 2 + px * size}
               cy={-size / 2 + py * size}
@@ -518,101 +480,25 @@ function Cube({
 
 /** Gradients and the wood grain of the table (no SVG filters: cheap on phones). */
 function Defs() {
-  // A few long, slightly wavy grain lines; the pattern repeats along the frame.
-  const grain = Array.from({ length: 14 }, (_, i) => {
-    const y = 3 + i * 4.3 + ((i * 7) % 3);
-    const a = 1.2 + ((i * 5) % 4) * 0.5;
-    return {
-      d: `M0 ${y} C 80 ${y - a}, 160 ${y + a}, 240 ${y} S 400 ${y - a}, 480 ${y}`,
-      o: 0.05 + ((i * 3) % 5) * 0.025,
-      w: 0.6 + ((i * 11) % 3) * 0.45,
-    };
-  });
+  // Flat colours (no gloss or shading): one stop per paint, so the ids stay the same.
+  const flat: Array<[string, string]> = [
+    ["nd-wood", "#5a3a24"],
+    ["nd-felt", "#1a4d39"],
+    ["nd-pt-ivory", "#e6dcc4"],
+    ["nd-pt-red", "#8f2c22"],
+    ["nd-ivory", "#eee5d1"],
+    ["nd-ebony", "#2b2725"],
+    ["nd-die", "#f4efe4"],
+    ["nd-brass", "#c49a45"],
+    ["nd-tray", "#21150c"],
+  ];
   return (
     <defs>
-      <linearGradient id="nd-wood" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#6b4426" />
-        <stop offset="35%" stopColor="#53321b" />
-        <stop offset="65%" stopColor="#603a20" />
-        <stop offset="100%" stopColor="#3f2513" />
-      </linearGradient>
-      <pattern
-        id="nd-grain"
-        patternUnits="userSpaceOnUse"
-        width="480"
-        height="64"
-      >
-        {grain.map((g, i) => (
-          <path
-            key={i}
-            d={g.d}
-            fill="none"
-            stroke={i % 3 ? "#1d0f06" : "#c08a55"}
-            strokeOpacity={g.o}
-            strokeWidth={g.w}
-          />
-        ))}
-      </pattern>
-      <linearGradient id="nd-bevel" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="rgba(255,226,180,0.28)" />
-        <stop offset="12%" stopColor="rgba(255,226,180,0)" />
-        <stop offset="88%" stopColor="rgba(0,0,0,0)" />
-        <stop offset="100%" stopColor="rgba(0,0,0,0.35)" />
-      </linearGradient>
-      <radialGradient id="nd-felt" cx="50%" cy="42%" r="78%">
-        <stop offset="0%" stopColor="#1d5a40" />
-        <stop offset="60%" stopColor="#154532" />
-        <stop offset="100%" stopColor="#0c2d20" />
-      </radialGradient>
-      <linearGradient id="nd-field-shade" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="rgba(0,0,0,0.38)" />
-        <stop offset="7%" stopColor="rgba(0,0,0,0)" />
-        <stop offset="93%" stopColor="rgba(0,0,0,0)" />
-        <stop offset="100%" stopColor="rgba(0,0,0,0.3)" />
-      </linearGradient>
-      <linearGradient id="nd-pt-ivory" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stopColor="#d9c9a4" />
-        <stop offset="50%" stopColor="#f1e6cc" />
-        <stop offset="100%" stopColor="#cdbb93" />
-      </linearGradient>
-      <linearGradient id="nd-pt-red" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stopColor="#6e1c16" />
-        <stop offset="50%" stopColor="#9a2d22" />
-        <stop offset="100%" stopColor="#64180f" />
-      </linearGradient>
-      <radialGradient id="nd-ivory" cx="38%" cy="30%" r="75%">
-        <stop offset="0%" stopColor="#fffdf6" />
-        <stop offset="55%" stopColor="#ece0c6" />
-        <stop offset="100%" stopColor="#c7b089" />
-      </radialGradient>
-      <radialGradient id="nd-ivory-dish" cx="60%" cy="70%" r="80%">
-        <stop offset="0%" stopColor="#fbf4e2" />
-        <stop offset="100%" stopColor="#dccba6" />
-      </radialGradient>
-      <radialGradient id="nd-ebony" cx="38%" cy="30%" r="75%">
-        <stop offset="0%" stopColor="#5a524c" />
-        <stop offset="45%" stopColor="#272220" />
-        <stop offset="100%" stopColor="#0a0807" />
-      </radialGradient>
-      <radialGradient id="nd-ebony-dish" cx="60%" cy="70%" r="80%">
-        <stop offset="0%" stopColor="#3a3431" />
-        <stop offset="100%" stopColor="#141110" />
-      </radialGradient>
-      <linearGradient id="nd-die" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#fffdf7" />
-        <stop offset="60%" stopColor="#f1e8d4" />
-        <stop offset="100%" stopColor="#d9caa8" />
-      </linearGradient>
-      <linearGradient id="nd-brass" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#f7d98b" />
-        <stop offset="45%" stopColor="#c8962f" />
-        <stop offset="100%" stopColor="#7c5713" />
-      </linearGradient>
-      <linearGradient id="nd-tray" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stopColor="#140c06" />
-        <stop offset="50%" stopColor="#24160b" />
-        <stop offset="100%" stopColor="#140c06" />
-      </linearGradient>
+      {flat.map(([id, color]) => (
+        <linearGradient key={id} id={id}>
+          <stop offset="0" stopColor={color} />
+        </linearGradient>
+      ))}
     </defs>
   );
 }
@@ -622,18 +508,6 @@ function Case({ heads }: { heads?: readonly number[] }) {
   return (
     <g aria-hidden="true">
       <rect x={0} y={0} width={W} height={H} rx={20} fill="url(#nd-wood)" />
-      <rect x={0} y={0} width={W} height={H} rx={20} fill="url(#nd-grain)" />
-      <rect x={0} y={0} width={W} height={H} rx={20} fill="url(#nd-bevel)" />
-      <rect
-        x={1.5}
-        y={1.5}
-        width={W - 3}
-        height={H - 3}
-        rx={18.5}
-        fill="none"
-        stroke="rgba(255,222,170,0.22)"
-        strokeWidth={1.4}
-      />
 
       {[X0, RIGHT_X].map((x) => (
         <g key={x}>
@@ -643,7 +517,7 @@ function Case({ heads }: { heads?: readonly number[] }) {
             width={6 * PW + 5}
             height={FIELD_H + 5}
             rx={5}
-            fill="rgba(0,0,0,0.5)"
+            fill="rgba(0,0,0,0.35)"
           />
           <rect
             x={x}
@@ -670,28 +544,10 @@ function Case({ heads }: { heads?: readonly number[] }) {
               </g>
             );
           })}
-          <rect
-            x={x}
-            y={FR}
-            width={6 * PW}
-            height={FIELD_H}
-            rx={3}
-            fill="url(#nd-field-shade)"
-          />
-          <rect
-            x={x - 4.5}
-            y={FR - 4.5}
-            width={6 * PW + 9}
-            height={FIELD_H + 9}
-            rx={6}
-            fill="none"
-            stroke="rgba(233,190,104,0.4)"
-            strokeWidth={1}
-          />
         </g>
       ))}
 
-      {/* Centre bar: the fold of the case, with two brass hinges */}
+      {/* Centre bar: the fold of the case */}
       <rect
         x={BAR_X + 3}
         y={FR}
@@ -708,36 +564,6 @@ function Case({ heads }: { heads?: readonly number[] }) {
         stroke="rgba(0,0,0,0.55)"
         strokeWidth={1.6}
       />
-      {[FR + 56, H - FR - 56 - 34].map((y) => (
-        <g key={y}>
-          <rect
-            x={BAR_X + BARW / 2 - 8}
-            y={y}
-            width={16}
-            height={34}
-            rx={2.5}
-            fill="url(#nd-brass)"
-            stroke="#5e420e"
-            strokeWidth={0.8}
-          />
-          <line
-            x1={BAR_X + BARW / 2}
-            y1={y + 2}
-            x2={BAR_X + BARW / 2}
-            y2={y + 32}
-            stroke="#5e420e"
-            strokeWidth={0.8}
-          />
-          <circle cx={BAR_X + BARW / 2 - 4} cy={y + 6} r={1.3} fill="#5e420e" />
-          <circle
-            cx={BAR_X + BARW / 2 + 4}
-            cy={y + 28}
-            r={1.3}
-            fill="#5e420e"
-          />
-        </g>
-      ))}
-
       {/* Bear-off tray */}
       <rect
         x={TRAY_X}
@@ -746,14 +572,6 @@ function Case({ heads }: { heads?: readonly number[] }) {
         height={FIELD_H}
         rx={6}
         fill="url(#nd-tray)"
-      />
-      <rect
-        x={TRAY_X}
-        y={FR}
-        width={TRAY}
-        height={FIELD_H}
-        rx={6}
-        fill="url(#nd-field-shade)"
       />
       <rect
         x={TRAY_X + 4}
