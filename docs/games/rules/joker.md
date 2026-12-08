@@ -30,7 +30,7 @@ Rules as implemented in `packages/game-engine/src/games/joker` (source: owner's 
 - Bid and took every trick: 100 × cards.
 - Missed bid: 10 × tricks taken.
 - **ხიშტი** (`hist`), for a bid ≥ 1 with no tricks taken: −100 × cards (default), or a fixed −100 / −200 / −300 / −500.
-- **პრემია** (`setBonus`): a player who makes every bid of a pulka adds their best deal of that pulka. Every other player loses one deal of it: their last scoring deal (`eraseLast`, default) or their highest (`eraseHighest`).
+- **პრემია** (`setBonus`): a player who makes every bid of a pulka adds their best deal of that pulka. Every other player loses one deal of it: their last scoring deal (`eraseLast`, default) or their highest (`eraseHighest`, ბოლო არ იშლება). With `eraseHighest` the pulka's last deal is never erased: the highest is chosen among the earlier deals, and if only the last deal scored, nothing is erased (owner's rule, 2026-12-08). The erased deal is chosen by the engine, the same way for people and bots.
 
 ## Pairs (`pairs`, default off)
 - Partners sit opposite each other: seats 0 + 2 (Team A) against seats 1 + 3 (Team B). `teams()` returns `[0, 1, 0, 1]`.

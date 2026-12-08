@@ -217,6 +217,65 @@ describe("premia (set bonus)", () => {
     ]);
   });
 
+  describe("ბოლო არ იშლება: the pulka's last deal is never erased", () => {
+    // Seat 0 makes every bid. Seat 1's best deal is the last one (250); seat 2 scored only in
+    // the last deal; seat 3 ties its best (200) in deals 9 and 11 and scores little at the end.
+    const history: HandRecord[] = [
+      { hand: 9, set: 1, cards: 9, bids: [2, 2, 1, 3], tricks: [2, 1, 0, 3], scores: [150, 10, -900, 200] },
+      { hand: 10, set: 1, cards: 9, bids: [3, 0, 2, 1], tricks: [3, 0, 0, 2], scores: [200, 50, -900, 60] },
+      { hand: 11, set: 1, cards: 9, bids: [0, 1, 1, 3], tricks: [0, 1, 0, 3], scores: [50, 100, -900, 200] },
+    ];
+    function finish(setBonus: JokerConfig["setBonus"]) {
+      const s = jokerEngine.create(cfg({ setBonus }), 4, testCtx(1));
+      s.setIndex = 1;
+      s.handInSet = 3;
+      s.handNumber = 12;
+      s.cards = 9;
+      s.history = history.map((h) => ({ ...h }));
+      s.totals = [0, 0, 0, 0];
+      // Last deal (the last trick goes to seat 3): 2/2 → 150, 4/4 → 250, 2/2 → 150, 0/1 → 10.
+      return finishDeal(s, [2, 4, 2, 0], [2, 4, 2, 0]);
+    }
+    const erased = (st: JokerState) => st.bonuses.filter((b) => b.kind === "erase");
+
+    it("erases the highest EARLIER deal, never the last one, for every opponent", () => {
+      const s = finish("eraseHighest");
+      expect(s.history.at(-1)!.scores).toEqual([150, 250, 150, 10]);
+      expect(s.bonuses).toEqual([
+        { set: 1, seat: 0, amount: 200, kind: "premia", hand: 10 },
+        { set: 1, seat: 1, amount: -100, kind: "erase", hand: 11 }, // not the last deal's 250
+        { set: 1, seat: 3, amount: -200, kind: "erase", hand: 9 }, // the earliest of the tied 200s
+      ]);
+      // Seat 2 scored only in the last deal: nothing of theirs can be erased.
+      expect(erased(s).some((b) => b.seat === 2)).toBe(false);
+      expect(erased(s).every((b) => b.hand !== 12)).toBe(true);
+      expect(s.totals).toEqual([150 + 200, 250 - 100, 150, 10 - 200]);
+    });
+
+    it("the legacy 'double' value follows the same rule", () => {
+      expect(erased(finish("double"))).toEqual(erased(finish("eraseHighest")));
+    });
+
+    it("leaves ბოლო იშლება (eraseLast) unchanged: the last scoring deal is erased", () => {
+      expect(erased(finish("eraseLast"))).toEqual([
+        { set: 1, seat: 1, amount: -250, kind: "erase", hand: 12 },
+        { set: 1, seat: 2, amount: -150, kind: "erase", hand: 12 },
+        { set: 1, seat: 3, amount: -10, kind: "erase", hand: 12 },
+      ]);
+    });
+
+    it("bots get the same treatment: whole matches never erase a pulka's last deal", () => {
+      for (const ruleset of ["standard", "nines"] as const)
+        for (const seed of [3, 4, 5]) {
+          const { state, finished } = simulate(jokerEngine, cfg({ ruleset, setBonus: "eraseHighest" }), 4, seed, { difficulty: ["hard", "medium", "easy", "hard"] });
+          expect(finished).toBe(true);
+          const lastOfSet = new Map<number, number>();
+          for (const h of state.history) lastOfSet.set(h.set, Math.max(lastOfSet.get(h.set) ?? 0, h.hand));
+          for (const b of state.bonuses.filter((x) => x.kind === "erase")) expect(b.hand).not.toBe(lastOfSet.get(b.set));
+        }
+    });
+  });
+
   it("keeps the legacy set-bonus values: simple adds only, double erases the highest", () => {
     expect(finishSet("simple").bonuses).toEqual([{ set: 1, seat: 0, amount: 200, kind: "premia", hand: 10 }]);
     expect(finishSet("double").bonuses.filter((b) => b.kind === "erase").map((b) => b.hand)).toEqual([10, 9, 11]);
