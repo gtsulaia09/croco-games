@@ -25,13 +25,15 @@ nothing (or whose player chooses not to capture) stays face up on the table.
   Example: a 3 takes an 8 and also 6+2 in the same turn. Kings, queens and jacks never count in
   a sum. Combinations made of the same ranks are *alternatives*, not extra captures: a 2 facing
   9♠ 9♥ 9♦ takes one 9 and the other two stay (a 3 facing 8, 8, 6, 2 takes one 8 plus 6+2).
-- **Best (საუკეთესო)** sends one legal choice: the largest capture; between equally large ones,
-  the one with more scoring cards (10♦ / 2♣ = 10, each club = 1), then card order.
+- **Best (საუკეთესო)** sends exactly **one** combination, never several merged into one play:
+  the combination with the most cards; between equally large ones, the one with more scoring
+  cards (10♦ / 2♣ = 10, each club = 1), then card order. (Taking several different combinations
+  by tapping them stays legal.)
 - **Queen** takes exactly one queen; **king** takes exactly one king.
-- **Jack (phurti)** always takes numbers, aces and other jacks. With an **even** number of cards
-  on the table it also sweeps kings and queens (regional even-count sweep); with an odd count,
-  kings and queens stay. The jack always takes what it can; with nothing it could take it stays
-  on the table.
+- **Jack (phurti)** always takes numbers, aces and other jacks. Queens and kings it takes in
+  **pairs**: the largest even number of queens, and separately of kings — 2 queens → 2, 3 → 2
+  (one stays), 4 → 4. The jack always takes what it can; with nothing it could take it stays on
+  the table.
 - The captured cards and the played card go to the player's (team's) pile.
 
 Action: `{ type: "play", card, captures?: Card[][] }` — the groups are validated on the server
@@ -70,11 +72,12 @@ whether 10♦ / 2♣ is in them), as every capture is made face up.
 ## Ambiguities and interpretations
 - **Who starts / dealer rotation** (spec silent): random first dealer, dealer rotates each deal,
   the player after the dealer starts.
-- **Jack is never optional**: playing a jack always takes everything it may. On an odd table of
-  only kings/queens (or an empty table) the jack stays; on an even table it sweeps K/Q too.
+- **Jack is never optional**: playing a jack always takes everything it may. On a table with only
+  a single queen and/or a single king (or an empty table) the jack stays.
   (`jack_takes_all` rejects a jack sent with chosen groups.)
-- **Even-count sweep**: table length is counted before the jack is played. A jack already on the
-  table is always taken by another jack.
+- **Queens and kings in pairs** (owner's ruling, 2026-12; replaces the earlier even-table sweep):
+  queens and kings are counted apart; with an odd count the one placed last on the table stays.
+  A jack already on the table is always taken by another jack.
 - **Nobody captured in a whole deal**: the cards left on the table stay unclaimed
   (`UNCLAIMED_WHEN_NO_CAPTURE`).
 - **Tie at or over the target** after a deal: another deal is played until one side leads.
@@ -83,5 +86,7 @@ whether 10♦ / 2♣ is in them), as every capture is made face up.
   replacement is drawn (so the jack can be dealt to a player later).
 - **Identical combinations** (owner's ruling, 2026-12): one number card takes only one of several
   combinations with the same ranks (suits do not matter); the jack is exempt and still sweeps.
+- **Best takes one combination** (owner's ruling, 2026-12): the Best button never merges
+  alternatives; it picks the single best combination.
 - **Legal-move list**: the engine lists "place" plus up to 24 maximal sets of disjoint
   combinations per card; `apply` accepts every valid choice, including non-maximal ones.

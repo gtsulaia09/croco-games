@@ -130,8 +130,8 @@ describe("Phurti captures", () => {
     expect(resolvePlay(["KH"], "KS", [["KH"]])).toMatchObject({ ok: true, kind: "pair" });
   });
 
-  it("a jack (phurti) on an odd table takes numbers/aces/jacks but leaves kings and queens", () => {
-    // 5 cards on the table → odd → K/Q stay; JH is taken.
+  it("a jack (phurti) takes numbers, aces and jacks, and queens and kings only in pairs", () => {
+    // One king and one queen: neither is a pair, so both stay; the jack takes the rest.
     let s = rig([["JS", "4C"], ["4D"]], ["JH", "AC", "9D", "KH", "QC"]);
     expect(jackTakes(["JH", "AC", "9D", "KH", "QC"]).sort()).toEqual(["9D", "AC", "JH"].sort());
     s = ok(s, 0, { card: "JS" });
@@ -140,37 +140,56 @@ describe("Phurti captures", () => {
     expect(s.lastPlay?.kind).toBe("sweep");
   });
 
-  it("a jack on an even table sweeps everything, including kings and queens", () => {
-    let s = rig([["JS", "4C"], ["4D"]], ["AC", "9D", "KH", "QC"]);
-    expect(jackTakes(["AC", "9D", "KH", "QC"]).sort()).toEqual(["9D", "AC", "KH", "QC"].sort());
+  it.each([
+    [["QH", "QD"], ["QH", "QD"], []],
+    [["QH", "QD", "QC"], ["QH", "QD"], ["QC"]],
+    [["QH", "QD", "QC", "QS"], ["QH", "QD", "QC", "QS"], []],
+    [["KH", "KD"], ["KH", "KD"], []],
+    [["KH", "KD", "KC"], ["KH", "KD"], ["KC"]],
+    [["KH", "KD", "KC", "KS"], ["KH", "KD", "KC", "KS"], []],
+  ])("a jack facing %j takes the largest even number of them", (table, taken, left) => {
+    expect(jackTakes(table)).toEqual(taken);
+    let s = rig([["JS", "4C"], ["4D"]], table);
     s = ok(s, 0, { card: "JS" });
-    expect(s.table).toEqual([]);
-    expect(s.piles[0]!.sort()).toEqual(["9D", "AC", "JS", "KH", "QC"].sort());
-    expect(s.lastPlay?.kind).toBe("sweep");
+    expect(s.table).toEqual(left);
+    expect(s.piles[0]!.sort()).toEqual([...taken, "JS"].sort());
   });
 
-  it("a jack on the table is always taken by another jack (odd or even)", () => {
+  it("queens and kings are paired separately, with the numbers taken as before", () => {
+    // 3 queens + 2 kings + numbers: 2 queens, both kings and every number; one queen stays.
+    const table = ["QH", "5S", "QD", "KH", "QC", "AC", "KD"];
+    expect(jackTakes(table)).toEqual(["QH", "5S", "QD", "KH", "AC", "KD"]);
+    let s = rig([["JS", "4C"], ["4D"]], table);
+    s = ok(s, 0, { card: "JS" });
+    expect(s.table).toEqual(["QC"]);
+    // 1 queen + 3 kings: the queen stays and one king stays.
+    expect(jackTakes(["QS", "KH", "KD", "KC", "7H"])).toEqual(["KH", "KD", "7H"]);
+  });
+
+  it("a jack on the table is always taken by another jack", () => {
     let odd = rig([["JS", "4C"], ["4D"]], ["JH", "5S", "KH"]);
     odd = ok(odd, 0, { card: "JS" });
     expect(odd.piles[0]).toEqual(expect.arrayContaining(["JH", "JS", "5S"]));
     expect(odd.table).toEqual(["KH"]);
-    let even = rig([["JS", "4C"], ["4D"]], ["JH", "KH"]);
-    even = ok(even, 0, { card: "JS" });
-    expect(even.table).toEqual([]);
-    expect(even.piles[0]!.sort()).toEqual(["JH", "JS", "KH"].sort());
+    let pair = rig([["JS", "4C"], ["4D"]], ["JH", "KH", "KS"]);
+    pair = ok(pair, 0, { card: "JS" });
+    expect(pair.table).toEqual([]);
+    expect(pair.piles[0]!.sort()).toEqual(["JH", "JS", "KH", "KS"].sort());
   });
 
   it("a jack with nothing it may take stays on the table", () => {
-    // Single king (odd): K stays, jack has nothing to take.
+    // A single king: no pair, the jack has nothing to take.
     let s = rig([["JS", "4C"], ["4D"]], ["KH"]);
     s = ok(s, 0, { card: "JS" });
     expect(s.table.sort()).toEqual(["JS", "KH"].sort());
     expect(s.lastCapture).toBeNull();
-    // Two face cards (even): full sweep — jack does take them.
-    let even = rig([["JS", "4C"], ["4D"]], ["KH", "QC"]);
-    even = ok(even, 0, { card: "JS" });
-    expect(even.table).toEqual([]);
-    expect(even.piles[0]!.sort()).toEqual(["JS", "KH", "QC"].sort());
+    // One king and one queen: still no pair of either, so the jack stays.
+    let mixed = rig([["JS", "4C"], ["4D"]], ["KH", "QC"]);
+    mixed = ok(mixed, 0, { card: "JS" });
+    expect(mixed.table).toEqual(["KH", "QC", "JS"]);
+    expect(mixed.lastCapture).toBeNull();
+    // An empty table.
+    expect(jackTakes([])).toEqual([]);
     expect(play(rig([["JS"], ["4D"]], ["5H"]), 0, { card: "JS", captures: [["5H"]] })).toEqual({ ok: false, error: "jack_takes_all" });
   });
 
@@ -246,26 +265,32 @@ describe("Phurti identical combinations and the Best capture", () => {
     expect(resolvePlay(["4S", "3H", "4D", "3C"], "4H", [["4S", "3H"]])).toMatchObject({ ok: true, kind: "sum" });
   });
 
-  it("different combinations are still taken together (3 takes 8 and 6+2), but only one of two 8s", () => {
+  it("different combinations may still be taken together by hand (3 takes 8 and 6+2)", () => {
     expect(resolvePlay(["8H", "6D", "2H"], "3S", [["8H"], ["6D", "2H"]])).toMatchObject({ ok: true });
-    const best = bestCapture(["8H", "8C", "6D", "2H", "KC"], "3S")!;
-    expect(best.map((g) => g.length).sort()).toEqual([1, 2]);
-    expect(best.flat().filter((c) => c[0] === "8")).toHaveLength(1);
-    expect(best.flat()).toEqual(expect.arrayContaining(["6D", "2H"]));
   });
 
-  it("several options: Best is one legal choice, the largest, with a deterministic tie-break", () => {
-    // 2 needs 9: a lone 9 or 5+4 (different ranks → both taken), and the second 9 must stay.
+  it("Best takes exactly one combination, never several merged", () => {
+    // 3 needs 8: a lone 8 (two of them) or 6+2. Best is ONE of these, the largest: 6+2.
+    const best = bestCapture(["8H", "8C", "6D", "2H", "KC"], "3S")!;
+    expect(best).toEqual([["6D", "2H"]]);
+    // 2 needs 9: a 9 (two of them) or 5+4 → one combination only, 5+4 (most cards).
     const table = ["9S", "9C", "5H", "4D", "KH"];
-    const best = bestCapture(table, "2D")!;
-    expect(resolvePlay(table, "2D", best)).toMatchObject({ ok: true });
-    expect(best.flat()).toHaveLength(3);
-    expect(best.flat()).toEqual(expect.arrayContaining(["5H", "4D"]));
-    // Tie between the nines: the club (scoring suit) is preferred, whatever the table order.
-    expect(best.flat()).toContain("9C");
-    expect(bestCapture(["9C", "9S", "4D", "5H", "KH"], "2D")!.flat().sort()).toEqual(best.flat().sort());
+    const two = bestCapture(table, "2D")!;
+    expect(two).toHaveLength(1);
+    expect(two[0]!.sort()).toEqual(["4D", "5H"]);
+    expect(resolvePlay(table, "2D", two)).toMatchObject({ ok: true });
+    const s = ok(rig([["2D", "4C"], ["6C"]], table), 0, { card: "2D", captures: two });
+    expect(s.table).toEqual(["9S", "9C", "KH"]);
+  });
+
+  it("Best breaks ties deterministically, preferring scoring cards", () => {
+    // Two lone nines: the club (scoring suit) wins, whatever the table order.
+    expect(bestCapture(["9S", "9C", "KH"], "2D")).toEqual([["9C"]]);
+    expect(bestCapture(["9C", "9S", "KH"], "2D")).toEqual([["9C"]]);
     // 10♦ beats a plain ten for an ace.
     expect(bestCapture(["TS", "TD", "TH"], "AC")).toEqual([["TD"]]);
+    // Equal size and value: card order decides, the same on every call.
+    expect(bestCapture(["9S", "9H", "9D"], "2C")).toEqual(bestCapture(["9D", "9H", "9S"], "2C"));
   });
 
   it("repeated Best never duplicates or over-collects", () => {
@@ -318,14 +343,14 @@ describe("Phurti identical combinations and the Best capture", () => {
     expect(s.table).toContain("5C");
   });
 
-  it("random tables: every Best capture is legal and never repeats a combination", () => {
+  it("random tables: every Best capture is one legal combination", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const s = fresh(2, seed);
       for (const card of s.hands[s.toAct]!) {
         const best = bestCapture(s.table, card);
         if (!best) continue;
         expect(resolvePlay(s.table, card, best)).toMatchObject({ ok: true });
-        expect(new Set(best.map(comboKey)).size).toBe(best.length);
+        expect(best).toHaveLength(1);
       }
       for (const a of E.legalActions(s, s.toAct)) {
         const g = a.captures ?? [];
