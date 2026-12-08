@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Dumbbell, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
-import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameType, type SeatInfo } from "@corpo/shared/client";
+import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameHostCommand, type GameType, type SeatInfo } from "@corpo/shared/client";
 import type { GameEngine } from "@corpo/game-engine";
 import { useT } from "../i18n";
 import { ErrorText, Spinner } from "../components/ui";
@@ -32,6 +32,7 @@ const PRACTICE_PLAYERS: Record<GameType, number> = {
   phurti: 2,
   durak: 4,
   uno: 4,
+  mafia: 8,
 };
 
 /**
@@ -46,12 +47,20 @@ const PRACTICE_CONFIG: Partial<Record<GameType, Record<string, unknown>>> = {
 };
 
 /** Games whose practice table may start on another rule variant via `?<option>=` (Duraka and Nardi `?variant=`, Uno `?mode=`). */
-const PRACTICE_VARIANT_OPTION: Partial<Record<GameType, string>> = { durak: "variant", uno: "mode", backgammon: "variant" };
+const PRACTICE_VARIANT_OPTION: Partial<Record<GameType, string>> = { durak: "variant", uno: "mode", backgammon: "variant", mafia: "preset" };
+
+/** Bots of a phase-timed game (Mafia) act this long after a phase starts. */
+const PHASE_BOT_DELAY_MS = 1500;
 
 /** Practice tables that may also be played two against two (`?players=4`). */
 const PRACTICE_TEAM_GAMES: readonly GameType[] = ["bura5", "phurti"];
 
 function practicePlayers(gameType: GameType, requested: string | null): number {
+  // Mafia may be practised at any table size it supports (`?players=4…16`).
+  if (gameType === "mafia" && requested) {
+    const n = Number.parseInt(requested, 10);
+    if (n >= 4 && n <= 16) return n;
+  }
   return requested === "4" && PRACTICE_TEAM_GAMES.includes(gameType) ? 4 : PRACTICE_PLAYERS[gameType];
 }
 
@@ -92,7 +101,7 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
   const humanOut = Boolean(engine && state !== null && (engine.view(state, 0) as { players?: Array<{ busted?: boolean }> }).players?.[0]?.busted);
 
   useEffect(() => {
-    if (!engine || state === null || engine.isOver(state) || humanOut) return;
+    if (!engine || state === null || engine.isOver(state) || humanOut || engine.phaseDeadline) return;
     const actor = engine.actors(state)[0];
     if (actor === undefined || actor === 0) return;
     const id = setTimeout(
@@ -111,6 +120,45 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
     return () => clearTimeout(id);
   }, [engine, state, humanOut]);
 
+  // Phase-timed games (Mafia): as in a room, every awaited bot acts after a pause and the phase
+  // timer plays the default action for whoever is still awaited, the player included.
+  useEffect(() => {
+    if (!engine?.phaseDeadline || state === null || engine.isOver(state)) return;
+    const phaseEnd = engine.phaseDeadline(state);
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const run = (who: (seat: number) => boolean, auto: boolean) => {
+      const rng = rngRef.current!;
+      let s: unknown = state;
+      const stuck = new Set<number>();
+      for (let i = 0; i < players * 6 && !engine.isOver(s) && engine.phaseDeadline!(s) === phaseEnd; i++) {
+        const seat = engine.actors(s).find((a) => who(a) && !stuck.has(a));
+        if (seat === undefined) break;
+        const now = Date.now();
+        const action = auto
+          ? engine.timeoutAction(s, seat, { rng, now })
+          : engine.bot({ view: engine.botView ? engine.botView(s, seat) : engine.view(s, seat), legal: engine.legalActions(s, seat), seat, difficulty: "medium", rng });
+        let r = engine.apply(s, seat, action, { rng, now });
+        if (!r.ok && !auto) r = engine.apply(s, seat, engine.timeoutAction(s, seat, { rng, now }), { rng, now });
+        if (r.ok) s = r.state;
+        else stuck.add(seat);
+      }
+      if (s !== state) setState(s);
+    };
+    if (engine.actors(state).some((a) => a !== 0)) timers.push(setTimeout(() => run((a) => a !== 0, false), PHASE_BOT_DELAY_MS));
+    if (phaseEnd !== null) timers.push(setTimeout(() => run(() => true, true), Math.max(0, phaseEnd - Date.now())));
+    return () => timers.forEach(clearTimeout);
+  }, [engine, state, players]);
+
+  const host = useCallback(
+    (command: GameHostCommand) => {
+      if (!engine?.hostCommand || state === null) return;
+      const r = engine.hostCommand(state, command, { rng: rngRef.current!, now: Date.now() });
+      if (r.ok) setState(r.state);
+      else setError(r.error);
+    },
+    [engine, state],
+  );
+
   const act = useCallback(
     (action: Record<string, unknown>) => {
       if (!engine || state === null) return;
@@ -126,7 +174,7 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
     [engine, state],
   );
 
-  return { engine, state, act, error, humanOut };
+  return { engine, state, act, host, error, humanOut };
 }
 
 export default function Practice() {
@@ -237,7 +285,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
       : buraKind
         ? buraRulesToConfig(buraKind, buraRules)
         : { ...(PRACTICE_CONFIG[gameType] ?? {}), ...(variant && variantKey ? { [variantKey]: variant } : {}) };
-  const { engine, state, act, error, humanOut } = useLocalGame(gameType, version, tableConfig, players);
+  const { engine, state, act, host, error, humanOut } = useLocalGame(gameType, version, tableConfig, players);
   const newGame = () => (needsSetup ? setStarted(false) : setVersion((v) => v + 1));
   const startTable = () => {
     setVersion((v) => v + 1);
@@ -360,7 +408,16 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
               />
             )}
             <GameStage>
-              <GameBoard gameType={gameType} view={engine.view(state, 0)} deadline={null} mySeat={0} seats={seats} onAction={act} practice />
+              <GameBoard
+                gameType={gameType}
+                view={engine.view(state, 0)}
+                deadline={engine.phaseDeadline?.(state) ?? null}
+                mySeat={0}
+                seats={seats}
+                onAction={act}
+                host={engine.hostCommand ? { command: host } : null}
+                practice
+              />
             </GameStage>
             {buraKind && (
               <BuraRulesModal

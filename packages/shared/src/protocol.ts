@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { botDifficultySchema, chatTextSchema, userIdSchema } from "./validation";
-import type { BotDifficulty, GameType } from "./games";
+import { GAME_HOST_COMMANDS, type BotDifficulty, type GameType } from "./games";
 import type { PublicUser } from "./user";
 import { VOICE, type VoiceEndReason, type VoiceRights, type VoiceRoomState } from "./voice";
+import { BREAKOUT, DISCONNECT_MODES, REACTIONS, type DisconnectMode, type Reaction } from "./constants";
 
-export { WS_PROTOCOL, WS_TICKET_PREFIX, WS_CLOSE } from "./constants";
+export { WS_PROTOCOL, WS_TICKET_PREFIX, WS_CLOSE, BREAKOUT, REACTIONS, DISCONNECT_MODES, type Reaction, type DisconnectMode } from "./constants";
 
 const msgId = z.string().regex(/^[A-Za-z0-9_-]{8,40}$/);
 /** A browser SDP blob (offer / answer). Only relayed to the Realtime SFU, never to other players. */
@@ -18,8 +19,13 @@ export const roomSettingsPatchSchema = z
     chatEnabled: z.boolean().optional(),
     botDifficulty: botDifficultySchema.optional(),
     gameConfig: z.record(z.string(), z.unknown()).optional(),
+    /** Breakout rooms may be opened at this table. */
+    breakouts: z.boolean().optional(),
+    /** What happens to a disconnected player's seat after the grace period: a bot plays it, or it idles (timers act). */
+    disconnectMode: z.enum(DISCONNECT_MODES).optional(),
   })
   .refine((o) => Object.keys(o).length > 0, "empty_update");
+
 
 /** Strict allowlist of client → server room messages. Unknown types are rejected. */
 export const clientRoomMessageSchema = z.discriminatedUnion("type", [
@@ -29,12 +35,35 @@ export const clientRoomMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("room.ready"), id: msgId, ready: z.boolean() }),
   z.strictObject({ type: z.literal("room.start"), id: msgId }),
   z.strictObject({ type: z.literal("room.addBot"), id: msgId, difficulty: botDifficultySchema }),
-  z.strictObject({ type: z.literal("room.removeBot"), id: msgId, seat: z.number().int().min(0).max(8) }),
+  z.strictObject({ type: z.literal("room.removeBot"), id: msgId, seat: z.number().int().min(0).max(15) }),
   /** Waiting room only: move to another empty seat (e.g. to sit with a partner in a team game). */
-  z.strictObject({ type: z.literal("room.seat"), id: msgId, seat: z.number().int().min(0).max(9) }),
+  z.strictObject({ type: z.literal("room.seat"), id: msgId, seat: z.number().int().min(0).max(15) }),
   z.strictObject({ type: z.literal("room.kick"), id: msgId, userId: userIdSchema }),
   z.strictObject({ type: z.literal("room.mute"), id: msgId, userId: userIdSchema, muted: z.boolean() }),
   z.strictObject({ type: z.literal("room.transferHost"), id: msgId, userId: userIdSchema }),
+  /** Host: no new players or spectators may join while locked (members keep their places). */
+  z.strictObject({ type: z.literal("room.lock"), id: msgId, locked: z.boolean() }),
+  /** Raise / lower your hand (the speaking queue). The host may lower someone else's (userId). */
+  z.strictObject({ type: z.literal("room.hand"), id: msgId, raised: z.boolean(), userId: userIdSchema.optional() }),
+  /** A reaction, shown to the members who can hear you right now. */
+  z.strictObject({ type: z.literal("room.react"), id: msgId, reaction: z.enum(REACTIONS) }),
+  /**
+   * Host: open breakout rooms for `seconds`. "auto" spreads the eligible players evenly over `rooms`
+   * rooms; otherwise each listed player goes to that room (0-based) and everyone else stays in the
+   * main room. Every room is private: its members hear and read only each other.
+   */
+  z.strictObject({
+    type: z.literal("breakout.open"),
+    id: msgId,
+    rooms: z.number().int().min(BREAKOUT.minRooms).max(BREAKOUT.maxRooms),
+    capacity: z.number().int().min(BREAKOUT.minCapacity).max(BREAKOUT.maxCapacity),
+    seconds: z.number().int().min(BREAKOUT.minSeconds).max(BREAKOUT.maxSeconds),
+    assign: z.union([z.literal("auto"), z.array(z.strictObject({ userId: userIdSchema, room: z.number().int().min(0).max(BREAKOUT.maxRooms - 1) })).max(16)]),
+  }),
+  /** Host: move a player to another breakout room, or back to the main room (null). */
+  z.strictObject({ type: z.literal("breakout.move"), id: msgId, userId: userIdSchema, room: z.number().int().min(0).max(BREAKOUT.maxRooms - 1).nullable() }),
+  /** Host: everyone returns to the main room now. */
+  z.strictObject({ type: z.literal("breakout.close"), id: msgId }),
   z.strictObject({ type: z.literal("room.updateSettings"), id: msgId, settings: roomSettingsPatchSchema }),
   z.strictObject({
     type: z.literal("game.action"),
@@ -42,26 +71,30 @@ export const clientRoomMessageSchema = z.discriminatedUnion("type", [
     rev: z.number().int().min(0),
     action: z.record(z.string(), z.unknown()),
   }),
+  /** Host controls of a running match, for games that offer them (Mafia: pause, resume, skip, extend, restart). */
+  z.strictObject({ type: z.literal("game.host"), id: msgId, command: z.enum(GAME_HOST_COMMANDS) }),
   z.strictObject({ type: z.literal("room.leave"), id: msgId }),
   // ── Voice chat signaling (audio itself flows browser ⇄ Cloudflare Realtime SFU, never through here).
   z.strictObject({ type: z.literal("voice.join"), id: msgId }),
   z.strictObject({ type: z.literal("voice.leave"), id: msgId }),
-  /** Publish the microphone: an offer with one sendonly audio transceiver. */
-  z.strictObject({ type: z.literal("voice.publish"), id: msgId, sdp: sdpSchema, mid: midSchema }),
-  /** Receive these room members' microphones (the server resolves them to SFU tracks). */
-  z.strictObject({ type: z.literal("voice.pull"), id: msgId, userIds: z.array(userIdSchema).min(1).max(VOICE.maxPullPerRequest) }),
+  /** Publish the microphone ("audio", the default) or the camera ("video"): an offer whose `mid` is that one sendonly transceiver. */
+  z.strictObject({ type: z.literal("voice.publish"), id: msgId, sdp: sdpSchema, mid: midSchema, kind: z.enum(["audio", "video"]).optional() }),
+  /** Receive these room members' microphones (or cameras: kind "video"); the server resolves them to SFU tracks. */
+  z.strictObject({ type: z.literal("voice.pull"), id: msgId, userIds: z.array(userIdSchema).min(1).max(VOICE.maxPullPerRequest), kind: z.enum(["audio", "video"]).optional() }),
   /** The browser's answer to an SFU offer received in `voice.sdp`. */
   z.strictObject({ type: z.literal("voice.answer"), id: msgId, sdp: sdpSchema }),
   /** Stop receiving these transceivers (offer made after stopping them locally). */
   z.strictObject({ type: z.literal("voice.close"), id: msgId, mids: z.array(midSchema).min(1).max(VOICE.maxParticipants), sdp: sdpSchema }),
   /** The participant's own microphone switch (shown to others; audio is cut on the device). */
   z.strictObject({ type: z.literal("voice.mic"), id: msgId, on: z.boolean() }),
+  /** The participant's own camera switch. */
+  z.strictObject({ type: z.literal("voice.cam"), id: msgId, on: z.boolean() }),
   /** Host / voice moderators: mute, unmute or remove a participant. */
   z.strictObject({ type: z.literal("voice.moderate"), id: msgId, userId: userIdSchema, action: z.enum(["mute", "unmute", "remove"]) }),
   /** Host / voice moderators: switch voice on/off for this table, allow spectators. */
   z
-    .strictObject({ type: z.literal("voice.room"), id: msgId, enabled: z.boolean().optional(), spectators: z.boolean().optional() })
-    .refine((m) => m.enabled !== undefined || m.spectators !== undefined, "empty_update"),
+    .strictObject({ type: z.literal("voice.room"), id: msgId, enabled: z.boolean().optional(), spectators: z.boolean().optional(), video: z.boolean().optional() })
+    .refine((m) => m.enabled !== undefined || m.spectators !== undefined || m.video !== undefined, "empty_update"),
 ]);
 export type ClientRoomMessage = z.infer<typeof clientRoomMessageSchema>;
 
@@ -102,6 +135,18 @@ export interface RoomSettings {
   botDifficulty: BotDifficulty;
   disconnectGraceMs: number;
   gameConfig: Record<string, unknown>;
+  /** Breakout rooms may be opened (missing = allowed). */
+  breakouts?: boolean;
+  /** A disconnected player's seat after the grace period (missing = "bot"). */
+  disconnectMode?: DisconnectMode;
+}
+
+/** Open breakout rooms of a table (who is where is public; what is said there is not). */
+export interface BreakoutDto {
+  rooms: Array<{ id: string; index: number; members: string[] }>;
+  capacity: number;
+  /** When everyone returns to the main room automatically. */
+  endsAt: number;
 }
 
 /**
@@ -142,6 +187,12 @@ export interface RoomSnapshot {
   /** Team index per seat for team tables (partners share an index: seats 0+2 vs 1+3), or null. */
   teams?: number[] | null;
   createdAt: number;
+  /** The host locked the table: nobody new may join. */
+  locked?: boolean;
+  /** Raised hands, oldest first (the speaking queue). */
+  hands?: string[];
+  /** Open breakout rooms, or null. */
+  breakouts?: BreakoutDto | null;
 }
 
 export interface ChatMessage {
@@ -153,6 +204,11 @@ export interface ChatMessage {
   /** For bot messages: which bot said it. */
   bot?: { seat: number; name: string };
   text: string;
+  /**
+   * Private channel of a running game (Mafia: "mafia", "triad", "dead"). Delivered only to the
+   * members the game lets read that channel; absent for the public table chat.
+   */
+  channel?: string;
   /** For system and bot messages: an i18n key and params instead of free text. */
   key?: string;
   params?: Record<string, string | number>;
@@ -184,6 +240,12 @@ export type ServerRoomMessage =
       room: RoomSnapshot;
       chat: ChatMessage[];
       game: GameFrame | null;
+      /**
+       * Tables kept after a match (Mafia): the finished match's public final view (every role
+       * revealed, the history) and its seats as they were in the match, shown in the waiting room
+       * until the next match starts.
+       */
+      summary?: { view: unknown; seats: SeatInfo[] };
       /** null / missing: voice chat is not set up on this server (the UI hides it). */
       voice?: VoiceRoomState | null;
     }
@@ -199,7 +261,9 @@ export type ServerRoomMessage =
   /** Only to the member who joined: ICE servers (incl. short-lived TURN credentials) for this session. */
   | { type: "voice.joined"; seq: number; id: string; iceServers: VoiceIceServer[]; expiresAt: number }
   /** SDP from the SFU for the request `id`; `tracks` maps pulled members to transceiver mids. */
-  | { type: "voice.sdp"; seq: number; id: string; sdpType: "offer" | "answer"; sdp: string; tracks?: Array<{ userId: string; mid: string }> }
+  | { type: "voice.sdp"; seq: number; id: string; sdpType: "offer" | "answer"; sdp: string; tracks?: Array<{ userId: string; mid: string; kind?: "audio" | "video" }> }
+  /** Someone you can hear reacted. */
+  | { type: "react"; seq: number; userId: string; reaction: Reaction }
   /** The server ended this member's voice session (tracks closed, credentials revoked). */
   | { type: "voice.ended"; seq: number; reason: VoiceEndReason };
 

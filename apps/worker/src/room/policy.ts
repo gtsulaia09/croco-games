@@ -70,6 +70,24 @@ export function roomCommandDenied(room: RoomData, actor: Actor, msg: ClientRoomM
     case "room.updateSettings":
       if (!isHost) return "forbidden";
       return room.phase !== "waiting" ? "invalid_state" : null;
+    case "room.lock":
+      return canManage ? null : "forbidden";
+    case "room.hand":
+      // Lowering someone else's hand is moderation.
+      if (msg.userId !== undefined && msg.userId !== userId) return canManage && !msg.raised ? null : "forbidden";
+      return member.spectator ? "invalid_state" : null;
+    case "room.react":
+      return null;
+    case "breakout.open":
+    case "breakout.move":
+    case "breakout.close":
+      if (!canManage) return "forbidden";
+      if (room.settings.breakouts === false) return "breakouts_disabled";
+      return room.phase === "finished" ? "invalid_state" : null;
+    case "game.host":
+      // Pause, skip, extend or restart the running match: the table's host, or a site admin moderating.
+      if (!canManage) return "forbidden";
+      return matchRunning ? null : "invalid_state";
     case "game.action": {
       if (member.seat === null || !matchRunning) return "invalid_state";
       const seat = room.seats[member.seat]!;

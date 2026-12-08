@@ -110,7 +110,7 @@ describe("voice chat signaling", () => {
     await B.h.next((m) => m.type === "voice.state" && m.voice.participants.some((p: any) => p.publishing));
     const pull = await request(B.h, { type: "voice.pull", userIds: [A.hello.you.userId] }, "voice.sdp");
     expect(pull.sdpType).toBe("offer");
-    expect(pull.tracks).toEqual([{ userId: A.hello.you.userId, mid: expect.any(String) }]);
+    expect(pull.tracks).toEqual([{ userId: A.hello.you.userId, mid: expect.any(String), kind: "audio" }]);
     const ack = await request(B.h, { type: "voice.answer", sdp: SDP }, "ack");
     expect(ack.type).toBe("ack");
     // Asking again means the browser lost that track: the earlier pull is closed at the SFU first,

@@ -533,10 +533,13 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
               ))}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="turn">{t("create.turnSeconds")}</label>
-            <input id="turn" className="input font-mono" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
-          </div>
+          {/* Mafia times each phase with its own timers (set in the room's role setup). */}
+          {game !== "mafia" && (
+            <div>
+              <label className="label" htmlFor="turn">{t("create.turnSeconds")}</label>
+              <input id="turn" className="input font-mono" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
+            </div>
+          )}
         </div>
 
         <div className="panel-inset p-4 grid sm:grid-cols-2 gap-2.5 text-sm">

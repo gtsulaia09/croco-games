@@ -225,6 +225,11 @@ export function ChatPanel({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[11px] min-w-0">
                   <UserName user={m.user} you={m.user?.id === myUserId} className="font-bold text-text-2" />
+                  {m.channel && (
+                    <span className="chip h-4.5 px-1.5 text-[10px] bg-surface-3 border border-line-strong text-accent shrink-0" data-channel={m.channel.startsWith("breakout:") ? "breakout" : m.channel}>
+                      {t(`chat.channel.${m.channel.startsWith("breakout:") ? "breakout" : m.channel}`)}
+                    </span>
+                  )}
                   <time className="font-mono text-[10px] text-muted ml-auto tabular-nums whitespace-nowrap shrink-0">
                     {new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </time>

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { en, type Dictionary } from "./en";
 import { ka } from "./ka";
+import { mergeInto, type FragmentPair } from "./merge";
 
 export type Locale = "ka" | "en";
 const DICTS: Record<Locale, Dictionary> = { ka, en };
@@ -17,11 +18,14 @@ function initialLocale(): Locale {
 
 interface LocaleState {
   locale: Locale;
+  /** Bumped when a lazily loaded text fragment is added, so translated views re-render. */
+  textVersion: number;
   setLocale(l: Locale): void;
 }
 
 export const useLocale = create<LocaleState>((set) => ({
   locale: initialLocale(),
+  textVersion: 0,
   setLocale(locale) {
     try {
       localStorage.setItem("corpo.locale", locale);
@@ -32,6 +36,20 @@ export const useLocale = create<LocaleState>((set) => ({
     set({ locale });
   },
 }));
+
+const registered = new Set<FragmentPair>();
+
+/**
+ * Adds text that ships with a lazily loaded screen (e.g. the Mafia game) to both dictionaries, so it
+ * stays out of the first page's bundle. Safe to call more than once.
+ */
+export function registerText(pair: FragmentPair): void {
+  if (registered.has(pair)) return;
+  registered.add(pair);
+  mergeInto(en as unknown as Record<string, unknown>, pair.en);
+  mergeInto(ka as unknown as Record<string, unknown>, pair.ka);
+  useLocale.setState((s) => ({ textVersion: s.textVersion + 1 }));
+}
 
 function lookup(dict: Dictionary, key: string): string | null {
   let node: unknown = dict;
@@ -67,5 +85,6 @@ export function optionKey(game: string, kind: "label" | "value" | "hint", name: 
 
 export function useT(): TFunction {
   const locale = useLocale((s) => s.locale);
+  useLocale((s) => s.textVersion);
   return (key, params) => translate(locale, key, params);
 }

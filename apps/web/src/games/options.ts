@@ -8,6 +8,7 @@ import { jokerOptions } from "./gameOptions/joker";
 import { phurtiOptions } from "./gameOptions/phurti";
 import { durakOptions } from "./gameOptions/durak";
 import { unoOptions } from "./gameOptions/uno";
+import { mafiaOptions } from "./gameOptions/mafia";
 import { holdemOptions, omahaOptions } from "./gameOptions/poker";
 import type { OptionSpec } from "./gameOptions/types";
 
@@ -34,6 +35,7 @@ export const GAME_OPTIONS: Record<GameType, OptionSpec[]> = {
   phurti: phurtiOptions,
   durak: durakOptions,
   uno: unoOptions,
+  mafia: mafiaOptions,
 };
 
 export function defaultOptions(game: GameType): Record<string, unknown> {

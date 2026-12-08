@@ -7,6 +7,7 @@ import { bura5Engine } from "./games/bura5";
 import { dominoesEngine } from "./games/dominoes";
 import { durakEngine } from "./games/durak";
 import { unoEngine } from "./games/uno";
+import { mafiaEngine } from "./games/mafia";
 import { japaneseJokerEngine } from "./games/japanese_joker";
 import { jokerEngine } from "./games/joker";
 import { phurtiEngine } from "./games/phurti";
@@ -24,4 +25,5 @@ export const allEngines: Record<GameType, GameEngine> = {
   phurti: erasedEngine(phurtiEngine),
   durak: erasedEngine(durakEngine),
   uno: erasedEngine(unoEngine),
+  mafia: erasedEngine(mafiaEngine),
 };

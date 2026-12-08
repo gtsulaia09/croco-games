@@ -9,7 +9,8 @@ export interface FragmentPair {
   ka: DictionaryFragment;
 }
 
-function mergeInto(target: Record<string, unknown>, source: DictionaryFragment): void {
+/** Deep-merges `source` into `target` in place. */
+export function mergeInto(target: Record<string, unknown>, source: DictionaryFragment): void {
   for (const [key, value] of Object.entries(source)) {
     const current = target[key];
     if (typeof value === "string") target[key] = value;

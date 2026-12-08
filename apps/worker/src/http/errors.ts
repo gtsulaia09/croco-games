@@ -38,6 +38,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   profile_required: 428,
   mfa_invalid: 401,
   room_password_locked: 429,
+  room_locked: 423,
   rate_limited: 429,
   service_unavailable: 503,
   internal_error: 500,

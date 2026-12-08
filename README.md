@@ -22,7 +22,7 @@
 
 ## 🃏 Games
 
-Eleven games, each a pure, server-authoritative engine in [`packages/game-engine`](packages/game-engine) with cryptographically secure shuffling, per-seat hidden cards, three bot levels, statistics, match history and leaderboards.
+Twelve games, each a pure, server-authoritative engine in [`packages/game-engine`](packages/game-engine) with cryptographically secure shuffling, per-seat hidden cards, three bot levels, statistics, match history and leaderboards.
 
 | | Game | Players | Highlights |
 |:-:|---|:-:|---|
@@ -33,6 +33,7 @@ Eleven games, each a pure, server-authoritative engine in [`packages/game-engine
 | ♦️ | **Phurti** · ფურთი | 1 v 1 · 2 v 2 | Capture cards that add up to 11; the jack sweeps the table |
 | ♥️ | **Duraka** · დურაკა | 2–6 | Russian Durak: classic, throw-in, transfer or combined |
 | 🟥 | **Uno** · უნო | 2–10 | Full 108-card action deck; classic, 2 v 2 teams and elimination |
+| 🎭 | **Mafia** · მაფია | 4–16 | Classic, Extended or a custom mix of 40 roles; secret night actions, votes, private Mafia chat |
 | 💰 | **Texas Hold'em** · ტეხას ჰოლდემი | 2–10 | Side pots, No / Pot / Fixed Limit — virtual chips only |
 | 💰 | **Omaha** · ომაჰა | 2–10 | Exactly 2 hole + 3 board cards |
 | 🁫 | **Dominoes** · დომინო | 2 | Georgian rules: stavka, scoring in fives, pusta-pusta, riba |

@@ -2,17 +2,17 @@ import { useState, type ReactNode } from "react";
 import type { GameLeaderDto } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
-import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, MafiaArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
-type Category = "all" | "cards" | "poker" | "board";
+type Category = "all" | "cards" | "poker" | "board" | "party";
 
-/** The nine games are dealt in suit order, so the index runs through all four inks. */
+/** The games are dealt in suit order (A, 2 … 10), so the index runs through all four inks. */
 const DEAL = ["H", "D", "C", "S"] as const;
 const suitOf = (index: string) => DEAL[(index === "A" ? 0 : Number(index) - 1) % DEAL.length] ?? "S";
 
 interface CatalogItem {
   id: string;
-  /** Rank in the suit: the nine games read A, 2 … 9. */
+  /** Rank in the suit: the games read A, 2 … 10. */
   index: string;
   category: Exclude<Category, "all">;
   title: string;
@@ -154,6 +154,20 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
         practiceTo: v === "georgian" ? "/practice/backgammon" : `/practice/backgammon?variant=${v}`,
       })),
     },
+    {
+      id: "mafia",
+      index: "10",
+      category: "party",
+      title: t("games.mafia.name"),
+      tag: t("games.mafia.tag"),
+      description: t("games.mafia.desc"),
+      art: <MafiaArt />,
+      leader: leaders["mafia"],
+      modes: [
+        { label: t("lobby.mafiaClassic"), playTo: online ? "/games/mafia" : undefined, practiceTo: "/practice/mafia" },
+        { label: t("lobby.mafiaExtended"), playTo: online ? "/games/mafia" : undefined, practiceTo: "/practice/mafia?preset=extended" },
+      ],
+    },
   ];
 
   const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length);
@@ -163,6 +177,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     { id: "cards", label: t("ui.catCards"), count: countFor("cards") },
     { id: "poker", label: t("ui.catPoker"), count: countFor("poker") },
     { id: "board", label: t("ui.catBoard"), count: countFor("board") },
+    { id: "party", label: t("ui.catParty"), count: countFor("party") },
   ];
 
   const visible = cat === "all" ? items : items.filter((i) => i.category === cat);

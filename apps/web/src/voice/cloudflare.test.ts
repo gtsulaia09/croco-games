@@ -6,7 +6,7 @@ import type { VoiceServerMessage, VoiceSessionEvents, VoiceSignaling } from "./t
 // ── fakes (no browser APIs in the node test environment) ──
 
 class FakeTrack {
-  readonly kind = "audio";
+  constructor(readonly kind: "audio" | "video" = "audio") {}
   stopped = false;
   enabled = true;
   stop() {
@@ -20,7 +20,10 @@ class FakeStream {
     return this.tracks;
   }
   getAudioTracks() {
-    return this.tracks;
+    return this.tracks.filter((t) => t.kind === "audio");
+  }
+  getVideoTracks() {
+    return this.tracks.filter((t) => t.kind === "video");
   }
 }
 
@@ -112,8 +115,12 @@ function fakeServer() {
         }
         if (msg["type"] === "voice.join") emit({ type: "voice.joined", seq: n, id, iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], expiresAt: Date.now() + 1000 });
         if (msg["type"] === "voice.publish") emit({ type: "voice.sdp", seq: n, id, sdpType: "answer", sdp: "v=0\r\nanswer\r\n" });
-        if (msg["type"] === "voice.pull") emit({ type: "voice.sdp", seq: n, id, sdpType: "offer", sdp: "v=0\r\noffer\r\n", tracks: (msg["userIds"] as string[]).map((u, i) => ({ userId: u, mid: String(10 + i) })) });
+        if (msg["type"] === "voice.pull") {
+          const video = msg["kind"] === "video";
+          emit({ type: "voice.sdp", seq: n, id, sdpType: "offer", sdp: "v=0\r\noffer\r\n", tracks: (msg["userIds"] as string[]).map((u, i) => ({ userId: u, mid: String((video ? 30 : 10) + i), kind: video ? "video" : "audio" })) });
+        }
         if (msg["type"] === "voice.answer") emit({ type: "ack", seq: n, id });
+        if (msg["type"] === "voice.close") emit({ type: "voice.sdp", seq: n, id, sdpType: "answer", sdp: "v=0\r\nanswer\r\n" });
       });
       return id;
     },
@@ -129,7 +136,8 @@ function makeSession() {
   const server = fakeServer();
   const pcs: FakePc[] = [];
   const mics: FakeTrack[] = [];
-  const events: VoiceSessionEvents = { connection: vi.fn(), quality: vi.fn(), levels: vi.fn(), micError: vi.fn(), ended: vi.fn() };
+  const cams: FakeTrack[] = [];
+  const events: VoiceSessionEvents = { connection: vi.fn(), quality: vi.fn(), levels: vi.fn(), micError: vi.fn(), ended: vi.fn(), videos: vi.fn(), localVideo: vi.fn() };
   const session = new CloudflareVoiceSession({
     signaling: server.signaling,
     deps: {
@@ -138,9 +146,10 @@ function makeSession() {
         pcs.push(pc);
         return pc as unknown as RTCPeerConnection;
       },
-      getUserMedia: async () => {
-        const t = new FakeTrack();
-        mics.push(t);
+      getUserMedia: async (c) => {
+        const video = Boolean(c.video);
+        const t = new FakeTrack(video ? "video" : "audio");
+        (video ? cams : mics).push(t);
         return new FakeStream([t]) as unknown as MediaStream;
       },
       audioContext: null,
@@ -153,7 +162,7 @@ function makeSession() {
     volumes: {},
     localMuted: [],
   });
-  return { session, server, pcs, mics, events };
+  return { session, server, pcs, mics, cams, events };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -352,6 +361,77 @@ describe("Cloudflare voice session: nobody silently stops hearing or being heard
     expect(track.stopped).toBe(false);
     session.leave();
     expect(track.stopped).toBe(true); // released when the session ends
+  });
+});
+
+describe("camera and communication zones", () => {
+  const withCam = (p: VoiceParticipantDto, camTrack: string | null): VoiceParticipantDto => ({ ...p, camera: camTrack !== null, camTrack });
+
+  it("publishes the camera as a video track, separately from the microphone", async () => {
+    const { session, server, cams, mics } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    await session.setCamera(true);
+    const publishes = server.sent.filter((m) => m["type"] === "voice.publish");
+    expect(publishes.map((m) => m["kind"] ?? "audio")).toEqual(["audio", "video"]);
+    expect(cams).toHaveLength(1);
+    expect(mics).toHaveLength(1);
+    expect(session.camOn).toBe(true);
+    await session.setCamera(false);
+    expect(cams[0]!.stopped).toBe(true);
+    session.leave();
+  });
+
+  it("pulls cameras with kind video and reports the received streams", async () => {
+    vi.stubGlobal("MediaStream", FakeStream);
+    const { session, server, pcs, events } = makeSession();
+    await session.join();
+    session.sync([participant("me", false), withCam(participant("u_a", true), "c1")], "me");
+    for (let i = 0; i < 6; i++) await flush();
+    const videoPull = server.sent.find((m) => m["type"] === "voice.pull" && m["kind"] === "video");
+    expect(videoPull?.["userIds"]).toEqual(["u_a"]);
+    pcs[0]!.emit("track", { transceiver: { mid: "30" }, track: new FakeTrack("video") });
+    const last = (events.videos as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(Object.keys(last)).toEqual(["u_a"]);
+    session.leave();
+  });
+
+  it("night: transmitting is paused (devices released) and the player's choice comes back at dawn", async () => {
+    const { session, mics, cams, pcs } = makeSession();
+    await session.join();
+    await session.setMic(true);
+    await session.setCamera(true);
+    await session.setTransmit(false);
+    expect(mics[0]!.stopped).toBe(true);
+    expect(cams[0]!.stopped).toBe(true);
+    expect(pcs[0]!.transceivers.every((t) => t.sender.track === null)).toBe(true);
+    expect(session.micOn).toBe(true); // still the player's choice
+    // Switching the mic off and on at night opens nothing.
+    await session.setMic(false);
+    await session.setMic(true);
+    expect(mics).toHaveLength(1);
+    await session.setTransmit(true);
+    expect(mics).toHaveLength(2);
+    expect(cams).toHaveLength(2);
+    expect(pcs[0]!.transceivers[0]!.sender.track).toBe(mics[1]);
+    session.leave();
+  });
+
+  it("drops a participant as soon as the server says they are out of earshot", async () => {
+    vi.stubGlobal("MediaStream", FakeStream);
+    const { session, server, pcs } = makeSession();
+    await session.join();
+    session.sync([participant("me", false), withCam(participant("u_a", true), "c1")], "me");
+    for (let i = 0; i < 6; i++) await flush();
+    // The browser created receiving transceivers for the pulled microphone (10) and camera (30).
+    const pc = pcs[0]!;
+    pc.transceivers.push(new FakeTransceiver("10", new FakeSender(null)), new FakeTransceiver("30", new FakeSender(null)));
+    // Night: the server withholds u_a (not audible): no track versions any more.
+    session.sync([participant("me", false), { ...participant("u_a", false), audible: false }], "me");
+    for (let i = 0; i < 6; i++) await flush();
+    const closes = server.sent.filter((m) => m["type"] === "voice.close");
+    expect(closes.length).toBe(2); // the microphone and the camera
+    session.leave();
   });
 });
 

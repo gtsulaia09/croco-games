@@ -2,8 +2,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOT_CHAT_LINES, botChatDelay, BOT_CHAT_TIMER } from "@corpo/shared/client";
-import { en } from "./en";
-import { ka } from "./ka";
+import { en as enBase } from "./en";
+import { ka as kaBase } from "./ka";
+import { mafiaGame } from "./fragments/mafiaGame";
+import { mergeDictionaries } from "./merge";
+
+// Text loaded lazily with its screens counts too.
+const LAZY = [mafiaGame];
+const en = mergeDictionaries(enBase, LAZY.map((f) => f.en));
+const ka = mergeDictionaries(kaBase, LAZY.map((f) => f.ka));
 
 type Tree = { [k: string]: string | Tree };
 const flat = (o: Tree, p = ""): Array<[string, string]> => Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [[p + k, v] as [string, string]] : flat(v, `${p}${k}.`)));

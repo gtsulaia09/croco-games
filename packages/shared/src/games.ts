@@ -17,11 +17,12 @@ export const GAME_TYPES = [
   "phurti",
   "durak",
   "uno",
+  "mafia",
 ] as const;
 
 export type GameType = (typeof GAME_TYPES)[number];
 
-export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak" | "uno";
+export type GameFamily = "joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak" | "uno" | "mafia";
 
 export interface GameInfo {
   readonly type: GameType;
@@ -66,11 +67,17 @@ export const GAME_CATALOG: Readonly<Record<GameType, GameInfo>> = {
   durak: { type: "durak", family: "durak", minPlayers: 2, maxPlayers: 6, defaultPlayers: 4, i18nKey: "games.durak" },
   /** ერთი — shedding game on the classic 108-card deck: 2–10 players, or two teams of two (`mode: "teams"`). */
   uno: { type: "uno", family: "uno", minPlayers: 2, maxPlayers: 10, defaultPlayers: 4, i18nKey: "games.uno" },
+  /** მაფია — social deduction: 4–16 players; the host picks the roles before the match (preset or custom). */
+  mafia: { type: "mafia", family: "mafia", minPlayers: 4, maxPlayers: 16, defaultPlayers: 10, i18nKey: "games.mafia" },
 };
 
 export function isGameType(value: unknown): value is GameType {
   return typeof value === "string" && (GAME_TYPES as readonly string[]).includes(value);
 }
+
+/** Host commands a game may support during a running match (see `GameEngine.hostCommand`). */
+export const GAME_HOST_COMMANDS = ["pause", "resume", "skip", "extend", "restart"] as const;
+export type GameHostCommand = (typeof GAME_HOST_COMMANDS)[number];
 
 export const BOT_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];

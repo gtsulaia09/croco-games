@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { BadgeCheck, Crown, Stethoscope, VenetianMask, type LucideIcon } from "lucide-react";
 import { PlayingCard } from "../../games/cards";
 import { UnoBack, UnoFace } from "../../games/unoCards";
 
@@ -149,6 +150,36 @@ export function UnoArt({ className = "", cw = 60 }: { className?: string; cw?: n
       {cards.map((c, i) => (
         <span key={c.card} className="lobby-art-card" style={{ left: `${c.x}%`, top: `${c.y}%`, rotate: `${c.r}deg`, zIndex: c.z ?? i + 1, "--cw": `${cw}px` } as CSSProperties}>
           <PlayingCard card={c.card} size="md" face={<UnoFace card={c.card} />} label="" style={{ "--cw": `${cw}px` } as CSSProperties} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A Mafia role card: ivory stock, a role sign printed red (town) or black (Mafia). */
+function MafiaRoleFace({ icon: Icon, ink }: { icon: LucideIcon; ink: string }) {
+  return (
+    <svg viewBox="0 0 100 140" className="pc-face" aria-hidden="true">
+      <rect x="6" y="6" width="88" height="128" rx="8" fill="#f3eee3" />
+      <rect x="12" y="12" width="76" height="116" rx="5" fill="none" stroke={ink} strokeWidth="1.6" opacity="0.55" />
+      <Icon x={24} y={44} width={52} height={52} color={ink} strokeWidth={1.7} />
+    </svg>
+  );
+}
+
+export function MafiaArt({ className = "", cw = 58 }: { className?: string; cw?: number }) {
+  const cards: Array<{ icon: LucideIcon; ink: string; x: number; y: number; r: number }> = [
+    { icon: BadgeCheck, ink: "#c2463d", x: 30, y: 54, r: -15 },
+    { icon: Stethoscope, ink: "#c2463d", x: 43, y: 49, r: -5 },
+    { icon: VenetianMask, ink: "#16161a", x: 57, y: 48, r: 6 },
+    { icon: Crown, ink: "#16161a", x: 70, y: 54, r: 16 },
+  ];
+  return (
+    <div className={`lobby-art ${className}`} data-felt="wine" aria-hidden="true">
+      <div className="lobby-art-felt" />
+      {cards.map((c, i) => (
+        <span key={i} className="lobby-art-card" style={{ left: `${c.x}%`, top: `${c.y}%`, rotate: `${c.r}deg`, zIndex: i + 1, "--cw": `${cw}px` } as CSSProperties}>
+          <PlayingCard card="AS" size="md" face={<MafiaRoleFace icon={c.icon} ink={c.ink} />} label="" style={{ "--cw": `${cw}px` } as CSSProperties} />
         </span>
       ))}
     </div>
