@@ -19,6 +19,7 @@ import { GameClockStrip } from "../components/GameClock";
 import { VoicePanel, VoiceQuickButton } from "../components/VoicePanel";
 import { useVoice } from "../voice/store";
 import type { MafiaView } from "@corpo/game-engine/games/mafia";
+import { TableSocialContext, type TableSocial } from "../games/mafia/social";
 
 // Mafia's role setup and match summary load with the Mafia code only (they bring the rules engine).
 const MafiaLobby = lazy(() => import("../games/mafia/MafiaLobby").then((m) => ({ default: m.MafiaLobby })));
@@ -101,7 +102,7 @@ export default function RoomPage() {
       onClose={() => setDismissedMatch(result.matchId)}
       rows={resultRows(result, conn.room?.seats ?? [], conn.you?.userId)}
       rated={result.rated}
-      note={t("room.closedAfterMatch")}
+      note={conn.status === "closed" ? t("room.closedAfterMatch") : t("room.tableKept")}
     />
   ) : null;
 
@@ -139,6 +140,8 @@ export default function RoomPage() {
   const room = conn.room;
   const you = conn.you;
   const playing = room.phase === "playing" && conn.game;
+  const social: TableSocial = { room, myUserId: you.userId, canManage: you.canManage, spectator: you.spectator, voice: conn.voice !== null, reactions: conn.reactions, send: conn.send };
+  const summary = !playing && room.gameType === "mafia" ? (conn.summary as { view: MafiaView; seats: SeatInfo[] } | null) : null;
 
   async function leave(confirmed = false) {
     // During a match leaving forfeits the seat: ask in the site's own dialog first.
@@ -150,6 +153,7 @@ export default function RoomPage() {
   }
 
   return (
+    <TableSocialContext.Provider value={social}>
     <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-4 pb-20"}`}>
       <ConfirmDialog
         open={leaveAsk}
@@ -249,6 +253,13 @@ export default function RoomPage() {
           <div className="min-w-0">
             {room.gameType === "mafia" ? (
               <Suspense fallback={<Spinner />}>
+                {summary?.view && (
+                  <LastGame
+                    summary={summary}
+                    myUserId={you.userId}
+                    onAgain={you.seat !== null && !room.seats[you.seat]?.ready ? () => conn.send({ type: "room.ready", ready: true }) : undefined}
+                  />
+                )}
                 <MafiaLobby room={room} you={you} send={conn.send} onInvite={(room.settings.allowInvites || you.canManage) && !you.spectator ? () => setInviteOpen(true) : undefined} />
               </Suspense>
             ) : (
@@ -284,6 +295,7 @@ export default function RoomPage() {
       <PlayersDialog open={playersOpen} onClose={() => setPlayersOpen(false)} room={room} you={you} send={conn.send} />
       {resultsPopup}
     </div>
+    </TableSocialContext.Provider>
   );
 }
 
@@ -301,6 +313,26 @@ function resultRows(result: MatchResult, seats: SeatInfo[], myUserId: string | u
 }
 
 type You = NonNullable<ReturnType<typeof useRoom>["you"]>;
+
+/** The finished Mafia match, kept above the waiting room until the next one starts (rematch). */
+function LastGame({ summary, myUserId, onAgain }: { summary: { view: MafiaView; seats: SeatInfo[] }; myUserId: string; onAgain?: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(true);
+  const mySeat = summary.seats.find((s) => s.user?.id === myUserId)?.seat ?? null;
+  return (
+    <section className="mb-4 grid gap-2" aria-label={t("mafia.social.lastGame")}>
+      <button type="button" className="btn-secondary btn-sm justify-self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Trophy size={14} /> {t("mafia.social.lastGame")}
+      </button>
+      {onAgain && (
+        <button type="button" className="btn-gold justify-self-start" onClick={onAgain}>
+          <Play size={14} className="fill-current" /> {t("mafia.social.playAgain")}
+        </button>
+      )}
+      {open && <MafiaSummary view={summary.view} seats={summary.seats} mySeat={mySeat} />}
+    </section>
+  );
+}
 
 /** During a match a site admin sitting at the table can remove players; a bot finishes the seat. */
 function PlayersDialog({ open, onClose, room, you, send }: { open: boolean; onClose(): void; room: RoomSnapshot; you: You; send(m: Record<string, unknown>): void }) {

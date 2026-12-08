@@ -111,7 +111,8 @@ export function MafiaTable({ count, anchor, night, label, renderSeat, children, 
   let size = 56;
   let pts: Array<{ x: number; y: number }> = [];
   let feltStyle: CSSProperties = {};
-  if (box) {
+  // A box too small to hold an oval (measured while hidden or mid-layout) keeps the default size.
+  if (box && box.w > 160 && box.h > 160) {
     const labelH = 40;
     // A small table is drawn smaller (and its seats larger), so five players never sit around an empty banquet.
     const fill = Math.min(1, Math.max(0.74, 0.5 + count * 0.06));
@@ -134,8 +135,9 @@ export function MafiaTable({ count, anchor, night, label, renderSeat, children, 
         <div className="mf-stage">{children}</div>
         {overlay}
       </div>
-      <ol className="mf-ring" aria-label={label} data-ready={box ? "true" : undefined}>
+      <ol className="mf-ring" aria-label={label} data-ready={box && pts.length === count ? "true" : undefined}>
         {box &&
+          pts.length === count &&
           order.map((seat, k) => {
             const p = pts[k]!;
             return (

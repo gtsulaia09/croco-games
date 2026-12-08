@@ -16,6 +16,7 @@ export type VoiceMode = "open" | "ptt";
 export interface VoicePrefs {
   inputId: string | null;
   outputId: string | null;
+  cameraId: string | null;
   mode: VoiceMode;
   /** KeyboardEvent.code held for push-to-talk. */
   pttKey: string;
@@ -27,7 +28,7 @@ export interface VoicePrefs {
 }
 
 const PREFS_KEY = "corpo.voice.prefs";
-const DEFAULT_PREFS: VoicePrefs = { inputId: null, outputId: null, mode: "open", pttKey: "KeyV", noiseSuppression: true, volumes: {}, localMuted: [] };
+const DEFAULT_PREFS: VoicePrefs = { inputId: null, outputId: null, cameraId: null, mode: "open", pttKey: "KeyV", noiseSuppression: true, volumes: {}, localMuted: [] };
 
 export function loadPrefs(): VoicePrefs {
   try {
@@ -36,6 +37,7 @@ export function loadPrefs(): VoicePrefs {
     return {
       inputId: typeof raw.inputId === "string" ? raw.inputId : null,
       outputId: typeof raw.outputId === "string" ? raw.outputId : null,
+      cameraId: typeof raw.cameraId === "string" ? raw.cameraId : null,
       mode: raw.mode === "ptt" ? "ptt" : "open",
       pttKey: typeof raw.pttKey === "string" && /^[A-Za-z0-9]{2,20}$/.test(raw.pttKey) ? raw.pttKey : DEFAULT_PREFS.pttKey,
       noiseSuppression: raw.noiseSuppression !== false,
@@ -70,6 +72,19 @@ interface VoiceState {
   /** The audio output is suspended by the browser: nothing is heard until the player taps / clicks. */
   audioBlocked: boolean;
   micOn: boolean;
+  /** The player's camera switch (the camera only runs while someone can see them). */
+  camOn: boolean;
+  /** Received cameras, by user id. */
+  videos: Record<string, MediaStream>;
+  /** Own camera preview. */
+  localVideo: MediaStream | null;
+  /**
+   * Whether anyone can hear me right now (the server's zones). False e.g. for a citizen at night:
+   * microphone and camera are paused, and resume by themselves when the day comes.
+   */
+  transmitting: boolean;
+  /** Where my voice goes right now ("public", "mafia", "dead", "breakout:…"), or null. */
+  zone: string | null;
   deafened: boolean;
   pttHeld: boolean;
   quality: VoiceQuality;
@@ -82,13 +97,14 @@ interface VoiceState {
   join(): Promise<void>;
   leave(): void;
   toggleMic(): Promise<void>;
+  toggleCam(): Promise<void>;
   setPtt(held: boolean): Promise<void>;
   setDeafened(deafened: boolean): void;
   setPrefs(patch: Partial<VoicePrefs>): void;
   setVolume(userId: string, volume: number): void;
   toggleLocalMute(userId: string): void;
   moderate(userId: string, action: "mute" | "unmute" | "remove"): void;
-  roomSwitch(patch: { enabled?: boolean; spectators?: boolean }): void;
+  roomSwitch(patch: { enabled?: boolean; spectators?: boolean; video?: boolean }): void;
   clearError(): void;
   /** Resume a blocked audio output (from a click). */
   resumeAudio(): void;
@@ -189,7 +205,27 @@ function removePttKeys(): void {
 }
 
 export const useVoice = create<VoiceState>((set, get) => {
-  const idle = { status: "idle" as VoiceStatus, micOn: false, pttHeld: false, quality: "unknown" as VoiceQuality, localLevel: 0, levels: {}, audioBlocked: false };
+  const idle = {
+    status: "idle" as VoiceStatus,
+    micOn: false,
+    camOn: false,
+    videos: {} as Record<string, MediaStream>,
+    localVideo: null as MediaStream | null,
+    pttHeld: false,
+    quality: "unknown" as VoiceQuality,
+    localLevel: 0,
+    levels: {},
+    audioBlocked: false,
+  };
+
+  /** Applies the server's zone to the session: nobody may hear me → pause mic and camera. */
+  function applyZone(): void {
+    const st = get();
+    const speak = st.room?.self ? st.room.self.speak : "public";
+    const allowed = speak !== null;
+    if (st.zone !== speak || st.transmitting !== allowed) set({ zone: speak, transmitting: allowed });
+    void session?.setTransmit(allowed);
+  }
 
   /** Remember whether to switch the microphone back on after an automatic rejoin. */
   function rememberMic(): void {
@@ -232,6 +268,15 @@ export const useVoice = create<VoiceState>((set, get) => {
         audio: (blocked) => {
           if (session === s) set({ audioBlocked: blocked });
         },
+        videos: (streams) => {
+          if (session === s) set({ videos: streams });
+        },
+        localVideo: (stream) => {
+          if (session === s) set({ localVideo: stream });
+        },
+        camError: (code) => {
+          if (session === s) set({ error: `cam_${code}`, camOn: false });
+        },
         ended: (reason) => {
           if (session !== s || expectEnd) return;
           if (!NO_REJOIN.has(reason)) rememberMic();
@@ -244,6 +289,7 @@ export const useVoice = create<VoiceState>((set, get) => {
       },
       inputDeviceId: prefs.inputId,
       outputDeviceId: prefs.outputId,
+      cameraDeviceId: prefs.cameraId,
       noiseSuppression: prefs.noiseSuppression,
       volumes: prefs.volumes,
       localMuted: prefs.localMuted,
@@ -255,6 +301,7 @@ export const useVoice = create<VoiceState>((set, get) => {
       rejoinAttempts = 0;
       s.setDeafened(get().deafened);
       if (get().prefs.mode === "ptt") addPttKeys();
+      applyZone();
       const room = get().room;
       if (room) s.sync(room.participants, get().myUserId!);
       // An automatic rejoin puts the microphone back the way the player had it.
@@ -300,6 +347,8 @@ export const useVoice = create<VoiceState>((set, get) => {
     error: null,
     rejoined: false,
     deafened: false,
+    transmitting: true,
+    zone: "public",
     prefs: loadPrefs(),
 
     bind(roomId, myUserId, sig) {
@@ -326,9 +375,11 @@ export const useVoice = create<VoiceState>((set, get) => {
         return;
       }
       const me = prev.myUserId;
+      applyZone();
       if (session && me) {
         session.sync(room.participants, me);
         if (session.micOn !== get().micOn) set({ micOn: session.micOn });
+        if (session.camOn !== get().camOn) set({ camOn: session.camOn });
         // The server lost our session (e.g. the room socket reconnected): join again, mic off.
         const listed = room.participants.some((p) => p.userId === me);
         if (!listed && (prev.status === "connected" || prev.status === "reconnecting") && prev.room?.participants.some((p) => p.userId === me)) {
@@ -363,6 +414,19 @@ export const useVoice = create<VoiceState>((set, get) => {
       set({ micOn: s.micOn });
     },
 
+    async toggleCam() {
+      const s = session;
+      if (!s) return;
+      const on = !s.camOn;
+      set({ error: null });
+      try {
+        await s.setCamera(on);
+      } catch (e) {
+        set({ error: (e as { code?: string }).code ?? "voice_failed" });
+      }
+      set({ camOn: s.camOn });
+    },
+
     async setPtt(held) {
       const s = session;
       if (!s || get().prefs.mode !== "ptt" || get().pttHeld === held) return;
@@ -386,6 +450,7 @@ export const useVoice = create<VoiceState>((set, get) => {
       savePrefs(prefs);
       if (patch.inputId !== undefined) void session?.setInputDevice(patch.inputId);
       if (patch.outputId !== undefined) void session?.setOutputDevice(patch.outputId);
+      if (patch.cameraId !== undefined) void session?.setCameraDevice(patch.cameraId);
       if (patch.mode !== undefined && session) {
         if (patch.mode === "ptt") {
           addPttKeys();
@@ -409,7 +474,7 @@ export const useVoice = create<VoiceState>((set, get) => {
       signaling?.send({ type: "voice.moderate", userId, action });
     },
 
-    roomSwitch(patch) {
+    roomSwitch(patch: { enabled?: boolean; spectators?: boolean; video?: boolean }) {
       signaling?.send({ type: "voice.room", ...patch });
     },
 

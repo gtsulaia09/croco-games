@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ban, HeadphoneOff, Headphones, Mic, MicOff, PhoneOff, Settings2, ShieldAlert, Signal, SignalLow, SignalMedium, Volume2, VolumeX, X } from "lucide-react";
+import { Ban, Camera, CameraOff, HeadphoneOff, Headphones, Mic, MicOff, PhoneOff, Settings2, ShieldAlert, Signal, SignalLow, SignalMedium, Volume2, VolumeX, X } from "lucide-react";
 import type { VoiceParticipantDto } from "@corpo/shared/client";
 import { useT, useLocale } from "../i18n";
 import { useVoice } from "../voice/store";
@@ -102,12 +102,14 @@ function ParticipantRow({ p, me }: { p: VoiceParticipantDto; me: boolean }) {
   );
 }
 
-function VoiceSettings({ onClose }: { onClose(): void }) {
+export function VoiceSettings({ onClose }: { onClose(): void }) {
   const t = useT();
   const prefs = useVoice((s) => s.prefs);
   const setPrefs = useVoice((s) => s.setPrefs);
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
   const [outputs, setOutputs] = useState<MediaDeviceInfo[]>([]);
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+  const video = useVoice((s) => s.room?.video !== false);
   const [capturing, setCapturing] = useState(false);
   const canPickOutput = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
   useEffect(() => {
@@ -119,6 +121,7 @@ function VoiceSettings({ onClose }: { onClose(): void }) {
         // Labels appear only after the microphone was allowed once; unnamed devices get numbers.
         setInputs(list.filter((d) => d.kind === "audioinput"));
         setOutputs(list.filter((d) => d.kind === "audiooutput"));
+        setCameras(list.filter((d) => d.kind === "videoinput"));
       })
       .catch(() => undefined);
     return () => {
@@ -183,6 +186,19 @@ function VoiceSettings({ onClose }: { onClose(): void }) {
           </select>
         </label>
       )}
+      {video && (
+        <label className="grid gap-1">
+          <span className="text-muted">{t("voice.camera")}</span>
+          <select className="input h-8 text-xs" value={prefs.cameraId ?? ""} onChange={(e) => setPrefs({ cameraId: e.target.value || null })}>
+            <option value="">{t("voice.defaultDevice")}</option>
+            {cameras.filter((d) => d.deviceId).map((d, i) => (
+              <option key={d.deviceId} value={d.deviceId}>
+                {d.label || `${t("voice.camera")} ${i + 1}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="flex items-center gap-2 cursor-pointer">
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={prefs.noiseSuppression} onChange={(e) => setPrefs({ noiseSuppression: e.target.checked })} />
         {t("voice.noiseSuppression")}
@@ -208,6 +224,10 @@ function RoomVoiceSwitches() {
         <input type="checkbox" className="accent-[var(--color-primary)]" checked={room.spectators} onChange={(e) => roomSwitch({ spectators: e.target.checked })} />
         {t("voice.allowSpectators")}
       </label>
+      <label className="flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" className="accent-[var(--color-primary)]" checked={room.video !== false} onChange={(e) => roomSwitch({ video: e.target.checked })} />
+        {t("voice.allowVideo")}
+      </label>
     </div>
   );
 }
@@ -231,13 +251,15 @@ export function VoicePanel() {
   const rejoined = useVoice((s) => s.rejoined);
   const audioBlocked = useVoice((s) => s.audioBlocked);
   const micOn = useVoice((s) => s.micOn);
+  const camOn = useVoice((s) => s.camOn);
+  const transmitting = useVoice((s) => s.transmitting);
   const deafened = useVoice((s) => s.deafened);
   const quality = useVoice((s) => s.quality);
   const localLevel = useVoice((s) => s.localLevel);
   const mode = useVoice((s) => s.prefs.mode);
   const pttKey = useVoice((s) => s.prefs.pttKey);
   const myUserId = useVoice((s) => s.myUserId);
-  const { join, leave, toggleMic, setDeafened, setPtt, clearError, resumeAudio } = useVoice.getState();
+  const { join, leave, toggleMic, toggleCam, setDeafened, setPtt, clearError, resumeAudio } = useVoice.getState();
   const [settings, setSettings] = useState(false);
   if (!room) return null;
 
@@ -294,6 +316,11 @@ export function VoicePanel() {
             </button>
           )}
           {micOn && <LevelBar level={localLevel} />}
+          {room.video !== false && (
+            <button type="button" className={`btn-sm size-8 px-0 ${camOn ? "btn-primary" : "btn-secondary"}`} onClick={() => void toggleCam()} aria-pressed={camOn} aria-label={camOn ? t("voice.camOn") : t("voice.camOff")} title={camOn ? t("voice.camOn") : t("voice.camOff")}>
+              {camOn ? <Camera size={14} /> : <CameraOff size={14} />}
+            </button>
+          )}
           <button type="button" className={`btn-sm size-8 px-0 ${deafened ? "btn-danger" : "btn-secondary"}`} onClick={() => setDeafened(!deafened)} aria-pressed={deafened} aria-label={deafened ? t("voice.undeafen") : t("voice.deafen")} title={deafened ? t("voice.undeafen") : t("voice.deafen")}>
             {deafened ? <HeadphoneOff size={14} /> : <Headphones size={14} />}
           </button>
@@ -306,6 +333,7 @@ export function VoicePanel() {
         </div>
       )}
 
+      {inVoice && !transmitting && <p className="text-[11px] text-muted">{t("voice.paused")}</p>}
       {inVoice && me?.serverMuted && <p className="text-[11px] text-danger">{t("voice.youAreServerMuted")}</p>}
       {inVoice && audioBlocked && (
         <p role="alert" className="text-[11px] text-warning flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -318,7 +346,7 @@ export function VoicePanel() {
       )}
       {(error || rejoined) && (
         <p className="text-[11px] text-warning flex items-start gap-1.5">
-          <span className="flex-1">{error ? (error.startsWith("mic_") ? t(`voice.errors.${error}`) : t(`voice.errors.${error.startsWith("voice_") ? error : "voice_failed"}`)) : t("voice.rejoinedMicOff")}</span>
+          <span className="flex-1">{error ? (error.startsWith("mic_") || error.startsWith("cam_") ? t(`voice.errors.${error}`) : t(`voice.errors.${error.startsWith("voice_") ? error : "voice_failed"}`)) : t("voice.rejoinedMicOff")}</span>
           <button type="button" className="shrink-0" onClick={clearError} aria-label={t("common.close")}>
             <X size={12} />
           </button>

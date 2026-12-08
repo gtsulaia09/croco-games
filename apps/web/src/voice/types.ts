@@ -29,6 +29,12 @@ export interface VoiceSessionEvents {
   ended(reason: string): void;
   /** The audio output is blocked (suspended AudioContext): nothing can be heard until a user gesture. */
   audio?(blocked: boolean): void;
+  /** Received camera streams changed (by user id). */
+  videos?(streams: Record<string, MediaStream>): void;
+  /** The own camera preview (null while the camera is off). */
+  localVideo?(stream: MediaStream | null): void;
+  /** The camera could not be opened. */
+  camError?(code: "denied" | "no_device" | "failed"): void;
 }
 
 /** Media capabilities, injectable for tests. */
@@ -42,11 +48,21 @@ export interface VoiceDeps {
 
 export interface VoiceSession {
   readonly micOn: boolean;
+  readonly camOn: boolean;
   /** Join the room's voice channel (listen-only: the microphone stays off). */
   join(): Promise<void>;
   /** Switch the microphone on/off. Never called automatically. */
   setMic(on: boolean): Promise<void>;
   setDeafened(deafened: boolean): void;
+  /** Switch the camera on/off (needs the room's video to be allowed). Never called automatically. */
+  setCamera(on: boolean): Promise<void>;
+  setCameraDevice(deviceId: string | null): Promise<void>;
+  /**
+   * Whether anyone can hear this member right now (the server's zones: nobody hears a citizen at
+   * night). While false the microphone and camera are released and nothing is sent; the player's
+   * own on/off choice is kept and restored when transmitting is allowed again.
+   */
+  setTransmit(allowed: boolean): Promise<void>;
   setInputDevice(deviceId: string | null): Promise<void>;
   setOutputDevice(deviceId: string | null): Promise<void>;
   setParticipantVolume(userId: string, volume: number): void;
@@ -65,6 +81,7 @@ export interface VoiceSessionOptions {
   events: VoiceSessionEvents;
   inputDeviceId: string | null;
   outputDeviceId: string | null;
+  cameraDeviceId?: string | null;
   noiseSuppression: boolean;
   volumes: Record<string, number>;
   localMuted: string[];

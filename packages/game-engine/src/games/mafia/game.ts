@@ -164,9 +164,18 @@ function finishIfWon(s: MafiaState, ctx: EngineContext, forced?: string): boolea
   return true;
 }
 
+/**
+ * With the "full timers" rule the night and the open discussion last until their timer runs out,
+ * even when everyone is done: the phase is held and only `expirePhase` (the timer) ends it.
+ */
+export function heldByTimer(s: MafiaState, now: number): boolean {
+  if (!s.config.rules.fullTimers || s.endsAt === null || now >= s.endsAt) return false;
+  return s.phase === "night" || s.phase === "intro" || (s.phase === "discussion" && s.config.rules.discussion === "open");
+}
+
 /** Moves on while the current phase has nobody to wait for. */
 function settle(s: MafiaState, ctx: EngineContext): void {
-  for (let guard = 0; guard < 64 && s.phase !== "over" && !s.paused && actorsOf(s).length === 0; guard++) advance(s, ctx);
+  for (let guard = 0; guard < 64 && s.phase !== "over" && !s.paused && actorsOf(s).length === 0 && !heldByTimer(s, ctx.now); guard++) advance(s, ctx);
 }
 
 function startNight(s: MafiaState, ctx: EngineContext): void {
@@ -527,6 +536,19 @@ export function forcePhase(s: MafiaState, ctx: EngineContext): void {
     if (actorsOf(s).length === 0) advance(s, ctx);
   }
   settle(s, ctx);
+}
+
+/**
+ * The phase timer ran out (see `GameEngine.expire`): whoever is still awaited counts as done (no
+ * night action, no vote, speech over) and the match moves on. Refused while paused or early.
+ */
+export function expirePhase(state: MafiaState, ctx: EngineContext): ApplyResult<MafiaState> {
+  if (state.phase === "over") return fail("game_over");
+  if (state.paused) return fail("paused");
+  if (state.endsAt === null || ctx.now < state.endsAt) return fail("too_early");
+  const s = deepClone(state);
+  forcePhase(s, ctx);
+  return { ok: true, state: s, events: phaseEvents(state, s) };
 }
 
 export function hostCommand(state: MafiaState, command: GameHostCommand, ctx: EngineContext): ApplyResult<MafiaState> {

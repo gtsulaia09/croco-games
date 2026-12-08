@@ -8,7 +8,7 @@
  * A seat that can be chosen is a button; everything else is plain text for screen readers.
  */
 import type { CSSProperties, ReactNode } from "react";
-import { Bot, Check, Crown, Gavel, Plus, Skull, WifiOff } from "lucide-react";
+import { Bot, Check, Crown, Gavel, Hand, MicOff, Plus, Skull, WifiOff } from "lucide-react";
 import type { Faction, RoleId } from "@corpo/game-engine/games/mafia";
 import { Avatar } from "../../components/ui";
 import { RoleIcon } from "./common";
@@ -36,6 +36,18 @@ export interface SeatData {
   /** Second line, when there is no role to show. */
   sub?: string | null;
   flags?: ReactNode;
+  /** Live camera of this player (replaces the avatar inside the token). */
+  media?: ReactNode;
+  /** Voice activity layer inside the token (a ring that lights while they talk). */
+  live?: ReactNode;
+  /** In voice chat with the microphone off (a small struck mic). */
+  micOff?: boolean;
+  /** Hand raised to ask for the word. */
+  hand?: boolean;
+  /** A reaction they just sent (emoji bubble above the token). */
+  reaction?: ReactNode;
+  /** Extra words for the seat's accessible name (voice, camera, hand). */
+  says?: string[];
 }
 
 export function Seat({ d, size, top, label, onClick, roleName, extra }: { d: SeatData; size: number; top?: boolean; label: string; onClick?: () => void; roleName?: string | null; extra?: ReactNode }) {
@@ -52,9 +64,29 @@ export function Seat({ d, size, top, label, onClick, roleName, extra }: { d: Sea
           <span className="mf-seat-bot" style={{ width: avatarSize, height: avatarSize }}>
             <Bot size={Math.round(size * 0.42)} aria-hidden="true" />
           </span>
+        ) : d.media ? (
+          <span className="mf-seat-video" style={{ width: avatarSize, height: avatarSize }}>
+            {d.media}
+          </span>
         ) : (
           <Avatar id={d.avatar} size={avatarSize} title={d.name} />
         )}
+        {d.live}
+        {d.hand && alive && (
+          <span className="mf-seat-hand" aria-hidden="true">
+            <Hand size={12} />
+          </span>
+        )}
+        {d.micOff && alive && !d.hand && (
+          <span className="mf-seat-mic" aria-hidden="true">
+            <MicOff size={10} />
+          </span>
+        )}
+        {d.reaction ? (
+          <span className="mf-seat-react" aria-hidden="true">
+            {d.reaction}
+          </span>
+        ) : null}
         {!alive && <span className="mf-seat-slash" aria-hidden="true" />}
         <span className="mf-seat-num">{String(d.seat + 1).padStart(2, "0")}</span>
         {d.host && (

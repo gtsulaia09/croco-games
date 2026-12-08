@@ -105,6 +105,12 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
    */
   phaseDeadline?(state: S): number | null;
   /**
+   * Phase-timed games: the deadline from `phaseDeadline` has passed. Ends the phase for everyone
+   * still awaited, and also a phase the rules hold open until its timer runs out although nobody is
+   * awaited (Mafia's "full timers"). When absent the room plays `timeoutAction` for each awaited seat.
+   */
+  expire?(state: S, ctx: EngineContext): ApplyResult<S>;
+  /**
    * Who may write to and read which table chat channel during the match. Without it everyone at
    * the table uses the public chat. Messages on a private channel reach only seats whose `read`
    * names it; spectators are asked with seat null.
@@ -118,6 +124,11 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
    * roles do not add up to the players at the table).
    */
   startIssue?(config: C, players: number): string | null;
+  /**
+   * Social games (Mafia) keep the table after a match: the room goes back to its waiting room with
+   * the same people, voice call and settings, ready for a rematch. Other games close the table.
+   */
+  readonly keepsTable?: boolean;
 }
 
 /** Table chat rights of one seat during a match (see `GameEngine.chatPolicy`). */

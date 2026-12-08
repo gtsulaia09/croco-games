@@ -17,6 +17,7 @@ import { FactionBar, Portal } from "./common";
 import { MafiaTable } from "./MafiaTable";
 import { activeSet, Balance, MafiaSetup, readMafiaConfig, setName, SetupIssues } from "./MafiaSetup";
 import { Seat, type SeatData } from "./Seat";
+import { SocialBar, TableSwitches, useSeatSocial } from "./social";
 import "../mafia.css";
 
 interface LobbyYou {
@@ -40,6 +41,7 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
   const config = useMemo(() => readMafiaConfig(room.settings.gameConfig), [room.settings.gameConfig]);
   const summary = summarizeSetup(config, occupied.length);
   const set = activeSet(config);
+  const seatSocial = useSeatSocial();
 
   const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}#/room/${room.id}`;
@@ -57,7 +59,14 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
     const isHost = Boolean(s.user && s.user.id === room.hostId);
     if (s.occupant === "empty") return { seat: i, name: t("room.emptySeat"), empty: true, sub: canMove ? t("teams.sitHere") : you.canManage ? t("room.addBot") : null };
     if (s.occupant === "bot") return { seat: i, name: `${t("common.bot")} ${s.botName ?? ""}`.trim(), bot: true, ready: true, sub: t(`difficulty.${s.botDifficulty ?? "medium"}`) };
+    const social = seatSocial(s.user?.id, s.user?.username ?? "");
     return {
+      media: social.media,
+      live: social.live,
+      micOff: social.micOff,
+      hand: social.hand,
+      reaction: social.reaction,
+      says: social.says,
       seat: i,
       name: s.user?.username ?? `#${i + 1}`,
       avatar: s.user?.avatar,
@@ -110,6 +119,7 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
       </header>
 
       <div className="mf-lobby-body">
+        <div className="mf-lobby-main">
         <MafiaTable
           count={room.maxPlayers}
           anchor={you.seat}
@@ -123,7 +133,7 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
                   d={d}
                   size={place.size}
                   top={place.top}
-                  label={`${t("mafia.ui.seat", { n: i + 1 })}: ${d.name}${d.sub ? `, ${d.sub}` : ""}`}
+                  label={[`${t("mafia.ui.seat", { n: i + 1 })}: ${d.name}`, d.sub, ...(d.says ?? [])].filter(Boolean).join(", ")}
                   onClick={clickable ? () => onSeat(i) : undefined}
                 />
                 {menu === i && <SeatMenu room={room} seat={i} you={you} send={send} onClose={() => setMenu(null)} />}
@@ -140,6 +150,8 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
             <p className="mf-stage-sub">{t("mafia.lobby.tableHint")}</p>
           </div>
         </MafiaTable>
+        <SocialBar playing={false} />
+        </div>
 
         <aside className="mf-lobby-side">
           <section className="mf-lobby-card" aria-labelledby="mf-lobby-setup">
@@ -192,6 +204,7 @@ export function MafiaLobby({ room, you, send, onInvite }: { room: RoomSnapshot; 
               <p className="mf-lobby-note">{you.spectator ? t("room.spectating") : t("room.waiting")}</p>
             )}
           </section>
+          <TableSwitches />
         </aside>
       </div>
 

@@ -4,6 +4,7 @@
  */
 import type { GameEngine } from "@corpo/game-engine";
 import type { RoomSnapshot, SeatInfo } from "@corpo/shared";
+import { breakoutDto } from "./breakouts";
 import type { RoomData } from "./state";
 
 export function spectatorCount(room: RoomData): number {
@@ -43,5 +44,8 @@ export function roomSnapshot(room: RoomData, teams: number[] | null): RoomSnapsh
     matchNumber: room.matchNumber,
     teams,
     createdAt: room.createdAt,
+    locked: room.locked === true,
+    hands: (room.hands ?? []).map((h) => h.userId),
+    breakouts: breakoutDto(room.breakouts),
   };
 }

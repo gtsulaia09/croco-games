@@ -55,6 +55,7 @@ import { FactionBar, factionOf, knowledgeText, knowledgeTone, logText, Portal, R
 import { MafiaTable } from "./mafia/MafiaTable";
 import { Seat, type SeatData } from "./mafia/Seat";
 import { MafiaSummary } from "./mafia/MafiaSummary";
+import { SocialBar, useSeatSocial } from "./mafia/social";
 import "./mafia.css";
 
 const NIGHT = new Set(["intro", "night"]);
@@ -70,6 +71,7 @@ export default function MafiaBoard({ view, deadline, mySeat, seats, onAction, ho
   const choice = useChoice(view, send);
   const events = useTableEvents(view, name, t);
   const [revealOpen, setRevealOpen] = useRevealOnDeal(view);
+  const seatSocial = useSeatSocial();
 
   if (view.phase === "over") {
     return (
@@ -88,7 +90,14 @@ export default function MafiaBoard({ view, deadline, mySeat, seats, onAction, ho
     const info = seats[p.seat];
     const faction = p.role ? factionOf(p.role) : p.faction;
     const ballot = ballots && p.seat in ballots ? ballots[p.seat] : undefined;
+    const social = info?.occupant === "human" ? seatSocial(info.user?.id, name(p.seat)) : null;
     return {
+      media: social?.media,
+      live: social?.live,
+      micOff: social?.micOff,
+      hand: social?.hand,
+      reaction: social?.reaction,
+      says: social?.says,
       seat: p.seat,
       name: name(p.seat),
       avatar: info?.user?.avatar,
@@ -128,6 +137,7 @@ export default function MafiaBoard({ view, deadline, mySeat, seats, onAction, ho
       d.nominated ? t("mafia.ui.nominated") : null,
       d.offline ? t("room.disconnected") : null,
       d.selected ? t("mafia.ui.yourPick") : null,
+      ...(d.says ?? []),
     ]
       .filter(Boolean)
       .join(", ");
@@ -160,6 +170,7 @@ export default function MafiaBoard({ view, deadline, mySeat, seats, onAction, ho
           >
             <Stage view={view} seats={seats} name={name} />
           </MafiaTable>
+          <SocialBar playing />
         </div>
         <div className="mf-side">
           <ActionCard view={view} send={send} name={name} choice={choice} />
@@ -628,10 +639,10 @@ function ActionCard({ view, send, name, choice }: { view: MafiaView; send: Send;
   const team = you.chat.send && you.chat.send !== "public" ? you.chat.send : null;
   const reveal = you.abilities.find((a) => a.effect === "reveal" && a.usable);
 
-  let kind = "wait";
-  let icon: ReactNode = <Check size={16} aria-hidden="true" />;
+  let kind: string;
+  let icon: ReactNode;
   let title = "";
-  let hint: string | null = null;
+  let hint: string | null;
   let body: ReactNode = null;
   let primary: { label: string; onClick(): void; disabled?: boolean; tone?: "danger" } | null = null;
   let secondary: ReactNode = null;
@@ -1177,7 +1188,9 @@ function HeaderNotice({ events }: { events: Events }) {
 
 function Notice({ e, onDone }: { e: TableEvent; onDone(): void }) {
   const done = useRef(onDone);
-  done.current = onDone;
+  useEffect(() => {
+    done.current = onDone;
+  });
   useEffect(() => {
     const id = setTimeout(() => done.current(), e.tone === "private" ? 6000 : 3600);
     return () => clearTimeout(id);

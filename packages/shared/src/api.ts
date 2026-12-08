@@ -33,6 +33,7 @@ export const ERROR_CODES = [
   "room_closed",
   "room_password_invalid",
   "room_password_locked",
+  "room_locked",
   "already_in_room",
   "not_in_room",
   "invitation_expired",

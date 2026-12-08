@@ -9,7 +9,7 @@
  *  - Each socket only ever receives `engine.view(state, itsSeat)`.
  */
 import { DurableObject } from "cloudflare:workers";
-import { allEngines, cryptoRng, type ChatPolicy, type GameEngine, type PublicEvent } from "@corpo/game-engine";
+import { allEngines, cryptoRng, shuffle, type ChatPolicy, type GameEngine, type PublicEvent } from "@corpo/game-engine";
 import {
   isAllowedOrigin,
   pbkdf2Hash,
@@ -34,6 +34,7 @@ import {
   type GameFrame,
   type GameHostCommand,
   type GameType,
+  type MatchResult,
   type PublicUser,
   type RoomSettings,
   type RoomSnapshot,
@@ -64,6 +65,8 @@ import { matchParticipants, matchResult, placementsByLeaveOrder } from "./result
 import { emptySeat, type CreateRoomInput, type GameData, type MemberData, type RoomData, type RoomResult, type SeatData } from "./state";
 import { clockInfo, schedulePhase, scheduleTurn } from "./turn";
 import { roomSnapshot, spectatorCount, teamsFor } from "./view";
+import { breakoutOf, dropMember, moveMember, planBreakouts } from "./breakouts";
+import { canHear, chatRights, PUBLIC_ZONE, zoneOf, type Zone } from "./zones";
 
 export type { CreateRoomInput, RoomResult } from "./state";
 
@@ -75,6 +78,10 @@ const AUTO_MOVE_RETRY_MS = 5_000;
 const FINALIZE_TRIES_PER_CALL = 3;
 const FINALIZE_MAX_CALLS = 5;
 const FINALIZE_RETRY_MS = 60_000;
+/** A host away this long (socket closed) hands the host role to the longest-seated connected player. */
+const HOST_AWAY_MS = 45_000;
+/** Reactions per member per 10 s. */
+const REACTIONS_PER_10S = 8;
 
 export class RoomDO extends DurableObject<Env> {
   private room: RoomData | null = null;
@@ -87,6 +94,7 @@ export class RoomDO extends DurableObject<Env> {
   private buckets = new Map<WebSocket, TokenBucket>();
   private badFrames = new Map<WebSocket, number>();
   private chatLimiter = new SlidingWindowCounter(LIMITS.chat.burst, LIMITS.chat.perSeconds * 1000);
+  private reactLimiter = new SlidingWindowCounter(REACTIONS_PER_10S, 10_000);
   private readonly voice: RoomVoice;
   /** Voice moderation rights per member, computed when their socket connects (UI hints only). */
   private voiceRights = new Map<string, VoiceRights>();
@@ -126,6 +134,12 @@ export class RoomDO extends DurableObject<Env> {
       systemChat: (key, params) => this.systemChat(key, params),
       scheduleAlarm: () => this.scheduleAlarm(),
       blocked: async (a, b) => (await this.loadBlocks()).has(`${a}|${b}`),
+      canHear: (listener, speaker) => {
+        const l = this.zoneFor(listener);
+        const sp = this.zoneFor(speaker);
+        return l !== null && sp !== null && canHear(l, sp);
+      },
+      speakZone: (userId) => this.zoneFor(userId)?.speak ?? null,
     });
   }
 
@@ -216,6 +230,7 @@ export class RoomDO extends DurableObject<Env> {
     // Leaving a running match is final for that match (the seat was forfeited).
     if (existing?.departed) return { ok: false, error: "forbidden" };
     if (existing) return { ok: true, seat: existing.seat };
+    if (room.locked) return { ok: false, error: "room_locked" };
     if (room.visibility === "invite" && !opts.inviteGrant) return { ok: false, error: "forbidden" };
 
     if (room.passwordHash && !opts.inviteGrant) {
@@ -256,6 +271,7 @@ export class RoomDO extends DurableObject<Env> {
     const requested = seat;
     let refused: ErrorCode | null = null;
     if (room.closed) refused = "room_closed";
+    else if (room.locked) refused = "room_locked";
     else if (room.banned.includes(user.id)) refused = "forbidden";
     else if (spectator) {
       if (!room.settings.allowSpectators) refused = "forbidden";
@@ -564,8 +580,8 @@ export class RoomDO extends DurableObject<Env> {
         }
         if (standing.mutedUntil > Date.now()) return "muted";
         await this.loadBlocks();
-        // Games with table chat rules (Mafia: night channels, the dead) decide who may talk where.
-        const policy = this.chatPolicyFor(member.seat);
+        // Games with table chat rules (Mafia: night channels, the dead) and breakout rooms decide who may talk where.
+        const policy = this.chatRightsFor(userId);
         if (policy && policy.send === null) return "chat_closed";
         const channel = policy && policy.send !== "public" ? policy.send! : undefined;
         const message: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user: member.user, text: msg.text, ...(channel ? { channel } : {}) };
@@ -628,6 +644,62 @@ export class RoomDO extends DurableObject<Env> {
         await this.syncRoomRow();
         return null;
       }
+      case "room.lock": {
+        if (Boolean(room.locked) === msg.locked) return null;
+        room.locked = msg.locked;
+        this.systemChat(msg.locked ? "room_locked" : "room_unlocked", { name: member.user.username });
+        await this.save({ room: true, chat: true });
+        this.broadcastRoom();
+        return null;
+      }
+      case "room.hand": {
+        const target = msg.userId ?? userId;
+        const hands = (room.hands ??= []);
+        const raised = hands.some((h) => h.userId === target);
+        if (msg.raised) {
+          // Raising a hand speaks to the table: only for someone the table can hear right now.
+          if (this.zoneFor(userId)?.speak !== PUBLIC_ZONE) return "chat_closed";
+          if (raised) return null;
+          hands.push({ userId: target, at: Date.now() });
+        } else {
+          if (!raised) return null;
+          room.hands = hands.filter((h) => h.userId !== target);
+        }
+        await this.save({ room: true });
+        this.broadcastRoom();
+        return null;
+      }
+      case "room.react": {
+        if (this.reactLimiter.isLimited(userId)) return "rate_limited";
+        this.reactLimiter.hit(userId);
+        const from = this.zoneFor(userId);
+        if (!from?.speak) return "chat_closed";
+        await this.loadBlocks();
+        // Only the people who can hear the sender right now see it (no night signals, no ghost hints).
+        for (const ws of this.ctx.getWebSockets()) {
+          const { userId: to } = ws.deserializeAttachment() as { userId: string };
+          const zone = this.zoneFor(to);
+          if (to !== userId && (!zone || !canHear(zone, from) || this.blockPairs?.has(`${userId}|${to}`))) continue;
+          this.send(ws, { type: "react", seq: ++this.seq, userId, reaction: msg.reaction });
+        }
+        return null;
+      }
+      case "breakout.open":
+        return this.openBreakouts(member, msg.rooms, msg.capacity, msg.seconds, msg.assign);
+      case "breakout.move": {
+        const data = room.breakouts;
+        if (!data) return "invalid_state";
+        if (msg.room !== null && !this.breakoutEligible().includes(msg.userId)) return "invalid_target";
+        const err = moveMember(data, msg.userId, msg.room);
+        if (err) return err;
+        await this.afterBreakoutChange();
+        return null;
+      }
+      case "breakout.close": {
+        if (!room.breakouts) return null;
+        await this.closeBreakouts("breakout_closed");
+        return null;
+      }
       case "room.updateSettings": {
         const next = { ...room.settings, ...msg.settings } as RoomSettings;
         // Changed terms need everyone's consent again: nobody stays "ready" for different rules.
@@ -669,11 +741,125 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   /** The running game's chat rights for a seat (null seat: spectators), or null when the game has none. */
-  private chatPolicyFor(seat: number | null): ChatPolicy | null {
+  private seatPolicy(seat: number | null): ChatPolicy | null {
     const game = this.game;
     const engine = this.engine();
     if (!game || this.room?.phase !== "playing" || !engine.chatPolicy) return null;
     return engine.chatPolicy(game.state, seat);
+  }
+
+  /**
+   * A member's communication zone right now (zones.ts): from the running game's rules, the
+   * breakout rooms and whether they sit at the table. Null for someone who is not an active member.
+   */
+  private zoneFor(userId: string): Zone | null {
+    const room = this.room;
+    const member = room ? this.activeMember(userId) : null;
+    if (!room || !member) return null;
+    return zoneOf(
+      {
+        playing: room.phase === "playing" && this.game !== null,
+        policy: (seat) => this.seatPolicy(seat),
+        breakoutOf: (u) => breakoutOf(room.breakouts, u),
+      },
+      userId,
+      { seat: member.seat, spectator: member.spectator },
+    );
+  }
+
+  /**
+   * A member's table chat rights when something restricts them (a game with chat rules, a breakout
+   * room), or null for the plain public table chat (every other game keeps its old behaviour).
+   */
+  private chatRightsFor(userId: string): ChatPolicy | null {
+    const room = this.room;
+    if (!room) return null;
+    const restricted = this.seatPolicy(null) !== null || breakoutOf(room.breakouts, userId) !== null;
+    if (!restricted) return null;
+    const zone = this.zoneFor(userId);
+    return zone ? chatRights(zone) : { send: null, read: [] };
+  }
+
+  // ───────────────────────────── breakout rooms ─────────────────────────────
+
+  /** Members who may be sent to a breakout room: seated players whom the table can hear right now. */
+  private breakoutEligible(): string[] {
+    const room = this.room!;
+    return Object.entries(room.members)
+      .filter(([uid, m]) => {
+        if (m.departed || m.spectator || m.seat === null || room.banned.includes(uid)) return false;
+        const policy = this.seatPolicy(m.seat);
+        return !policy || policy.send === PUBLIC_ZONE;
+      })
+      .sort(([, a], [, b]) => a.joinedAt - b.joinedAt)
+      .map(([uid]) => uid);
+  }
+
+  private async openBreakouts(member: MemberData, rooms: number, capacity: number, seconds: number, assign: "auto" | Array<{ userId: string; room: number }>): Promise<string | null> {
+    const room = this.room!;
+    if (room.breakouts) return "invalid_state";
+    const rng = cryptoRng();
+    const plan = planBreakouts(this.breakoutEligible(), rooms, capacity, assign, (list) => shuffle(list, rng));
+    if (!plan.ok) return plan.error;
+    room.breakouts = {
+      rooms: plan.members.map((members) => ({ id: randomId("b", 10), members })),
+      capacity,
+      endsAt: Date.now() + seconds * 1000,
+      stage: this.game ? this.engine().stage(this.game.state) : null,
+    };
+    room.hands = [];
+    this.systemChat("breakout_opened", { name: member.user.username, rooms: plan.members.length, seconds });
+    await this.afterBreakoutChange();
+    return null;
+  }
+
+  /** Everyone returns to the main room. */
+  private async closeBreakouts(reason: string): Promise<void> {
+    const room = this.room!;
+    if (!room.breakouts) return;
+    room.breakouts = null;
+    // The rooms' private talk ends with them.
+    this.chat = this.chat.filter((m) => !m.channel?.startsWith("breakout:"));
+    this.systemChat(reason, {});
+    await this.afterBreakoutChange();
+  }
+
+  private async afterBreakoutChange(): Promise<void> {
+    const room = this.room!;
+    if (room.breakouts && room.breakouts.rooms.every((r) => r.members.length === 0)) room.breakouts = null;
+    await this.save({ room: true, chat: true });
+    this.broadcastRoom();
+    await this.voice.reroute();
+    await this.scheduleAlarm();
+  }
+
+  /**
+   * After every game change: a new phase closes the breakout rooms and lowers every hand, and the
+   * communication zones are re-applied (night falls, someone died: their pulls end at the SFU).
+   */
+  private async afterGameChange(): Promise<void> {
+    const room = this.room;
+    const game = this.game;
+    if (!room || room.closed) return;
+    const stage = game ? this.engine().stage(game.state) : null;
+    const newPhase = game ? game.stage !== stage : true;
+    if (game && stage !== null) game.stage = stage;
+    if (newPhase) {
+      let changed = false;
+      if (room.hands?.length) {
+        room.hands = [];
+        changed = true;
+      }
+      if (room.breakouts && room.breakouts.stage !== stage) {
+        await this.closeBreakouts("breakout_phase_closed");
+        return;
+      }
+      if (changed) {
+        await this.save({ room: true });
+        this.broadcastRoom();
+      }
+    }
+    await this.voice.reroute();
   }
 
   /** Host controls of a running match (pause, skip, restart …), for games that have them. */
@@ -695,6 +881,45 @@ export class RoomDO extends DurableObject<Env> {
       }
     }
     return this.commitResult(result, id, "human");
+  }
+
+  // ───────────────────────────── host away ─────────────────────────────
+
+  /** When an away host's role passes on (null: the host is here, or nobody could take over). */
+  private hostAwayUntil(): number | null {
+    const room = this.room!;
+    const host = room.members[room.hostId];
+    if (!host || host.seat === null) return null;
+    const seat = room.seats[host.seat];
+    if (!seat || seat.connected || seat.disconnectedAt === null) return null;
+    return this.nextHost() ? seat.disconnectedAt + HOST_AWAY_MS : null;
+  }
+
+  /** Deterministic successor: the connected seated player who joined the table first. */
+  private nextHost(): string | null {
+    const room = this.room!;
+    const candidates = Object.entries(room.members)
+      .filter(([uid, m]) => uid !== room.hostId && !m.departed && !m.spectator && m.seat !== null && room.seats[m.seat]?.connected && !room.seats[m.seat]?.forfeited)
+      .sort(([ua, a], [ub, b]) => a.joinedAt - b.joinedAt || (ua < ub ? -1 : 1));
+    return candidates[0]?.[0] ?? null;
+  }
+
+  /** The host has been away for HOST_AWAY_MS: the table gets a new host (the match itself never waits for one). */
+  private async maybeTransferHost(now: number): Promise<void> {
+    const room = this.room!;
+    const due = this.hostAwayUntil();
+    if (due === null || due > now) return;
+    const next = this.nextHost();
+    if (!next) return;
+    room.hostId = next;
+    this.systemChat("host_away_changed", { name: room.members[next]!.user.username });
+    await this.save({ room: true, chat: true });
+    this.voiceRights.set(next, await this.voice.rightsFor(next));
+    for (const ws of this.ctx.getWebSockets()) {
+      const { userId } = ws.deserializeAttachment() as { userId: string };
+      this.sendHello(ws, userId);
+    }
+    await this.syncRoomRow();
   }
 
   // ───────────────────────────── game flow ─────────────────────────────
@@ -773,6 +998,12 @@ export class RoomDO extends DurableObject<Env> {
         : null,
     };
     this.events = [];
+    // A new match: the previous match's summary, team and graveyard talk, breakout rooms and hands are gone.
+    delete room.summary;
+    room.breakouts = null;
+    room.hands = [];
+    this.chat = this.chat.filter((m) => !m.channel);
+    this.game.stage = engine.stage(state);
     this.rescheduleTurn(false);
     this.systemChat("match_started", { number: room.matchNumber });
     await this.save({ room: true, game: true, events: true, chat: true });
@@ -795,6 +1026,12 @@ export class RoomDO extends DurableObject<Env> {
     }
     this.broadcastRoom();
     this.broadcastGame([]);
+    for (const ws of this.ctx.getWebSockets()) {
+      // Channel history from before the match is gone for everyone (a fresh hello replaces it).
+      const { userId } = ws.deserializeAttachment() as { userId: string };
+      this.sendHello(ws, userId);
+    }
+    await this.voice.reroute();
     await this.scheduleAlarm();
     return null;
   }
@@ -862,12 +1099,14 @@ export class RoomDO extends DurableObject<Env> {
       this.rescheduleTurn(false);
       await this.save({ game: true, events: true });
       this.broadcastGame(events);
+      await this.afterGameChange();
       await this.finishMatch();
       return null;
     }
     this.rescheduleTurn(false);
     await this.save({ game: true, events: true });
     this.broadcastGame(events);
+    await this.afterGameChange();
     if (game.rev % 25 === 0) this.ctx.waitUntil(this.syncRoomRow());
     await this.scheduleAlarm();
     return null;
@@ -922,6 +1161,11 @@ export class RoomDO extends DurableObject<Env> {
     }
     const result = matchResult(room, game, participants, finishedAt, recorded);
     room.lastResult = result;
+    if (this.engine().keepsTable) {
+      const notified = recorded?.alreadyRecorded ? [] : participants.flatMap((p) => (p.userId ? [{ userId: p.userId, placement: p.placement }] : []));
+      await this.reopenTable(game, result, notified);
+      return;
+    }
     this.game = null;
     await this.save({ room: true, game: true });
     // Everyone at the table (players and spectators) gets the final scores first …
@@ -933,6 +1177,66 @@ export class RoomDO extends DurableObject<Env> {
     }
     // … then the table closes: a finished game ends the table (the close frame follows the result).
     await this.closeRoom("match_finished");
+  }
+
+  /**
+   * Social games keep the table after a match (`engine.keepsTable`): the room returns to its
+   * waiting room with the same people, voice call and settings. Players who left the match free
+   * their seats (and may join again); everyone else keeps their place and readies up for a rematch.
+   * The finished match's public final view stays as the summary until the next match starts.
+   */
+  private async reopenTable(game: GameData, result: MatchResult, notified: Array<{ userId: string; placement: number }>): Promise<void> {
+    const room = this.room!;
+    const engine = this.engine();
+    // Seats are compacted below: the summary keeps the match's own seat list for its names.
+    room.summary = { view: engine.view(game.state, null), seats: roomSnapshot(room, null).seats };
+    this.game = null;
+    room.phase = "waiting";
+    room.breakouts = null;
+    room.hands = [];
+    const seats: SeatData[] = [];
+    for (const s of room.seats) {
+      if (s.kind === "empty") continue;
+      const member = s.userId ? room.members[s.userId] : undefined;
+      if (s.kind === "human" && (s.forfeited || !member || member.departed)) continue;
+      seats.push({ ...s, seat: seats.length, ready: s.kind === "bot", botControlled: false, forfeited: false, forfeitedAt: null });
+    }
+    while (seats.length < room.maxPlayers) seats.push(emptySeat(seats.length));
+    room.seats = seats;
+    for (const [uid, m] of Object.entries(room.members)) {
+      if (m.departed) {
+        delete room.members[uid];
+        continue;
+      }
+      if (m.seat === null) continue;
+      const index = seats.findIndex((x) => x.userId === uid);
+      m.seat = index >= 0 ? index : null;
+    }
+    // Team and graveyard talk end with the match.
+    this.chat = this.chat.filter((m) => !m.channel);
+    this.events = [];
+    this.blockPairs = null;
+    this.systemChat("table_reopened", {});
+    await this.save({ room: true, game: true, chat: true, events: true });
+    try {
+      await this.env.DB.batch(room.seats.flatMap((x) => (x.userId ? [memberSeatStatement(this.env.DB, room.id, x.userId, x.seat)] : [])));
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", msg: "reopen_table_db_failed", room: room.id, error: String(e) }));
+    }
+    await this.syncRoomRow();
+    for (const ws of this.ctx.getWebSockets()) this.send(ws, { type: "match.end", seq: ++this.seq, result });
+    for (const p of notified) {
+      this.ctx.waitUntil(notify(this.env, p.userId, "match_completed", null, { roomId: room.id, gameType: room.gameType, placement: p.placement }));
+    }
+    for (const uid of Object.keys(room.members)) this.ctx.waitUntil(this.setActivity(uid, false));
+    await this.loadBlocks();
+    for (const ws of this.ctx.getWebSockets()) {
+      const { userId } = ws.deserializeAttachment() as { userId: string };
+      this.sendHello(ws, userId);
+    }
+    this.broadcastRoom();
+    await this.voice.reroute();
+    await this.scheduleAlarm();
   }
 
   /**
@@ -952,6 +1256,8 @@ export class RoomDO extends DurableObject<Env> {
     // Leaving or being kicked revokes voice first (tracks closed, TURN credential revoked).
     await this.voice.end(userId, reason === "kicked" ? "removed" : "left", { chat: false });
     this.voiceRights.delete(userId);
+    if (room.breakouts) dropMember(room.breakouts, userId);
+    if (room.hands) room.hands = room.hands.filter((h) => h.userId !== userId);
     const now = Date.now();
     if (member.seat !== null) {
       const seat = room.seats[member.seat]!;
@@ -1002,6 +1308,7 @@ export class RoomDO extends DurableObject<Env> {
     await this.save({ room: true, chat: true, game: true });
     this.broadcastRoom();
     await this.syncRoomRow();
+    await this.voice.reroute();
     await this.scheduleAlarm();
   }
 
@@ -1038,9 +1345,13 @@ export class RoomDO extends DurableObject<Env> {
     if (!room || room.closed) return;
     const times: number[] = [];
     const grace = room.settings.disconnectGraceMs;
+    const idle = room.settings.disconnectMode === "idle";
     for (const s of room.seats) {
-      if (s.kind === "human" && !s.connected && !s.botControlled && s.disconnectedAt !== null && room.phase === "playing") times.push(s.disconnectedAt + grace);
+      if (!idle && s.kind === "human" && !s.connected && !s.botControlled && s.disconnectedAt !== null && room.phase === "playing") times.push(s.disconnectedAt + grace);
     }
+    if (room.breakouts) times.push(room.breakouts.endsAt);
+    const hostAway = this.hostAwayUntil();
+    if (hostAway !== null) times.push(hostAway);
     if (this.game?.deadline) times.push(this.game.deadline);
     if (this.game?.botActAt) times.push(this.game.botActAt);
     if (this.game?.botChatAt && room.phase === "playing") times.push(this.game.botChatAt);
@@ -1061,6 +1372,8 @@ export class RoomDO extends DurableObject<Env> {
     if (!room || room.closed) return;
     const now = Date.now();
     await this.voice.tick(now);
+    if (room.breakouts && room.breakouts.endsAt <= now) await this.closeBreakouts("breakout_time_up");
+    await this.maybeTransferHost(now);
     let changed = false;
     if (room.phase === "playing") {
       const anyoneConnected = room.seats.some((s) => s.kind === "human" && s.connected);
@@ -1069,6 +1382,7 @@ export class RoomDO extends DurableObject<Env> {
         return;
       }
       for (const s of room.seats) {
+        if (room.settings.disconnectMode === "idle") break;
         if (s.kind === "human" && !s.connected && !s.botControlled && s.disconnectedAt !== null && now - s.disconnectedAt >= room.settings.disconnectGraceMs) {
           s.botControlled = true; // temporary: released as soon as the owner reconnects
           this.systemChat("bot_took_over", { name: (s.userId && room.members[s.userId]?.user.username) || "" });
@@ -1180,9 +1494,18 @@ export class RoomDO extends DurableObject<Env> {
     } else if (game.deadline !== null && game.deadline <= now) {
       source = "timeout";
       const phase = deadlineOf(state);
-      for (const seat of engine.actors(state)) {
-        if (deadlineOf(state) !== phase || engine.isOver(state)) break;
-        apply(seat, engine.timeoutAction(state, seat, { rng: cryptoRng(), now }));
+      if (engine.expire) {
+        // The game ends the phase itself (also a phase held open until its timer, with nobody awaited).
+        const result = engine.expire(state, { rng: cryptoRng(), now });
+        if (result.ok) {
+          state = result.state;
+          events.push(...result.events);
+        }
+      } else {
+        for (const seat of engine.actors(state)) {
+          if (deadlineOf(state) !== phase || engine.isOver(state)) break;
+          apply(seat, engine.timeoutAction(state, seat, { rng: cryptoRng(), now }));
+        }
       }
     }
     if (source && state !== game.state) {
@@ -1238,6 +1561,8 @@ export class RoomDO extends DurableObject<Env> {
     const room = this.room!;
     const member = room.members[userId];
     if (!member) return;
+    const voice = this.voice.state(userId);
+    this.voice.stateSent(userId, voice);
     this.send(ws, {
       type: "hello",
       seq: ++this.seq,
@@ -1253,7 +1578,8 @@ export class RoomDO extends DurableObject<Env> {
       room: this.buildSnapshot(),
       chat: this.chat.filter((m) => !this.hiddenFrom(m, userId)).slice(-LIMITS.chat.restoreOnReconnect),
       game: this.gameFrame(userId),
-      voice: this.voice.state(),
+      ...(room.summary !== undefined && !this.game ? { summary: room.summary } : {}),
+      voice,
     });
   }
 
@@ -1308,7 +1634,7 @@ export class RoomDO extends DurableObject<Env> {
    */
   private hiddenFrom(message: ChatMessage, userId: string): boolean {
     if (message.channel) {
-      const policy = this.chatPolicyFor(this.seatOf(userId));
+      const policy = this.chatRightsFor(userId);
       if (!policy || !policy.read.includes(message.channel)) return true;
     }
     const sender = message.kind === "user" ? message.user?.id : undefined;
@@ -1327,7 +1653,7 @@ export class RoomDO extends DurableObject<Env> {
     const watched = room.seats.some((s) => s.kind === "human" && s.connected);
     if (!bots.length || !room.settings.chatEnabled || !watched) return;
     const bot = bots[rng.int(bots.length)]!;
-    const policy = this.chatPolicyFor(bot.seat);
+    const policy = this.seatPolicy(bot.seat);
     if (policy && policy.send !== "public") return;
     this.pushChat({
       id: randomId("m", 16),

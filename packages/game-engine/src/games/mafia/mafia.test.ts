@@ -276,7 +276,7 @@ describe("chat channels", () => {
     let s = setup(["don", "mafia", "sheriff", "citizen", "citizen", "citizen"], { rules: { firstNight: "full" } });
     expect(chatPolicy(s, 0)).toEqual({ send: "mafia", read: ["mafia"] });
     expect(chatPolicy(s, 3)).toEqual({ send: null, read: [] });
-    expect(chatPolicy(s, null).send).toBeNull();
+    expect(chatPolicy(s, null).send).toBe("spectators");
     s = night(s, [[0, "kill", [3]]]);
     expect(s.phase).toBe("morning");
     expect(chatPolicy(s, 4)).toEqual({ send: "public", read: [] });
@@ -496,7 +496,33 @@ describe("voting", () => {
     expect(refused(s, 3, { type: "vote", target: 4 })).toBe("invalid_target");
     s = act(s, 3, { type: "vote", target: 0 });
     expect(refused(s, 3, { type: "vote", target: 0 })).toBe("vote_locked");
-    expect(buildView(s, 5).vote).toMatchObject({ cast: 1, tallies: { 0: 1 } });
+    expect(buildView(s, 5).vote).toMatchObject({ cast: 1, tallies: null, ballots: null });
+  });
+
+  it("ballots stay sealed until the vote is resolved, for voters, non-voters and spectators", () => {
+    let s = setup(roles);
+    s = until(s, "nomination");
+    s = act(s, 1, { type: "nominate", target: 0 });
+    s = until(s, "voting");
+    s = act(s, 3, { type: "vote", target: 0 });
+    s = act(s, 4, { type: "vote", target: null });
+    for (const viewer of [0, 1, 3, 4, null]) {
+      const v = buildView(s, viewer);
+      expect(v.vote).toMatchObject({ cast: 2, tallies: null, ballots: null });
+      // Nobody but the voter learns the ballot, not even from the public log.
+      expect(JSON.stringify(v.log)).not.toContain('"kind":"vote"');
+      if (viewer !== 3) expect(v.you?.myVote ?? undefined).not.toBe(0);
+    }
+    expect(buildView(s, 3).you!.myVote).toBe(0);
+    s = finishPhase(s);
+    // Resolved: with "open" voting the names are published.
+    expect(s.log.find((e) => e.kind === "vote")).toMatchObject({ ballots: { 3: 0, 4: null } });
+  });
+
+  it("secret voting publishes the counts only", () => {
+    const s = dayVote(setup(roles, { rules: { voting: "secret" } }), 0, { 1: 0, 2: 0, 3: null });
+    const entry = s.log.find((e) => e.kind === "vote");
+    expect(entry).toMatchObject({ ballots: null, tallies: { 0: 2 } });
   });
 
   it("a tie goes to a revote; a second tie executes nobody", () => {
@@ -841,5 +867,65 @@ describe("whole matches with bots", { timeout: 60_000 }, () => {
     expect(v.summary!.roles).toEqual(s.players.map((p) => p.role));
     expect(v.players.every((p) => p.role !== null)).toBe(true);
     expect(v.summary!.history.deaths.length).toBe(dead(s).length);
+  });
+});
+
+// ───────────────────────────── full timers, expiry, spectators ─────────────────────────────
+
+describe("full timers and phase expiry", () => {
+  const roles: RoleId[] = ["mafia", "doctor", "sheriff", "citizen", "citizen"];
+
+  it("without the rule a phase ends as soon as everyone is done", () => {
+    let s = setup(roles);
+    s = finishPhase(s); // intro
+    expect(s.phase).toBe("morning");
+  });
+
+  it("with the rule the night waits for its timer even when everyone is done", () => {
+    let s = setup(roles, { rules: { fullTimers: true } });
+    const intro = s.phaseId;
+    s = finishPhase(s);
+    expect(s.phase).toBe("intro");
+    expect(s.phaseId).toBe(intro);
+    expect(actorsOf(s)).toEqual([]);
+    // Expiry before the deadline is refused; at the deadline the phase ends.
+    expect(mafiaEngine.expire!(s, { rng: seededRng(1), now: s.endsAt! - 1 }).ok).toBe(false);
+    const res = mafiaEngine.expire!(s, { rng: seededRng(1), now: s.endsAt! });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.state.phase).toBe("morning");
+  });
+
+  it("expiry plays the timeout for whoever is still awaited", () => {
+    let s = setup(roles);
+    s = until(s, "discussion");
+    expect(actorsOf(s).length).toBeGreaterThan(0);
+    const res = mafiaEngine.expire!(s, { rng: seededRng(1), now: s.endsAt! + 5 });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.state.phase).not.toBe("discussion");
+  });
+
+  it("expiry is refused while paused or after the match", () => {
+    let s = setup(roles);
+    const paused = mafiaEngine.hostCommand!(s, "pause", ctx());
+    expect(paused.ok).toBe(true);
+    if (paused.ok) expect(mafiaEngine.expire!(paused.state, { rng: seededRng(1), now: NOW + 10_000_000 }).ok).toBe(false);
+    s = { ...s, phase: "over" };
+    expect(mafiaEngine.expire!(s, { rng: seededRng(1), now: NOW + 10_000_000 }).ok).toBe(false);
+  });
+
+  it("the default timers are night 60 s, discussion 180 s, voting 45 s, defence 30 s", () => {
+    const t = parseConfig({}).timers;
+    expect([t.night, t.discussion, t.voting, t.defense]).toEqual([60, 180, 45, 30]);
+  });
+});
+
+describe("spectator channel", () => {
+  it("spectators talk only among themselves during the match, day and night", () => {
+    let s = setup(["mafia", "doctor", "sheriff", "citizen", "citizen"]);
+    expect(chatPolicy(s, null)).toEqual({ send: "spectators", read: ["spectators"] });
+    s = until(s, "discussion");
+    expect(chatPolicy(s, null)).toEqual({ send: "spectators", read: ["spectators"] });
+    // No living player reads the spectators.
+    for (const p of s.players) expect(chatPolicy(s, p.seat).read).not.toContain("spectators");
   });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage, VoiceRights, VoiceRoomState } from "@corpo/shared/client";
+import type { ChatMessage, GameClockInfo, MatchResult, Reaction, RoomSnapshot, ServerRoomMessage, VoiceRights, VoiceRoomState } from "@corpo/shared/client";
 import { TicketSocket, type SocketStatus } from "../lib/socket";
 import type { VoiceServerMessage, VoiceSignaling } from "../voice/types";
 
@@ -10,6 +10,17 @@ export interface GameFrame {
   clock?: GameClockInfo | null;
   events: unknown[];
 }
+
+/** A reaction someone sent (shown for a few seconds at their seat). */
+export interface ReactionEvent {
+  id: number;
+  userId: string;
+  reaction: Reaction;
+  at: number;
+}
+
+/** How long a reaction stays on screen. */
+export const REACTION_MS = 3200;
 
 export interface RoomConnection {
   status: SocketStatus;
@@ -22,6 +33,10 @@ export interface RoomConnection {
   lastGame: GameFrame | null;
   result: MatchResult | null;
   lastError: string | null;
+  /** Tables kept after a match (Mafia): the finished match's public summary, until the next match. */
+  summary: unknown;
+  /** Reactions of the last few seconds (only those the server let this member see). */
+  reactions: ReactionEvent[];
   /** Voice chat state of the room; null = voice is not available on this server. */
   voice: VoiceRoomState | null;
   /** The room socket as voice signaling (stable for the room's lifetime). */
@@ -42,6 +57,9 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
   const [result, setResult] = useState<MatchResult | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [voice, setVoice] = useState<VoiceRoomState | null>(null);
+  const [summary, setSummary] = useState<unknown>(null);
+  const [reactions, setReactions] = useState<ReactionEvent[]>([]);
+  const reactionId = useRef(0);
   const socketRef = useRef<TicketSocket<ServerRoomMessage> | null>(null);
   const revRef = useRef(0);
   const voiceListeners = useRef(new Set<(m: VoiceServerMessage) => void>());
@@ -71,6 +89,7 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             setRoom(msg.room);
             setChat(msg.chat);
             setGame(msg.game ? { ...msg.game, events: [] } : null);
+            setSummary(msg.game ? null : (msg.summary ?? null));
             if (msg.game) setLastGame({ ...msg.game, events: [] });
             revRef.current = msg.game?.rev ?? 0;
             break;
@@ -93,6 +112,12 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             setGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, clock: msg.clock ?? null, events: msg.events });
             setLastGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, clock: msg.clock ?? null, events: [] });
             break;
+          case "react": {
+            const e: ReactionEvent = { id: ++reactionId.current, userId: msg.userId, reaction: msg.reaction, at: Date.now() };
+            setReactions((list) => [...list.filter((r) => Date.now() - r.at < REACTION_MS), e].slice(-24));
+            setTimeout(() => setReactions((list) => list.filter((r) => r.id !== e.id)), REACTION_MS);
+            break;
+          }
           case "match.end":
             setResult(msg.result);
             break;
@@ -127,5 +152,5 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
     socketRef.current?.send({ type: "game.action", rev: revRef.current, action });
   }, []);
 
-  return { status, closeCode, you, room, chat, game, lastGame, result, lastError, voice, voiceSignaling, send, act, clearResult: () => setResult(null) };
+  return { status, closeCode, you, room, chat, game, lastGame, result, lastError, summary, reactions, voice, voiceSignaling, send, act, clearResult: () => setResult(null) };
 }

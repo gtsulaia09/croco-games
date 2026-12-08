@@ -50,11 +50,15 @@ function knownFaction(s: MafiaState, viewer: number | null, target: number, know
   return null;
 }
 
-/** Table chat rights (see `GameEngine.chatPolicy`). */
+/** The spectators' channel during a match. */
+export const SPECTATORS = "spectators";
+
+/** Table chat rights (see `GameEngine.chatPolicy`). Voice follows the same channels (the room's voice zones). */
 export function chatPolicy(s: MafiaState, seat: number | null): ChatPolicy {
   if (s.phase === "over") return { send: "public", read: [] };
   const night = s.phase === "night" || s.phase === "intro";
-  if (seat === null || !s.players[seat]) return { send: night ? null : "public", read: [] };
+  // Spectators talk among themselves: the living never read them, so they cannot help or hint.
+  if (seat === null || !s.players[seat]) return { send: SPECTATORS, read: [SPECTATORS] };
   const p = s.players[seat]!;
   const rules = s.config.rules;
   if (!p.alive) {
@@ -154,16 +158,15 @@ export function buildView(s: MafiaState, seat: number | null): MafiaView {
   const vote = s.vote && (s.phase === "voting" || s.phase === "defense")
     ? (() => {
         const v = s.vote!;
-        const open = s.config.rules.voting === "open";
-        const tallies: Record<number, number> = Object.fromEntries(v.candidates.map((c) => [c, 0]));
-        for (const t of Object.values(v.ballots)) if (t !== null) tallies[t] = (tallies[t] ?? 0) + 1;
+        // Ballots stay sealed until the vote is resolved: only how many have voted is public. The
+        // result (counts, and the names when voting is "open") is published in the log afterwards.
         return {
           round: v.round,
           candidates: [...v.candidates],
           cast: Object.keys(v.ballots).length,
           eligible: eligibleVoters(s).length,
-          tallies: open ? tallies : null,
-          ballots: open ? { ...v.ballots } : null,
+          tallies: null,
+          ballots: null,
         };
       })()
     : null;

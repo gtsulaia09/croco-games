@@ -87,14 +87,19 @@ intro (night 1: the Mafia meet) → morning → discussion → [nomination] → 
 
 | intro | morning | discussion | speech | nomination | defence | voting | last words | night | revenge |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 25 | 10 | 150 | 45 | 30 | 30 | 30 | 20 | 45 | 20 |
+| 25 | 10 | 180 | 45 | 30 | 30 | 45 | 20 | 60 | 20 |
+
+A phase ends early once everyone who has something to do is done. With `fullTimers` (off) the
+night (and the introduction) and open discussion always run their full time, so an early end
+cannot hint at who acted.
 
 ## Voting
 
 - Living players vote, except those silenced or vote-banned for the day. One ballot per voter;
   `allowVoteChange` (off) lets it change; `allowAbstain` (on) allows a blank ballot.
-- Ballots: `voting = open` shows who votes for whom while voting; `secret` shows counts only and
-  the ballots stay hidden until the end-of-match summary.
+- Ballots are sealed while the vote runs (everyone sees only how many have voted). After the
+  vote, `voting = open` publishes who voted for whom; `secret` publishes the counts only and the
+  ballots stay hidden until the end-of-match summary.
 - A revealed Mayor's vote counts ×2 (or ×3, by option); a hypnotized player's ballot follows the Hypnotist's.
 - `majority`: `plurality` (most votes) or `majority` (more than half of the living voters' weight).
 - A tie: the Leader's casting vote if one is alive, then `tie` = `revote` between the tied (then
@@ -142,6 +147,7 @@ The Mafia's (and the Triad's) shared target (`mafiaKill`): `leader` — the Don 
 | `deadSeeRoles` | on / off | off |
 | `townMustKillNeutrals` (Maniac, Black Widow) | on / off | on |
 | `stalemateRounds` | 2–10 | 4 |
+| `fullTimers` (night and discussion always last their full time) | on / off | off |
 
 ## Victory
 
@@ -166,9 +172,21 @@ Placements for the room: winners 1st, everyone else 2nd; a draw without winners 
   so timing does not give away who acted at night.
 - Chat channels (`chatPolicy`): the Mafia and the Triad talk privately at night; the dead talk to
   each other (`deadChat`) and cannot write to the living; nobody else can post at night.
+- Spectators have their own chat and voice channel; they hear the table by day but are never heard by the players.
+- Voice and cameras follow the same channels on the server (communication zones, see
+  `docs/architecture/VOICE.md`): at night a citizen's microphone and camera pause, the Mafia talk
+  in their own room, the dead talk in the Ghost Lounge while still hearing the table.
+- Table extras (room-level, not game rules): raised hands (a speaking queue the host can clear),
+  emoji reactions (rate-limited, delivered only to those who can hear the sender), host lock (no new
+  players or spectators), breakout rooms (host: 1–8 rooms, 30 s–15 min, auto or manual
+  assignment; isolated voice and chat; closed by the timer, the host or the next phase), and what
+  happens to a dropped player (`disconnectMode`: a bot plays, or the seat simply idles).
 - Host controls (room managers only): pause / resume, +30 s, end phase, restart (same setup, new deal).
+  If the host stays disconnected for 45 s, hosting passes to the next connected player.
 - Reconnecting players get their current view back; the phase timers keep running on the server.
 - The end-of-match summary shows every role, every fate, every night action and every ballot.
+  The table stays open afterwards: the summary is shown in the waiting room and "Play again"
+  marks you ready for a rematch with the same setup.
 
 ## Roles
 

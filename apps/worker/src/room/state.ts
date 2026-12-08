@@ -3,8 +3,9 @@
  * Rooms and running matches outlive deployments, so these shapes only ever grow: a new field is
  * optional (or read with a default), and an existing field never changes meaning.
  */
-import type { BotDifficulty, ErrorCode, GameType, MatchResult, PublicUser, RoomPhase, RoomSettings, RoomVisibility } from "@corpo/shared";
+import type { BotDifficulty, ErrorCode, GameType, MatchResult, PublicUser, RoomPhase, RoomSettings, RoomVisibility, SeatInfo } from "@corpo/shared";
 import type { VoiceData } from "../voice/roomVoice";
+import type { BreakoutData } from "./breakouts";
 
 export interface SeatData {
   seat: number;
@@ -57,6 +58,17 @@ export interface RoomData {
   lastHumanSeenAt: number;
   /** Voice chat state (missing in rooms created before voice existed). */
   voice?: VoiceData;
+  /** The host locked the table: nobody new may join (members keep their places). */
+  locked?: boolean;
+  /** Raised hands, oldest first. Cleared when the game moves to another phase. */
+  hands?: Array<{ userId: string; at: number }>;
+  /** Open breakout rooms. */
+  breakouts?: BreakoutData | null;
+  /**
+   * Tables kept after a match (`engine.keepsTable`): the finished match's public final view and
+   * its seats (as they were during the match), shown in the waiting room until the next match.
+   */
+  summary?: { view: unknown; seats: SeatInfo[] };
 }
 
 export interface GameData {
@@ -81,6 +93,8 @@ export interface GameData {
    * Recorded like a finished game, including retries from the alarm.
    */
   forcedResult?: { placements: number[] } | null;
+  /** The game's stage (`engine.stage`) at the last commit: a change is a new phase (breakout rooms close, hands go down). */
+  stage?: string;
   /** Failed attempts to record the finished match (D1 errors); retried from the alarm. */
   finalizeAttempts?: number;
   /** When the next attempt to record the finished match is due. */

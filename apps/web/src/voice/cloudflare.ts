@@ -1,9 +1,12 @@
 /**
  * Voice session on Cloudflare Realtime (SFU). Loaded lazily (only when a player joins voice).
  *
- * One RTCPeerConnection per session. The microphone is a sendonly transceiver published to the SFU
- * the first time the player switches it on; every other participant's microphone is a recvonly
- * transceiver pulled through the room server, which owns all SFU credentials and session ids.
+ * One RTCPeerConnection per session. The microphone (and the camera) are sendonly transceivers
+ * published to the SFU the first time the player switches them on; every other participant's
+ * microphone and camera are recvonly transceivers pulled through the room server, which owns all SFU
+ * credentials and session ids and only lets this member receive whom it may hear right now (the
+ * communication zones: at night a citizen receives nobody). When nobody may hear this member
+ * (`setTransmit(false)`), the microphone and camera are released and nothing is sent.
  * Every SDP exchange runs through one queue: the SFU needs each negotiation to finish first.
  *
  * Self-healing (so nobody silently stops hearing / being heard):
@@ -37,8 +40,11 @@ class BrokenNegotiation extends Error {
   }
 }
 
+type Kind = "audio" | "video";
+
 interface Remote {
   userId: string;
+  kind: Kind;
   mid: string;
   stream: MediaStream;
   gain: GainNode | null;
@@ -67,11 +73,22 @@ export class CloudflareVoiceSession implements VoiceSession {
   private publishTransceiver: RTCRtpTransceiver | null = null;
   private published = false;
   private _micOn = false;
+  private camStream: MediaStream | null = null;
+  private camSender: RTCRtpSender | null = null;
+  private camTransceiver: RTCRtpTransceiver | null = null;
+  private camPublished = false;
+  private _camOn = false;
+  /** Whether anyone may hear this member right now (see `setTransmit`). */
+  private transmit = true;
+  private cameraDeviceId: string | null;
+  private camReportTimer: ReturnType<typeof setTimeout> | null = null;
   private deafened = false;
   private remotes = new Map<string, Remote>(); // by mid
-  private midOwner = new Map<string, string>(); // mid → userId (set before the SFU offer is applied)
+  private midOwner = new Map<string, { userId: string; kind: Kind }>(); // set before the SFU offer is applied
   /** userId → track version requested (set when the pull is queued, so rapid syncs do not repeat it). */
   private pulled = new Map<string, string>();
+  /** The same for cameras. */
+  private pulledVideo = new Map<string, string>();
   private lastParticipants: VoiceParticipantDto[] = [];
   private myUserId = "";
   private resyncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,10 +108,15 @@ export class CloudflareVoiceSession implements VoiceSession {
     this.volumes = { ...opts.volumes };
     this.localMuted = new Set(opts.localMuted);
     this.inputDeviceId = opts.inputDeviceId;
+    this.cameraDeviceId = opts.cameraDeviceId ?? null;
   }
 
   get micOn(): boolean {
     return this._micOn;
+  }
+
+  get camOn(): boolean {
+    return this._camOn;
   }
 
   // ───────────────────────────── signaling ─────────────────────────────
@@ -180,15 +202,18 @@ export class CloudflareVoiceSession implements VoiceSession {
       }
     }
     this.stopMic();
+    this.stopCam();
     for (const t of this.timers) clearInterval(t);
     this.timers = [];
     if (this.disconnectTimer) clearTimeout(this.disconnectTimer);
     if (this.resyncTimer) clearTimeout(this.resyncTimer);
     if (this.micReportTimer) clearTimeout(this.micReportTimer);
+    if (this.camReportTimer) clearTimeout(this.camReportTimer);
     this.audioWatchOff?.();
     this.audioWatchOff = null;
     for (const r of this.remotes.values()) this.dropRemote(r);
     this.remotes.clear();
+    this.emitVideos();
     try {
       this.pc?.getTransceivers().forEach((t) => {
         t.sender.track?.stop();
@@ -299,16 +324,26 @@ export class CloudflareVoiceSession implements VoiceSession {
       this.reportMic(false);
       return;
     }
-    const track = await this.openMic();
-    if (!track || this.closed) return;
     this._micOn = true;
+    // Nobody may hear us right now (night): the choice is kept and the microphone opens later.
+    if (!this.transmit) return;
+    await this.startMic();
+  }
+
+  /** Opens the microphone and sends it (publishing it the first time). */
+  private async startMic(): Promise<void> {
+    const track = await this.openMic();
+    if (!track || this.closed) {
+      this._micOn = false;
+      return;
+    }
     if (this.published && this.sender) {
       await this.sender.replaceTrack(track);
       this.reportMic(true);
       return;
     }
     try {
-      await this.serial(() => this.publish(track));
+      await this.serial(() => this.publish(track, "audio"));
     } catch (e) {
       this._micOn = false;
       this.stopMic();
@@ -320,26 +355,32 @@ export class CloudflareVoiceSession implements VoiceSession {
     }
   }
 
-  private async publish(track: MediaStreamTrack): Promise<void> {
+  private async publish(track: MediaStreamTrack, kind: Kind): Promise<void> {
     const pc = this.pc!;
-    if (this.publishTransceiver) {
-      // An earlier publication was closed by the server (moderator mute): start a fresh one.
+    const old = kind === "audio" ? this.publishTransceiver : this.camTransceiver;
+    if (old) {
+      // An earlier publication was closed by the server (moderator mute, video off): start a fresh one.
       try {
-        this.publishTransceiver.stop();
+        old.stop();
       } catch {
         /* already stopped */
       }
     }
     const transceiver = pc.addTransceiver(track, { direction: "sendonly", streams: [] });
-    this.publishTransceiver = transceiver;
-    this.sender = transceiver.sender;
+    if (kind === "audio") {
+      this.publishTransceiver = transceiver;
+      this.sender = transceiver.sender;
+    } else {
+      this.camTransceiver = transceiver;
+      this.camSender = transceiver.sender;
+    }
     const offer = await pc.createOffer();
     await pc.setLocalDescription({ type: "offer", sdp: withOpusDtx(offer.sdp ?? "") });
     const mid = transceiver.mid;
     let res;
     try {
       if (!mid) throw new RequestError("no_mid");
-      res = await this.request({ type: "voice.publish", sdp: pc.localDescription!.sdp, mid }, "voice.sdp");
+      res = await this.request({ type: "voice.publish", sdp: pc.localDescription!.sdp, mid, ...(kind === "video" ? { kind } : {}) }, "voice.sdp");
     } catch (e) {
       // Our offer is applied but the server refused it: take it back, or every later SFU offer
       // would be rejected (the connection would stay in "have-local-offer").
@@ -355,15 +396,122 @@ export class CloudflareVoiceSession implements VoiceSession {
     } catch (e) {
       throw new BrokenNegotiation(e);
     }
-    this.published = true;
+    if (kind === "audio") this.published = true;
+    else this.camPublished = true;
     try {
-      const params = this.sender.getParameters();
+      const sender = transceiver.sender;
+      const params = sender.getParameters();
       params.encodings = params.encodings?.length ? params.encodings : [{}];
-      params.encodings[0]!.maxBitrate = VOICE.targetBitrate;
-      await this.sender.setParameters(params);
+      params.encodings[0]!.maxBitrate = kind === "audio" ? VOICE.targetBitrate : VOICE.videoMaxBitrate;
+      if (kind === "video") params.encodings[0]!.maxFramerate = VOICE.video.frameRate;
+      await sender.setParameters(params);
     } catch {
-      /* best effort: Opus voice stays near the target anyway */
+      /* best effort: the browser stays near the target anyway */
     }
+  }
+
+  // ───────────────────────────── camera ─────────────────────────────
+
+  private stopCam(): void {
+    const had = this.camStream !== null;
+    this.camStream?.getTracks().forEach((t) => t.stop());
+    this.camStream = null;
+    if (had) this.opts.events.localVideo?.(null);
+  }
+
+  private async openCam(): Promise<MediaStreamTrack | null> {
+    try {
+      const stream = await this.opts.deps.getUserMedia({
+        audio: false,
+        video: {
+          ...(this.cameraDeviceId ? { deviceId: { exact: this.cameraDeviceId } } : {}),
+          width: { ideal: VOICE.video.width },
+          height: { ideal: VOICE.video.height },
+          frameRate: { ideal: VOICE.video.frameRate, max: VOICE.video.frameRate },
+        },
+      });
+      if (this.closed) {
+        stream.getTracks().forEach((t) => t.stop());
+        return null;
+      }
+      this.camStream?.getTracks().forEach((t) => t.stop());
+      this.camStream = stream;
+      this.opts.events.localVideo?.(stream);
+      return stream.getVideoTracks()[0] ?? null;
+    } catch (e) {
+      const name = (e as { name?: string }).name;
+      this.opts.events.camError?.(name === "NotAllowedError" || name === "SecurityError" ? "denied" : name === "NotFoundError" || name === "OverconstrainedError" ? "no_device" : "failed");
+      return null;
+    }
+  }
+
+  async setCamera(on: boolean): Promise<void> {
+    if (this.closed || on === this._camOn) return;
+    if (!on) {
+      this._camOn = false;
+      await this.camSender?.replaceTrack(null).catch(() => undefined);
+      this.stopCam();
+      this.reportCam(false);
+      return;
+    }
+    this._camOn = true;
+    if (!this.transmit) return;
+    await this.startCam();
+  }
+
+  private async startCam(): Promise<void> {
+    const track = await this.openCam();
+    if (!track || this.closed) {
+      this._camOn = false;
+      return;
+    }
+    if (this.camPublished && this.camSender) {
+      await this.camSender.replaceTrack(track);
+      this.reportCam(true);
+      return;
+    }
+    try {
+      await this.serial(() => this.publish(track, "video"));
+    } catch (e) {
+      this._camOn = false;
+      this.stopCam();
+      if (e instanceof BrokenNegotiation) {
+        this.restart();
+        throw e.cause instanceof RequestError ? e.cause : new RequestError("voice_failed");
+      }
+      throw e;
+    }
+  }
+
+  async setCameraDevice(deviceId: string | null): Promise<void> {
+    this.cameraDeviceId = deviceId;
+    if (!this._camOn || !this.transmit) return;
+    const track = await this.openCam();
+    if (track) await this.camSender?.replaceTrack(track);
+  }
+
+  private reportCam(on: boolean): void {
+    if (this.camReportTimer) clearTimeout(this.camReportTimer);
+    this.camReportTimer = setTimeout(() => {
+      if (!this.closed && this.camPublished) this.opts.signaling.send({ type: "voice.cam", on });
+    }, 250);
+  }
+
+  async setTransmit(allowed: boolean): Promise<void> {
+    if (this.closed || allowed === this.transmit) return;
+    this.transmit = allowed;
+    if (!allowed) {
+      // Release the devices (the camera light goes off); the player's choice is kept.
+      await this.sender?.replaceTrack(null).catch(() => undefined);
+      this.stopMic();
+      if (this._micOn) this.reportMic(false);
+      await this.camSender?.replaceTrack(null).catch(() => undefined);
+      this.stopCam();
+      if (this._camOn) this.reportCam(false);
+      return;
+    }
+    if (this._micOn) await this.startMic().catch(() => undefined);
+    if (this._camOn && !this.closed) await this.startCam().catch(() => undefined);
   }
 
   /** Push-to-talk flips the mic often: tell the server the settled state only. */
@@ -421,9 +569,21 @@ export class CloudflareVoiceSession implements VoiceSession {
 
   private onTrack(e: RTCTrackEvent): void {
     const mid = e.transceiver?.mid;
-    if (!mid || e.track.kind !== "audio") return;
-    const userId = this.midOwner.get(mid);
-    if (!userId) return;
+    if (!mid) return;
+    const owner = this.midOwner.get(mid);
+    if (!owner || owner.kind !== e.track.kind) return;
+    const userId = owner.userId;
+    if (owner.kind === "video") {
+      const old = this.remotes.get(mid);
+      if (old && old.stream.getTracks().includes(e.track)) {
+        old.userId = userId;
+        return;
+      }
+      if (old) this.dropRemote(old, false);
+      this.remotes.set(mid, { userId, kind: "video", mid, stream: new MediaStream([e.track]), gain: null, analyser: null, source: null, element: null });
+      this.emitVideos();
+      return;
+    }
     const old = this.remotes.get(mid);
     // Renegotiations can announce an existing receiver again: it is the same live track — keep it.
     // (Stopping it here used to silence that person for the rest of the call.)
@@ -444,7 +604,7 @@ export class CloudflareVoiceSession implements VoiceSession {
       element.muted = Boolean(ctx);
       void element.play?.().catch(() => undefined);
     }
-    const r: Remote = { userId, mid, stream, gain: null, analyser: null, source: null, element };
+    const r: Remote = { userId, kind: "audio", mid, stream, gain: null, analyser: null, source: null, element };
     if (ctx && this.master) {
       r.source = ctx.createMediaStreamSource(stream);
       r.gain = ctx.createGain();
@@ -456,6 +616,12 @@ export class CloudflareVoiceSession implements VoiceSession {
     }
     this.remotes.set(mid, r);
     this.applyVolume(r);
+  }
+
+  private emitVideos(): void {
+    const out: Record<string, MediaStream> = {};
+    for (const r of this.remotes.values()) if (r.kind === "video") out[r.userId] = r.stream;
+    this.opts.events.videos?.(out);
   }
 
   /** Releases a remote; `stopTracks` only when its transceiver goes away (a stopped receiver track never plays again). */
@@ -481,20 +647,34 @@ export class CloudflareVoiceSession implements VoiceSession {
       void this.sender?.replaceTrack(null).catch(() => undefined);
       this.stopMic();
     }
+    // The server closed our camera (video switched off for the table).
+    if (this.camPublished && me && !me.camTrack) {
+      this.camPublished = false;
+      this._camOn = false;
+      void this.camSender?.replaceTrack(null).catch(() => undefined);
+      this.stopCam();
+    }
+    // Only whom the server says we can hear right now is listed as publishing (zones).
     const desired = new Map(participants.filter((p) => p.publishing && p.userId !== myUserId).map((p) => [p.userId, trackVersion(p)] as const));
-    // Gone: stopped publishing, left — or re-published (a new track version replaces the old one).
-    const gone = [...this.pulled.keys()].filter((u) => desired.get(u) !== this.pulled.get(u));
-    for (const u of gone) this.pulled.delete(u);
-    if (gone.length) void this.serial(() => this.closeRemote(gone)).catch((e: unknown) => this.onNegotiationError(e, []));
-    const wanted = [...desired.keys()].filter((u) => !this.pulled.has(u));
+    const desiredVideo = new Map(participants.filter((p) => p.camTrack && p.userId !== myUserId).map((p) => [p.userId, p.camTrack!] as const));
+    this.syncKind("audio", desired, this.pulled);
+    this.syncKind("video", desiredVideo, this.pulledVideo);
+  }
+
+  private syncKind(kind: Kind, desired: Map<string, string>, pulled: Map<string, string>): void {
+    // Gone: stopped publishing, left, out of earshot — or re-published (a new track version replaces the old one).
+    const gone = [...pulled.keys()].filter((u) => desired.get(u) !== pulled.get(u));
+    for (const u of gone) pulled.delete(u);
+    if (gone.length) void this.serial(() => this.closeRemote(gone, kind)).catch((e: unknown) => this.onNegotiationError(e, [], pulled));
+    const wanted = [...desired.keys()].filter((u) => !pulled.has(u));
     for (let i = 0; i < wanted.length; i += VOICE.maxPullPerRequest) {
       const batch = wanted.slice(i, i + VOICE.maxPullPerRequest).map((u) => [u, desired.get(u)!] as const);
-      batch.forEach(([u, v]) => this.pulled.set(u, v));
-      void this.serial(() => this.pull(batch.map(([u]) => u)))
+      batch.forEach(([u, v]) => pulled.set(u, v));
+      void this.serial(() => this.pull(batch.map(([u]) => u), kind))
         .then(() => {
           this.resyncAttempts = 0;
         })
-        .catch((e: unknown) => this.onNegotiationError(e, batch));
+        .catch((e: unknown) => this.onNegotiationError(e, batch, pulled));
     }
   }
 
@@ -502,10 +682,10 @@ export class CloudflareVoiceSession implements VoiceSession {
    * A pull / close did not complete. Before any SDP was applied it is simply retried later (with
    * backoff); a half-finished negotiation restarts the session.
    */
-  private onNegotiationError(e: unknown, batch: ReadonlyArray<readonly [string, string]>): void {
+  private onNegotiationError(e: unknown, batch: ReadonlyArray<readonly [string, string]>, pulled: Map<string, string> = this.pulled): void {
     if (this.closed) return;
     // Forget what was not received, so the next sync asks for it again.
-    for (const [u, v] of batch) if (this.pulled.get(u) === v) this.pulled.delete(u);
+    for (const [u, v] of batch) if (pulled.get(u) === v) pulled.delete(u);
     const code = e instanceof RequestError ? e.code : null;
     // The server no longer has our session (its "ended" message was lost): start over now.
     if (e instanceof BrokenNegotiation || code === "voice_not_joined") {
@@ -532,12 +712,12 @@ export class CloudflareVoiceSession implements VoiceSession {
     }, delay);
   }
 
-  private async pull(userIds: string[]): Promise<void> {
+  private async pull(userIds: string[], kind: Kind = "audio"): Promise<void> {
     const pc = this.pc!;
     // Nothing is applied yet: a refusal or timeout here is retried by the caller.
-    const res = await this.request({ type: "voice.pull", userIds }, "voice.sdp");
+    const res = await this.request({ type: "voice.pull", userIds, ...(kind === "video" ? { kind } : {}) }, "voice.sdp");
     try {
-      for (const t of res.tracks ?? []) this.midOwner.set(t.mid, t.userId);
+      for (const t of res.tracks ?? []) this.midOwner.set(t.mid, { userId: t.userId, kind: t.kind ?? kind });
       await pc.setRemoteDescription({ type: "offer", sdp: res.sdp });
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
@@ -547,16 +727,17 @@ export class CloudflareVoiceSession implements VoiceSession {
     }
   }
 
-  private async closeRemote(userIds: string[]): Promise<void> {
+  private async closeRemote(userIds: string[], kind: Kind = "audio"): Promise<void> {
     const pc = this.pc!;
     const mids: string[] = [];
     for (const r of [...this.remotes.values()]) {
-      if (!userIds.includes(r.userId)) continue;
+      if (!userIds.includes(r.userId) || r.kind !== kind) continue;
       this.dropRemote(r);
       this.remotes.delete(r.mid);
       mids.push(r.mid);
     }
-    for (const [mid, owner] of this.midOwner) if (userIds.includes(owner) && !mids.includes(mid)) mids.push(mid);
+    if (kind === "video") this.emitVideos();
+    for (const [mid, owner] of this.midOwner) if (userIds.includes(owner.userId) && owner.kind === kind && !mids.includes(mid)) mids.push(mid);
     mids.forEach((m) => this.midOwner.delete(m));
     const transceivers = pc.getTransceivers().filter((t) => t.mid !== null && mids.includes(t.mid));
     if (transceivers.length === 0) return;

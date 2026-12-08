@@ -14,9 +14,10 @@ import { poker } from "./poker";
 import { room } from "./room";
 import { staff } from "./staff";
 import { voice } from "./voice";
+import { tableSocial } from "./tableSocial";
 
 /**
  * Per-area dictionary fragments, merged in this order over the base dictionaries. Each game owns
  * its file, so games can change their own text independently.
  */
-export const FRAGMENTS: readonly FragmentPair[] = [joker, japanese_joker, bura3, bura5, poker, dominoes, backgammon, phurti, durak, uno, mafia, platform, room, staff, voice];
+export const FRAGMENTS: readonly FragmentPair[] = [joker, japanese_joker, bura3, bura5, poker, dominoes, backgammon, phurti, durak, uno, mafia, platform, room, staff, voice, tableSocial];

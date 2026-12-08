@@ -44,7 +44,10 @@ export const mafiaRulesSchema = z
     selfNomination: z.boolean().default(false),
     /** Each nominee gets a timed defence speech before the vote. */
     defense: z.boolean().default(true),
-    /** "open": everyone sees who votes for whom while voting; "secret": counts only, ballots never shown. */
+    /**
+     * Ballots are always sealed while the vote runs (only how many have voted is shown). When the vote
+     * is resolved, "open" publishes who voted for whom; "secret" publishes the counts only.
+     */
     voting: z.enum(["open", "secret"]).default("open"),
     allowVoteChange: z.boolean().default(false),
     allowAbstain: z.boolean().default(true),
@@ -66,6 +69,11 @@ export const mafiaRulesSchema = z
     townMustKillNeutrals: z.boolean().default(true),
     /** Rounds in a row without anyone eliminated before the match ends in a draw. */
     stalemateRounds: z.number().int().min(2).max(10).default(4),
+    /**
+     * The night and the open discussion always run to the end of their timer, even when everyone is
+     * done early (a minimum phase length; at night it also hides how quickly the roles acted).
+     */
+    fullTimers: z.boolean().default(false),
   })
   .prefault({});
 export type MafiaRules = z.infer<typeof mafiaRulesSchema>;
@@ -74,13 +82,13 @@ export const mafiaTimersSchema = z
   .strictObject({
     intro: z.number().int().min(10).max(120).default(25),
     morning: z.number().int().min(5).max(60).default(10),
-    discussion: z.number().int().min(30).max(600).default(150),
+    discussion: z.number().int().min(30).max(600).default(180),
     speech: z.number().int().min(15).max(180).default(45),
     nomination: z.number().int().min(10).max(120).default(30),
     defense: z.number().int().min(10).max(120).default(30),
-    voting: z.number().int().min(10).max(120).default(30),
+    voting: z.number().int().min(10).max(120).default(45),
     lastWords: z.number().int().min(5).max(120).default(20),
-    night: z.number().int().min(15).max(180).default(45),
+    night: z.number().int().min(15).max(180).default(60),
     revenge: z.number().int().min(10).max(60).default(20),
   })
   .prefault({});

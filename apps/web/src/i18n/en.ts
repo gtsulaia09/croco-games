@@ -907,6 +907,7 @@ const enBase = {
     room_closed: "This room is closed.",
     room_password_invalid: "Incorrect room password.",
     room_password_locked: "Too many failed password attempts. Try again later.",
+    room_locked: "The host has locked this table: nobody new can join right now.",
     already_in_room: "You are already seated in another room. Leave it first.",
     not_in_room: "You are not in this room.",
     invitation_expired: "This invitation has expired.",

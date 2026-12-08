@@ -3,14 +3,20 @@
  * signaling; this class checks every request (membership, room voice switch, spectators,
  * moderation, the monthly budget) and talks to Cloudflare Realtime on the member's behalf.
  *
- * Isolation: a browser never names an SFU session or track. It asks for "the microphone of room
- * member X"; the room resolves that to the SFU track of X's session in THIS room. Leaving, being
+ * Isolation: a browser never names an SFU session or track. It asks for "the microphone (or camera)
+ * of room member X"; the room resolves that to the SFU track of X's session in THIS room, and only
+ * while the communication zones (room/zones.ts) let the asker hear X: at night a citizen hears
+ * nobody, the Mafia hear only each other, the living never hear the dead, breakout rooms are
+ * closed to each other. When the zones change, `reroute` force-closes at the SFU every pull that is
+ * no longer allowed, so a modified browser cannot keep listening. Every member receives its own
+ * redacted view of the call (`state(viewer)`): who it cannot hear shows as silent. Leaving, being
  * kicked, being removed from voice, the room closing, voice being switched off and the budget
  * running out all end the session server-side: its tracks are force-closed at the SFU and its TURN
  * credential is revoked. Audio never passes through the Durable Object, D1 or HTTP.
  */
 import { SlidingWindowCounter } from "@corpo/security";
 import {
+  estimateVideoBytes,
   estimateVoiceBytes,
   LIMITS,
   VOICE,
@@ -26,6 +32,9 @@ import type { Env } from "../env";
 import { loadStaffAccess } from "../staff/access";
 import { addVoiceUsage, markProviderBlocked, maybeRefreshMeasuredUsage, voiceGate, voiceSessionDelete, voiceSessionUpsert, type VoiceGate } from "./quota";
 import { RealtimeClient, RealtimeError, voiceConfig, type VoiceConfig } from "./realtime";
+import { publishOfferIssue, type MediaKind } from "./sdp";
+
+export { isSingleAudioOffer } from "./sdp";
 
 export interface VoiceMember {
   sessionId: string;
@@ -38,7 +47,12 @@ export interface VoiceMember {
   micOn: boolean;
   /** Increases with every publish (a re-published microphone is a new SFU track). */
   publishGen: number;
-  /** Pulled transceiver mid → "<publisher userId>|<publisher sessionId>|<publishGen>". */
+  /** The camera, like the microphone (missing in sessions saved before video existed). */
+  camMid?: string | null;
+  camTrackName?: string | null;
+  camOn?: boolean;
+  camGen?: number;
+  /** Pulled transceiver mid → "<publisher userId>|<publisher sessionId>|<kind>|<gen>". */
   pulled: Record<string, string>;
   /** An SFU offer is waiting for the browser's answer. */
   pendingAnswer: boolean;
@@ -52,6 +66,8 @@ export interface VoiceMember {
 export interface VoiceData {
   enabled: boolean;
   spectators: boolean;
+  /** Cameras allowed at this table (missing in rooms created before video: off). */
+  video?: boolean;
   members: Record<string, VoiceMember>;
   serverMuted: string[];
   removed: string[];
@@ -61,7 +77,7 @@ export interface VoiceData {
 }
 
 export function emptyVoiceData(): VoiceData {
-  return { enabled: true, spectators: false, members: {}, serverMuted: [], removed: [], pendingBytes: 0, pendingSeconds: 0, tickAt: null };
+  return { enabled: true, spectators: false, video: true, members: {}, serverMuted: [], removed: [], pendingBytes: 0, pendingSeconds: 0, tickAt: null };
 }
 
 export type VoiceClientMessage = Extract<ClientRoomMessage, { type: `voice.${string}` }>;
@@ -90,16 +106,19 @@ export interface VoiceHost {
   scheduleAlarm(): Promise<void>;
   /** Whether a and b blocked each other (either direction): they never hear each other. */
   blocked(a: string, b: string): Promise<boolean>;
+  /** Whether `listener` may receive `speaker`'s microphone and camera right now (communication zones). */
+  canHear(listener: string, speaker: string): boolean;
+  /** Where `userId`'s voice goes right now (a zone name), or null when nobody may hear them. */
+  speakZone(userId: string): string | null;
 }
 
-/**
- * A browser publishes exactly one microphone: one audio m-line and nothing else (no video, no
- * data channel), so a modified client cannot push other media through the shared voice budget.
- */
-export function isSingleAudioOffer(sdp: string): boolean {
-  const lines = sdp.split(/\r?\n/).filter((l) => l.startsWith("m="));
-  return lines.length === 1 && lines[0]!.startsWith("m=audio ");
+/** Key of one published track in `VoiceMember.pulled`. */
+function trackKey(owner: string, m: VoiceMember, kind: MediaKind): string {
+  return `${owner}|${m.sessionId}|${kind}|${kind === "video" ? (m.camGen ?? 0) : m.publishGen}`;
 }
+const keyOwner = (key: string): string => key.slice(0, key.indexOf("|"));
+const keyKind = (key: string): MediaKind => (key.split("|")[2] === "video" ? "video" : "audio");
+
 
 interface StaffVoice extends VoiceRights {
   /** May join voice even as a spectator (voice.moderate). */
@@ -115,7 +134,7 @@ const GATE_CACHE_MS = 30_000;
  */
 const PENDING_ANSWER_TTL_MS = 20_000;
 /** Every publication gets its own SFU track name (a re-published mic is a new track in the same session). */
-const trackNameFor = (gen: number) => `mic${gen}`;
+const trackNameFor = (gen: number, kind: MediaKind = "audio") => `${kind === "video" ? "cam" : "mic"}${gen}`;
 
 export class RoomVoice {
   private readonly cfg: VoiceConfig | null;
@@ -124,6 +143,8 @@ export class RoomVoice {
   private staffCache = new Map<string, { at: number; value: StaffVoice }>();
   private locks = new Map<string, Promise<unknown>>();
   private limiter = new SlidingWindowCounter(LIMITS.ws.voiceOpsPerMinute, 60_000);
+  /** Last voice state sent to each member (only changes are sent: no timing hints about other zones). */
+  private sentState = new Map<string, string>();
 
   constructor(
     private readonly host: VoiceHost,
@@ -149,8 +170,12 @@ export class RoomVoice {
     return value;
   }
 
-  /** Room voice state for every member; null when voice is not set up on this server. */
-  state(): VoiceRoomState | null {
+  /**
+   * Room voice state as `viewer` may see it; null when voice is not set up on this server. Everyone
+   * in the call is listed by name, but a participant the viewer cannot hear right now (another
+   * zone) shows as silent: no microphone, no camera, no track versions.
+   */
+  state(viewer: string | null = null): VoiceRoomState | null {
     if (!this.configured) return null;
     const v = this.host.data();
     const gate = this.gate?.value ?? null;
@@ -159,25 +184,72 @@ export class RoomVoice {
       resetsAt: gate?.blocked === "quota" ? gate.resetsAt : null,
       roomEnabled: v.enabled,
       spectators: v.spectators,
+      video: v.video === true,
+      ...(viewer ? { self: { speak: this.host.speakZone(viewer) } } : {}),
       participants: Object.entries(v.members).flatMap(([userId, m]) => {
         const user = this.host.room()?.members[userId]?.user;
         if (!user) return [];
+        const audible = viewer === null ? false : userId === viewer || this.host.canHear(viewer, userId);
+        const cam = audible && v.video === true && Boolean(m.camMid);
         return [{
-        userId,
-        user,
-        publishing: m.publishMid !== null,
-        // Changes with every publication (rejoin = new joinedAt, re-publish = new gen): listeners re-pull.
-        track: m.publishMid !== null ? `${m.joinedAt.toString(36)}.${m.publishGen}` : null,
-        micOn: m.micOn && m.publishMid !== null,
-        serverMuted: v.serverMuted.includes(userId),
+          userId,
+          user,
+          audible,
+          publishing: audible && m.publishMid !== null,
+          // Changes with every publication (rejoin = new joinedAt, re-publish = new gen): listeners re-pull.
+          track: audible && m.publishMid !== null ? `${m.joinedAt.toString(36)}.${m.publishGen}` : null,
+          micOn: audible && m.micOn && m.publishMid !== null,
+          serverMuted: v.serverMuted.includes(userId),
+          camera: cam && m.camOn === true,
+          camTrack: cam ? `${m.joinedAt.toString(36)}.v${m.camGen ?? 0}` : null,
         }];
       }),
     };
   }
 
+  /** Sends every member its own view of the call, when it changed. */
   broadcastState(): void {
-    const voice = this.state();
-    if (voice) this.host.broadcast({ type: "voice.state", voice });
+    const room = this.host.room();
+    if (!room || !this.configured) return;
+    for (const userId of Object.keys(room.members)) {
+      const voice = this.state(userId);
+      if (!voice) continue;
+      const json = JSON.stringify(voice);
+      if (this.sentState.get(userId) === json) continue;
+      this.sentState.set(userId, json);
+      this.host.sendTo(userId, { type: "voice.state", voice });
+    }
+  }
+
+  /** A member's socket (re)connected and got the full state in its hello: compare later states with that one. */
+  stateSent(userId: string, voice: VoiceRoomState | null): void {
+    if (voice) this.sentState.set(userId, JSON.stringify(voice));
+    else this.sentState.delete(userId);
+  }
+
+  /**
+   * The communication zones changed (a phase, a death, a breakout room, a member leaving): every
+   * pull that is no longer allowed is closed at the SFU right away (the browser cannot keep it),
+   * and every member gets its updated view (its browser drops what it may no longer receive and
+   * pulls what it now may).
+   */
+  async reroute(): Promise<void> {
+    if (!this.client) return;
+    const v = this.host.data();
+    let changed = false;
+    this.accrue(Date.now());
+    for (const [userId, m] of Object.entries(v.members)) {
+      const revoked = Object.entries(m.pulled)
+        .filter(([, key]) => !this.host.canHear(userId, keyOwner(key)))
+        .map(([mid]) => mid);
+      if (!revoked.length) continue;
+      for (const mid of revoked) delete m.pulled[mid];
+      if (m.pendingMids) m.pendingMids = m.pendingMids.filter((mid) => !revoked.includes(mid));
+      this.host.waitUntil(this.client.forceClose(m.sessionId, revoked).catch(() => undefined));
+      changed = true;
+    }
+    if (changed) await this.host.save();
+    this.broadcastState();
   }
 
   /** Viewer's moderation rights (UI hints; every action is re-checked with fresh data). */
@@ -255,18 +327,31 @@ export class RoomVoice {
         case "voice.publish": {
           const m = v.members[userId];
           if (!m) return "voice_not_joined";
-          if (v.serverMuted.includes(userId)) return "voice_server_muted";
+          const kind: MediaKind = msg.kind ?? "audio";
+          if (kind === "audio" && v.serverMuted.includes(userId)) return "voice_server_muted";
+          if (kind === "video" && !v.video) return "voice_video_disabled";
           this.clearStalePending(m, Date.now());
-          if (m.publishMid !== null || m.pendingAnswer) return "invalid_state";
-          if (!isSingleAudioOffer(msg.sdp)) return "bad_message";
-          const trackName = trackNameFor(m.publishGen + 1);
+          if (m.pendingAnswer) return "invalid_state";
+          if (kind === "audio" ? m.publishMid !== null : Boolean(m.camMid)) return "invalid_state";
+          const published = [m.publishMid, m.camMid ?? null].filter((x): x is string => x !== null);
+          const issue = publishOfferIssue(msg.sdp, msg.mid, kind, published);
+          if (issue) return issue;
+          const gen = (kind === "audio" ? m.publishGen : (m.camGen ?? 0)) + 1;
+          const trackName = trackNameFor(gen, kind);
           const answer = await client.publish(m.sessionId, msg.sdp, msg.mid, trackName);
           if (v.members[userId] !== m) return "voice_not_joined";
           this.accrue(Date.now());
-          m.publishMid = msg.mid;
-          m.trackName = trackName;
-          m.publishGen += 1;
-          m.micOn = true;
+          if (kind === "audio") {
+            m.publishMid = msg.mid;
+            m.trackName = trackName;
+            m.publishGen = gen;
+            m.micOn = true;
+          } else {
+            m.camMid = msg.mid;
+            m.camTrackName = trackName;
+            m.camGen = gen;
+            m.camOn = true;
+          }
           await this.host.save();
           this.host.sendTo(userId, { type: "voice.sdp", id: msg.id, sdpType: "answer", sdp: answer });
           this.broadcastState();
@@ -277,22 +362,33 @@ export class RoomVoice {
           if (!m) return "voice_not_joined";
           this.clearStalePending(m, Date.now());
           if (m.pendingAnswer) return "voice_busy";
-          const key = (t: string) => `${t}|${v.members[t]!.sessionId}|${v.members[t]!.publishGen}`;
-          const live = new Set(Object.keys(v.members).filter((t) => v.members[t]!.publishMid).map(key));
-          // Forget pulls of tracks that no longer exist (their publisher left or was muted).
+          const kind: MediaKind = msg.kind ?? "audio";
+          if (kind === "video" && !v.video) return "voice_video_disabled";
+          const nameOf = (t: string): string | null => {
+            const p = v.members[t];
+            if (!p) return null;
+            return kind === "audio" ? (p.publishMid ? p.trackName : null) : p.camMid ? (p.camTrackName ?? null) : null;
+          };
+          const live = new Set<string>();
+          for (const [t, p] of Object.entries(v.members)) {
+            if (p.publishMid) live.add(trackKey(t, p, "audio"));
+            if (p.camMid) live.add(trackKey(t, p, "video"));
+          }
+          // Forget pulls of tracks that no longer exist (their publisher left, was muted, re-published).
           for (const [mid, k] of Object.entries(m.pulled)) if (!live.has(k)) delete m.pulled[mid];
           // The browser asks for these publishers again, so it does not hold their tracks any more
           // (a failed or abandoned negotiation): forget them here and close them at the SFU, or the
           // re-pull would be refused as "already pulled" and that person would stay silent.
           const requested = new Set(msg.userIds.filter((t) => t !== userId));
           const stale = Object.entries(m.pulled)
-            .filter(([, k]) => requested.has(k.slice(0, k.indexOf("|"))))
+            .filter(([, k]) => requested.has(keyOwner(k)) && keyKind(k) === kind)
             .map(([mid]) => mid);
           for (const mid of stale) delete m.pulled[mid];
           if (stale.length) this.host.waitUntil(client.forceClose(m.sessionId, stale).catch(() => undefined));
           const already = new Set(Object.values(m.pulled));
-          // Each live track at most once per member: pulling a track twice would double its egress.
-          const candidates = [...new Set(msg.userIds)].filter((t) => t !== userId && v.members[t]?.publishMid && v.members[t]?.trackName && !already.has(key(t)));
+          // Each live track at most once per member (pulling twice would double its egress), and only
+          // from members this one may hear right now (zones: night, the dead, breakout rooms).
+          const candidates = [...new Set(msg.userIds)].filter((t) => t !== userId && nameOf(t) && !already.has(trackKey(t, v.members[t]!, kind)) && this.host.canHear(userId, t));
           // Blocks apply to voice: a blocked pair never hears each other.
           const targets: string[] = [];
           for (const t of candidates) if (!(await this.host.blocked(userId, t))) targets.push(t);
@@ -300,16 +396,23 @@ export class RoomVoice {
           const bySession = new Map(targets.map((t) => [v.members[t]!.sessionId, t]));
           const res = await client.pull(
             m.sessionId,
-            targets.map((t) => ({ sessionId: v.members[t]!.sessionId, trackName: v.members[t]!.trackName! })),
+            targets.map((t) => ({ sessionId: v.members[t]!.sessionId, trackName: nameOf(t)! })),
           );
           if (v.members[userId] !== m) return "voice_not_joined";
           if (!res.offer) return "voice_failed";
-          const tracks: Array<{ userId: string; mid: string }> = [];
+          const tracks: Array<{ userId: string; mid: string; kind: MediaKind }> = [];
           for (const t of res.mids) {
             const owner = bySession.get(t.sessionId);
-            if (!owner) continue;
-            m.pulled[t.mid] = key(owner);
-            tracks.push({ userId: owner, mid: t.mid });
+            const p = owner ? v.members[owner] : undefined;
+            if (!owner || !p) continue;
+            m.pulled[t.mid] = trackKey(owner, p, kind);
+            tracks.push({ userId: owner, mid: t.mid, kind });
+          }
+          // The zones may have changed while the SFU answered: never keep a track the member may no longer hear.
+          const late = tracks.filter((t) => !this.host.canHear(userId, t.userId)).map((t) => t.mid);
+          if (late.length) {
+            for (const mid of late) delete m.pulled[mid];
+            this.host.waitUntil(client.forceClose(m.sessionId, late).catch(() => undefined));
           }
           m.pendingAnswer = true;
           m.pendingAt = Date.now();
@@ -365,10 +468,19 @@ export class RoomVoice {
           this.broadcastState();
           return null;
         }
+        case "voice.cam": {
+          const m = v.members[userId];
+          if (!m) return "voice_not_joined";
+          if (msg.on && !v.video) return "voice_video_disabled";
+          m.camOn = msg.on;
+          await this.host.save();
+          this.broadcastState();
+          return null;
+        }
         case "voice.moderate":
           return await this.moderate(userId, msg.userId, msg.action);
         case "voice.room":
-          return await this.roomSwitch(userId, msg.enabled, msg.spectators);
+          return await this.roomSwitch(userId, msg.enabled, msg.spectators, msg.video);
       }
     } catch (e) {
       return this.fail(userId, e);
@@ -489,7 +601,7 @@ export class RoomVoice {
     return null;
   }
 
-  private async roomSwitch(actorId: string, enabled: boolean | undefined, spectators: boolean | undefined): Promise<string | null> {
+  private async roomSwitch(actorId: string, enabled: boolean | undefined, spectators: boolean | undefined, video?: boolean): Promise<string | null> {
     const room = this.host.room()!;
     const v = this.host.data();
     const isHost = room.hostId === actorId;
@@ -499,6 +611,11 @@ export class RoomVoice {
       v.enabled = enabled;
       this.host.systemChat(enabled ? "voice_room_on" : "voice_room_off", {});
       if (!enabled) await this.endAll("room_disabled");
+    }
+    if (video !== undefined && video !== (v.video === true)) {
+      v.video = video;
+      this.host.systemChat(video ? "voice_video_on" : "voice_video_off", {});
+      if (!video) this.closeAllCameras();
     }
     if (spectators !== undefined && spectators !== v.spectators) {
       v.spectators = spectators;
@@ -511,11 +628,27 @@ export class RoomVoice {
     }
     await this.host.save();
     this.broadcastState();
-    if (!isHost) this.host.waitUntil(appendAudit(this.host.env, { actorId, action: "voice.room_settings", targetType: "room", targetId: room.id, details: { enabled: enabled ?? null, spectators: spectators ?? null } }).catch(() => undefined));
+    if (!isHost) this.host.waitUntil(appendAudit(this.host.env, { actorId, action: "voice.room_settings", targetType: "room", targetId: room.id, details: { enabled: enabled ?? null, spectators: spectators ?? null, video: video ?? null } }).catch(() => undefined));
     return null;
   }
 
   // ───────────────────────────── revocation ─────────────────────────────
+
+  /** Video switched off for the table: every camera and every pulled camera is closed at the SFU. */
+  private closeAllCameras(): void {
+    const v = this.host.data();
+    const client = this.client;
+    this.accrue(Date.now());
+    for (const m of Object.values(v.members)) {
+      const mids = Object.entries(m.pulled).filter(([, k]) => keyKind(k) === "video").map(([mid]) => mid);
+      for (const mid of mids) delete m.pulled[mid];
+      if (m.camMid) mids.push(m.camMid);
+      m.camMid = null;
+      m.camTrackName = null;
+      m.camOn = false;
+      if (client && mids.length) this.host.waitUntil(client.forceClose(m.sessionId, mids).catch(() => undefined));
+    }
+  }
 
   /**
    * Ends a member's voice session: counts its usage, force-closes its SFU tracks, revokes its TURN
@@ -530,13 +663,14 @@ export class RoomVoice {
     delete v.members[userId];
     const client = this.client;
     if (client) {
-      const mids = [...(m.publishMid ? [m.publishMid] : []), ...Object.keys(m.pulled)];
+      const mids = [...(m.publishMid ? [m.publishMid] : []), ...(m.camMid ? [m.camMid] : []), ...Object.keys(m.pulled)];
       this.host.waitUntil(client.forceClose(m.sessionId, mids).catch(() => undefined));
       if (m.turnUsername) this.host.waitUntil(client.revokeTurn(m.turnUsername).catch(() => undefined));
     }
     const room = this.host.room();
     if (room) this.host.waitUntil(voiceSessionDelete(this.host.env.DB, userId, room.id).run().catch(() => undefined));
     if (opts.notify !== false) this.host.sendTo(userId, { type: "voice.ended", reason });
+    this.sentState.delete(userId);
     const name = room?.members[userId]?.user.username;
     if (opts.chat !== false && name) this.host.systemChat("voice_left", { name });
     if (Object.keys(v.members).length === 0) {
@@ -554,18 +688,23 @@ export class RoomVoice {
   // ───────────────────────────── accounting ─────────────────────────────
 
   /**
-   * Counts egress up to `now`: every member receives the streams of all other publishing members
-   * (counted whether or not their browser actually pulled them, and while muted — conservative).
+   * Counts egress up to `now`: every member receives the microphone of every publishing member it
+   * may hear, and the camera of every such member whose camera is on (counted whether or not the
+   * browser actually pulled them, and while muted — conservative).
    */
   accrue(now: number): void {
     const v = this.host.data();
     const entries = Object.entries(v.members);
     const publishers = entries.filter(([, m]) => m.publishMid !== null).map(([u]) => u);
+    const cameras = v.video ? entries.filter(([, m]) => m.camMid && m.camOn).map(([u]) => u) : [];
     for (const [uid, m] of entries) {
       const ms = Math.max(0, now - m.accountedAt);
-      const streams = publishers.filter((p) => p !== uid).length;
-      v.pendingBytes += estimateVoiceBytes(streams, ms);
-      v.pendingSeconds += ms / 1000;
+      if (ms > 0) {
+        const streams = publishers.filter((p) => p !== uid && this.host.canHear(uid, p)).length;
+        const videos = cameras.filter((p) => p !== uid && this.host.canHear(uid, p)).length;
+        v.pendingBytes += estimateVoiceBytes(streams, ms) + estimateVideoBytes(videos, ms);
+        v.pendingSeconds += ms / 1000;
+      }
       m.accountedAt = now;
     }
   }
