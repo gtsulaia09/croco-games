@@ -259,6 +259,10 @@ const enBase = {
     hand: "Deal {n}",
     round: "Round {n}",
     lastTrick: "Last trick",
+    soundOn: "Sound on",
+    soundQuiet: "Sound low",
+    soundOff: "Sound off",
+    soundHint: "Change the game sound volume",
   },
   joker: {
     bid: "Bid",

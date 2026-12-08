@@ -3,6 +3,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Layers, Swords } from "lucid
 import type { DominoesView, End, HandResult } from "@croco/game-engine/games/dominoes";
 import { useT } from "../i18n";
 import { GameTable, HudChip, opponentsOrder, SeatStat, SeatTag, TurnBar, useSeatName, type BoardProps } from "./common";
+import { dominoesCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 /** Pip positions in a 32×32 half (classic layout). */
 const PIPS: Record<number, Array<[number, number]>> = {
@@ -104,6 +106,7 @@ function useWidth<T extends HTMLElement>() {
 }
 
 export default function DominoesBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<DominoesView>) {
+  useGameSounds(view, mySeat, dominoesCues);
   const t = useT();
   const name = useSeatName(seats);
   const [choose, setChoose] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 import { Trophy } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useT } from "../i18n";
+import { playSound } from "../games/sound/player";
 import { Modal } from "./ui";
 
 export interface ResultRow {
@@ -36,6 +37,11 @@ export function MatchResultsModal({
   const t = useT();
   const sorted = rows.slice().sort((a, b) => a.placement - b.placement || a.seat - b.seat);
   const showRating = rows.some((r) => r.ratingDelta !== undefined);
+  // A fanfare for a win, a soft fall otherwise (spectators hear nothing).
+  const outcome = rows.find((r) => r.you)?.placement === 1 ? "win" : rows.some((r) => r.you) ? "lose" : null;
+  useEffect(() => {
+    if (open && outcome) playSound(outcome);
+  }, [open, outcome]);
   return (
     <Modal open={open} onClose={onClose} title={t("room.results")}>
       <div className="grid gap-4">

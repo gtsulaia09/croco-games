@@ -12,6 +12,7 @@ import { ChatPanel } from "../components/ChatPanel";
 import { GameBoard } from "../games/GameBoard";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
+import { SoundToggle } from "../games/sound/SoundToggle";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
 import { GameClockStrip } from "../components/GameClock";
@@ -177,6 +178,7 @@ export default function RoomPage() {
             {conn.status === "open" ? <Wifi size={12} aria-label="online" /> : <WifiOff size={12} aria-label="offline" />}
             <span className="hidden sm:inline">{conn.status === "open" ? t("common.online") : t("room.reconnecting")}</span>
           </span>
+          {playing && <SoundToggle className="btn-secondary btn-sm size-8 px-0" />}
           {you.canManage && playing && me?.profile?.badges.admin && (
             <button className="btn-secondary btn-sm" onClick={() => setPlayersOpen(true)} aria-label={t("room.players")}>
               <Users size={14} /> <span className="hidden sm:inline">{t("room.players")}</span>

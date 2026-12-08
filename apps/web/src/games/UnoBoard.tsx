@@ -25,6 +25,8 @@ import { flyIn, seatRect } from "./ui/motion";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import "./uno.css";
+import { unoCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 const VALUE_ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "S", "R", "D", "WC", "WS", "WH", "W", "W4"];
 
@@ -49,6 +51,7 @@ interface WildChoice {
  * view (`actionError` / `canPlayCard`), so the board never offers a move the server refuses.
  */
 export default function UnoBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<UnoView>) {
+  useGameSounds(view, mySeat, unoCues);
   const t = useT();
   const name = useSeatName(seats);
   const cardName = useErtiCardName();

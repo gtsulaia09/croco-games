@@ -15,6 +15,8 @@ import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
 import "./japaneseJoker.css";
+import { japaneseJokerCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 type Play = JapaneseJokerView["trick"][number];
 type Pile = JapaneseJokerView["table"][number][number];
@@ -137,6 +139,7 @@ function TrickCard({ play, pos, highlight, tags, scope, animate }: { play: Play;
 }
 
 export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<JapaneseJokerView>) {
+  useGameSounds(view, mySeat, japaneseJokerCues);
   const t = useT();
   const name = useSeatName(seats);
   const boardRef = useRef<HTMLDivElement>(null);
