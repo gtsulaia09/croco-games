@@ -108,11 +108,27 @@
   background-color: var(--muted);
 }
 
-/* Your turn is the live state: marigold, steady (no pulsing) */
+/* Your turn is the live state: marigold, steady (one short pop when it starts, no pulsing) */
 .phud-turn[data-state="mine"] {
   color: var(--color-on-accent);
   background-color: var(--color-marigold);
   border-color: var(--color-marigold);
+  animation: turn-pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes turn-pop {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-marigold) 70%, transparent);
+  }
+  55% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-marigold) 0%, transparent);
+  }
+  100% {
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .phud-turn[data-state="mine"] > i {

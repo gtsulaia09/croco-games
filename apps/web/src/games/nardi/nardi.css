@@ -141,10 +141,7 @@
   }
 }
 
-.nd-ring-source {
-  animation: nd-breathe 1.8s ease-in-out infinite;
-}
-
+/* Only the few targets of a selected checker breathe (SVG repaints are not free on phones) */
 .nd-target-glow,
 .nd-land {
   animation: nd-breathe 1.4s ease-in-out infinite;
