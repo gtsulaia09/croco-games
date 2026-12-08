@@ -2158,9 +2158,11 @@
 
 /* The practice notice: one line under the row on narrow bars, inline on wide ones */
 .gbar-note {
-  order: 10;
+  order: 0;
   display: flex;
-  flex: 1 0 100%;
+  flex: none;
+  margin-left: auto;
+  cursor: help;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -2185,19 +2187,8 @@
   margin-left: auto;
 }
 
-@container gbar (min-width: 700px) {
-  .gbar-note {
-    order: 0;
-    flex: 1 1 0;
-    justify-content: flex-end;
-    max-width: 520px;
-    margin-left: auto;
-    padding: 0 4px;
-  }
-
-  .gbar-actions {
-    margin-left: 0;
-  }
+.gbar-note + .gbar-actions {
+  margin-left: 0;
 }
 
 @container gbar (max-width: 1099px) {

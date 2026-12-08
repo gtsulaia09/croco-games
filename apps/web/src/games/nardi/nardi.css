@@ -1,0 +1,502 @@
+/* ============================================================================
+ * Nardi / Backgammon table (every variant).
+ *
+ * The board is as large as the stage allows: its width follows the height left under the
+ * status bar (--stage-h, set by GameStage) and the board's 800 × 520 ratio.
+ * Wide screens: the two players in a column beside the board. Phones (portrait): one slim row
+ * above and below it. Short landscape screens: players beside the board again, board fills the
+ * height. Motion is transform / opacity only and stops under prefers-reduced-motion.
+ * ============================================================================ */
+
+.nd {
+  --nd-ratio: 1.5385;
+  gap: 0;
+}
+
+.nd[data-vertical="true"] {
+  --nd-ratio: 0.65;
+}
+
+/*
+ * Wide tables: status, opponent and me in a column beside the board; the board takes the
+ * whole height under the page bars.
+ */
+.nd-main {
+  --nd-side: clamp(150px, 15cqi, 210px);
+  --nd-w: min(100% - var(--nd-side) - 14px, calc((var(--stage-h, 100dvh) - 4px) * var(--nd-ratio)));
+  display: grid;
+  grid-template-columns: var(--nd-side) var(--nd-w);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "hud board"
+    "opp board"
+    "me board";
+  justify-content: center;
+  gap: 10px 14px;
+  align-items: start;
+}
+
+.nd-hud {
+  grid-area: hud;
+  min-width: 0;
+}
+
+.nd-hud .phud {
+  justify-content: space-between;
+}
+
+.nd-opp {
+  grid-area: opp;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.nd-me {
+  grid-area: me;
+  justify-self: stretch;
+  align-self: end;
+  min-width: 0;
+}
+
+.nd-board {
+  grid-area: board;
+  position: relative;
+  min-width: 0;
+}
+
+.nd-seat .pseat-meta {
+  align-items: center;
+}
+
+.nd-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 38% 30%, #fffdf6, #ece0c6 55%, #c7b089);
+  box-shadow:
+    0 0 0 1px #9c8762,
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.nd-swatch[data-side="opp"] {
+  background: radial-gradient(circle at 38% 30%, #5a524c, #272220 45%, #0a0807);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.nd-target {
+  margin-left: 4px;
+  font-size: 0.78em;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------------------
+ * The board
+ * ------------------------------------------------------------------------- */
+.nd-surface {
+  position: relative;
+  container-type: inline-size;
+  border-radius: clamp(10px, 2.5cqi, 20px);
+  box-shadow:
+    0 28px 60px -18px rgba(0, 0, 0, 0.75),
+    0 10px 20px -10px rgba(0, 0, 0, 0.6);
+}
+
+.nd-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nd-svg [data-source],
+.nd-svg [data-target] {
+  cursor: pointer;
+}
+
+.nd-count {
+  font-size: 17px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+/* Checkers glide from where they were; the hit checker and later steps follow in order */
+.nd-fly {
+  animation: nd-fly 0.46s cubic-bezier(0.3, 0.7, 0.2, 1) var(--fd, 0ms) both;
+}
+
+@keyframes nd-fly {
+  from {
+    transform: translate(var(--fx, 0), var(--fy, 0));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+.nd-ring-source {
+  animation: nd-breathe 1.8s ease-in-out infinite;
+}
+
+.nd-target-glow,
+.nd-land {
+  animation: nd-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes nd-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.nd-blocked {
+  animation: nd-pop 0.22s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes nd-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Dice: thrown in from the side, tumbling, then settling */
+.nd-die {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nd-roll 0.62s cubic-bezier(0.2, 0.75, 0.25, 1) calc(var(--di, 0) * 70ms) both;
+}
+
+/* A played die fades (on the wrapper: the roll animation keeps the die itself opaque) */
+.nd-die-wrap {
+  transition: opacity 0.3s ease;
+}
+
+.nd-die-wrap[data-used="true"] {
+  opacity: 0.3;
+}
+
+@keyframes nd-roll {
+  0% {
+    transform: translate(-70px, 26px) rotate(-300deg) scale(0.55);
+    opacity: 0;
+  }
+  55% {
+    transform: translate(6px, -6px) rotate(18deg) scale(1.08);
+    opacity: 1;
+  }
+  78% {
+    transform: translate(-2px, 1px) rotate(-6deg) scale(0.98);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.nd-cube {
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nd-cube-offered > rect:nth-child(2) {
+  stroke: #f2b544;
+  stroke-width: 3;
+}
+
+.nd-tray-win {
+  animation: nd-win 1.2s ease-in-out 3;
+}
+
+@keyframes nd-win {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Controls laid over the board (my dice area, and the middle for offers)
+ * ------------------------------------------------------------------------- */
+.nd-dock {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 1.2cqi;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.nd-dock > * {
+  pointer-events: auto;
+}
+
+.nd-dock-side {
+  display: flex;
+  min-width: 0;
+}
+
+.nd-dock-centre {
+  display: flex;
+  justify-content: center;
+}
+
+/* Where my dice lie, the centre keeps their room free */
+.nd-dock-centre:empty {
+  width: 16cqi;
+  pointer-events: none;
+}
+
+.nd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: clamp(36px, 6.2cqi, 50px);
+  min-width: clamp(36px, 6.2cqi, 50px);
+  padding: 0 clamp(10px, 2cqi, 18px);
+  border-radius: 999px;
+  font-size: clamp(13px, 1.9cqi, 16px);
+  font-weight: 800;
+  white-space: nowrap;
+  color: #1b1405;
+  background: linear-gradient(180deg, #ffd36b, #e8a92c);
+  border: 1px solid rgba(255, 236, 190, 0.8);
+  box-shadow:
+    0 8px 18px -6px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease,
+    opacity 0.2s ease;
+  animation: nd-btn-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.nd-btn:hover {
+  filter: brightness(1.06);
+}
+
+.nd-btn:active {
+  transform: scale(0.95);
+}
+
+.nd-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.nd-btn:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nd-btn[data-tone="ghost"] {
+  color: #f6ecd8;
+  background: rgba(20, 12, 6, 0.72);
+  border-color: rgba(255, 226, 180, 0.35);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.7);
+}
+
+.nd-btn[data-tone="go"] {
+  color: #06251a;
+  background: linear-gradient(180deg, #7ef0bd, #3cc58b);
+  border-color: rgba(210, 255, 235, 0.8);
+}
+
+.nd-btn[data-size="lg"] {
+  height: clamp(42px, 7.4cqi, 58px);
+  padding: 0 clamp(16px, 3cqi, 26px);
+  font-size: clamp(14px, 2.2cqi, 18px);
+}
+
+@keyframes nd-btn-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.nd-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nd-offer {
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: clamp(10px, 2cqi, 18px) clamp(14px, 3cqi, 26px);
+  border-radius: 16px;
+  color: #f6ecd8;
+  background: rgba(16, 10, 5, 0.86);
+  border: 1px solid rgba(233, 190, 104, 0.5);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.8);
+  animation: nd-btn-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  text-align: center;
+}
+
+.nd-offer-title {
+  font-size: clamp(14px, 2.4cqi, 18px);
+  font-weight: 800;
+}
+
+.nd-offer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Narrow tables (tablets in portrait, the table next to the chat, phones)
+ * ------------------------------------------------------------------------- */
+@container (max-width: 899px) {
+  .nd-main {
+    --nd-w: min(100%, calc((var(--stage-h, 100dvh) - 150px) * var(--nd-ratio)));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "hud hud"
+      "opp opp"
+      "board board"
+      "me me";
+    justify-items: center;
+    gap: 6px;
+  }
+
+  .nd-hud {
+    justify-self: stretch;
+  }
+
+  .nd-board {
+    width: max(260px, var(--nd-w));
+    max-width: 100%;
+  }
+
+  .nd-opp,
+  .nd-me {
+    justify-self: center;
+    align-self: center;
+  }
+}
+
+/* Upright board on phones: my side runs down the left, the opponent's down the right */
+@container (max-width: 640px) {
+  .nd[data-vertical="true"] .nd-main {
+    --nd-w: min(100%, calc((var(--stage-h, 100dvh) - 112px) * var(--nd-ratio)));
+    grid-template-areas:
+      "hud opp"
+      "board board"
+      "me me";
+  }
+
+  .nd[data-vertical="true"] .nd-hud {
+    align-self: stretch;
+  }
+
+  .nd[data-vertical="true"] .nd-hud .phud {
+    height: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .nd[data-vertical="true"] .nd-opp {
+    justify-self: end;
+  }
+
+  .nd[data-vertical="true"] .nd-me {
+    justify-self: start;
+  }
+
+  .nd .nd-seat.pseat {
+    padding: 3px 10px 3px 3px;
+    gap: 7px;
+  }
+
+  .nd .nd-seat .pseat-avatar {
+    scale: 0.8;
+    margin: -5px;
+  }
+}
+
+.nd-surface[data-vertical="true"] .nd-dock {
+  flex-direction: column;
+}
+
+.nd-surface[data-vertical="true"] .nd-dock-centre:empty {
+  width: auto;
+  height: 26cqi;
+}
+
+/* Short, wide screens (phones in landscape): the side column stays, everything in it shrinks */
+@media (max-height: 560px) {
+  @container (min-width: 600px) {
+    .nd-main {
+      --nd-side: 138px;
+      --nd-w: min(100% - var(--nd-side) - 10px, calc((var(--stage-h, 100dvh) - 2px) * var(--nd-ratio)));
+      grid-template-columns: var(--nd-side) var(--nd-w);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "hud board"
+        "opp board"
+        "me board";
+      justify-content: center;
+      justify-items: stretch;
+      gap: 6px 10px;
+    }
+
+    .nd-board {
+      width: auto;
+    }
+
+    .nd-opp,
+    .nd-me {
+      justify-self: stretch;
+    }
+
+    .nd-hud .phud {
+      padding: 4px;
+    }
+
+    .nd .nd-seat.pseat {
+      padding: 3px 8px 3px 3px;
+      gap: 6px;
+    }
+
+    .nd .nd-seat .pseat-avatar {
+      scale: 0.75;
+      margin: -6px;
+    }
+
+    .nd .nd-seat .pstat > span {
+      display: none;
+    }
+  }
+}
