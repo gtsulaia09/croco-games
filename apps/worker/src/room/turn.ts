@@ -80,3 +80,34 @@ export function clockInfo(clock: ClockState | null | undefined): GameClockInfo |
     turnEndsAt: clock.turnStartedAt !== null ? clock.turnStartedAt + clock.turnMs : null,
   };
 }
+
+/** Bots in a phase-timed game (Mafia) act this long after the phase starts while a human watches. */
+export const PHASE_BOT_DELAY_MS = 3000;
+
+/**
+ * Timing of a phase-timed game (`engine.phaseDeadline`): several seats act at once and the phase
+ * has one deadline for all of them. `deadline` is the phase's end (null while paused), and
+ * `botActAt` is set while any awaited seat is played by a bot. A new phase (a new deadline) gives
+ * the bots a fresh delay; within the phase the time already set is kept.
+ */
+export function schedulePhase(room: RoomData, game: GameData, actors: readonly number[], deadline: number | null, now: number): void {
+  const key = `phase:${deadline ?? "paused"}`;
+  const samePhase = key === game.turnKey;
+  game.turnKey = key;
+  game.deadline = deadline;
+  game.humanDeadline = null;
+  game.turnBot = false;
+  const botPending = actors.some((a) => {
+    const seat = room.seats[a];
+    return seat !== undefined && (seat.kind === "bot" || seat.botControlled);
+  });
+  if (!botPending) {
+    game.botActAt = null;
+    return;
+  }
+  if (samePhase && game.botActAt !== null) return;
+  const humansOnline = room.seats.some((s) => s.kind === "human" && s.connected && !s.botControlled);
+  const delay = humansOnline ? PHASE_BOT_DELAY_MS : IDLE_BOT_DELAY_MS;
+  // Never later than the phase itself ends.
+  game.botActAt = deadline !== null ? Math.min(now + delay, deadline) : now + delay;
+}

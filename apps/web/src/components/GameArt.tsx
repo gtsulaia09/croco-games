@@ -10,7 +10,7 @@ export interface GameVisualTheme {
   accentClass: string;
   badgeClass: string;
   headerBg: string;
-  category: "cards" | "poker" | "board";
+  category: "cards" | "poker" | "board" | "party";
 }
 
 export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
@@ -79,6 +79,12 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
     badgeClass: "bg-accent/14 text-accent border border-accent/30",
     headerBg: "bg-surface",
     category: "cards",
+  },
+  mafia: {
+    accentClass: "text-text",
+    badgeClass: "bg-white/10 text-text border border-white/20",
+    headerBg: "bg-surface",
+    category: "party",
   },
 };
 
@@ -158,6 +164,16 @@ export function GameBadgeIcon({ game, size = 20 }: { game: GameType; size?: numb
           <path d="M12 6.5L16.2 12H12Z" fill="#d29e3a" />
           <path d="M16.2 12L12 17.5V12Z" fill="#2e9466" />
           <path d="M7.8 12L12 6.5V12Z" fill="#2f6aa8" />
+        </svg>
+      );
+    case "mafia":
+      // A domino mask (the Mafia) over a coral "red" pip (the town).
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M2.5 8.6C5.6 6.6 8.8 6.6 12 8.6C15.2 6.6 18.4 6.6 21.5 8.6C21 13.2 18.6 16.2 15.9 16.2C14.2 16.2 13 15.1 12 13.6C11 15.1 9.8 16.2 8.1 16.2C5.4 16.2 3 13.2 2.5 8.6Z" fill="#f2efe6" stroke="#38413d" strokeWidth="0.8" />
+          <ellipse cx="7.9" cy="10.9" rx="2" ry="1.5" fill="#0f1211" />
+          <ellipse cx="16.1" cy="10.9" rx="2" ry="1.5" fill="#0f1211" />
+          <circle cx="12" cy="19.6" r="1.9" fill="#ff7a5f" />
         </svg>
       );
     case "phurti":

@@ -30,6 +30,7 @@ const BOARDS: Record<GameType, LazyExoticComponent<ComponentType<AnyBoard>>> = {
   phurti: lazy(() => import("./PhurtiBoard")),
   durak: lazy(() => import("./DurakBoard")),
   uno: lazy(() => import("./UnoBoard")),
+  mafia: lazy(() => import("./MafiaBoard")),
 };
 
 export function GameBoard(input: BoardProps) {

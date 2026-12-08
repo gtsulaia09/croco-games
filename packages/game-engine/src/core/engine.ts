@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { BotDifficulty, GameType } from "@corpo/shared";
+import type { BotDifficulty, GameHostCommand, GameType } from "@corpo/shared";
 import type { Rng } from "./rng";
 
 export interface EngineContext {
@@ -89,6 +89,43 @@ export interface GameEngine<S = unknown, A = unknown, C = unknown, V = unknown> 
    * for an individual game. Used by the room to show teams and let players pick a team seat.
    */
   teams?(config: C, players: number): number[] | null;
+
+  // ── Phase-timed games (Mafia). Optional: turn-based games leave all of these out. ──
+
+  /**
+   * Absolute end of the current phase, or null while no timer runs (e.g. paused). When present,
+   * the room treats the game as phase-timed: several seats act at once, so the room
+   *  - runs this deadline instead of its own per-turn timer;
+   *  - lets every bot (or bot-held) seat in `actors` act, not only the first one;
+   *  - when the deadline passes, plays `timeoutAction` for every seat still in `actors`;
+   *  - leaves legality to `apply` alone: the seat need not be in `actors` (a vote may be changed,
+   *    a day ability used) and the action need not carry the current revision (it names its phase);
+   *  - sends a seat a new frame only when that seat's view changed, so other seats' secret
+   *    actions cannot be timed from the traffic.
+   */
+  phaseDeadline?(state: S): number | null;
+  /**
+   * Who may write to and read which table chat channel during the match. Without it everyone at
+   * the table uses the public chat. Messages on a private channel reach only seats whose `read`
+   * names it; spectators are asked with seat null.
+   */
+  chatPolicy?(state: S, seat: number | null): ChatPolicy;
+  /** Host controls of a running match (pause, resume, skip, extend, restart). Must be authorised by the room. */
+  hostCommand?(state: S, command: GameHostCommand, ctx: EngineContext): ApplyResult<S>;
+  /**
+   * Why a match cannot start with this config and table size (an error code), or null. Lets the
+   * room refuse a start with a precise reason instead of a generic one (e.g. Mafia: the chosen
+   * roles do not add up to the players at the table).
+   */
+  startIssue?(config: C, players: number): string | null;
+}
+
+/** Table chat rights of one seat during a match (see `GameEngine.chatPolicy`). */
+export interface ChatPolicy {
+  /** Where this seat's messages go now: "public", a private channel name, or null (may not write). */
+  send: string | null;
+  /** Private channels this seat may read (the public chat is always readable). */
+  read: string[];
 }
 
 /**

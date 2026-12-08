@@ -35,7 +35,8 @@ export const LIMITS = {
     msgPerSecond: 10,
     heartbeatMs: 25_000,
     idleTimeoutMs: 75_000,
-    maxSocketsPerRoom: 20,
+    /** Up to 16 seats (Mafia) plus spectators. */
+    maxSocketsPerRoom: 30,
     /** Voice signaling operations (join, publish, pull, …) per member per minute. */
     voiceOpsPerMinute: 60,
     processedActionIds: 256,

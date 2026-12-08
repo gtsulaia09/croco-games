@@ -5,7 +5,7 @@ import { get, post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, ErrorText, Spinner, UserName } from "../components/ui";
 import { GAME_THEMES } from "../components/GameArt";
-import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, MafiaArt, PhurtiArt, PokerArt } from "../components/lobby/LobbyArt";
 
 /** A new game type does not compile until it has art here (explicit return type, no default). */
 function InviteArt({ game }: { game: GameType }): ReactElement {
@@ -30,6 +30,8 @@ function InviteArt({ game }: { game: GameType }): ReactElement {
       return <DominoesArt className="w-full h-full" />;
     case "backgammon":
       return <BackgammonArt className="w-full h-full" />;
+    case "mafia":
+      return <MafiaArt cw={46} className="w-full h-full" />;
   }
 }
 

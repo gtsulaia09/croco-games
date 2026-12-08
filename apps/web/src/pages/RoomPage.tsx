@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX, Wifi, WifiOff } from "lucide-react";
-import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@corpo/shared/client";
+import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type GameHostCommand, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@corpo/shared/client";
 import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../store/session";
@@ -18,6 +18,11 @@ import { MatchResultsModal, type ResultRow } from "../components/MatchResultsMod
 import { GameClockStrip } from "../components/GameClock";
 import { VoicePanel, VoiceQuickButton } from "../components/VoicePanel";
 import { useVoice } from "../voice/store";
+import type { MafiaView } from "@corpo/game-engine/games/mafia";
+
+// Mafia's role setup and match summary load with the Mafia code only (they bring the rules engine).
+const MafiaLobby = lazy(() => import("../games/mafia/MafiaLobby").then((m) => ({ default: m.MafiaLobby })));
+const MafiaSummary = lazy(() => import("../games/mafia/MafiaSummary").then((m) => ({ default: m.MafiaSummary })));
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
@@ -118,6 +123,13 @@ export default function RoomPage() {
             </Link>
           </div>
         </div>
+        {conn.room?.gameType === "mafia" && (conn.lastGame?.view as MafiaView | undefined)?.summary && (
+          <div className="mt-4 fade-in">
+            <Suspense fallback={<Spinner />}>
+              <MafiaSummary view={conn.lastGame!.view as MafiaView} seats={conn.room.seats} mySeat={conn.you?.spectator ? null : (conn.you?.seat ?? null)} />
+            </Suspense>
+          </div>
+        )}
         {resultsPopup}
       </>
     );
@@ -203,7 +215,16 @@ export default function RoomPage() {
           <div className="min-w-0 grid gap-2">
             {conn.game!.clock && <GameClockStrip clock={conn.game!.clock} seats={room.seats} mySeat={you.spectator ? null : you.seat} />}
             <GameStage>
-              <GameBoard gameType={room.gameType} view={conn.game!.view} deadline={conn.game!.deadline} mySeat={you.spectator ? null : you.seat} seats={room.seats} onAction={conn.act} />
+              <GameBoard
+                gameType={room.gameType}
+                view={conn.game!.view}
+                deadline={conn.game!.deadline}
+                mySeat={you.spectator ? null : you.seat}
+                seats={room.seats}
+                onAction={conn.act}
+                host={you.canManage ? { command: (command: GameHostCommand) => conn.send({ type: "game.host", command }) } : null}
+                hostId={room.hostId}
+              />
             </GameStage>
           </div>
           <GameChatDock>
@@ -226,7 +247,13 @@ export default function RoomPage() {
       ) : (
         <div className={`min-w-0 grid grid-cols-1 gap-4 items-start ${desktopChat ? "lg:grid-cols-[minmax(0,1fr)_336px] 2xl:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
           <div className="min-w-0">
-            <Lobby room={room} you={you} send={conn.send} />
+            {room.gameType === "mafia" ? (
+              <Suspense fallback={<Spinner />}>
+                <MafiaLobby room={room} you={you} send={conn.send} onInvite={(room.settings.allowInvites || you.canManage) && !you.spectator ? () => setInviteOpen(true) : undefined} />
+              </Suspense>
+            ) : (
+              <Lobby room={room} you={you} send={conn.send} />
+            )}
           </div>
           <div
             ref={chatRef}
@@ -346,10 +373,14 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
           <p className="text-xs font-bold text-primary mb-0.5">{t(`games.${room.gameType}.name`)}</p>
           <h2 className="font-bold text-base sm:text-lg text-text">{t("room.seats")}</h2>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
-            <span className="inline-flex items-center gap-1 font-mono">
-              <Clock size={12} /> {room.settings.turnSeconds}s
-            </span>
-            <span>·</span>
+            {room.gameType !== "mafia" && (
+              <>
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <Clock size={12} /> {room.settings.turnSeconds}s
+                </span>
+                <span>·</span>
+              </>
+            )}
             <span>{t(`create.${room.visibility}`)}</span>
             {room.settings.allowSpectators && (
               <>
@@ -471,6 +502,7 @@ function Lobby({ room, you, send }: { room: RoomSnapshot; you: You; send(m: Reco
             </li>
           ))}
         </ul>
+
 
         <div className="flex flex-wrap gap-2.5 pt-3 border-t border-line items-center">
           {mySeat && (

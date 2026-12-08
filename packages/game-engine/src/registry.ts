@@ -17,6 +17,7 @@ export const engineLoaders: Record<GameType, () => Promise<GameEngine>> = {
   phurti: () => import("./games/phurti").then((m) => erasedEngine(m.phurtiEngine)),
   durak: () => import("./games/durak").then((m) => erasedEngine(m.durakEngine)),
   uno: () => import("./games/uno").then((m) => erasedEngine(m.unoEngine)),
+  mafia: () => import("./games/mafia").then((m) => erasedEngine(m.mafiaEngine)),
 };
 
 export function loadEngine(type: GameType): Promise<GameEngine> {

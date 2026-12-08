@@ -15,7 +15,7 @@ export function isVisibleGame(game: GameType): boolean {
  * (Texas Hold'em and Omaha) as modes of one entry.
  */
 export interface LobbyEntry {
-  id: "joker" | "japanese_joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak" | "uno";
+  id: "joker" | "japanese_joker" | "bura" | "poker" | "dominoes" | "backgammon" | "phurti" | "durak" | "uno" | "mafia";
   games: readonly GameType[];
 }
 
@@ -29,4 +29,5 @@ export const LOBBY_ENTRIES: readonly LobbyEntry[] = [
   { id: "poker", games: ["holdem", "omaha"] },
   { id: "dominoes", games: ["dominoes"] },
   { id: "backgammon", games: ["backgammon"] },
+  { id: "mafia", games: ["mafia"] },
 ];

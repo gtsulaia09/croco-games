@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Bot, WifiOff } from "lucide-react";
-import type { GameType, SeatInfo } from "@corpo/shared/client";
+import type { GameHostCommand, GameType, SeatInfo } from "@corpo/shared/client";
 import { useT } from "../i18n";
 import { AdminBadge, Avatar, Countdown } from "../components/ui";
 import { ACTED_FLASH_MS, paced } from "./ui/pace";
@@ -13,6 +13,10 @@ export interface BoardProps<V = unknown> {
   seats: SeatInfo[];
   onAction(action: Record<string, unknown>): void;
   practice?: boolean;
+  /** Host controls of a running match (pause, skip, restart …), for games that have them; absent for everyone but the host. */
+  host?: { command(command: GameHostCommand): void } | null;
+  /** The room host's user id, for boards that mark the host at the table (Mafia). */
+  hostId?: string | null;
 }
 
 export const SUITS = ["S", "H", "D", "C"] as const;

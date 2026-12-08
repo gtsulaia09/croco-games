@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { botDifficultySchema, chatTextSchema, userIdSchema } from "./validation";
-import type { BotDifficulty, GameType } from "./games";
+import { GAME_HOST_COMMANDS, type BotDifficulty, type GameType } from "./games";
 import type { PublicUser } from "./user";
 import { VOICE, type VoiceEndReason, type VoiceRights, type VoiceRoomState } from "./voice";
 
@@ -29,9 +29,9 @@ export const clientRoomMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("room.ready"), id: msgId, ready: z.boolean() }),
   z.strictObject({ type: z.literal("room.start"), id: msgId }),
   z.strictObject({ type: z.literal("room.addBot"), id: msgId, difficulty: botDifficultySchema }),
-  z.strictObject({ type: z.literal("room.removeBot"), id: msgId, seat: z.number().int().min(0).max(8) }),
+  z.strictObject({ type: z.literal("room.removeBot"), id: msgId, seat: z.number().int().min(0).max(15) }),
   /** Waiting room only: move to another empty seat (e.g. to sit with a partner in a team game). */
-  z.strictObject({ type: z.literal("room.seat"), id: msgId, seat: z.number().int().min(0).max(9) }),
+  z.strictObject({ type: z.literal("room.seat"), id: msgId, seat: z.number().int().min(0).max(15) }),
   z.strictObject({ type: z.literal("room.kick"), id: msgId, userId: userIdSchema }),
   z.strictObject({ type: z.literal("room.mute"), id: msgId, userId: userIdSchema, muted: z.boolean() }),
   z.strictObject({ type: z.literal("room.transferHost"), id: msgId, userId: userIdSchema }),
@@ -42,6 +42,8 @@ export const clientRoomMessageSchema = z.discriminatedUnion("type", [
     rev: z.number().int().min(0),
     action: z.record(z.string(), z.unknown()),
   }),
+  /** Host controls of a running match, for games that offer them (Mafia: pause, resume, skip, extend, restart). */
+  z.strictObject({ type: z.literal("game.host"), id: msgId, command: z.enum(GAME_HOST_COMMANDS) }),
   z.strictObject({ type: z.literal("room.leave"), id: msgId }),
   // ── Voice chat signaling (audio itself flows browser ⇄ Cloudflare Realtime SFU, never through here).
   z.strictObject({ type: z.literal("voice.join"), id: msgId }),
@@ -153,6 +155,11 @@ export interface ChatMessage {
   /** For bot messages: which bot said it. */
   bot?: { seat: number; name: string };
   text: string;
+  /**
+   * Private channel of a running game (Mafia: "mafia", "triad", "dead"). Delivered only to the
+   * members the game lets read that channel; absent for the public table chat.
+   */
+  channel?: string;
   /** For system and bot messages: an i18n key and params instead of free text. */
   key?: string;
   params?: Record<string, string | number>;

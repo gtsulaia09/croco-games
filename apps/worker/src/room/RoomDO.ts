@@ -9,7 +9,7 @@
  *  - Each socket only ever receives `engine.view(state, itsSeat)`.
  */
 import { DurableObject } from "cloudflare:workers";
-import { allEngines, cryptoRng, type GameEngine, type PublicEvent } from "@corpo/game-engine";
+import { allEngines, cryptoRng, type ChatPolicy, type GameEngine, type PublicEvent } from "@corpo/game-engine";
 import {
   isAllowedOrigin,
   pbkdf2Hash,
@@ -32,6 +32,7 @@ import {
   type ClientRoomMessage,
   type ErrorCode,
   type GameFrame,
+  type GameHostCommand,
   type GameType,
   type PublicUser,
   type RoomSettings,
@@ -61,7 +62,7 @@ import {
 } from "./records";
 import { matchParticipants, matchResult, placementsByLeaveOrder } from "./results";
 import { emptySeat, type CreateRoomInput, type GameData, type MemberData, type RoomData, type RoomResult, type SeatData } from "./state";
-import { clockInfo, scheduleTurn } from "./turn";
+import { clockInfo, schedulePhase, scheduleTurn } from "./turn";
 import { roomSnapshot, spectatorCount, teamsFor } from "./view";
 
 export type { CreateRoomInput, RoomResult } from "./state";
@@ -81,6 +82,8 @@ export class RoomDO extends DurableObject<Env> {
   private chat: ChatMessage[] = [];
   private events: PublicEvent[] = [];
   private seq = 0;
+  /** Last game frame sent to each socket (phase-timed games send only changed frames); lost on hibernation, which only means one extra frame. */
+  private lastFrame = new WeakMap<WebSocket, string>();
   private buckets = new Map<WebSocket, TokenBucket>();
   private badFrames = new Map<WebSocket, number>();
   private chatLimiter = new SlidingWindowCounter(LIMITS.chat.burst, LIMITS.chat.perSeconds * 1000);
@@ -561,7 +564,11 @@ export class RoomDO extends DurableObject<Env> {
         }
         if (standing.mutedUntil > Date.now()) return "muted";
         await this.loadBlocks();
-        const message: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user: member.user, text: msg.text };
+        // Games with table chat rules (Mafia: night channels, the dead) decide who may talk where.
+        const policy = this.chatPolicyFor(member.seat);
+        if (policy && policy.send === null) return "chat_closed";
+        const channel = policy && policy.send !== "public" ? policy.send! : undefined;
+        const message: ChatMessage = { id: randomId("m", 16), ts: Date.now(), kind: "user", user: member.user, text: msg.text, ...(channel ? { channel } : {}) };
         this.pushChat(message);
         await this.save({ chat: true });
         return null;
@@ -639,17 +646,55 @@ export class RoomDO extends DurableObject<Env> {
         if (!this.game) return "invalid_state";
         // Idempotency: a repeated action id is acknowledged without re-applying it.
         if (this.game.processed.includes(msg.id)) return null;
-        if (msg.rev !== this.game.rev) {
+        // Phase-timed games: several seats act at once, so the revision moves under everyone's
+        // feet; their actions carry the phase they belong to and the engine refuses stale ones.
+        if (msg.rev !== this.game.rev && !this.phased()) {
           for (const ws of this.ctx.getWebSockets(userId)) this.sendGame(ws, userId, []);
           return "stale_revision";
         }
         return this.applyAction(member.seat!, msg.action, msg.id, "human");
       }
+      case "game.host":
+        return this.hostCommand(member, msg.command, msg.id);
       case "room.leave": {
         await this.removeMember(userId, "left");
         return null;
       }
     }
+  }
+
+  /** Whether the room's game is phase-timed (see `GameEngine.phaseDeadline`). */
+  private phased(): boolean {
+    return typeof this.engine().phaseDeadline === "function";
+  }
+
+  /** The running game's chat rights for a seat (null seat: spectators), or null when the game has none. */
+  private chatPolicyFor(seat: number | null): ChatPolicy | null {
+    const game = this.game;
+    const engine = this.engine();
+    if (!game || this.room?.phase !== "playing" || !engine.chatPolicy) return null;
+    return engine.chatPolicy(game.state, seat);
+  }
+
+  /** Host controls of a running match (pause, skip, restart …), for games that have them. */
+  private async hostCommand(member: MemberData, command: GameHostCommand, id: string): Promise<string | null> {
+    const game = this.game;
+    const engine = this.engine();
+    if (!game || !engine.hostCommand) return "invalid_state";
+    if (game.processed.includes(id)) return null;
+    const result = engine.hostCommand(game.state, command, { rng: cryptoRng(), now: Date.now() });
+    if (!result.ok) return result.error;
+    this.systemChat(`host_${command}`, { name: member.user.username });
+    if (command === "restart") {
+      // A new deal: the previous deal's team and graveyard talk must not carry over.
+      this.chat = this.chat.filter((m) => !m.channel);
+      await this.save({ chat: true });
+      for (const ws of this.ctx.getWebSockets()) {
+        const { userId } = ws.deserializeAttachment() as { userId: string };
+        this.sendHello(ws, userId);
+      }
+    }
+    return this.commitResult(result, id, "human");
   }
 
   // ───────────────────────────── game flow ─────────────────────────────
@@ -700,6 +745,8 @@ export class RoomDO extends DurableObject<Env> {
       const index = room.seats.findIndex((s) => s.userId === m.user.id);
       m.seat = index >= 0 ? index : null;
     }
+    const issue = engine.startIssue?.(config, occupied.length) ?? null;
+    if (issue) return issue;
     let state: unknown;
     try {
       state = engine.create(config, occupied.length, { rng: cryptoRng(), now });
@@ -756,14 +803,19 @@ export class RoomDO extends DurableObject<Env> {
   private rescheduleTurn(force: boolean): void {
     const game = this.game;
     if (!game || this.room!.phase !== "playing") return;
-    scheduleTurn(this.room!, game, this.engine().actors(game.state)[0], Date.now(), force);
+    const engine = this.engine();
+    if (engine.phaseDeadline) {
+      schedulePhase(this.room!, game, engine.isOver(game.state) ? [] : engine.actors(game.state), engine.isOver(game.state) ? null : engine.phaseDeadline(game.state), Date.now());
+      return;
+    }
+    scheduleTurn(this.room!, game, engine.actors(game.state)[0], Date.now(), force);
   }
 
   private async applyAction(seat: number, rawAction: unknown, actionId: string | null, source: "human" | "bot" | "timeout"): Promise<string | null> {
     const room = this.room!;
     const game = this.game!;
     const engine = this.engine();
-    if (!engine.actors(game.state).includes(seat)) return "not_your_turn";
+    if (!engine.phaseDeadline && !engine.actors(game.state).includes(seat)) return "not_your_turn";
     const parsed = engine.actionSchema.safeParse(rawAction);
     if (!parsed.success) return "invalid_action";
     const result = engine.apply(game.state, seat, parsed.data, { rng: cryptoRng(), now: Date.now() });
@@ -1042,6 +1094,10 @@ export class RoomDO extends DurableObject<Env> {
         else await this.scheduleAlarm();
         return;
       }
+      if (engine.phaseDeadline) {
+        await this.phaseAlarm(game, now);
+        return;
+      }
       const actor = engine.actors(game.state)[0];
       if (actor !== undefined) {
         const seat = room.seats[actor]!;
@@ -1079,6 +1135,66 @@ export class RoomDO extends DurableObject<Env> {
         }
       }
     }
+    await this.scheduleAlarm();
+  }
+
+  /**
+   * The alarm of a phase-timed game. When the bots' time comes, every awaited bot seat acts (as
+   * many actions as its role needs this phase); when the phase timer runs out, every seat still
+   * awaited plays the timeout action. Either way the result is committed once.
+   */
+  private async phaseAlarm(game: GameData, now: number): Promise<void> {
+    const room = this.room!;
+    const engine = this.engine();
+    const deadlineOf = (state: unknown) => engine.phaseDeadline!(state);
+    const rev = game.rev;
+    let state = game.state;
+    const events: PublicEvent[] = [];
+    const apply = (seat: number, action: unknown): boolean => {
+      const parsed = engine.actionSchema.safeParse(action);
+      if (!parsed.success) return false;
+      const result = engine.apply(state, seat, parsed.data, { rng: cryptoRng(), now });
+      if (!result.ok) return false;
+      state = result.state;
+      events.push(...result.events);
+      return true;
+    };
+    let source: "bot" | "timeout" | null = null;
+    if (game.botActAt !== null && game.botActAt <= now) {
+      source = "bot";
+      const phase = deadlineOf(state);
+      const isBot = (a: number) => room.seats[a]?.kind === "bot" || room.seats[a]?.botControlled === true;
+      const stuck = new Set<number>();
+      // Each bot acts until its role is done for the phase; bounded so a bug can never spin.
+      for (let i = 0; i < room.seats.length * 6 && deadlineOf(state) === phase && !engine.isOver(state); i++) {
+        const seat = engine.actors(state).find((a) => isBot(a) && !stuck.has(a));
+        if (seat === undefined) break;
+        const s = room.seats[seat]!;
+        const difficulty: BotDifficulty = s.kind === "bot" ? (s.difficulty ?? "medium") : "medium";
+        const view = engine.botView ? engine.botView(state, seat) : engine.view(state, seat);
+        const action = engine.bot({ view, legal: engine.legalActions(state, seat), seat, difficulty, rng: cryptoRng() });
+        if (!apply(seat, action) && !apply(seat, engine.timeoutAction(state, seat, { rng: cryptoRng(), now }))) stuck.add(seat);
+      }
+      // The next phase's bots get their own delay (schedulePhase).
+      game.botActAt = null;
+    } else if (game.deadline !== null && game.deadline <= now) {
+      source = "timeout";
+      const phase = deadlineOf(state);
+      for (const seat of engine.actors(state)) {
+        if (deadlineOf(state) !== phase || engine.isOver(state)) break;
+        apply(seat, engine.timeoutAction(state, seat, { rng: cryptoRng(), now }));
+      }
+    }
+    if (source && state !== game.state) {
+      await this.commitResult({ state, events }, null, source);
+      return;
+    }
+    if (source === "timeout") {
+      await this.retryIfRefused(game, rev);
+      return;
+    }
+    this.rescheduleTurn(false);
+    await this.save({ game: true });
     await this.scheduleAlarm();
   }
 
@@ -1152,10 +1268,20 @@ export class RoomDO extends DurableObject<Env> {
     if (!game) return;
     const cache = new Map<number | null, unknown>();
     const clock = clockInfo(game.clock);
+    // Phase-timed games: a frame goes only to sockets whose view changed. Otherwise the bare
+    // arrival of a frame would tell everyone that somebody acted (e.g. at night).
+    const dedupe = this.phased();
+    const json = new Map<number | null, string>();
     for (const ws of this.ctx.getWebSockets()) {
       const { userId } = ws.deserializeAttachment() as { userId: string };
       const seat = this.seatOf(userId);
       if (!cache.has(seat)) cache.set(seat, this.engine().view(game.state, seat));
+      if (dedupe) {
+        if (!json.has(seat)) json.set(seat, JSON.stringify([cache.get(seat), game.deadline]));
+        const sent = json.get(seat)!;
+        if (!events.length && this.lastFrame.get(ws) === sent) continue;
+        this.lastFrame.set(ws, sent);
+      }
       this.send(ws, { type: "game", seq: ++this.seq, rev: game.rev, view: cache.get(seat), deadline: game.deadline, clock, events });
     }
   }
@@ -1176,8 +1302,15 @@ export class RoomDO extends DurableObject<Env> {
     }
   }
 
-  /** Blocks apply to table chat too: neither side sees the other's messages. */
+  /**
+   * Blocks apply to table chat too: neither side sees the other's messages. A channel message
+   * (Mafia team talk, the dead) reaches only the seats that read that channel right now.
+   */
   private hiddenFrom(message: ChatMessage, userId: string): boolean {
+    if (message.channel) {
+      const policy = this.chatPolicyFor(this.seatOf(userId));
+      if (!policy || !policy.read.includes(message.channel)) return true;
+    }
     const sender = message.kind === "user" ? message.user?.id : undefined;
     return Boolean(sender && sender !== userId && this.blockPairs?.has(`${sender}|${userId}`));
   }
@@ -1194,6 +1327,8 @@ export class RoomDO extends DurableObject<Env> {
     const watched = room.seats.some((s) => s.kind === "human" && s.connected);
     if (!bots.length || !room.settings.chatEnabled || !watched) return;
     const bot = bots[rng.int(bots.length)]!;
+    const policy = this.chatPolicyFor(bot.seat);
+    if (policy && policy.send !== "public") return;
     this.pushChat({
       id: randomId("m", 16),
       ts: now,

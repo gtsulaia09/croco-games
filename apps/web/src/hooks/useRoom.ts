@@ -18,6 +18,8 @@ export interface RoomConnection {
   room: RoomSnapshot | null;
   chat: ChatMessage[];
   game: GameFrame | null;
+  /** The last game frame of the match, kept after the room closes (Mafia shows its summary from it). */
+  lastGame: GameFrame | null;
   result: MatchResult | null;
   lastError: string | null;
   /** Voice chat state of the room; null = voice is not available on this server. */
@@ -36,6 +38,7 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [game, setGame] = useState<GameFrame | null>(null);
+  const [lastGame, setLastGame] = useState<GameFrame | null>(null);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [voice, setVoice] = useState<VoiceRoomState | null>(null);
@@ -68,6 +71,7 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
             setRoom(msg.room);
             setChat(msg.chat);
             setGame(msg.game ? { ...msg.game, events: [] } : null);
+            if (msg.game) setLastGame({ ...msg.game, events: [] });
             revRef.current = msg.game?.rev ?? 0;
             break;
           case "room":
@@ -87,6 +91,7 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
           case "game":
             revRef.current = msg.rev;
             setGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, clock: msg.clock ?? null, events: msg.events });
+            setLastGame({ rev: msg.rev, view: msg.view, deadline: msg.deadline, clock: msg.clock ?? null, events: [] });
             break;
           case "match.end":
             setResult(msg.result);
@@ -122,5 +127,5 @@ export function useRoom(roomId: string, myUserId: string | undefined): RoomConne
     socketRef.current?.send({ type: "game.action", rev: revRef.current, action });
   }, []);
 
-  return { status, closeCode, you, room, chat, game, result, lastError, voice, voiceSignaling, send, act, clearResult: () => setResult(null) };
+  return { status, closeCode, you, room, chat, game, lastGame, result, lastError, voice, voiceSignaling, send, act, clearResult: () => setResult(null) };
 }

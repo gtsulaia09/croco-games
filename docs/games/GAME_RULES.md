@@ -18,8 +18,9 @@ published sources, and its open questions, is in [`RULES_AUDIT.md`](RULES_AUDIT.
 | 9 | Phurti — ფურთი | `phurti` | 2 or 4 (2 v 2) | target 11/21 | [rules/phurti.md](rules/phurti.md) |
 | 10 | Durak — დურაკა | `durak` | 2–6 (classic 2–5) | classic / throw-in / transfer / combined (default) | [rules/durak.md](rules/durak.md) |
 | 11 | Erti — ერთი | `uno` | 2–10 (teams: 4) | classic (default) / 2 v 2 teams / elimination; target 100–500; optional Swap / Shuffle Hands and Customizable wilds | [rules/uno.md](rules/uno.md) |
+| 12 | Mafia — მაფია | `mafia` | 4–16 | Classic (default) / Extended / City / Full role selection / Custom; 40 roles (24 town, 8 Mafia / Triad, 8 neutral) chosen by the host; day / night rules and phase timers | [rules/mafia.md](rules/mafia.md) |
 
-These are the eleven games of the lobby (`GameType` in `packages/shared`). Short Deck and Omaha Hi-Lo were
+These are the twelve games of the lobby (`GameType` in `packages/shared`). Short Deck and Omaha Hi-Lo were
 removed and are not played.
 
 ## Platform-wide rules
