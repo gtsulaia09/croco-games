@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Dices, RotateCcw, Undo2 } from "lucide-react";
-import type { LongNardiView, Move } from "@croco/game-engine/games/backgammon";
+import type { LongNardiView, Move } from "@corpo/game-engine/games/backgammon";
 import { useT } from "../i18n";
 import { useSeatName, type BoardProps } from "./common";
 import type { TableNotice } from "./ui/GameNotification";

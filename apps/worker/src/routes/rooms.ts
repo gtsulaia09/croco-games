@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { isAllowedOrigin, randomId, sha256Hex } from "@croco/security";
+import { isAllowedOrigin, randomId, sha256Hex } from "@corpo/security";
 import {
   allowedSeatCounts,
   createRoomSchema,
@@ -10,8 +10,8 @@ import {
   usernameSkeleton,
   type GameType,
   type RoomSummary,
-} from "@croco/shared";
-import { allEngines } from "@croco/game-engine";
+} from "@corpo/shared";
+import { allEngines } from "@corpo/game-engine";
 import { authenticate, requirePlayer, requireProfile } from "../auth";
 import { securityEvent } from "../audit";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";

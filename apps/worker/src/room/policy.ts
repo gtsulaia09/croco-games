@@ -7,7 +7,7 @@
  * the account's platform-wide mute / suspension (D1), the game config schema, room capacity,
  * action idempotency and revision.
  */
-import type { ClientRoomMessage } from "@croco/shared";
+import type { ClientRoomMessage } from "@corpo/shared";
 import type { MemberData, RoomData } from "./state";
 
 export interface Actor {

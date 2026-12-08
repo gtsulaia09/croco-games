@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
-import type { GameType } from "@croco/shared/client";
+import type { GameType } from "@corpo/shared/client";
 
 /**
- * Bespoke, ultra-lightweight SVG visual identity for Croco Games (2026 Studio Edition).
+ * Bespoke, ultra-lightweight SVG visual identity for Corpo Games (2026 Studio Edition).
  * Zero external raster assets, razor-sharp at every DPI, instant paint on low-end PCs.
  */
 

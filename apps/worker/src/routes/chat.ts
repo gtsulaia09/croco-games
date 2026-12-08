@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { isAllowedOrigin } from "@croco/security";
-import { isGameType, type GameType } from "@croco/shared";
+import { isAllowedOrigin } from "@corpo/security";
+import { isGameType, type GameType } from "@corpo/shared";
 import { authenticate, requireProfile } from "../auth";
 import { securityEvent } from "../audit";
 import type { Env } from "../env";

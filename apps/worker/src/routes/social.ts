@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { randomId, randomToken, sha256Hex } from "@croco/security";
+import { randomId, randomToken, sha256Hex } from "@corpo/security";
 import {
   blockCreateSchema,
   friendRequestCreateSchema,
@@ -16,7 +16,7 @@ import {
   type InvitationDto,
   type NotificationDto,
   type PresenceStatus,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { authenticate, requireProfile, requireVerified } from "../auth";
 import { all, decodeTimeCursor, encodeTimeCursor, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";

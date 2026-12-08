@@ -2,7 +2,7 @@
  * Guessing limits for a room password, kept in the room's stored `pwFails`: per account, per
  * network (throwaway guest accounts do not buy extra guesses) and for the whole room.
  */
-import { LIMITS } from "@croco/shared";
+import { LIMITS } from "@corpo/shared";
 import type { RoomData } from "./state";
 
 const ROOM_WINDOW_MS = 60 * 60_000;

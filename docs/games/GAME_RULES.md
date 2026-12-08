@@ -1,4 +1,4 @@
-# Croco Games — Game Rules
+# Corpo Games — Game Rules
 
 The rules of every game are kept in **one place each**: the per-game documents below describe the
 rules exactly as the server engines in `packages/game-engine/src/games/` implement them, including

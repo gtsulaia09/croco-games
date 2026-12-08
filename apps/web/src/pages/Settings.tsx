@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Award, Link2, Monitor, Pencil, ShieldAlert, SlidersHorizontal, Trophy } from "lucide-react";
-import { AVATAR_IDS, LIMITS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@croco/shared/client";
+import { AVATAR_IDS, LIMITS, type GameType, type MatchHistoryDto, type PlayerStatsDto, type SessionDto } from "@corpo/shared/client";
 import { api, ApiError, get, post } from "../lib/api";
 import { deleteFirebaseUser, linkGuestWithGoogle, reauthenticate } from "../lib/firebase";
 import { useSession } from "../store/session";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX, Wifi, WifiOff } from "lucide-react";
-import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@croco/shared/client";
+import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@corpo/shared/client";
 import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../store/session";

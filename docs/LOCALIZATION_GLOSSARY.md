@@ -1,6 +1,6 @@
-# Croco Games — Georgian Localization & Gaming Terminology Glossary
+# Corpo Games — Georgian Localization & Gaming Terminology Glossary
 
-This glossary defines the canonical Georgian (`ka-GE`) and English (`en`) terminology used across **Croco Games**. Every UI component reads from centralized translation dictionaries (`apps/web/src/i18n/ka.ts` and `apps/web/src/i18n/en.ts`), verified automatically by `apps/web/src/i18n/i18n.test.ts`.
+This glossary defines the canonical Georgian (`ka-GE`) and English (`en`) terminology used across **Corpo Games**. Every UI component reads from centralized translation dictionaries (`apps/web/src/i18n/ka.ts` and `apps/web/src/i18n/en.ts`), verified automatically by `apps/web/src/i18n/i18n.test.ts`.
 
 ---
 

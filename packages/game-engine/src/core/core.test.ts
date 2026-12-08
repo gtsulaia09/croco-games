@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAME_TYPES } from "@croco/shared";
+import { GAME_TYPES } from "@corpo/shared";
 import { allEngines } from "../all";
 import { cryptoRng, rollDie, shuffle } from "./rng";
 import { DECK_36_JOKERS, DECK_52 } from "./cards";

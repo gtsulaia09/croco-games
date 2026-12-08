@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { backgammonConfigSchema, backgammonEngine, type ShortState } from "@croco/game-engine/games/backgammon";
-import { testCtx } from "@croco/game-engine/testing";
-import type { SeatInfo } from "@croco/shared/client";
+import { backgammonConfigSchema, backgammonEngine, type ShortState } from "@corpo/game-engine/games/backgammon";
+import { testCtx } from "@corpo/game-engine/testing";
+import type { SeatInfo } from "@corpo/shared/client";
 import BackgammonBoard from "./BackgammonBoard";
 
 const seats = Array.from({ length: 2 }, (_, seat) => ({ seat, occupant: "bot", botName: `B${seat}`, connected: true }) as unknown as SeatInfo);

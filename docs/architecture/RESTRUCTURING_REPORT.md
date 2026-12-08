@@ -10,7 +10,7 @@ builds, typechecks and lints on its own. Nothing was pushed, merged, migrated or
 | Worker | `room/RoomDO.ts` (1,546 lines) mixed socket and alarm handling with pure logic (turn timers, chess clock, snapshots, password limits, match results, permission checks) and repeated `room_members` / `game_sessions` SQL. `routes/admin.ts` (793 lines) mixed MFA, user tools, moderation and platform settings. Five copies of the id regexes. Helpers took the whole `Env` although each uses one or two bindings. |
 | Game engine | 3-Card Bura imported the poker evaluator for combinatorics; the poker bot and engine imported each other; the `_bura` folder name suggested a shared Bura core that only Bura 3 uses; 22 `as unknown as GameEngine` casts in the registries. The `GameEngine` contract was tested per game only, not uniformly. |
 | Shared | Type-level import cycles between DTO modules (`api` ↔ `rooms` ↔ `social`). |
-| Security | Two Content-Security-Policy builders (Vite config and `@croco/security`), kept in step by hand. |
+| Security | Two Content-Security-Policy builders (Vite config and `@corpo/security`), kept in step by hand. |
 | Web | `pages/Admin.tsx` (1,399 lines) held every admin tab inline. Every board downloaded the Joker score sheet, the Joker last trick and the Japanese Joker table CSS (shared chunk 105 KB raw / 21.1 KB gz). Adding a game meant editing a `switch` in `GameBoard.tsx` that silently fell back to Joker when a case was missing. Dead components, helpers and CSS selectors. |
 | Docs | ARCHITECTURE.md listed 10 engines, one migration and 6 board families; security docs pointed at moved code; the DB doc listed removed game ids as current. |
 
@@ -20,7 +20,7 @@ See `docs/architecture/ARCHITECTURE.md` §1.1. In short:
 
 - `shared` and `security` depend on no workspace package; `game-engine` depends on `shared` only. None of them imports Cloudflare, React or D1.
 - A game folder imports `core/` and its own files only. `core/combinatorics.ts` is the common home for subset enumeration.
-- The web app reads `@croco/shared/client` (zod-free); boards may import their own game's pure helpers inside their lazy chunk.
+- The web app reads `@corpo/shared/client` (zod-free); boards may import their own game's pure helpers inside their lazy chunk.
 - `RoomDO` is the single writer of room state; its pure parts live in `room/{state,turn,view,password,results,records,policy}.ts`, none of which imports the Durable Object.
 - `routes/admin.ts` composes `admin/{mfa,users,moderation,platform,staff,tools,voice}.ts`.
 - Board CSS lives with its board; `table.css`, `premium.css`, `bura.css` hold only shared parts.
@@ -31,13 +31,13 @@ See `docs/architecture/ARCHITECTURE.md` §1.1. In short:
 ```text
 apps/worker/src/room/      + state.ts turn.ts view.ts password.ts results.ts records.ts policy.ts   (RoomDO.ts 1546 → 1236 lines)
 apps/worker/src/admin/     + mfa.ts users.ts moderation.ts platform.ts                     (routes/admin.ts 793 → 33 lines)
-apps/worker/src/ids.ts     + id formats from @croco/shared idPattern()
+apps/worker/src/ids.ts     + id formats from @corpo/shared idPattern()
 apps/worker/test/unit/     + fixtures.ts room-logic.test.ts room-policy.test.ts (plain Node, vitest.unit.config.ts)
 apps/web/src/pages/admin/  + MfaGate.tsx Overview.tsx Users.tsx Moderation.tsx Logs.tsx Platform.tsx   (Admin.tsx 1399 → 255 lines)
 apps/web/src/games/        + jokerBoard.css jokerSheet.css japaneseJoker.css   (premium.css 4717 → 2922, table.css 2502 → 2280, bura.css 650 → 616)
 packages/game-engine/src/  core/combinatorics.ts core/contract.test.ts; games/_bura/core.ts → games/bura3/core.ts; games/poker/types.ts
 packages/shared/src/       + user.ts (UserBadges, PublicUser)
-packages/security/src/     + csp.ts (exported as @croco/security/csp)
+packages/security/src/     + csp.ts (exported as @corpo/security/csp)
 ```
 
 ## 4. Commits
@@ -116,15 +116,15 @@ alone where an abstraction would add more than it removes.
 | `pnpm install --frozen-lockfile` | pass (run with `--offline` against the local store) |
 | `pnpm lint` / `pnpm typecheck` | pass |
 | `pnpm run check:security` | pass (408 files) |
-| `@croco/security` | 36 / 36 (baseline 34; CSP builder tests added) |
-| `@croco/shared` | 59 / 59 |
-| `@croco/game-engine` | 726 / 726 (baseline 663; contract suite added) |
-| `@croco/web` (Vitest) | 86 / 86 |
-| `@croco/worker` unit (new) | 28 / 28 (room logic, room policy, match standings) |
-| `@croco/worker` integration (15 files, workerd) | **not run locally**: workerd fails to start on this Windows host, same as on `main` (environment, see TESTING.md); they run in CI on Linux |
+| `@corpo/security` | 36 / 36 (baseline 34; CSP builder tests added) |
+| `@corpo/shared` | 59 / 59 |
+| `@corpo/game-engine` | 726 / 726 (baseline 663; contract suite added) |
+| `@corpo/web` (Vitest) | 86 / 86 |
+| `@corpo/worker` unit (new) | 28 / 28 (room logic, room policy, match standings) |
+| `@corpo/worker` integration (15 files, workerd) | **not run locally**: workerd fails to start on this Windows host, same as on `main` (environment, see TESTING.md); they run in CI on Linux |
 | `pnpm build`, `pnpm run build:pages-demo` | pass |
 | `node scripts/bundle-budget.mjs` | pass; initial JS 178.6 KB gz (unchanged), initial CSS 17.1 KB gz (17.2) |
-| `pnpm --filter @croco/web e2e` (Edge) | 32 passed, 2 skipped (the desktop-only 4x-CPU benchmark on the mobile project, by design) |
+| `pnpm --filter @corpo/web e2e` (Edge) | 32 passed, 2 skipped (the desktop-only 4x-CPU benchmark on the mobile project, by design) |
 
 ## 10. Bundle sizes (gzip, `main` → branch)
 
@@ -146,7 +146,7 @@ produces the same chunks and sizes as the previous `switch`.
 - `premium.css` (2,922 lines) still mixes the shared design system with Bura-specific rules used by several boards' shared components; a per-family split needs the same rule-by-rule cascade check.
 - `pages/admin/StaffPermissions.tsx` (967 lines) and `AdminTools.tsx` (527 lines) can be split the same way as `Admin.tsx`.
 - `RoomPage.tsx` keeps `useMediaQuery` / `useInView` inline; they could move to `hooks/`.
-- No ESLint rule enforces the boundaries yet (`no-restricted-imports` for cross-game imports and `apps/web` → `@croco/shared` root).
+- No ESLint rule enforces the boundaries yet (`no-restricted-imports` for cross-game imports and `apps/web` → `@corpo/shared` root).
 - `bundle-budget.mjs` reports lazy JS only; lazy CSS is not budgeted.
 - The Playwright practice suite plays 10 of the 11 games; UNO has no end-to-end test.
 - `SECURITY_TEST_REPORT.md` records an older verification pass and older counts.

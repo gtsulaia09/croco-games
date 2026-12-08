@@ -5,7 +5,7 @@ test.describe("demo deployment", () => {
   test.use({ serviceWorkers: "block" });
 
   test("is labelled as local practice and never fakes login or multiplayer", async ({ guarded: page }) => {
-    await page.addInitScript(() => localStorage.setItem("croco.locale", "en"));
+    await page.addInitScript(() => localStorage.setItem("corpo.locale", "en"));
     await page.goto("./");
     await expect(page.getByText("This deployment has no game server configured")).toBeVisible();
     // Without a backend there is no login form and every online route redirects to practice.

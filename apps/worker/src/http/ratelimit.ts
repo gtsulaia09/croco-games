@@ -1,4 +1,4 @@
-import { SlidingWindowCounter } from "@croco/security";
+import { SlidingWindowCounter } from "@corpo/security";
 import type { Env } from "../env";
 import { ApiError } from "./errors";
 import { securityEvent } from "../audit";

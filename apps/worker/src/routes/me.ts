@@ -11,7 +11,7 @@ import {
   type MeResponse,
   type PlayerStatsDto,
   type SessionDto,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { assertRecentAuth, authenticate, requireProfile } from "../auth";
 import { securityEvent } from "../audit";
 import { all, decodeTimeCursor, encodeTimeCursor, one, run, stmt } from "../db";

@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from "react";
-import type { SeatInfo } from "@croco/shared/client";
+import type { SeatInfo } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { GameHud, HudFact } from "../ui/GameHud";
 import { GameNotification, type TableNotice } from "../ui/GameNotification";

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Flame, Trophy, Undo2 } from "lucide-react";
-import type { PokerView } from "@croco/game-engine/games/poker";
+import type { PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../i18n";
 import { CardHand, CardSlot, PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";

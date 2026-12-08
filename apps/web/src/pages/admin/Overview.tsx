@@ -1,7 +1,7 @@
 /** Overview tab: platform counters and the last seven days. */
 import { type ReactNode } from "react";
 import { Activity, AlertTriangle, Flag, Users as UsersIcon } from "lucide-react";
-import { type PublicUser } from "@croco/shared/client";
+import { type PublicUser } from "@corpo/shared/client";
 import { post } from "../../lib/api";
 import { useT } from "../../i18n";
 import { ErrorText, Section, Spinner, UserName } from "../../components/ui";

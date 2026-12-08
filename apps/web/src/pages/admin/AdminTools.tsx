@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Ban, Download, History, Megaphone, Send } from "lucide-react";
-import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type PublicUser } from "@croco/shared/client";
+import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type PublicUser } from "@corpo/shared/client";
 import { get, post } from "../../lib/api";
 import { useT } from "../../i18n";
 import { EmptyState, ErrorText, Modal, Section, Spinner, UserName } from "../../components/ui";

@@ -78,10 +78,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @croco/web exec playwright install --with-deps chromium
+        run: pnpm --filter @corpo/web exec playwright install --with-deps chromium
 
       - name: Run Playwright E2E suite
-        run: pnpm --filter @croco/web e2e
+        run: pnpm --filter @corpo/web e2e
 
       - name: Upload Playwright report on failure
         if: failure()

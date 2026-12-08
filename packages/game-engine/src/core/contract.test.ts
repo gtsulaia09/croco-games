@@ -12,7 +12,7 @@
  * Rules, hidden information, conservation and purity: `audit/invariants.test.ts`, `core/security.test.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { allowedSeatCounts, GAME_CATALOG, GAME_TYPES, type GameType } from "@croco/shared";
+import { allowedSeatCounts, GAME_CATALOG, GAME_TYPES, type GameType } from "@corpo/shared";
 import { allEngines } from "../all";
 import { engineLoaders } from "../registry";
 import { testCtx } from "../testing";

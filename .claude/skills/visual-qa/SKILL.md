@@ -1,9 +1,9 @@
 ---
 name: visual-qa
-description: Capture real browser screenshots of Croco Games routes at the eight QA viewports (desktop, tablet, phones, landscape), in Georgian and English, signed in or out, and report overflow, console/page errors and unmocked API calls. Use after any UI change in apps/web, before claiming a screen looks right.
+description: Capture real browser screenshots of Corpo Games routes at the eight QA viewports (desktop, tablet, phones, landscape), in Georgian and English, signed in or out, and report overflow, console/page errors and unmocked API calls. Use after any UI change in apps/web, before claiming a screen looks right.
 ---
 
-# Visual QA (Croco Games)
+# Visual QA (Corpo Games)
 
 The harness is `capture.mjs` next to this file. It drives the repository's own
 `@playwright/test` with Microsoft Edge (Playwright's bundled Chromium is not required) in a fresh,
@@ -14,7 +14,7 @@ isolated browser context — no personal profile, cookies or saved logins are us
 Start the `web` preview from `.claude/launch.json` (port 5173), or in a terminal:
 
 ```
-pnpm --filter @croco/web dev
+pnpm --filter @corpo/web dev
 ```
 
 No backend is needed: signed-in screens get their `/api/*` responses from fixtures inside the

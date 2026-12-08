@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { totpCodeAt, currentTimeStep } from "@croco/security";
+import { totpCodeAt, currentTimeStep } from "@corpo/security";
 import { player, token, type Client } from "./helpers";
 
 function base32Decode(input: string): Uint8Array {
@@ -19,10 +19,10 @@ function base32Decode(input: string): Uint8Array {
 }
 
 async function owner(): Promise<Client & { userId: string }> {
-  return player("gio_main", { email: "owner@croco.test" }).then(async (p) => {
+  return player("gio_main", { email: "owner@corpo.test" }).then(async (p) => {
     // Re-issue the token for the configured admin UID.
     p.uid = "owner-firebase-uid";
-    p.tok = await token("owner-firebase-uid", { email: "owner@croco.test" });
+    p.tok = await token("owner-firebase-uid", { email: "owner@corpo.test" });
     const prof = await p.json("POST", "/api/me/profile", { username: "Giorgi_main", avatar: "a05", locale: "ka" });
     if (prof.status !== 201 && prof.body?.error?.code !== "profile_exists") throw new Error(JSON.stringify(prof.body));
     const me = await p.json("GET", "/api/me");
@@ -33,10 +33,10 @@ async function owner(): Promise<Client & { userId: string }> {
 describe("administrator bootstrap and MFA", () => {
   it("does not grant admin to a look-alike identity (wrong email or unverified)", async () => {
     const fake = await player("imposter");
-    fake.tok = await token("owner-firebase-uid-2", { email: "owner@croco.test" });
+    fake.tok = await token("owner-firebase-uid-2", { email: "owner@corpo.test" });
     expect((await fake.json("GET", "/api/me")).body.roles).toEqual([]);
     const unverified = await player("unverified_x");
-    unverified.tok = await token("owner-firebase-uid", { email: "owner@croco.test", emailVerified: false, provider: "password" });
+    unverified.tok = await token("owner-firebase-uid", { email: "owner@corpo.test", emailVerified: false, provider: "password" });
     expect((await unverified.json("GET", "/api/me")).body.roles).toEqual([]);
   });
 
@@ -52,7 +52,7 @@ describe("administrator bootstrap and MFA", () => {
 
     // Enrollment requires recent authentication.
     const stale = Math.floor(Date.now() / 1000) - 3600;
-    const staleTok = await token("owner-firebase-uid", { email: "owner@croco.test", authTime: stale });
+    const staleTok = await token("owner-firebase-uid", { email: "owner@corpo.test", authTime: stale });
     const staleRes = await admin.call("POST", "/api/admin/mfa/enroll/start", undefined, { Authorization: `Bearer ${staleTok}` });
     expect(staleRes.status).toBe(403);
 

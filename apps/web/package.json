@@ -1,5 +1,5 @@
 {
-  "name": "@croco/web",
+  "name": "@corpo/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@croco/game-engine": "workspace:*",
-    "@croco/shared": "workspace:*",
+    "@corpo/game-engine": "workspace:*",
+    "@corpo/shared": "workspace:*",
     "@firebase/app": "0.16.2",
     "@firebase/auth": "1.13.6",
     "lucide-react": "1.80.0",
@@ -24,7 +24,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@croco/security": "workspace:*",
+    "@corpo/security": "workspace:*",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.2",

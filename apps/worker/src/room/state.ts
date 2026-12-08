@@ -3,7 +3,7 @@
  * Rooms and running matches outlive deployments, so these shapes only ever grow: a new field is
  * optional (or read with a default), and an existing field never changes meaning.
  */
-import type { BotDifficulty, ErrorCode, GameType, MatchResult, PublicUser, RoomPhase, RoomSettings, RoomVisibility } from "@croco/shared";
+import type { BotDifficulty, ErrorCode, GameType, MatchResult, PublicUser, RoomPhase, RoomSettings, RoomVisibility } from "@corpo/shared";
 import type { VoiceData } from "../voice/roomVoice";
 
 export interface SeatData {

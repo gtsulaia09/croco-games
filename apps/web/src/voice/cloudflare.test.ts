@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { VoiceParticipantDto } from "@croco/shared/client";
+import type { VoiceParticipantDto } from "@corpo/shared/client";
 import { CloudflareVoiceSession, withOpusDtx } from "./cloudflare";
 import type { VoiceServerMessage, VoiceSessionEvents, VoiceSignaling } from "./types";
 

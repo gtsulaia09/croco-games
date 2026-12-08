@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { X } from "lucide-react";
-import type { NotificationDto } from "@croco/shared/client";
+import type { NotificationDto } from "@corpo/shared/client";
 import { ApiError, post } from "../../lib/api";
 import { onLiveNotification, useSession } from "../../store/session";
 import { useT } from "../../i18n";
@@ -69,7 +69,7 @@ function useNotificationEffects(): void {
   }, []);
 
   useEffect(() => {
-    const base = document.title.replace(/^\(\d+\+?\)\s*/, "") || "Croco Games";
+    const base = document.title.replace(/^\(\d+\+?\)\s*/, "") || "Corpo Games";
     document.title = unread > 0 ? `(${unread > 99 ? "99+" : unread}) ${base}` : base;
   }, [unread]);
 }

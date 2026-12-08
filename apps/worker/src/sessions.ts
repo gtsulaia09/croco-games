@@ -3,7 +3,7 @@
  * are already open live on (heartbeats keep them up). Whenever an account loses access — suspension,
  * "sign out everywhere", a revoked device, deletion — its open sockets are closed as well.
  */
-import { GAME_TYPES, WS_CLOSE } from "@croco/shared";
+import { GAME_TYPES, WS_CLOSE } from "@corpo/shared";
 import { one } from "./db";
 import type { Env } from "./env";
 import { lobbyStub } from "./notify";

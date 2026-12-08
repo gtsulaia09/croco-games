@@ -1,9 +1,9 @@
 import { SELF, env } from "cloudflare:test";
 import { importJWK, SignJWT, type JWK } from "jose";
-import { isReservedUsername } from "@croco/shared";
+import { isReservedUsername } from "@corpo/shared";
 
-export const ORIGIN = "https://app.croco.test";
-const PROJECT = "croco-test";
+export const ORIGIN = "https://app.corpo.test";
+const PROJECT = "corpo-test";
 let keyPromise: Promise<CryptoKey> | null = null;
 
 function signingKey(): Promise<CryptoKey> {
@@ -26,7 +26,7 @@ export async function token(uid: string, o: TokenOptions = {}): Promise<string> 
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({
     auth_time: o.authTime ?? now - 5,
-    email: o.email ?? `${uid}@croco.test`,
+    email: o.email ?? `${uid}@corpo.test`,
     email_verified: o.emailVerified ?? true,
     firebase: { sign_in_provider: o.provider ?? "google.com" },
   })
@@ -66,7 +66,7 @@ export async function api(
     body = typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body);
     headers["Content-Type"] ??= "application/json";
   }
-  return SELF.fetch(`https://api.croco.test${path}`, { method, headers, body });
+  return SELF.fetch(`https://api.corpo.test${path}`, { method, headers, body });
 }
 
 export async function client(uid: string, tokenOpts: TokenOptions = {}): Promise<Client> {
@@ -113,8 +113,8 @@ export async function openRoomSocket(c: Client, roomId: string, opts: { origin?:
     if (t.status !== 200) throw new Error(`ticket failed ${t.status} ${JSON.stringify(t.body)}`);
     ticket = t.body.ticket as string;
   }
-  const res = await SELF.fetch(`https://api.croco.test/api/rooms/${roomId}/ws`, {
-    headers: { Upgrade: "websocket", Origin: opts.origin ?? ORIGIN, "Sec-WebSocket-Protocol": `croco.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
+  const res = await SELF.fetch(`https://api.corpo.test/api/rooms/${roomId}/ws`, {
+    headers: { Upgrade: "websocket", Origin: opts.origin ?? ORIGIN, "Sec-WebSocket-Protocol": `corpo.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
   });
   return { res, ticket };
 }

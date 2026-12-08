@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Crown, Trophy } from "lucide-react";
-import { isGameType, type GlobalLeaderboardEntry, type LeaderboardEntry } from "@croco/shared/client";
+import { isGameType, type GlobalLeaderboardEntry, type LeaderboardEntry } from "@corpo/shared/client";
 import { get } from "../lib/api";
 import { useSession } from "../store/session";
 import { useT } from "../i18n";

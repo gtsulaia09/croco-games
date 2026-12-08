@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Ban, HeadphoneOff, Headphones, Mic, MicOff, PhoneOff, Settings2, ShieldAlert, Signal, SignalLow, SignalMedium, Volume2, VolumeX, X } from "lucide-react";
-import type { VoiceParticipantDto } from "@croco/shared/client";
+import type { VoiceParticipantDto } from "@corpo/shared/client";
 import { useT, useLocale } from "../i18n";
 import { useVoice } from "../voice/store";
 import { Avatar, UserName } from "./ui";

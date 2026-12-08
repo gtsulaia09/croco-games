@@ -7,7 +7,7 @@ const DICTS: Record<Locale, Dictionary> = { ka, en };
 
 function initialLocale(): Locale {
   try {
-    const stored = localStorage.getItem("croco.locale"); // non-sensitive UI preference only
+    const stored = localStorage.getItem("corpo.locale"); // non-sensitive UI preference only
     if (stored === "en" || stored === "ka") return stored;
   } catch {
     /* storage unavailable */
@@ -24,7 +24,7 @@ export const useLocale = create<LocaleState>((set) => ({
   locale: initialLocale(),
   setLocale(locale) {
     try {
-      localStorage.setItem("croco.locale", locale);
+      localStorage.setItem("corpo.locale", locale);
     } catch {
       /* ignore */
     }

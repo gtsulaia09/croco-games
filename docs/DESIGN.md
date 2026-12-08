@@ -1,4 +1,4 @@
-# Croco Games — Design System: "Four-Colour Deck, After Dark" (2026-12 platform redesign)
+# Corpo Games — Design System: "Four-Colour Deck, After Dark" (2026-12 platform redesign)
 
 This document is the source of truth for the platform's visual system. The first half covers the
 platform chrome (lobby, practice, rooms, social, settings, admin, sign-in). The second half covers the

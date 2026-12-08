@@ -8,14 +8,14 @@
       "components": [
         {
           "type": "application",
-          "name": "croco-sbom-generator",
+          "name": "corpo-sbom-generator",
           "version": "0.1.0"
         }
       ]
     },
     "component": {
       "type": "application",
-      "bom-ref": "pkg:npm/croco-games@0.1.0",
+      "bom-ref": "pkg:npm/corpo-games@0.1.0",
       "name": "croco-games",
       "version": "0.1.0",
       "description": "Security-first multiplayer card and board game platform"
@@ -45,7 +45,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -73,7 +73,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -101,7 +101,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -129,7 +129,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -157,7 +157,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -185,7 +185,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -213,7 +213,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -241,7 +241,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -269,7 +269,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -297,7 +297,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -325,7 +325,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -353,7 +353,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -381,7 +381,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -409,7 +409,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -437,7 +437,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -465,7 +465,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -493,7 +493,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -521,7 +521,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -547,7 +547,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -573,7 +573,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -601,7 +601,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -622,7 +622,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -643,7 +643,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -664,7 +664,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -685,7 +685,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -713,7 +713,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -739,7 +739,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -765,7 +765,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -793,7 +793,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -814,7 +814,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -835,7 +835,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -856,7 +856,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -877,7 +877,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -898,7 +898,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -919,7 +919,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -940,7 +940,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -961,7 +961,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -982,7 +982,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1003,7 +1003,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1024,7 +1024,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1045,7 +1045,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1066,7 +1066,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1087,7 +1087,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1108,7 +1108,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1129,7 +1129,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1150,7 +1150,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1171,7 +1171,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1192,7 +1192,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1213,7 +1213,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1234,7 +1234,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1255,7 +1255,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1276,7 +1276,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1297,7 +1297,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1318,7 +1318,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1339,7 +1339,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1360,7 +1360,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1381,7 +1381,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1402,7 +1402,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1430,7 +1430,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1458,7 +1458,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1486,7 +1486,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1514,7 +1514,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1542,7 +1542,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1570,7 +1570,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1598,7 +1598,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1626,7 +1626,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1654,7 +1654,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1682,7 +1682,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -1710,7 +1710,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -1738,7 +1738,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -1766,7 +1766,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -1794,7 +1794,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -1822,7 +1822,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1850,7 +1850,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1878,7 +1878,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1906,7 +1906,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1934,7 +1934,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1962,7 +1962,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -1983,7 +1983,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2004,7 +2004,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2025,7 +2025,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2046,7 +2046,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2067,7 +2067,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2088,7 +2088,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2109,7 +2109,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2130,7 +2130,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2151,7 +2151,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2172,7 +2172,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2193,7 +2193,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2214,7 +2214,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2235,7 +2235,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2256,7 +2256,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2277,7 +2277,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2298,7 +2298,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2319,7 +2319,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2340,7 +2340,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2361,7 +2361,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2382,7 +2382,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2403,7 +2403,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2424,7 +2424,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2445,7 +2445,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2466,7 +2466,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2487,7 +2487,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2513,7 +2513,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2541,7 +2541,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2569,7 +2569,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2597,7 +2597,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2625,7 +2625,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2653,7 +2653,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2681,7 +2681,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2709,7 +2709,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2737,7 +2737,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2765,7 +2765,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2786,7 +2786,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -2814,7 +2814,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2842,7 +2842,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2870,7 +2870,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2898,7 +2898,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2926,7 +2926,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2954,7 +2954,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -2982,7 +2982,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3010,7 +3010,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3038,7 +3038,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3066,7 +3066,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3094,7 +3094,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3115,7 +3115,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3136,7 +3136,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3157,7 +3157,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3178,7 +3178,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3199,7 +3199,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3220,7 +3220,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3241,7 +3241,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3262,7 +3262,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3283,7 +3283,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3304,7 +3304,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3325,7 +3325,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3346,7 +3346,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3367,7 +3367,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3388,7 +3388,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3409,7 +3409,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3437,7 +3437,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3465,7 +3465,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3493,7 +3493,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3521,7 +3521,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3549,7 +3549,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3577,7 +3577,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3598,7 +3598,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3619,7 +3619,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3640,7 +3640,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3661,7 +3661,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3682,7 +3682,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3703,7 +3703,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3724,7 +3724,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3745,7 +3745,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3766,7 +3766,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3794,7 +3794,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3815,7 +3815,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3843,7 +3843,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3871,7 +3871,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3899,7 +3899,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3920,7 +3920,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3948,7 +3948,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -3976,7 +3976,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4004,7 +4004,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4032,7 +4032,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4060,7 +4060,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4088,7 +4088,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4116,7 +4116,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4144,7 +4144,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4172,7 +4172,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4200,7 +4200,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -4228,7 +4228,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4256,7 +4256,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4284,7 +4284,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4312,7 +4312,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4340,7 +4340,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4368,7 +4368,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4396,7 +4396,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4424,7 +4424,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4452,7 +4452,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4480,7 +4480,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4508,7 +4508,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4536,7 +4536,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4564,7 +4564,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4592,7 +4592,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4620,7 +4620,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4648,7 +4648,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4676,7 +4676,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4704,7 +4704,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4732,7 +4732,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4760,7 +4760,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4787,7 +4787,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4814,7 +4814,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4841,7 +4841,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4868,7 +4868,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4895,7 +4895,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4922,7 +4922,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4949,7 +4949,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -4976,7 +4976,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5003,7 +5003,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5030,7 +5030,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5057,7 +5057,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5084,7 +5084,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5111,7 +5111,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5138,7 +5138,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5165,7 +5165,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5192,7 +5192,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5219,7 +5219,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5246,7 +5246,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5273,7 +5273,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5300,7 +5300,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5327,7 +5327,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -5354,7 +5354,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5381,7 +5381,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -5408,7 +5408,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5435,7 +5435,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5462,7 +5462,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5489,7 +5489,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5516,7 +5516,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5543,7 +5543,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5570,7 +5570,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5597,7 +5597,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5624,7 +5624,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5651,7 +5651,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5678,7 +5678,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5705,7 +5705,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5732,7 +5732,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5759,7 +5759,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5786,7 +5786,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5813,7 +5813,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5840,7 +5840,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5867,7 +5867,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5894,7 +5894,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5921,7 +5921,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5948,7 +5948,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -5975,7 +5975,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6002,7 +6002,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6029,7 +6029,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6056,7 +6056,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6083,7 +6083,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6110,7 +6110,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6137,7 +6137,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6164,7 +6164,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6191,7 +6191,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6218,7 +6218,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6245,7 +6245,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6272,7 +6272,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6299,7 +6299,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6326,7 +6326,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6353,7 +6353,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6380,7 +6380,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6407,7 +6407,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6434,7 +6434,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6461,7 +6461,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6488,7 +6488,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6515,7 +6515,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6535,7 +6535,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6562,7 +6562,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6589,7 +6589,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6616,7 +6616,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6643,7 +6643,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6670,7 +6670,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6697,7 +6697,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6724,7 +6724,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6751,7 +6751,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6778,7 +6778,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6805,7 +6805,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6832,7 +6832,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6859,7 +6859,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6886,7 +6886,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6913,7 +6913,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6940,7 +6940,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -6967,7 +6967,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -6994,7 +6994,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7021,7 +7021,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7048,7 +7048,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -7075,7 +7075,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7102,7 +7102,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7129,7 +7129,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7156,7 +7156,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7183,7 +7183,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7210,7 +7210,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7237,7 +7237,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7264,7 +7264,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -7291,7 +7291,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7318,7 +7318,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7345,7 +7345,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7372,7 +7372,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7399,7 +7399,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7426,7 +7426,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7453,7 +7453,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7480,7 +7480,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7500,7 +7500,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7520,7 +7520,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7540,7 +7540,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7560,7 +7560,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7580,7 +7580,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7600,7 +7600,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7620,7 +7620,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7640,7 +7640,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7660,7 +7660,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7680,7 +7680,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7707,7 +7707,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7734,7 +7734,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7761,7 +7761,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7788,7 +7788,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7815,7 +7815,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -7842,7 +7842,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7869,7 +7869,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7896,7 +7896,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7923,7 +7923,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7950,7 +7950,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -7977,7 +7977,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8004,7 +8004,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8031,7 +8031,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8058,7 +8058,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8085,7 +8085,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8112,7 +8112,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8139,7 +8139,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8166,7 +8166,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8193,7 +8193,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8220,7 +8220,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8247,7 +8247,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8274,7 +8274,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8301,7 +8301,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8328,7 +8328,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8355,7 +8355,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8382,7 +8382,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8409,7 +8409,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8436,7 +8436,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8463,7 +8463,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8490,7 +8490,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8517,7 +8517,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8544,7 +8544,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8571,7 +8571,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8598,7 +8598,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8625,7 +8625,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -8652,7 +8652,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -8679,7 +8679,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -8706,7 +8706,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8733,7 +8733,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -8760,7 +8760,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8787,7 +8787,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8814,7 +8814,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -8841,7 +8841,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8868,7 +8868,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8895,7 +8895,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8922,7 +8922,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8949,7 +8949,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -8976,7 +8976,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9003,7 +9003,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9030,7 +9030,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9057,7 +9057,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9084,7 +9084,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9111,7 +9111,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9138,7 +9138,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9165,7 +9165,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9192,7 +9192,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9219,7 +9219,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9246,7 +9246,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9273,7 +9273,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -9300,7 +9300,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9327,7 +9327,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9354,7 +9354,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9381,7 +9381,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9408,7 +9408,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9435,7 +9435,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9462,7 +9462,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9489,7 +9489,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9516,7 +9516,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9543,7 +9543,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9570,7 +9570,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9597,7 +9597,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9624,7 +9624,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9651,7 +9651,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9678,7 +9678,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9705,7 +9705,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9732,7 +9732,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9759,7 +9759,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9784,7 +9784,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9811,7 +9811,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9838,7 +9838,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9865,7 +9865,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9892,7 +9892,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9919,7 +9919,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9946,7 +9946,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "development"
         }
       ]
@@ -9973,7 +9973,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -10000,7 +10000,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]
@@ -10027,7 +10027,7 @@
       ],
       "properties": [
         {
-          "name": "croco:dependency-class",
+          "name": "corpo:dependency-class",
           "value": "runtime"
         }
       ]

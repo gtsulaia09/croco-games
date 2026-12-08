@@ -9,8 +9,8 @@ async function chatTicket(c: Client, game: string): Promise<string> {
 }
 
 function openChat(c: Client, game: string, ticket: string, origin = ORIGIN) {
-  return SELF.fetch(`https://api.croco.test/api/chat/${game}/ws`, {
-    headers: { Upgrade: "websocket", Origin: origin, "Sec-WebSocket-Protocol": `croco.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
+  return SELF.fetch(`https://api.corpo.test/api/chat/${game}/ws`, {
+    headers: { Upgrade: "websocket", Origin: origin, "Sec-WebSocket-Protocol": `corpo.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
   });
 }
 
@@ -33,8 +33,8 @@ describe("game chat rooms", () => {
     const p = await player("chat_sec");
     const ticket = await chatTicket(p, "joker");
     expect((await openChat(p, "joker", ticket, "https://evil.example")).status).toBe(403);
-    const noTicket = await SELF.fetch("https://api.croco.test/api/chat/joker/ws", {
-      headers: { Upgrade: "websocket", Origin: ORIGIN, "Sec-WebSocket-Protocol": "croco.v1" },
+    const noTicket = await SELF.fetch("https://api.corpo.test/api/chat/joker/ws", {
+      headers: { Upgrade: "websocket", Origin: ORIGIN, "Sec-WebSocket-Protocol": "corpo.v1" },
     });
     expect(noTicket.status).toBe(401);
     const fresh = await chatTicket(p, "joker");

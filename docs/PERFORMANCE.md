@@ -1,6 +1,6 @@
-# Croco Games — Performance & Low-End Hardware Engineering
+# Corpo Games — Performance & Low-End Hardware Engineering
 
-This document records the measured performance of **Croco Games**, the architectural decisions made specifically for weak office computers and mobile devices, and the automated gates that prevent performance regressions.
+This document records the measured performance of **Corpo Games**, the architectural decisions made specifically for weak office computers and mobile devices, and the automated gates that prevent performance regressions.
 
 All numbers in this document come from real builds and automated browser runs — nothing is estimated or extrapolated.
 
@@ -34,11 +34,11 @@ Measured by `node scripts/bundle-budget.mjs` (gzip level 9) against the Cloudfla
 
 Opening the dashboard or practice menu downloads **zero** game engines and **zero** Firebase SDK code. Selecting a game downloads only that game's engine chunk and its UI board component:
 
-- `joker`, `japanese_joker`, `bura3`, `bura5`, `poker` (`holdem`/`omaha`), `dominoes`, `backgammon`, `phurti` are each dynamically imported through `@croco/game-engine/registry` (`import()` per game).
+- `joker`, `japanese_joker`, `bura3`, `bura5`, `poker` (`holdem`/`omaha`), `dominoes`, `backgammon`, `phurti` are each dynamically imported through `@corpo/game-engine/registry` (`import()` per game).
 - Each board UI (`JokerBoard`, `JapaneseJokerBoard`, `BuraBoard`, `PokerBoard`, `DominoBoard`, `BackgammonBoard`) is lazy-loaded via `React.lazy` in `apps/web/src/games/GameBoard.tsx`.
 - Individual engine chunks range from **2.0 KB to 4.3 KB gzipped** (`dominoes` ~2.0 KB, `bura5` 2.4 KB, `japanese_joker` 2.6 KB, `backgammon` 3.0 KB, `bura3` 3.1 KB, `joker` 3.3 KB, `poker` 4.3 KB).
 - The Firebase Auth SDK (`35.1 KB + 9.6 KB = 44.7 KB gz`) is lazy-loaded only when backend authentication is configured and invoked (`apps/web/src/lib/firebase.ts`), never on the initial paint of the static demo or practice screens.
-- Browser code imports `@croco/shared/client` (Zod-free pure TypeScript helpers and constants), keeping `zod` completely out of the initial frontend bundle.
+- Browser code imports `@corpo/shared/client` (Zod-free pure TypeScript helpers and constants), keeping `zod` completely out of the initial frontend bundle.
 
 The budget check is enforced in CI (`.github/workflows/ci.yml`) via `node scripts/bundle-budget.mjs`.
 
@@ -120,14 +120,14 @@ pnpm build
 node scripts/bundle-budget.mjs
 
 # 2. 4x-CPU-throttled CDP benchmark + 4-viewport overflow check
-pnpm --filter @croco/web exec playwright test e2e/performance.spec.ts
+pnpm --filter @corpo/web exec playwright test e2e/performance.spec.ts
 ```
 
 On Windows machines with Chrome installed locally (without downloading Playwright's bundled Chromium), prefix with `PW_CHANNEL=chrome`:
 
 ```powershell
 $env:PW_CHANNEL = "chrome"
-pnpm --filter @croco/web exec playwright test e2e/performance.spec.ts
+pnpm --filter @corpo/web exec playwright test e2e/performance.spec.ts
 ```
 
 ---

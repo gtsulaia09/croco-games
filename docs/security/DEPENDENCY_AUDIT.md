@@ -7,7 +7,7 @@ Last audited: **2026-11-25** · Lockfile: `pnpm-lock.yaml` (v9.0, frozen) · Mac
 | Check | Command / Tool | Result | Notes |
 |---|---|---|---|
 | Known vulnerabilities | `pnpm audit` | **0 vulnerabilities found** (Critical: 0, High: 0, Moderate: 0, Low: 0) | Verified locally against npm advisory database on 2026-11-25 |
-| Runtime dependency footprint | `pnpm run sbom` (`scripts/generate-sbom.mjs`) | **27 runtime packages** (14 direct + 13 transitive) | Minimal attack surface; Zod excluded from browser bundle via `@croco/shared/client` |
+| Runtime dependency footprint | `pnpm run sbom` (`scripts/generate-sbom.mjs`) | **27 runtime packages** (14 direct + 13 transitive) | Minimal attack surface; Zod excluded from browser bundle via `@corpo/shared/client` |
 | Development dependency footprint | `pnpm run sbom` | **362 dev/build/test packages** | Never deployed to Worker or browser bundles |
 | OSV-Scanner | `.github/workflows/ci.yml` (`google/osv-scanner-action` v2.7.1) | Configured in CI | Scans `pnpm-lock.yaml` on every push/PR |
 | Automated updates | `.github/dependabot.yml` | Configured | Weekly PRs for npm and GitHub Actions |

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Award, Crown, Flame, Hand, ShieldAlert, Swords, Trophy } from "lucide-react";
-import type { Bura5View } from "@croco/game-engine/games/bura5";
+import type { Bura5View } from "@corpo/game-engine/games/bura5";
 import { useT } from "../i18n";
 import { sortHand } from "./cardOrder";
 import { BuraTrick, CapturedPile, Meter, OpponentHand, rememberSelection, Stock, type BuraPos } from "./buraParts";

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Dumbbell, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
-import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameType, type SeatInfo } from "@croco/shared/client";
-import type { GameEngine } from "@croco/game-engine";
+import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameType, type SeatInfo } from "@corpo/shared/client";
+import type { GameEngine } from "@corpo/game-engine";
 import { useT } from "../i18n";
 import { ErrorText, Spinner } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
@@ -73,7 +73,7 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
     if (!configKey) return;
     const wantedConfig = JSON.parse(configKey) as Record<string, unknown>;
     void (async () => {
-      const [{ loadEngine }, { cryptoRng }] = await Promise.all([import("@croco/game-engine/registry"), import("@croco/game-engine/rng")]);
+      const [{ loadEngine }, { cryptoRng }] = await Promise.all([import("@corpo/game-engine/registry"), import("@corpo/game-engine/rng")]);
       const e = await loadEngine(gameType);
       if (cancelled) return;
       rngRef.current = cryptoRng();

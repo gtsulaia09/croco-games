@@ -8,7 +8,7 @@
  */
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, Clock, GitCompare, History, KeyRound, Plus, ShieldAlert, Trash2, UserPlus, X } from "lucide-react";
-import { GAME_TYPES, PERMISSION_GROUPS, PERMISSIONS, type EffectivePermissionDto, type PermissionGroup, type PublicUser, type StaffAccessDto } from "@croco/shared/client";
+import { GAME_TYPES, PERMISSION_GROUPS, PERMISSIONS, type EffectivePermissionDto, type PermissionGroup, type PublicUser, type StaffAccessDto } from "@corpo/shared/client";
 import { api, ApiError, post } from "../../lib/api";
 import { useSession } from "../../store/session";
 import { useT } from "../../i18n";

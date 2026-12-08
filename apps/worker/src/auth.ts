@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
-import { isGuestToken, isIdentityVerified, randomId, TokenVerificationError, verifyFirebaseIdToken } from "@croco/security";
-import { LIMITS } from "@croco/shared";
+import { isGuestToken, isIdentityVerified, randomId, TokenVerificationError, verifyFirebaseIdToken } from "@corpo/security";
+import { LIMITS } from "@corpo/shared";
 import { appendAudit, securityEvent } from "./audit";
 import { one, run, stmt } from "./db";
 import type { AppEnv, AuthState, Ctx, Role, SessionRow, UserRow } from "./http/context";

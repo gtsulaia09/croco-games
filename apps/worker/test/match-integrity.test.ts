@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { env, runInDurableObject } from "cloudflare:test";
-import { cryptoRng, type GameEngine, type PublicEvent } from "@croco/game-engine";
+import { cryptoRng, type GameEngine, type PublicEvent } from "@corpo/game-engine";
 import { finalizeMatch } from "../src/ratings";
 import { forfeitAwarePlacements } from "../src/room/placements";
 import { attach, msgId, openRoomSocket, player, type Client } from "./helpers";

@@ -7,7 +7,7 @@
  * server ending the session stops every track.
  */
 import { create } from "zustand";
-import type { VoiceRights, VoiceRoomState } from "@croco/shared/client";
+import type { VoiceRights, VoiceRoomState } from "@corpo/shared/client";
 import { useSession } from "../store/session";
 import type { VoiceConnection, VoiceQuality, VoiceSession, VoiceSignaling } from "./types";
 
@@ -26,7 +26,7 @@ export interface VoicePrefs {
   localMuted: string[];
 }
 
-const PREFS_KEY = "croco.voice.prefs";
+const PREFS_KEY = "corpo.voice.prefs";
 const DEFAULT_PREFS: VoicePrefs = { inputId: null, outputId: null, mode: "open", pttKey: "KeyV", noiseSuppression: true, volumes: {}, localMuted: [] };
 
 export function loadPrefs(): VoicePrefs {

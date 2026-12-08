@@ -53,7 +53,7 @@ Every control listed below is **implemented in the current codebase** and mapped
 
 | Control | Implementation | Verification |
 |---|---|---|
-| One-time 30s WebSocket tickets in subprotocol | `POST /api/rooms/:id/ticket` & `/api/lobby/ticket` return 256-bit token stored hashed; sent in `Sec-WebSocket-Protocol: croco.v1, t.<ticket>` (never in URL) | `apps/worker/test/rooms.test.ts`, `apps/worker/test/security-hardening.test.ts` |
+| One-time 30s WebSocket tickets in subprotocol | `POST /api/rooms/:id/ticket` & `/api/lobby/ticket` return 256-bit token stored hashed; sent in `Sec-WebSocket-Protocol: corpo.v1, t.<ticket>` (never in URL) | `apps/worker/test/rooms.test.ts`, `apps/worker/test/security-hardening.test.ts` |
 | CSWSH Origin check + frame/rate caps | Both Worker and DO validate `Origin`; RoomDO enforces 4 KB max frame, LobbyDO 1 KB max frame, per-socket `TokenBucket`, malformed-frame disconnect | `apps/worker/test/rooms.test.ts`, `apps/worker/test/security-hardening.test.ts` |
 | Single-seat device ownership | Opening a newer authenticated RoomDO socket closes the older socket with `4001` (`superseded`) | `apps/worker/test/rooms.test.ts` |
 | Server-authoritative game engines & CSPRNG | All 11 engines in `packages/game-engine`; `cryptoRng()` uses `crypto.getRandomValues` with rejection sampling; ESLint forbids `Math.random()` in production engine/worker/security code | `packages/game-engine/src/core/core.test.ts`, every game test suite |
@@ -68,7 +68,7 @@ Every control listed below is **implemented in the current codebase** and mapped
 | Prepared SQL statements only | Every D1 query uses `.prepare(...).bind(...)` via `apps/worker/src/db.ts`; static check forbids non-constant `${}` SQL interpolation | `scripts/security-checks.mjs`, `apps/worker/test/social.test.ts` |
 | XSS & DOM injection prevention | Plain-text React rendering; ESLint bans `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval`, `new Function`, `javascript:` URLs | `eslint.config.js`, `packages/shared/src/validation.test.ts`, `apps/worker/test/rooms.test.ts` |
 | Pseudonymised IP & data minimization | Raw IPs are never persisted (truncated `HMAC-SHA-256` with `IP_HASH_KEY`); no account passwords stored; room password hashes live only in RoomDO storage (`PBKDF2-SHA-256`) | `apps/worker/src/http/app.ts`, `database/migrations/0001_initial_schema.sql` |
-| Open-redirect protection | Hash router with no server redirects; notification targets validated (`apps/web/src/notify/meta.ts`). `safeInternalPath` exists in `@croco/shared` but is not used by the app | `packages/shared/src/validation.test.ts` |
+| Open-redirect protection | Hash router with no server redirects; notification targets validated (`apps/web/src/notify/meta.ts`). `safeInternalPath` exists in `@corpo/shared` but is not used by the app | `packages/shared/src/validation.test.ts` |
 
 ## Layer 7 — Monitoring, Audit & Supply Chain
 

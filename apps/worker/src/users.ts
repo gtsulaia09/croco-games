@@ -1,4 +1,4 @@
-import type { PublicUser } from "@croco/shared";
+import type { PublicUser } from "@corpo/shared";
 import { all, one } from "./db";
 
 export interface PublicUserRow {

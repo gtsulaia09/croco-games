@@ -1,4 +1,4 @@
-import { GAME_TYPES, type GameType } from "@croco/shared/client";
+import { GAME_TYPES, type GameType } from "@corpo/shared/client";
 
 /**
  * Games offered in the public interface: every game in the catalog (owner's decision,

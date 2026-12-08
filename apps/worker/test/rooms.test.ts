@@ -26,7 +26,7 @@ async function createRoom(host: Client, over: Record<string, unknown> = {}): Pro
 async function connect(c: Client, roomId: string) {
   const { res } = await openRoomSocket(c, roomId);
   expect(res.status).toBe(101);
-  expect(res.headers.get("Sec-WebSocket-Protocol")).toBe("croco.v1");
+  expect(res.headers.get("Sec-WebSocket-Protocol")).toBe("corpo.v1");
   const h = attach(res.webSocket!);
   const hello = await h.next((m) => m.type === "hello");
   return { h, hello };
@@ -89,8 +89,8 @@ describe("WebSocket security", () => {
     const roomId = await createRoom(host);
     const foreign = await openRoomSocket(host, roomId, { origin: "https://evil.example" });
     expect(foreign.res.status).toBe(403);
-    const noTicket = await SELF.fetch(`https://api.croco.test/api/rooms/${roomId}/ws`, {
-      headers: { Upgrade: "websocket", Origin: "https://app.croco.test", "Sec-WebSocket-Protocol": "croco.v1" },
+    const noTicket = await SELF.fetch(`https://api.corpo.test/api/rooms/${roomId}/ws`, {
+      headers: { Upgrade: "websocket", Origin: "https://app.corpo.test", "Sec-WebSocket-Protocol": "corpo.v1" },
     });
     expect(noTicket.status).toBe(401);
     const ok = await openRoomSocket(host, roomId);

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { z } from "zod";
-import { API_SECURITY_HEADERS, hmacSha256Hex, isAllowedOrigin, randomToken, redact } from "@croco/security";
-import { LIMITS, type ApiErrorBody } from "@croco/shared";
+import { API_SECURITY_HEADERS, hmacSha256Hex, isAllowedOrigin, randomToken, redact } from "@corpo/security";
+import { LIMITS, type ApiErrorBody } from "@corpo/shared";
 import { ConfigError, loadConfig } from "../env";
 import { ApiError } from "./errors";
 import type { AppEnv, Ctx } from "./context";

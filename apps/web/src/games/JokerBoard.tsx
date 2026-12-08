@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ClipboardList, Crown, History, Maximize2, Sparkles, Trophy } from "lucide-react";
-import type { JokerView } from "@croco/game-engine/games/joker";
+import type { JokerView } from "@corpo/game-engine/games/joker";
 import { useT } from "../i18n";
 import { SuitIcon, suitSymbol } from "../components/ui";
 import { PlayingCard } from "./cards";

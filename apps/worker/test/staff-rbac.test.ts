@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
-import { randomId, randomToken, sha256Hex } from "@croco/security";
+import { randomId, randomToken, sha256Hex } from "@corpo/security";
 import { player, token, type Client } from "./helpers";
 
 type Staff = Client & { userId: string; h: Record<string, string> };
@@ -225,6 +225,6 @@ describe("staff RBAC", () => {
     // CSV export without users.view_email carries no email addresses.
     const csv = await admin.json("GET", "/api/admin/export/users", undefined, admin.h);
     expect(csv.status).toBe(200);
-    expect(csv.body.csv).not.toContain("@croco.test");
+    expect(csv.body.csv).not.toContain("@corpo.test");
   });
 });

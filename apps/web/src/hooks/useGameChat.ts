@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, GameType, ServerGameChatMessage } from "@croco/shared/client";
-import { LIMITS } from "@croco/shared/client";
+import type { ChatMessage, GameType, ServerGameChatMessage } from "@corpo/shared/client";
+import { LIMITS } from "@corpo/shared/client";
 import { TicketSocket, type SocketStatus } from "../lib/socket";
 
 export interface GameChatConnection {

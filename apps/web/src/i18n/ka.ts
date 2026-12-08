@@ -14,7 +14,7 @@ import type { Dictionary } from "./en";
  */
 const kaBase: Dictionary = {
   app: {
-    name: "Croco Games",
+    name: "Corpo Games",
     tagline: "კარტისა და სამაგიდო თამაშები მეგობრებთან ერთად",
     badge: "სათამაშო არენა",
   },
@@ -60,7 +60,7 @@ const kaBase: Dictionary = {
     practiceBanner: "სავარჯიშო რეჟიმი: თამაში მიმდინარეობს ბრაუზერში ბოტების წინააღმდეგ. შედეგები არ ინახება და რეიტინგზე არ აისახება.",
   },
   auth: {
-    title: "კეთილი იყოს შენი მობრძანება Croco Games-ში",
+    title: "კეთილი იყოს შენი მობრძანება Corpo Games-ში",
     subtitle: "შედი ანგარიშზე, ითამაშე მეგობრებთან, შეუერთდი მაგიდებს და დაიკავე ადგილი ლიდერბორდში.",
     google: "Google-ით გაგრძელება",
     facebook: "Facebook-ით გაგრძელება",
@@ -909,7 +909,7 @@ const kaBase: Dictionary = {
     email_not_verified: "ჯერ დაადასტურე ელფოსტის მისამართი.",
     guest_restricted: "სტუმრისთვის ეს ფუნქცია მიუწვდომელია. გასახსნელად პარამეტრებში დააკავშირე Google ანგარიში.",
     guest_access_closed: "სტუმრად თამაში ამჟამად გამორთულია. შედი Google-ით, Facebook-ით ან ელფოსტით.",
-    guest_link_in_use: "ამ Google ანგარიშს უკვე აქვს Croco Games პროფილი. გამოდი და შედი იმ ანგარიშით.",
+    guest_link_in_use: "ამ Google ანგარიშს უკვე აქვს Corpo Games პროფილი. გამოდი და შედი იმ ანგარიშით.",
     account_suspended: "შენი ანგარიში დროებით შეჩერებულია.",
     recent_auth_required: "ამ მოქმედებისთვის ხელახლა გაიარე ავტორიზაცია.",
     mfa_invalid: "დადასტურების კოდი არასწორია.",

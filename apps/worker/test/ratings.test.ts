@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { computeRatingChanges, expectedScore, finalizeMatch } from "../src/ratings";
-import { GAME_TYPES } from "@croco/shared";
+import { GAME_TYPES } from "@corpo/shared";
 import { player } from "./helpers";
 
 describe("rating math", () => {

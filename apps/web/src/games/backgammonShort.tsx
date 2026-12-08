@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Dices, RotateCcw, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
-import { BAR, OFF, countAt, legalSteps, playStep, shortRulesFor, type ShortMove, type ShortView, type Turn } from "@croco/game-engine/games/backgammon";
+import { BAR, OFF, countAt, legalSteps, playStep, shortRulesFor, type ShortMove, type ShortView, type Turn } from "@corpo/game-engine/games/backgammon";
 import { useT } from "../i18n";
 import { useSeatName, type BoardProps } from "./common";
 import { HudFact } from "./ui/GameHud";

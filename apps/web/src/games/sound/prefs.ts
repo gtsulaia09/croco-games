@@ -4,7 +4,7 @@ import { create } from "zustand";
  * Game sound level, per device, kept in localStorage. Storage can be blocked (private mode): the
  * default then applies for this visit and the choice still works until the page is closed.
  */
-export const SOUND_KEY = "croco.game.sound";
+export const SOUND_KEY = "corpo.game.sound";
 
 export type SoundLevel = "on" | "quiet" | "off";
 

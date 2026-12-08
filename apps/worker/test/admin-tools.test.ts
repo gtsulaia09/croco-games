@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
-import { currentTimeStep, randomId, randomToken, sha256Hex, totpCodeAt } from "@croco/security";
+import { currentTimeStep, randomId, randomToken, sha256Hex, totpCodeAt } from "@corpo/security";
 import { player, token, type Client } from "./helpers";
 import { csvCell, toCsv } from "../src/admin/csv";
 
@@ -26,7 +26,7 @@ function adminWithStepUp() {
   adminSession ??= (async () => {
     const p = await player("tools_adm");
     p.uid = "owner-firebase-uid";
-    p.tok = await token("owner-firebase-uid", { email: "owner@croco.test" });
+    p.tok = await token("owner-firebase-uid", { email: "owner@corpo.test" });
     const prof = await p.json("POST", "/api/me/profile", { username: "Giorgi_tools", avatar: "a01", locale: "en" });
     if (prof.status !== 201 && prof.body?.error?.code !== "profile_exists") throw new Error(JSON.stringify(prof.body));
     const me = await p.json("GET", "/api/me");

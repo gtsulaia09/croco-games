@@ -1,4 +1,4 @@
-import type { GameType } from "@croco/shared";
+import type { GameType } from "@corpo/shared";
 import { erasedEngine, type GameEngine } from "./core/engine";
 
 /**

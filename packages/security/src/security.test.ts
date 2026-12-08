@@ -25,7 +25,7 @@ import {
   verifyTotp,
 } from "./index";
 
-const PROJECT = "croco-test";
+const PROJECT = "corpo-test";
 const NOW = 1_800_000_000;
 
 let privateKey: CryptoKey;
@@ -261,7 +261,7 @@ describe("HTTP perimeter helpers", () => {
   it("builds a CSP without unsafe-inline or unsafe-eval", () => {
     const csp = spaContentSecurityPolicy({
       apiBase: "https://api.example.com",
-      firebaseAuthDomain: "croco.firebaseapp.com",
+      firebaseAuthDomain: "corpo.firebaseapp.com",
       turnstile: false,
       cloudflareAnalytics: false,
       delivery: "header",

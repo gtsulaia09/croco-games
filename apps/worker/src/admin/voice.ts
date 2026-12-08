@@ -4,7 +4,7 @@
  */
 import type { Hono } from "hono";
 import { z } from "zod";
-import { budgetBytes, VOICE, voicePeriod, voicePeriodResetsAt, voiceQuotaExhausted, voiceUsedBytes, type AdminVoiceDto } from "@croco/shared";
+import { budgetBytes, VOICE, voicePeriod, voicePeriodResetsAt, voiceQuotaExhausted, voiceUsedBytes, type AdminVoiceDto } from "@corpo/shared";
 import { run } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { readJson } from "../http/app";

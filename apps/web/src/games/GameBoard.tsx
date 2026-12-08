@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
-import type { GameType } from "@croco/shared/client";
+import type { GameType } from "@corpo/shared/client";
 import { Spinner } from "../components/ui";
 import type { BoardProps } from "./common";
 import "./table.css";

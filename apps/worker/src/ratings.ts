@@ -7,8 +7,8 @@
  * results at most N times per day per game; excess games are recorded but unrated for that pair
  * and raise an integrity flag for review. A match with a guest account is never rated.
  */
-import { randomId } from "@croco/security";
-import { LIMITS, type GameType } from "@croco/shared";
+import { randomId } from "@corpo/security";
+import { LIMITS, type GameType } from "@corpo/shared";
 import { all, one, stmt } from "./db";
 
 export interface RatedParticipant {

@@ -1,4 +1,4 @@
--- Croco Games — initial schema (Cloudflare D1 / SQLite).
+-- Corpo Games — initial schema (Cloudflare D1 / SQLite).
 -- Security notes:
 --  * No passwords, password hashes, ID tokens or provider secrets are stored here.
 --  * Firebase UIDs and emails are never returned by public API endpoints.

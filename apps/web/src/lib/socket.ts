@@ -1,4 +1,4 @@
-import { WS_CLOSE, WS_PROTOCOL, WS_TICKET_PREFIX } from "@croco/shared/client";
+import { WS_CLOSE, WS_PROTOCOL, WS_TICKET_PREFIX } from "@corpo/shared/client";
 import { post } from "./api";
 import { wsUrl } from "./config";
 

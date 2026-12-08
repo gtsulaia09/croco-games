@@ -1,5 +1,5 @@
 {
-  "name": "croco-games",
+  "name": "corpo-games",
   "private": true,
   "version": "0.1.0",
   "description": "Security-first multiplayer card and board game platform",
@@ -11,8 +11,8 @@
   "scripts": {
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
     "test": "pnpm -r --workspace-concurrency=1 test",
-    "build": "pnpm --filter @croco/web build",
-    "build:pages-demo": "pnpm --filter @croco/web build:pages",
+    "build": "pnpm --filter @corpo/web build",
+    "build:pages-demo": "pnpm --filter @corpo/web build:pages",
     "lint": "eslint .",
     "check:security": "node scripts/security-checks.mjs",
     "sbom": "node scripts/generate-sbom.mjs",

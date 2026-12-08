@@ -1,9 +1,9 @@
 ---
 name: ux-audit
-description: Audit a Croco Games screen or flow for usability problems (task flow, Georgian/English copy, states, consistency with the design system, accessibility basics) and produce a prioritised list of findings with file references. Use when asked to review, critique or audit a page, flow or component in apps/web.
+description: Audit a Corpo Games screen or flow for usability problems (task flow, Georgian/English copy, states, consistency with the design system, accessibility basics) and produce a prioritised list of findings with file references. Use when asked to review, critique or audit a page, flow or component in apps/web.
 ---
 
-# UX audit (Croco Games)
+# UX audit (Corpo Games)
 
 The product's job: get a player to a table — a live room or a bot table — in as few decisions as
 possible, then stay out of the way of the game (`docs/design-research.md`).

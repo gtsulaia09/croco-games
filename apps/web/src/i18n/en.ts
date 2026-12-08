@@ -3,7 +3,7 @@ import { mergeDictionaries } from "./merge";
 /** English dictionary. Keys are the source of truth for both languages. */
 const enBase = {
   app: {
-    name: "Croco Games",
+    name: "Corpo Games",
     tagline: "Multiplayer card and board games with friends",
     badge: "Multiplayer Arena",
   },
@@ -49,7 +49,7 @@ const enBase = {
     practiceBanner: "Practice mode: runs entirely in your browser against bots. Nothing is saved and leaderboards are not affected.",
   },
   auth: {
-    title: "Welcome to Croco Games",
+    title: "Welcome to Corpo Games",
     subtitle: "Sign in to play with friends, join live tables, and compete on the leaderboards.",
     google: "Continue with Google",
     facebook: "Continue with Facebook",
@@ -898,7 +898,7 @@ const enBase = {
     email_not_verified: "Please verify your email address first.",
     guest_restricted: "Guests cannot use this feature. Link a Google account in Settings to unlock it.",
     guest_access_closed: "Guest play is currently turned off. Please sign in with Google, Facebook or email.",
-    guest_link_in_use: "That Google account already has a Croco Games profile. Sign out and sign in with it instead.",
+    guest_link_in_use: "That Google account already has a Corpo Games profile. Sign out and sign in with it instead.",
     account_suspended: "This account is currently suspended.",
     recent_auth_required: "Please sign in again to confirm this action.",
     mfa_invalid: "Invalid verification code.",

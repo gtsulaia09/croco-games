@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { AdminVoiceDto } from "@croco/shared/client";
-import { VOICE } from "@croco/shared/client";
+import type { AdminVoiceDto } from "@corpo/shared/client";
+import { VOICE } from "@corpo/shared/client";
 import { api } from "../../lib/api";
 import { useT, useLocale } from "../../i18n";
 import { ErrorText, Spinner } from "../../components/ui";

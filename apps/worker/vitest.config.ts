@@ -93,15 +93,15 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             ENVIRONMENT: "test",
-            FIREBASE_PROJECT_ID: "croco-test",
-            ALLOWED_ORIGINS: "https://app.croco.test",
+            FIREBASE_PROJECT_ID: "corpo-test",
+            ALLOWED_ORIGINS: "https://app.corpo.test",
             TEST_MIGRATIONS: migrations,
             TEST_PRIVATE_JWK: JSON.stringify(privateJwk),
             MFA_ENCRYPTION_KEY: mfaKey,
             RECOVERY_CODE_PEPPER: "test-only-recovery-pepper-0123456789abcdef",
             IP_HASH_KEY: "test-only-ip-hash-key-0123456789abcdefghij",
             ADMIN_FIREBASE_UID: "owner-firebase-uid",
-            ADMIN_BOOTSTRAP_EMAIL: "owner@croco.test",
+            ADMIN_BOOTSTRAP_EMAIL: "owner@corpo.test",
             // Voice chat against the fake Realtime API above (test-only values, not secrets).
             REALTIME_SFU_APP_ID: "test-realtime-app",
             REALTIME_SFU_APP_TOKEN: "test-only-realtime-token-0123456789",

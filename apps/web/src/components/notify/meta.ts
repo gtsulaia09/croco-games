@@ -1,5 +1,5 @@
 import { BellRing, DoorOpen, Gamepad2, LogIn, Megaphone, Play, Trophy, UserCheck, UserPlus, Wifi, type LucideIcon } from "lucide-react";
-import type { NotificationDto } from "@croco/shared/client";
+import type { NotificationDto } from "@corpo/shared/client";
 import type { TFunction } from "../../i18n";
 
 export type NotifyTone = "invite" | "friend" | "success" | "info" | "match" | "announce" | "quiet";

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import type { Permission, StaffAccessDto } from "@croco/shared/client";
+import type { Permission, StaffAccessDto } from "@corpo/shared/client";
 import { get } from "../../lib/api";
 
 /** Runs an admin request; pass a function (not a promise) when the action may need a fresh authenticator code. */

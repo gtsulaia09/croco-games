@@ -64,7 +64,7 @@ Error responses always follow `{ "error": { "code": "<ErrorCode>", "ref": "<requ
 | `POST` | `/api/rooms/:id/join` | Verified | `{ password?, inviteCode?, asSpectator? }` → `{ roomId, seat }` |
 | `POST` | `/api/rooms/:id/leave` | Profile | Leaves room (or forfeits seat if mid-match) |
 | `POST` | `/api/rooms/:id/ticket` | Profile (Member) | Issues one-time 30s room WS ticket |
-| `GET` | `/api/rooms/:id/ws` | Ticket + Origin | Upgrades to `RoomDO` (`Sec-WebSocket-Protocol: croco.v1, t.<ticket>`) |
+| `GET` | `/api/rooms/:id/ws` | Ticket + Origin | Upgrades to `RoomDO` (`Sec-WebSocket-Protocol: corpo.v1, t.<ticket>`) |
 | `POST` | `/api/lobby/ticket` | Profile | Issues one-time 30s lobby WS ticket |
 | `GET` | `/api/lobby/ws` | Ticket + Origin | Upgrades to `LobbyDO` |
 | `POST` | `/api/chat/:game/ticket` | Profile | Issues a one-time 30s ticket for that game's chat room (`:game` must be a known game type) |

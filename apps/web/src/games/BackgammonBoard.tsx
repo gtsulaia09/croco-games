@@ -1,4 +1,4 @@
-import type { BackgammonView, LongNardiView, ShortView } from "@croco/game-engine/games/backgammon";
+import type { BackgammonView, LongNardiView, ShortView } from "@corpo/game-engine/games/backgammon";
 import type { BoardProps } from "./common";
 import LongNardiBoard from "./backgammonLong";
 import ShortBackgammonBoard from "./backgammonShort";

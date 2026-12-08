@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage, VoiceRights, VoiceRoomState } from "@croco/shared/client";
+import type { ChatMessage, GameClockInfo, MatchResult, RoomSnapshot, ServerRoomMessage, VoiceRights, VoiceRoomState } from "@corpo/shared/client";
 import { TicketSocket, type SocketStatus } from "../lib/socket";
 import type { VoiceServerMessage, VoiceSignaling } from "../voice/types";
 

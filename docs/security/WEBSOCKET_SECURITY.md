@@ -4,19 +4,19 @@ Real-time communication uses secure WebSockets (`wss://` in all deployed environ
 
 ## 1. Connection Authentication (No Tokens in URLs)
 
-Long-lived Firebase ID tokens are **never** sent in WebSocket query strings (which leak into proxy/access logs and browser histories). Instead, Croco Games uses a two-step one-time ticket flow:
+Long-lived Firebase ID tokens are **never** sent in WebSocket query strings (which leak into proxy/access logs and browser histories). Instead, Corpo Games uses a two-step one-time ticket flow:
 
 1. Client calls `POST /api/rooms/:id/ticket` (or `POST /api/lobby/ticket`, or `POST /api/chat/:game/ticket` for a game's chat room) with its Bearer Firebase ID token.
 2. The Worker verifies the token, enforces rate limits (`RL_TICKET`), and calls `RoomDO.issueTicket(userId)` (or `LobbyDO.issueTicket(userId)`).
    - `RoomDO` verifies the room is open, the user is a current member, and the user has < 5 outstanding tickets.
    - Generates a 256-bit cryptographically random ticket (`randomToken(32)`), persists only `SHA-256(ticket)` + `userId` + `exp = now + 30s` in DO storage, and returns the raw ticket.
-3. Client opens `wss://<api>/api/rooms/:id/ws` with `Sec-WebSocket-Protocol: croco.v1, t.<ticket>`.
+3. Client opens `wss://<api>/api/rooms/:id/ws` with `Sec-WebSocket-Protocol: corpo.v1, t.<ticket>`.
 4. Both the Worker (`assertWsOrigin`) and the Durable Object validate:
    - `Upgrade: websocket` header present.
    - `Origin` header matches the environment's exact `ALLOWED_ORIGINS` allowlist (**CSWSH defense**).
-   - Subprotocol contains `croco.v1` and a syntactically valid `t.<ticket>`.
+   - Subprotocol contains `corpo.v1` and a syntactically valid `t.<ticket>`.
    - `SHA-256(ticket)` exists in DO storage, is immediately deleted (**strict single-use**, even if expired/invalid), is unexpired, and `room.members[userId]` is still valid.
-5. On acceptance, the DO responds with `101 Switching Protocols` and `Sec-WebSocket-Protocol: croco.v1`, tags the socket with `[userId]`, and serializes `{ userId }` as the socket attachment.
+5. On acceptance, the DO responds with `101 Switching Protocols` and `Sec-WebSocket-Protocol: corpo.v1`, tags the socket with `[userId]`, and serializes `{ userId }` as the socket attachment.
 
 ## 2. Connection Lifecycle & Device Ownership
 

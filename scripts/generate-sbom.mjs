@@ -31,7 +31,7 @@ function collectDirectRuntimeDeps() {
     if (!existsSync(p)) continue;
     const pkg = readJson(p);
     for (const dep of Object.keys(pkg.dependencies ?? {})) {
-      if (!dep.startsWith("@croco/")) runtime.add(dep);
+      if (!dep.startsWith("@corpo/")) runtime.add(dep);
     }
   }
   return runtime;
@@ -207,7 +207,7 @@ for (const [key, info] of [...packages.entries()].sort((a, b) => a[0].localeComp
     scope: isRuntime ? "required" : "excluded",
     ...(licenses.length ? { licenses } : {}),
     ...(hashes.length ? { hashes } : {}),
-    properties: [{ name: "croco:dependency-class", value: isRuntime ? "runtime" : "development" }],
+    properties: [{ name: "corpo:dependency-class", value: isRuntime ? "runtime" : "development" }],
   });
 }
 
@@ -221,7 +221,7 @@ const sbom = {
       components: [
         {
           type: "application",
-          name: "croco-sbom-generator",
+          name: "corpo-sbom-generator",
           version: rootPkg.version,
         },
       ],

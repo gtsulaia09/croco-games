@@ -1,7 +1,7 @@
 /** Live moderation tabs: active rooms, player reports and integrity flags. */
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
-import { type PublicUser } from "@croco/shared/client";
+import { type PublicUser } from "@corpo/shared/client";
 import { post } from "../../lib/api";
 import { useSession } from "../../store/session";
 import { useT } from "../../i18n";

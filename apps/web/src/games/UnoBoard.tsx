@@ -13,7 +13,7 @@ import {
   type UnoAction,
   type UnoLogEntry,
   type UnoView,
-} from "@croco/game-engine/games/uno";
+} from "@corpo/game-engine/games/uno";
 import { useT } from "../i18n";
 import { opponentsOrder, useSeatName, type BoardProps } from "./common";
 import { ColorSwatch, UnoCard, UnoFace, useErtiCardName } from "./unoCards";

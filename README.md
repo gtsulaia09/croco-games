@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/web/public/icon.svg" width="96" height="96" alt="Croco Games logo" />
+<img src="apps/web/public/icon.svg" width="96" height="96" alt="Corpo Games logo" />
 
-# Croco Games
+# Corpo Games
 
 **Georgian card and board classics — live rooms with friends or practice against bots, on any screen.**
 
@@ -100,11 +100,11 @@ pnpm install --frozen-lockfile
 # 2. Copy placeholders from .env.example (never commit .env or apps/worker/.dev.vars)
 
 # 3. Create the local database
-pnpm --filter @croco/worker db:migrate:local
+pnpm --filter @corpo/worker db:migrate:local
 
 # 4. Start the API and the web app (two terminals)
-pnpm --filter @croco/worker dev     # API + Durable Objects → http://127.0.0.1:8787
-pnpm --filter @croco/web dev        # Web app             → http://127.0.0.1:5173
+pnpm --filter @corpo/worker dev     # API + Durable Objects → http://127.0.0.1:8787
+pnpm --filter @corpo/web dev        # Web app             → http://127.0.0.1:5173
 ```
 
 <details>
@@ -117,7 +117,7 @@ pnpm run check:security
 pnpm test
 pnpm build
 node scripts/bundle-budget.mjs
-pnpm --filter @croco/web e2e        # Playwright, desktop + mobile
+pnpm --filter @corpo/web e2e        # Playwright, desktop + mobile
 pnpm run sbom
 ```
 

@@ -3,7 +3,7 @@
  * rule-defined chess clock. Pure functions over the stored room / game state; the room Durable
  * Object calls them whenever the acting seat or its controller changes and persists the result.
  */
-import type { GameClockInfo } from "@croco/shared";
+import type { GameClockInfo } from "@corpo/shared";
 import type { ClockState, GameData, RoomData } from "./state";
 
 /** A bot plays this long after its turn starts while a human watches … */

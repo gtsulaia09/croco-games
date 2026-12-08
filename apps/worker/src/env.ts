@@ -1,4 +1,4 @@
-import { decodeKey, parseAllowedOrigins } from "@croco/security";
+import { decodeKey, parseAllowedOrigins } from "@corpo/security";
 import type { GameChatDO } from "./chat/GameChatDO";
 import type { LobbyDO } from "./lobby/LobbyDO";
 import type { RoomDO } from "./room/RoomDO";

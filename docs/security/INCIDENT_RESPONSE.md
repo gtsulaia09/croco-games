@@ -69,5 +69,5 @@ Every confirmed or suspected security incident follows these ten phases:
 
 ### 2.10 Malicious Dependency Detection
 - **Signals**: OSV-Scanner / `pnpm audit` / Dependabot alert or public advisory affecting a package in `docs/security/sbom.cdx.json`.
-- **Containment**: check `docs/security/sbom.cdx.json` (`croco:dependency-class: runtime` vs `development`) to determine production exposure; halt deployments immediately if a runtime or build-time dependency is compromised.
+- **Containment**: check `docs/security/sbom.cdx.json` (`corpo:dependency-class: runtime` vs `development`) to determine production exposure; halt deployments immediately if a runtime or build-time dependency is compromised.
 - **Remediation**: pin to a patched or clean version, verify lockfile integrity hashes, rotate CI/deploy tokens if a malicious install script ran in CI, regenerate SBOM (`pnpm run sbom`), redeploy.

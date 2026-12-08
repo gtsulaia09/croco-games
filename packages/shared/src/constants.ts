@@ -1,7 +1,7 @@
 /** Plain constants shared by the server and the browser bundle (no runtime dependencies). */
 
 /** WebSocket subprotocol negotiated by the server. The ticket travels as a second entry. */
-export const WS_PROTOCOL = "croco.v1";
+export const WS_PROTOCOL = "corpo.v1";
 export const WS_TICKET_PREFIX = "t.";
 
 export const WS_CLOSE = {

@@ -14,8 +14,8 @@ import {
   totpKeyUri,
   totpSecretBase32,
   verifyTotp,
-} from "@croco/security";
-import { LIMITS, recoveryCodeSchema, totpCodeSchema } from "@croco/shared";
+} from "@corpo/security";
+import { LIMITS, recoveryCodeSchema, totpCodeSchema } from "@corpo/shared";
 import { assertRecentAuth } from "../auth";
 import { securityEvent } from "../audit";
 import { assertRecentStaffProof, audit, staffGuard } from "./common";
@@ -143,7 +143,7 @@ export function registerMfaRoutes(app: Hono<AppEnv>): void {
     );
     await audit(c, "mfa.enroll_started", "user", user.id);
     // The secret is shown exactly once for the authenticator app.
-    return c.json({ otpauthUri: totpKeyUri("Croco Games", user.username ?? user.id, secret), secret: totpSecretBase32(secret) });
+    return c.json({ otpauthUri: totpKeyUri("Corpo Games", user.username ?? user.id, secret), secret: totpSecretBase32(secret) });
   });
 
   app.post("/admin/mfa/enroll/confirm", async (c) => {

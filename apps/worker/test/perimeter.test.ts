@@ -28,7 +28,7 @@ describe("HTTP perimeter", () => {
     const evil = await api("GET", "/api/health", { origin: "https://evil.example" });
     expect(evil.status).toBe(403);
     expect(evil.headers.get("Access-Control-Allow-Origin")).toBeNull();
-    const lookalike = await api("GET", "/api/health", { origin: "https://app.croco.test.evil.example" });
+    const lookalike = await api("GET", "/api/health", { origin: "https://app.corpo.test.evil.example" });
     expect(lookalike.status).toBe(403);
   });
 

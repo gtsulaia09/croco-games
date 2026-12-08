@@ -2,7 +2,7 @@
 
 ## 1. Identity Architecture
 
-Croco Games delegates credential storage and primary authentication to **Firebase Authentication (Spark free plan)** supporting **Google**, **Facebook**, and **Email/Password**. The backend Worker and D1 database **never receive, process, or store user account passwords or OAuth client secrets**.
+Corpo Games delegates credential storage and primary authentication to **Firebase Authentication (Spark free plan)** supporting **Google**, **Facebook**, and **Email/Password**. The backend Worker and D1 database **never receive, process, or store user account passwords or OAuth client secrets**.
 
 - **Frontend (`apps/web/src/lib/firebase.ts`)**: lazily loads `@firebase/app` and `@firebase/auth` only when a backend is configured. Uses Firebase's managed persistence (`indexedDBLocalPersistence` with `browserSessionPersistence` fallback) and `signInWithPopup` / `reauthenticateWithPopup`. No credentials or tokens are written to `localStorage` by application code.
 - **Transport (`apps/web/src/lib/api.ts`)**: every protected request attaches `Authorization: Bearer <Firebase ID Token>` with `credentials: "omit"`. On `401 token_expired`, the client forces a single token refresh (`getIdToken(true)`) and retries once.
@@ -26,7 +26,7 @@ Every protected request passes through `authenticate` (`apps/worker/src/auth.ts`
 
 ## 3. Account Lifecycle, Email Verification & Enumeration Protection
 
-- **Registration & profile setup**: new authenticated users must create a unique profile (`POST /api/me/profile`). Usernames are NFC-normalized, restricted to 3–20 Latin/Georgian/digit/underscore characters, deduplicated via a confusable homoglyph skeleton (`usernameSkeleton`), and filtered against reserved words (`Admin`, `Moderator`, `System`, `Croco`, `Bot`, Georgian equivalents).
+- **Registration & profile setup**: new authenticated users must create a unique profile (`POST /api/me/profile`). Usernames are NFC-normalized, restricted to 3–20 Latin/Georgian/digit/underscore characters, deduplicated via a confusable homoglyph skeleton (`usernameSkeleton`), and filtered against reserved words (`Admin`, `Moderator`, `System`, `Corpo`, `Bot`, Georgian equivalents).
 - **Email verification (`requireVerified`)**: Google and Facebook accounts are provider-verified; password accounts must have `email_verified === true` before performing social writes (friend requests, invitations, invite links). Creating and joining rooms uses `requirePlayer`, which also admits guests when the `guestAccess` setting is on.
 - **Email enumeration protection**: `Login.tsx` always shows generic sign-in error messages and resolves password reset requests identically whether or not an email is registered. Operators must also enable **Email Enumeration Protection** in Firebase Console.
 - **Account suspension & deletion**:
@@ -44,7 +44,7 @@ Because the Workers runtime does not run the Node-only Firebase Admin SDK, revoc
 
 ## 5. Administrator Bootstrap & Mandatory MFA
 
-Because Firebase Auth's built-in TOTP MFA requires upgrading to paid Identity Platform, Croco Games implements **application-level RFC 6238 TOTP MFA** inside the Worker using vetted `@oslojs/otp` + WebCrypto:
+Because Firebase Auth's built-in TOTP MFA requires upgrading to paid Identity Platform, Corpo Games implements **application-level RFC 6238 TOTP MFA** inside the Worker using vetted `@oslojs/otp` + WebCrypto:
 
 1. **Fail-closed bootstrap**: admin features are disabled (`503 service_unavailable`) unless all four Worker secrets (`ADMIN_FIREBASE_UID`, `ADMIN_BOOTSTRAP_EMAIL`, `MFA_ENCRYPTION_KEY`, `RECOVERY_CODE_PEPPER`) are configured. On the first verified request where `sub === ADMIN_FIREBASE_UID` **and** `emailVerified === true` **and** `email.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL`, an Owner `staff_assignments` row is created idempotently (a partial unique index allows one Owner) and written to `admin_audit_logs`.
 2. **Mandatory enrollment before privileges**: `staffGuard` / `perm()` (`apps/worker/src/staff/access.ts`) block every privileged route with `403 mfa_not_enrolled` until `admin_mfa.enrolled_at` is set. Enrollment (`POST /api/admin/mfa/enroll/start` & `/confirm`) requires recent authentication (`auth_time ≤ 10 min`).

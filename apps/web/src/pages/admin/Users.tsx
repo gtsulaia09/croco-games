@@ -1,6 +1,6 @@
 /** Users tab: player search and actions, and the player detail modal. */
 import { useState } from "react";
-import { AVATAR_IDS, GAME_TYPES } from "@croco/shared/client";
+import { AVATAR_IDS, GAME_TYPES } from "@corpo/shared/client";
 import { post } from "../../lib/api";
 import { useSession } from "../../store/session";
 import { useT } from "../../i18n";

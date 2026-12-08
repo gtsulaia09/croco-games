@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Hourglass, Timer } from "lucide-react";
-import type { GameClockInfo, SeatInfo } from "@croco/shared/client";
+import type { GameClockInfo, SeatInfo } from "@corpo/shared/client";
 import { useT } from "../i18n";
 import { useSeatName } from "../games/common";
 

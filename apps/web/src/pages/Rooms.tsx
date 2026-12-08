@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Globe, Info, KeyRound, Lock, Mail, Plus, RefreshCw, Search, Users } from "lucide-react";
-import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@croco/shared/client";
+import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@corpo/shared/client";
 import { ApiError, get, post } from "../lib/api";
 import { optionKey, useT } from "../i18n";
 import { Avatar, EmptyState, ErrorText, Modal, Spinner, UserName } from "../components/ui";

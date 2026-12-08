@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ban, Check, Search, ShieldBan, UserMinus, UserPlus, Users, X } from "lucide-react";
-import type { FriendDto, FriendRequestDto, PublicUser } from "@croco/shared/client";
+import type { FriendDto, FriendRequestDto, PublicUser } from "@corpo/shared/client";
 import { api, get, post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, EmptyState, ErrorText, Section, StatusDot, UserName } from "../components/ui";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { Crown, Sparkles, TrendingUp, Trophy } from "lucide-react";
-import type { JapaneseJokerView } from "@croco/game-engine/games/japanese_joker";
+import type { JapaneseJokerView } from "@corpo/game-engine/games/japanese_joker";
 import { useT } from "../i18n";
 import { SuitIcon, suitSymbol } from "../components/ui";
 import { CardSlot, PlayingCard } from "./cards";

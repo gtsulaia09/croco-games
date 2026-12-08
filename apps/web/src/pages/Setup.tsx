@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate } from "react-router";
-import { AVATAR_IDS, checkUsername } from "@croco/shared/client";
+import { AVATAR_IDS, checkUsername } from "@corpo/shared/client";
 import { post } from "../lib/api";
 import { config } from "../lib/config";
 import { useSession } from "../store/session";
@@ -90,7 +90,7 @@ export default function Setup() {
           <BrandMark size={36} />
           <div className="min-w-0">
             <p className="auth-brand">
-              Croco <span>Games</span>
+              Corpo <span>Games</span>
             </p>
             <h1 className="text-sm font-semibold text-text-2 mt-1">{t("setup.title")}</h1>
           </div>

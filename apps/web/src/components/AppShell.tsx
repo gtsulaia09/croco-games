@@ -52,7 +52,7 @@ export function AppShell() {
   const { me, unread, status, signOut } = useSession();
   const [maintenance, setMaintenance] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
-  const [hiddenAnnouncement, setHiddenAnnouncement] = useState(() => sessionStorage.getItem("croco:hidden-announcement"));
+  const [hiddenAnnouncement, setHiddenAnnouncement] = useState(() => sessionStorage.getItem("corpo:hidden-announcement"));
   const isStaff = Boolean(me?.roles.length);
 
   useEffect(() => {
@@ -89,12 +89,12 @@ export function AppShell() {
             type="button"
             className="shell-brand-wrap text-left shrink-0 rounded-[3px]"
             onClick={() => navigate("/")}
-            aria-label="Croco Games"
+            aria-label="Corpo Games"
           >
             <BrandMark size={30} />
             <span className="shell-brand">
               <span className="shell-brand-row">
-                <span className="shell-brand-name">Croco</span>
+                <span className="shell-brand-name">Corpo</span>
                 <span className="shell-brand-games">Games</span>
               </span>
             </span>
@@ -203,7 +203,7 @@ export function AppShell() {
               className="btn-ghost btn-sm size-7 px-0 shrink-0"
               aria-label={t("common.close")}
               onClick={() => {
-                sessionStorage.setItem("croco:hidden-announcement", announcement);
+                sessionStorage.setItem("corpo:hidden-announcement", announcement);
                 setHiddenAnnouncement(announcement);
               }}
             >

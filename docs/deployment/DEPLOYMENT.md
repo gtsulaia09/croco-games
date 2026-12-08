@@ -1,6 +1,6 @@
 # Deployment Guide — Cloudflare Production, Staging & GitHub Pages Demo
 
-Croco Games runs exclusively on **free-tier infrastructure** with strict environment separation (`development`, `staging`, `demo`, `production`).
+Corpo Games runs exclusively on **free-tier infrastructure** with strict environment separation (`development`, `staging`, `demo`, `production`).
 
 > **Pre-deployment reminder:** Never activate paid billing without owner approval, never commit secrets to Git, and never point the GitHub Pages demo at production Workers, databases, or admin endpoints.
 
@@ -19,7 +19,7 @@ One-time GitHub setup (Settings → Secrets and variables → Actions):
 | Variable (optional) | `MFA_KEY_VERSION` (Worker var) | Version of `MFA_ENCRYPTION_KEY`; see SECRETS_MANAGEMENT.md for zero-downtime rotation |
 | Variable (optional) | `VITE_FIREBASE_API_KEY` | Overrides the Firebase web API key, which is otherwise read from the live API's `/api/config/public` (worker secret `FIREBASE_WEB_API_KEY`, set once with `wrangler secret put FIREBASE_WEB_API_KEY --env production`) |
 | Variable (optional) | `VITE_FACEBOOK_LOGIN` | `true` once Facebook login is enabled in Firebase |
-| Variable (recommended) | `BACKUP_AGE_RECIPIENT` | age public key (`age1…`) for the nightly encrypted D1 backup (`backup-d1.yml`). Keep the private key offline (`age-keygen -o croco-backup.key`) |
+| Variable (recommended) | `BACKUP_AGE_RECIPIENT` | age public key (`age1…`) for the nightly encrypted D1 backup (`backup-d1.yml`). Keep the private key offline (`age-keygen -o corpo-backup.key`) |
 | Secret (fallback) | `BACKUP_ENCRYPTION_KEY` | Older passphrase encryption, used only while `BACKUP_AGE_RECIPIENT` is unset |
 
 **Required repository protection (not enforceable from the repository itself):** every push to `main` deploys production, so protect `main` (pull requests with review and passing `CI and Security Checks`) and add **Required reviewers** to the `production` environment. Dependabot updates wait 7 days (`cooldown`) but still deploy once merged.

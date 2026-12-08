@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Crown, Star, X } from "lucide-react";
-import type { JokerView } from "@croco/game-engine/games/joker";
-import type { SeatInfo } from "@croco/shared/client";
+import type { JokerView } from "@corpo/game-engine/games/joker";
+import type { SeatInfo } from "@corpo/shared/client";
 import { useT } from "../i18n";
 import { Avatar } from "../components/ui";
 import { useSeatName } from "./common";

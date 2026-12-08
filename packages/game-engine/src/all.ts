@@ -1,5 +1,5 @@
 /** Eager registry for the server (Worker / Durable Objects). */
-import type { GameType } from "@croco/shared";
+import type { GameType } from "@corpo/shared";
 import { erasedEngine, type GameEngine } from "./core/engine";
 import { backgammonEngine } from "./games/backgammon";
 import { bura3Engine } from "./games/bura3";

@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { phurtiConfigSchema, phurtiEngine } from "@croco/game-engine/games/phurti";
-import { testCtx } from "@croco/game-engine/testing";
-import type { SeatInfo } from "@croco/shared/client";
+import { phurtiConfigSchema, phurtiEngine } from "@corpo/game-engine/games/phurti";
+import { testCtx } from "@corpo/game-engine/testing";
+import type { SeatInfo } from "@corpo/shared/client";
 import PhurtiBoard from "./PhurtiBoard";
 
 const seats = (n: number) => Array.from({ length: n }, (_, seat) => ({ seat, occupant: "bot", botName: `B${seat}`, connected: true }) as unknown as SeatInfo);

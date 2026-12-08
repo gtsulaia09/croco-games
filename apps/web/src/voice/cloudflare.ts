@@ -13,7 +13,7 @@
  *  - listeners re-pull whenever a publisher's track version changes (rejoin, moderator unmute);
  *  - a suspended audio output is resumed on the next user gesture and reported to the UI.
  */
-import { VOICE, type VoiceIceServer, type VoiceParticipantDto } from "@croco/shared/client";
+import { VOICE, type VoiceIceServer, type VoiceParticipantDto } from "@corpo/shared/client";
 import type { VoiceConnection, VoiceQuality, VoiceServerMessage, VoiceSession, VoiceSessionFactory, VoiceSessionOptions } from "./types";
 
 const REQUEST_TIMEOUT_MS = 15_000;

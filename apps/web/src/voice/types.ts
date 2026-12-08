@@ -3,7 +3,7 @@
  * Realtime implementation (./cloudflare.ts) is loaded lazily when a player joins voice, so another
  * provider can be swapped in behind the same interface.
  */
-import type { ServerRoomMessage, VoiceParticipantDto } from "@croco/shared/client";
+import type { ServerRoomMessage, VoiceParticipantDto } from "@corpo/shared/client";
 
 /** Voice messages the server sends on the room socket (plus errors / acks, matched by request id). */
 export type VoiceServerMessage = Extract<ServerRoomMessage, { type: "voice.joined" | "voice.sdp" | "voice.ended" | "error" | "ack" }>;

@@ -1,7 +1,7 @@
 /**
  * Test-only helpers. NEVER import from production code: the seeded RNG is predictable by design.
  */
-import type { BotDifficulty } from "@croco/shared";
+import type { BotDifficulty } from "@corpo/shared";
 import type { EngineContext, GameEngine } from "../core/engine";
 import type { Rng } from "../core/rng";
 

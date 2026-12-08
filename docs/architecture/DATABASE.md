@@ -75,7 +75,7 @@ Migration source: [`database/migrations/`](../../database/migrations/) (SQLite /
 
 ```bash
 # Local development (Miniflare / Wrangler D1)
-pnpm --filter @croco/worker db:migrate:local
+pnpm --filter @corpo/worker db:migrate:local
 
 # Remote Cloudflare environments
 cd apps/worker

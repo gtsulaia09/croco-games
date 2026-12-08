@@ -1,4 +1,4 @@
-import { adminSettingsSchema, DEFAULT_PLATFORM_SETTINGS, type PlatformSettings } from "@croco/shared";
+import { adminSettingsSchema, DEFAULT_PLATFORM_SETTINGS, type PlatformSettings } from "@corpo/shared";
 import { all } from "./db";
 import type { Env } from "./env";
 

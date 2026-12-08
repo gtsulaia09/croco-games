@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { Crown, Layers, ListChecks, Sparkles, Trophy, Wand2, X } from "lucide-react";
-import { bestCapture, captureValue, CAPTURE_SUM, comboKey, jackTakes, optionsFor, sumCombinations, type DealResult, type PhurtiView } from "@croco/game-engine/games/phurti";
+import { bestCapture, captureValue, CAPTURE_SUM, comboKey, jackTakes, optionsFor, sumCombinations, type DealResult, type PhurtiView } from "@corpo/game-engine/games/phurti";
 import { useT } from "../i18n";
 import { cardLabel } from "../components/ui";
 import { PlayingCard } from "./cards";

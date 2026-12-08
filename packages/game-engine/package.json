@@ -1,5 +1,5 @@
 {
-  "name": "@croco/game-engine",
+  "name": "@corpo/game-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@croco/shared": "workspace:*",
+    "@corpo/shared": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -1,13 +1,13 @@
 /**
- * Staff authorization (RBAC) on top of D1. The decision logic lives in @croco/shared
+ * Staff authorization (RBAC) on top of D1. The decision logic lives in @corpo/shared
  * (StaffAccess, delegationError) so it is unit-tested; this module loads the rows, guards routes
  * and keeps the legacy public staff tier (`roles` table: admin / moderator badges) in sync.
  *
  * Default deny: every /api/admin route declares the permission it needs with `perm(...)`.
  */
 import type { MiddlewareHandler } from "hono";
-import { sha256Hex } from "@croco/security";
-import { LIMITS, permissionDef, StaffAccess, type AssignmentInput, type GrantInput, type Permission } from "@croco/shared";
+import { sha256Hex } from "@corpo/security";
+import { LIMITS, permissionDef, StaffAccess, type AssignmentInput, type GrantInput, type Permission } from "@corpo/shared";
 import { securityEvent } from "../audit";
 import { all, one, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";

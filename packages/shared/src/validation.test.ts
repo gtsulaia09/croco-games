@@ -22,7 +22,7 @@ describe("username validation", () => {
     },
   );
 
-  it.each(["Admin", "adm1n", "a_d_m_i_n", "SuperAdmin7", "Moderator", "system", "croco_official", "ადმინი", "bot_1", "Bot"])(
+  it.each(["Admin", "adm1n", "a_d_m_i_n", "SuperAdmin7", "Moderator", "system", "corpo_official", "ადმინი", "bot_1", "Bot"])(
     "treats %s as reserved (impersonation protection)",
     (value) => {
       expect(isReservedUsername(value)).toBe(true);

@@ -1,13 +1,13 @@
-import type { JokerView } from "@croco/game-engine/games/joker";
-import type { JapaneseJokerView } from "@croco/game-engine/games/japanese_joker";
-import type { Bura3View } from "@croco/game-engine/games/bura3";
-import type { Bura5View } from "@croco/game-engine/games/bura5";
-import type { DurakView } from "@croco/game-engine/games/durak";
-import type { PhurtiView } from "@croco/game-engine/games/phurti";
-import type { PokerView } from "@croco/game-engine/games/poker";
-import type { UnoView } from "@croco/game-engine/games/uno";
-import type { DominoesView } from "@croco/game-engine/games/dominoes";
-import type { LongNardiView, ShortView } from "@croco/game-engine/games/backgammon";
+import type { JokerView } from "@corpo/game-engine/games/joker";
+import type { JapaneseJokerView } from "@corpo/game-engine/games/japanese_joker";
+import type { Bura3View } from "@corpo/game-engine/games/bura3";
+import type { Bura5View } from "@corpo/game-engine/games/bura5";
+import type { DurakView } from "@corpo/game-engine/games/durak";
+import type { PhurtiView } from "@corpo/game-engine/games/phurti";
+import type { PokerView } from "@corpo/game-engine/games/poker";
+import type { UnoView } from "@corpo/game-engine/games/uno";
+import type { DominoesView } from "@corpo/game-engine/games/dominoes";
+import type { LongNardiView, ShortView } from "@corpo/game-engine/games/backgammon";
 import { TRICK_HOLD_MS } from "../ui/useTrickStage";
 import type { SoundName } from "./recipes";
 

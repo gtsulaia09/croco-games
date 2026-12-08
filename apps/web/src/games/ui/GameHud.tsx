@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SeatInfo } from "@croco/shared/client";
+import type { SeatInfo } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { SuitIcon, suitSymbol } from "../../components/ui";
 import { isRedSuit, useSeatName } from "../common";

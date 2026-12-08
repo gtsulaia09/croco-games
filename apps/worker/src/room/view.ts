@@ -2,8 +2,8 @@
  * The room as players see it (`RoomSnapshot`): built from the stored room state, never exposing
  * the password hash, tickets, bans or other members' private data.
  */
-import type { GameEngine } from "@croco/game-engine";
-import type { RoomSnapshot, SeatInfo } from "@croco/shared";
+import type { GameEngine } from "@corpo/game-engine";
+import type { RoomSnapshot, SeatInfo } from "@corpo/shared";
 import type { RoomData } from "./state";
 
 export function spectatorCount(room: RoomData): number {

@@ -8,7 +8,7 @@
  * window for messages, strict message schema, server-side text sanitising and bounded history.
  */
 import { DurableObject } from "cloudflare:workers";
-import { isAllowedOrigin, randomId, randomToken, sha256Hex, SlidingWindowCounter, TokenBucket } from "@croco/security";
+import { isAllowedOrigin, randomId, randomToken, sha256Hex, SlidingWindowCounter, TokenBucket } from "@corpo/security";
 import {
   clientGameChatMessageSchema,
   LIMITS,
@@ -20,7 +20,7 @@ import {
   type PublicUser,
   type ServerGameChatMessage,
   utf8ByteLength,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { loadConfig, type Env } from "../env";
 import { blockedEitherWay, chatStanding } from "../users";
 

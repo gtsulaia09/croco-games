@@ -9,7 +9,7 @@
  * running out all end the session server-side: its tracks are force-closed at the SFU and its TURN
  * credential is revoked. Audio never passes through the Durable Object, D1 or HTTP.
  */
-import { SlidingWindowCounter } from "@croco/security";
+import { SlidingWindowCounter } from "@corpo/security";
 import {
   estimateVoiceBytes,
   LIMITS,
@@ -20,7 +20,7 @@ import {
   type VoiceEndReason,
   type VoiceRights,
   type VoiceRoomState,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { appendAudit } from "../audit";
 import type { Env } from "../env";
 import { loadStaffAccess } from "../staff/access";

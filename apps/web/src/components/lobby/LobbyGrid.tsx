@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { GameLeaderDto } from "@croco/shared/client";
+import type { GameLeaderDto } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
 import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";

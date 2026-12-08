@@ -8,7 +8,7 @@
  * API: https://developers.cloudflare.com/realtime/sfu/https-api/ and
  *      https://developers.cloudflare.com/realtime/turn/generate-credentials/
  */
-import type { VoiceIceServer } from "@croco/shared";
+import type { VoiceIceServer } from "@corpo/shared";
 import type { Env } from "../env";
 
 export const REALTIME_API = "https://rtc.live.cloudflare.com/v1";

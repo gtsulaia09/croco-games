@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, BotOff, EyeOff, Flag, MessageSquare, Send, Smile, X } from "lucide-react";
-import { isBotChatLine, type ChatMessage, type GameType } from "@croco/shared/client";
+import { isBotChatLine, type ChatMessage, type GameType } from "@corpo/shared/client";
 import { post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, UserName } from "./ui";
@@ -43,7 +43,7 @@ function EmojiPicker({ onPick }: { onPick(emoji: string): void }) {
     </div>
   );
 }
-const HIDE_BOTS_KEY = "croco.chat.hideBots";
+const HIDE_BOTS_KEY = "corpo.chat.hideBots";
 
 /** Per-viewer convenience: whether bot table talk is hidden (browser storage may be unavailable). */
 function readHideBots(): boolean {

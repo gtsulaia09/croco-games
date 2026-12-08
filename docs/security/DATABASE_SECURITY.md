@@ -1,6 +1,6 @@
 # Database Security
 
-Croco Games uses **Cloudflare D1 (SQLite)** for persistent relational records and **Durable Object SQLite storage** for live room state, ephemeral WebSocket tickets, room password hashes, and bounded room chat history.
+Corpo Games uses **Cloudflare D1 (SQLite)** for persistent relational records and **Durable Object SQLite storage** for live room state, ephemeral WebSocket tickets, room password hashes, and bounded room chat history.
 
 ## 1. SQL Injection Prevention
 

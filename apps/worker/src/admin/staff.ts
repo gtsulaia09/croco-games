@@ -4,7 +4,7 @@
  * privileges), optional two-person approval, staff security config, internal player notes and
  * staff activity / permission history (read from the hash-chained audit log).
  *
- * Security invariants (enforced here, decided by delegationError in @croco/shared):
+ * Security invariants (enforced here, decided by delegationError in @corpo/shared):
  *  - nobody changes their own access, and nobody touches the Owner's;
  *  - the Owner role can only come from the trusted bootstrap;
  *  - owner-only permissions never enter a role or a grant;
@@ -14,8 +14,8 @@
  *    admin step-up sessions (permissions are re-read from D1 on every request anyway).
  */
 import type { Hono } from "hono";
-import { randomId } from "@croco/security";
-import { adminRoleChangeSchema, delegationError, isElevatedPermission, isPermission, type Permission, type StaffAccess } from "@croco/shared";
+import { randomId } from "@corpo/security";
+import { adminRoleChangeSchema, delegationError, isElevatedPermission, isPermission, type Permission, type StaffAccess } from "@corpo/shared";
 import { securityEvent } from "../audit";
 import { all, one, run, stmt } from "../db";
 import type { AppEnv, Ctx } from "../http/context";

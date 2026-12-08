@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BOT_CHAT_LINES, botChatDelay, BOT_CHAT_TIMER } from "@croco/shared/client";
+import { BOT_CHAT_LINES, botChatDelay, BOT_CHAT_TIMER } from "@corpo/shared/client";
 import { en } from "./en";
 import { ka } from "./ka";
 

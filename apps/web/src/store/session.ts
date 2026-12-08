@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { MeResponse, NotificationDto, PresenceStatus, ServerLobbyMessage } from "@croco/shared/client";
+import type { MeResponse, NotificationDto, PresenceStatus, ServerLobbyMessage } from "@corpo/shared/client";
 import { ApiError, clearStepUp, get } from "../lib/api";
 import { backendConfigured } from "../lib/config";
 import { onAuthChange, signOutFirebase } from "../lib/firebase";

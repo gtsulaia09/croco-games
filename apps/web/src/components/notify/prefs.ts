@@ -4,8 +4,8 @@ import { create } from "zustand";
  * Per-device notification preferences (sound, desktop alerts), kept in localStorage. Storage can be
  * blocked (private mode): the defaults then apply for this visit.
  */
-const SOUND_KEY = "croco.notify.sound";
-const DESKTOP_KEY = "croco.notify.desktop";
+const SOUND_KEY = "corpo.notify.sound";
+const DESKTOP_KEY = "corpo.notify.desktop";
 
 function read(key: string, fallback: boolean): boolean {
   try {

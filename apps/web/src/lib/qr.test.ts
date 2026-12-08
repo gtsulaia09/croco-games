@@ -129,7 +129,7 @@ describe("QR code generator", () => {
   });
 
   it("round-trips a real authenticator link and short texts", () => {
-    const uri = "otpauth://totp/Croco%20Games:test1?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Croco%20Games&algorithm=SHA1&digits=6&period=30";
+    const uri = "otpauth://totp/Corpo%20Games:test1?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Corpo%20Games&algorithm=SHA1&digits=6&period=30";
     for (const text of [uri, "HELLO WORLD", "ქართული"]) {
       const qr = encodeQr(text);
       expect(qr.size).toBe(qr.version * 4 + 17);

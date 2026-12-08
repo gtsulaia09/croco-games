@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAME_TYPES } from "@croco/shared/client";
+import { GAME_TYPES } from "@corpo/shared/client";
 import { isVisibleGame, LOBBY_ENTRIES, VISIBLE_GAMES } from "./availability";
 
 describe("public game availability", () => {

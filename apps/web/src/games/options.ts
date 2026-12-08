@@ -1,4 +1,4 @@
-import type { GameType } from "@croco/shared/client";
+import type { GameType } from "@corpo/shared/client";
 import { backgammonOptions } from "./gameOptions/backgammon";
 import { bura3Options } from "./gameOptions/bura3";
 import { bura5Options } from "./gameOptions/bura5";

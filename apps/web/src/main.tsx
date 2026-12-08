@@ -8,7 +8,7 @@ import "./styles.css";
 // "vite:preloadError"). Reload into the new build instead of showing an error page — at most
 // once a minute, so a file that is really missing cannot cause a reload loop.
 window.addEventListener("vite:preloadError", () => {
-  const key = "croco:reloaded-for-new-build";
+  const key = "corpo:reloaded-for-new-build";
   try {
     if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 60_000) return;
     sessionStorage.setItem(key, String(Date.now()));

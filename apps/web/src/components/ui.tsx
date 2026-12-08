@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, Clock, Shield, X } from "lucide-react";
-import type { PublicUser } from "@croco/shared/client";
+import type { PublicUser } from "@corpo/shared/client";
 import { ApiError } from "../lib/api";
 import { useT } from "../i18n";
 

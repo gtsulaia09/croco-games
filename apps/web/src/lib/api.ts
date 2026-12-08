@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@croco/shared/client";
+import type { ErrorCode } from "@corpo/shared/client";
 import { config } from "./config";
 import { getIdToken } from "./firebase";
 
@@ -19,7 +19,7 @@ export class ApiError extends Error {
  * the same sign-in, and it expires after LIMITS.admin.stepUpTtlMs. Cleared by "Lock panel",
  * sign-out, or any step_up_required answer.
  */
-const STEP_UP_KEY = "croco.adminStepUp";
+const STEP_UP_KEY = "corpo.adminStepUp";
 try {
   // Older builds kept it in localStorage: remove that copy.
   localStorage.removeItem(STEP_UP_KEY);

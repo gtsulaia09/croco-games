@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Bot, WifiOff } from "lucide-react";
-import type { GameType, SeatInfo } from "@croco/shared/client";
+import type { GameType, SeatInfo } from "@corpo/shared/client";
 import { useT } from "../i18n";
 import { AdminBadge, Avatar, Countdown } from "../components/ui";
 import { ACTED_FLASH_MS, paced } from "./ui/pace";

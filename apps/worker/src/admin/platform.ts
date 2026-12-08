@@ -1,6 +1,6 @@
 /** Platform administration: overview, game availability, audit log, security events and global settings. */
 import type { Hono } from "hono";
-import { adminGameToggleSchema, adminSettingsSchema, isGameType, PLATFORM_SETTING_KEYS, type Permission } from "@croco/shared";
+import { adminGameToggleSchema, adminSettingsSchema, isGameType, PLATFORM_SETTING_KEYS, type Permission } from "@corpo/shared";
 import { verifyAuditChain } from "../audit";
 import { assertCan, assertRecentStaffProof, audit, perm, staffAccess, staffGuard } from "./common";
 import { USER_ID_RE } from "../ids";

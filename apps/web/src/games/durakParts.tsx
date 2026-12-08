@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
-import type { DurakPair, DurakSummary } from "@croco/game-engine/games/durak";
+import type { DurakPair, DurakSummary } from "@corpo/game-engine/games/durak";
 import { useT } from "../i18n";
 import { SuitIcon } from "../components/ui";
 import { PlayingCard } from "./cards";

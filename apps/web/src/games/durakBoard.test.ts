@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { durakConfigSchema, durakEngine, type DurakState } from "@croco/game-engine/games/durak";
-import { simulate, testCtx } from "@croco/game-engine/testing";
-import type { SeatInfo } from "@croco/shared/client";
+import { durakConfigSchema, durakEngine, type DurakState } from "@corpo/game-engine/games/durak";
+import { simulate, testCtx } from "@corpo/game-engine/testing";
+import type { SeatInfo } from "@corpo/shared/client";
 import DurakBoard from "./DurakBoard";
 
 const seats = (n: number) => Array.from({ length: n }, (_, seat) => ({ seat, occupant: "bot", botName: `B${seat}`, connected: true }) as unknown as SeatInfo);

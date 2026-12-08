@@ -1,5 +1,5 @@
-import { randomId } from "@croco/security";
-import type { NotificationDto, PublicUser } from "@croco/shared";
+import { randomId } from "@corpo/security";
+import type { NotificationDto, PublicUser } from "@corpo/shared";
 import { run } from "./db";
 import type { Env } from "./env";
 

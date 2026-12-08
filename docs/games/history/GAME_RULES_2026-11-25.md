@@ -1,4 +1,4 @@
-# SUPERSEDED — Croco Games rules handbook of 2026-11-25
+# SUPERSEDED — Corpo Games rules handbook of 2026-11-25
 
 > **Historical document, not the current rules.** It is kept only to explain games and rooms saved
 > under the earlier rules (the engines still accept their legacy config keys). Several statements here

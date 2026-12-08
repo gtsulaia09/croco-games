@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Layers, Swords } from "lucide-react";
-import type { DominoesView, End, HandResult } from "@croco/game-engine/games/dominoes";
+import type { DominoesView, End, HandResult } from "@corpo/game-engine/games/dominoes";
 import { useT } from "../i18n";
 import { GameTable, HudChip, opponentsOrder, SeatStat, SeatTag, TurnBar, useSeatName, type BoardProps } from "./common";
 import { dominoesCues } from "./sound/cues";

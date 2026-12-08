@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env, runInDurableObject, SELF } from "cloudflare:test";
-import { totpCodeAt, currentTimeStep } from "@croco/security";
+import { totpCodeAt, currentTimeStep } from "@corpo/security";
 import { loadConfig, ConfigError, type Env } from "../src/env";
 import { api, attach, msgId, openRoomSocket, ORIGIN, player, token, type Client } from "./helpers";
 
@@ -42,8 +42,8 @@ async function openLobbySocket(c: Client, opts: { origin?: string; ticket?: stri
     if (t.status !== 200) throw new Error(`lobby ticket failed ${t.status}`);
     ticket = t.body.ticket as string;
   }
-  const res = await SELF.fetch("https://api.croco.test/api/lobby/ws", {
-    headers: { Upgrade: "websocket", Origin: opts.origin ?? ORIGIN, "Sec-WebSocket-Protocol": `croco.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
+  const res = await SELF.fetch("https://api.corpo.test/api/lobby/ws", {
+    headers: { Upgrade: "websocket", Origin: opts.origin ?? ORIGIN, "Sec-WebSocket-Protocol": `corpo.v1, t.${ticket}`, "CF-Connecting-IP": c.ip },
   });
   return { res, ticket };
 }
@@ -51,7 +51,7 @@ async function openLobbySocket(c: Client, opts: { origin?: string; ticket?: stri
 async function bootstrapAdminWithStepUp(): Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> {
   const p = await player("sec_adm");
   p.uid = "owner-firebase-uid";
-  p.tok = await token("owner-firebase-uid", { email: "owner@croco.test" });
+  p.tok = await token("owner-firebase-uid", { email: "owner@corpo.test" });
   // "owner" is a reserved username, so the admin profile uses a regular name (as in admin.test.ts);
   // another test file may already have created it.
   const prof = await p.json("POST", "/api/me/profile", { username: "Giorgi_sec_1", avatar: "a01", locale: "en" });
@@ -141,14 +141,14 @@ describe("default-deny route inventory", () => {
 describe("fail-closed configuration validation", () => {
   const baseEnv = {
     ENVIRONMENT: "production",
-    FIREBASE_PROJECT_ID: "croco-prod-123",
-    ALLOWED_ORIGINS: "https://croco.pages.dev",
+    FIREBASE_PROJECT_ID: "corpo-prod-123",
+    ALLOWED_ORIGINS: "https://corpo.pages.dev",
     IP_HASH_KEY: "a".repeat(32),
   } as unknown as Env;
 
   it("rejects placeholder project IDs, insecure origins, and missing IP_HASH_KEY in deployed envs", () => {
     expect(() => loadConfig({ ...baseEnv, FIREBASE_PROJECT_ID: "REPLACE_WITH_PROD_PROJECT_ID" })).toThrow(ConfigError);
-    expect(() => loadConfig({ ...baseEnv, ALLOWED_ORIGINS: "http://croco.pages.dev" })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...baseEnv, ALLOWED_ORIGINS: "http://corpo.pages.dev" })).toThrow(ConfigError);
     expect(() => loadConfig({ ...baseEnv, ALLOWED_ORIGINS: "*" })).toThrow(ConfigError);
     expect(() => loadConfig({ ...baseEnv, IP_HASH_KEY: "short" })).toThrow(ConfigError);
     expect(() => loadConfig({ ...baseEnv, MFA_ENCRYPTION_KEY: "not-32-bytes" })).toThrow(ConfigError);

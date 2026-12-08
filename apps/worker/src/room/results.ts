@@ -3,8 +3,8 @@
  * forfeits), and the `MatchResult` frame sent to the table. Pure; recording (D1, ratings) stays
  * with the room Durable Object and `ratings.ts`.
  */
-import type { MatchOutcome } from "@croco/game-engine";
-import type { MatchResult } from "@croco/shared";
+import type { MatchOutcome } from "@corpo/game-engine";
+import type { MatchResult } from "@corpo/shared";
 import type { FinalizeResult, RatedParticipant } from "../ratings";
 import { forfeitAwarePlacements } from "./placements";
 import type { GameData, RoomData, SeatData } from "./state";

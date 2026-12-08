@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { spaContentSecurityPolicy } from "@croco/security/csp";
+import { spaContentSecurityPolicy } from "@corpo/security/csp";
 
 /**
  * Security headers per deployment target:
@@ -24,7 +24,7 @@ function cspFor(env: Record<string, string>, deployment: string): string {
 function securityHeaders(env: Record<string, string>, deployment: string): Plugin {
   const csp = cspFor(env, deployment);
   return {
-    name: "croco-security-headers",
+    name: "corpo-security-headers",
     transformIndexHtml(html) {
       if (deployment !== "github-pages") return html;
       return html.replace("<!--csp-->", `<meta http-equiv="Content-Security-Policy" content="${csp}" />`);

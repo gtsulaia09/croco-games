@@ -9,7 +9,7 @@
  *  - Each socket only ever receives `engine.view(state, itsSeat)`.
  */
 import { DurableObject } from "cloudflare:workers";
-import { allEngines, cryptoRng, type GameEngine, type PublicEvent } from "@croco/game-engine";
+import { allEngines, cryptoRng, type GameEngine, type PublicEvent } from "@corpo/game-engine";
 import {
   isAllowedOrigin,
   pbkdf2Hash,
@@ -19,7 +19,7 @@ import {
   sha256Hex,
   SlidingWindowCounter,
   TokenBucket,
-} from "@croco/security";
+} from "@corpo/security";
 import {
   botChatDelay,
   clientRoomMessageSchema,
@@ -40,7 +40,7 @@ import {
   type VoiceRights,
   pickBotLine,
   utf8ByteLength,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { securityEvent } from "../audit";
 import { loadConfig, type Env } from "../env";
 import { lobbyStub, notify } from "../notify";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell, CheckCheck, MailOpen } from "lucide-react";
-import type { GameType, InvitationDto, NotificationDto } from "@croco/shared/client";
+import type { GameType, InvitationDto, NotificationDto } from "@corpo/shared/client";
 import { get, post } from "../lib/api";
 import { onLiveNotification, useSession } from "../store/session";
 import { useLocale, useT } from "../i18n";

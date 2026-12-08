@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@croco/shared";
+import type { ErrorCode } from "@corpo/shared";
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   bad_request: 400,

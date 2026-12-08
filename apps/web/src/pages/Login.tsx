@@ -72,7 +72,7 @@ export default function Login() {
           <div className="flex items-center gap-3 mb-4">
             <BrandMark size={38} />
             <p className="auth-brand">
-              Croco <span>Games</span>
+              Corpo <span>Games</span>
             </p>
           </div>
           <p className="text-sm font-bold text-primary mb-2">{t("lobby.eyebrow")}</p>

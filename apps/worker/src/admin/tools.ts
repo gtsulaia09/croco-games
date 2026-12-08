@@ -7,7 +7,7 @@
  * token + RBAC). Every mutation is rate-limited and written to the hash-chained audit log.
  */
 import type { Hono } from "hono";
-import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type GameType, type PublicUser } from "@croco/shared";
+import { GAME_TYPES, type AdminAnnouncementDto, type AdminExportDto, type AdminGameStatsDto, type AdminModerationEntryDto, type GameType, type PublicUser } from "@corpo/shared";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, stmt, type SqlValue } from "../db";
 import type { AppEnv, Ctx } from "../http/context";
 import { parseOrThrow, query, readJson } from "../http/app";
@@ -326,7 +326,7 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
       data.map((r) => [r.id, r.username ?? "", withEmail ? (r.email ?? "") : "", r.sign_in_provider, r.status, r.roles ?? "", iso(r.created_at), withLastSeen ? iso(r.last_seen_at) : "", iso(r.suspended_until), iso(r.chat_muted_until), r.matches ?? 0]),
     );
     await audit(c, "export.users", "platform", null, { rows: data.length, truncated, emails: withEmail });
-    const body: AdminExportDto = { filename: `croco-users-${new Date().toISOString().slice(0, 10)}.csv`, csv, rows: data.length, truncated };
+    const body: AdminExportDto = { filename: `corpo-users-${new Date().toISOString().slice(0, 10)}.csv`, csv, rows: data.length, truncated };
     return c.json(body);
   });
 
@@ -371,7 +371,7 @@ export function registerAdminTools(app: Hono<AppEnv>): void {
       ]),
     );
     await audit(c, "export.matches", "platform", null, { rows: data.length, truncated, filters: q });
-    const body: AdminExportDto = { filename: `croco-matches-${new Date().toISOString().slice(0, 10)}.csv`, csv, rows: data.length, truncated };
+    const body: AdminExportDto = { filename: `corpo-matches-${new Date().toISOString().slice(0, 10)}.csv`, csv, rows: data.length, truncated };
     return c.json(body);
   });
 }

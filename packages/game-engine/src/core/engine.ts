@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { BotDifficulty, GameType } from "@croco/shared";
+import type { BotDifficulty, GameType } from "@corpo/shared";
 import type { Rng } from "./rng";
 
 export interface EngineContext {

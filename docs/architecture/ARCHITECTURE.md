@@ -1,4 +1,4 @@
-# Croco Games — System Architecture
+# Corpo Games — System Architecture
 
 ## 1. Monorepo Structure
 
@@ -45,15 +45,15 @@ croco-games/
 ### 1.1 Dependency boundaries
 
 ```text
-apps/web ──► @croco/shared/client (zod-free)      apps/worker ──► @croco/shared
-         └─► @croco/game-engine (lazy, see below)             ├─► @croco/security
-                                                              └─► @croco/game-engine
-@croco/game-engine ──► @croco/shared        @croco/shared, @croco/security ──► (no workspace packages)
+apps/web ──► @corpo/shared/client (zod-free)      apps/worker ──► @corpo/shared
+         └─► @corpo/game-engine (lazy, see below)             ├─► @corpo/security
+                                                              └─► @corpo/game-engine
+@corpo/game-engine ──► @corpo/shared        @corpo/shared, @corpo/security ──► (no workspace packages)
 ```
 
 - **`packages/shared`** depends on no other workspace package. The web app imports only its zod-free `/client` entry; DTO modules import each other one way (common user types live in `user.ts`).
 - **`packages/game-engine`**: `core/` (engine contract, cards, combinatorics, CSPRNG) is shared by all games; a game folder imports only `core/` and its own files, never another game. Bura 3 and Bura 5 keep separate rule sets on purpose. `registry.ts` loads engines lazily; `all.ts` is the eager map the worker uses. `testing/` (seeded RNG, fixtures) is for tests only.
-- **`apps/web`**: rooms render the server's redacted view. A board may import pure helpers from its own game (move hints, labels) through `@croco/game-engine/games/<game>`, which lands in that board's lazy chunk; the server re-validates every action. Practice loads `registry` + `rng` on demand. Board CSS lives with its board (`games/<board>.css`); `table.css`, `premium.css` and `bura.css` hold only what several boards share.
+- **`apps/web`**: rooms render the server's redacted view. A board may import pure helpers from its own game (move hints, labels) through `@corpo/game-engine/games/<game>`, which lands in that board's lazy chunk; the server re-validates every action. Practice loads `registry` + `rng` on demand. Board CSS lives with its board (`games/<board>.css`); `table.css`, `premium.css` and `bura.css` hold only what several boards share.
 - **`apps/worker`**: routes validate and authorize, then call a Durable Object or D1. `RoomDO` is the single writer of a room's state; its pure logic lives in `room/*.ts` modules that do not import the Durable Object. `env.ts` imports the Durable Object classes as types only (the standard Cloudflare binding pattern), the one type-level cycle left on purpose.
 - **`packages/security`** has no workspace dependencies. `csp.ts` builds the SPA Content-Security-Policy for both the Vite build (`_headers` / meta) and the tests.
 
@@ -67,7 +67,7 @@ apps/web ──► @croco/shared/client (zod-free)      apps/worker ──► @c
    - Routes read/write Cloudflare D1 using prepared statements and invoke `RoomDO` / `LobbyDO` via typed Durable Object RPC methods.
 3. **Real-Time Multiplayer (`RoomDO`)**:
    - Each room has a dedicated SQLite-backed Durable Object (`idFromName(roomId)`), providing a single-threaded, strongly consistent authority for seats, chat, turn timers, bot scheduling, and game state.
-   - Clients authenticate WebSocket upgrades with a single-use 30-second ticket via `Sec-WebSocket-Protocol: croco.v1, t.<ticket>`.
+   - Clients authenticate WebSocket upgrades with a single-use 30-second ticket via `Sec-WebSocket-Protocol: corpo.v1, t.<ticket>`.
    - Zero-CPU Hibernation API auto-responds to `{"type":"hb"}` heartbeats.
    - Bot table talk (funny philosopher lines and gambler jokes): during a match with bot seats, the room alarm posts a `kind: "bot"` chat line on a default timer — one line every 5–10 minutes (`packages/shared/src/botChat.ts`). Only a line key from a fixed list is sent — never free text — and nothing is posted while the table chat is off or no human is connected.
 4. **Presence & Push Notifications (`LobbyDO`)**:
@@ -83,7 +83,7 @@ Every game implements the unified `GameEngine<State, Action, Config, View>` cont
 - **Pure & immutable**: `create`, `apply`, `view`, `legalActions`, `actors`, `isOver`, `outcome`, `timeoutAction`, `bot`.
 - **Zero UI coupling**: rules live strictly in `packages/game-engine`; UI boards in `apps/web/src/games/` render only the redacted `View`.
 - **Unbiased CSPRNG**: `cryptoRng()` uses `crypto.getRandomValues(Uint32Array)` with rejection sampling and Fisher–Yates shuffle. Deterministic `seededRng()` exists exclusively in `packages/game-engine/src/testing/` and is never imported by production code.
-- **Lazy loading on client**: `@croco/game-engine/registry` uses dynamic `import()` per game so practice mode downloads only the selected game's engine chunk (2–4.5 KB gzipped). Online multiplayer rooms never download engine code at all — only the board UI chunk.
+- **Lazy loading on client**: `@corpo/game-engine/registry` uses dynamic `import()` per game so practice mode downloads only the selected game's engine chunk (2–4.5 KB gzipped). Online multiplayer rooms never download engine code at all — only the board UI chunk.
 
 ## 4. Disconnect, Bot Takeover & Cross-Device Recovery
 

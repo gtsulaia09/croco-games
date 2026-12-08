@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, Lock, LogOut, ShieldCheck, Timer } from "lucide-react";
-import { ADMIN_MODES, type AdminMode } from "@croco/shared/client";
+import { ADMIN_MODES, type AdminMode } from "@corpo/shared/client";
 import { ApiError, clearStepUp, get, hasStepUp, post, setAdminReadOnly } from "../lib/api";
 import { useSession } from "../store/session";
 import { useT } from "../i18n";

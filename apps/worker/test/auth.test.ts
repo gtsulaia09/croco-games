@@ -19,8 +19,8 @@ describe("token verification", () => {
     const { privateKey } = await generateKeyPair("RS256");
     const forged = await new SignJWT({ auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: "google.com" } })
       .setProtectedHeader({ alg: "RS256", kid: "test-key-1" })
-      .setIssuer("https://securetoken.google.com/croco-test")
-      .setAudience("croco-test")
+      .setIssuer("https://securetoken.google.com/corpo-test")
+      .setAudience("corpo-test")
       .setSubject("owner-firebase-uid")
       .setIssuedAt()
       .setExpirationTime("1h")

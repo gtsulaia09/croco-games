@@ -1,6 +1,6 @@
 /** Live moderation: online players and rooms (kick, close), player reports and integrity flags. */
 import type { Hono } from "hono";
-import { adminKickSchema, adminResolveSchema } from "@croco/shared";
+import { adminKickSchema, adminResolveSchema } from "@corpo/shared";
 import { assertCan, assertTargetRank, audit, gameFilter, loadTarget, perm, staffGuard } from "./common";
 import { INTEGRITY_FLAG_ID_RE, REPORT_ID_RE, ROOM_ID_RE } from "../ids";
 import { adminReportAssignSchema } from "./schemas";

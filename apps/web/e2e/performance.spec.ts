@@ -13,7 +13,7 @@ test.describe("performance and responsiveness", () => {
   test("lazy-loads only the selected game engine and stays responsive under 4x CPU throttle", async ({ guarded: page, context }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "Desktop reference profile benchmark");
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.addInitScript(() => localStorage.setItem("croco.locale", "en"));
+    await page.addInitScript(() => localStorage.setItem("corpo.locale", "en"));
 
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");

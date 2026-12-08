@@ -3,7 +3,7 @@
  * The Durable Object flows around it are covered by the workerd suites (rooms, match-integrity …).
  */
 import { describe, expect, it } from "vitest";
-import { LIMITS, type MatchResult } from "@croco/shared";
+import { LIMITS, type MatchResult } from "@corpo/shared";
 import { passwordAttempt, passwordLocked, recordPasswordFailure } from "../../src/room/password";
 import { matchParticipants, matchResult, placementsByLeaveOrder } from "../../src/room/results";
 import { bot, game, human, NOW, room, user } from "./fixtures";

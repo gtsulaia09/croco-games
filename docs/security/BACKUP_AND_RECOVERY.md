@@ -18,12 +18,12 @@
    - Asserts `PRAGMA integrity_check` returns `ok`.
    - Asserts `PRAGMA foreign_key_check` returns empty.
    - Logs only pass/fail (no row counts: run logs of a public repository are public).
-3. **Compression & encryption**: compresses with `gzip -9` and encrypts with **age** to the public key in the `BACKUP_AGE_RECIPIENT` variable (X25519 + ChaCha20-Poly1305, authenticated). The matching private key is kept **offline** by the owner: CI can write backups but never read them. Generate the pair once with `age-keygen -o croco-backup.key` (keep the file offline, set the printed `age1…` public key as the variable). Without the variable the older passphrase method (`openssl enc -aes-256-cbc -pbkdf2 -iter 600000`, `BACKUP_ENCRYPTION_KEY`, not authenticated) is used and the run shows a warning.
+3. **Compression & encryption**: compresses with `gzip -9` and encrypts with **age** to the public key in the `BACKUP_AGE_RECIPIENT` variable (X25519 + ChaCha20-Poly1305, authenticated). The matching private key is kept **offline** by the owner: CI can write backups but never read them. Generate the pair once with `age-keygen -o corpo-backup.key` (keep the file offline, set the printed `age1…` public key as the variable). Without the variable the older passphrase method (`openssl enc -aes-256-cbc -pbkdf2 -iter 600000`, `BACKUP_ENCRYPTION_KEY`, not authenticated) is used and the run shows a warning.
 4. **Integrity**: age authenticates the ciphertext (a modified file fails to decrypt). The passphrase fallback still writes a `.sha256` and checks a decryption round-trip.
 5. **Storage**: deletes plaintext SQL from the runner and uploads only the encrypted file as a GitHub Actions artifact (30-day retention). **Artifacts of a public repository can be downloaded by any signed-in GitHub user**; the encryption is what protects them. Never committed to Git and never placed on a public URL. For stronger isolation keep the repository private or move backups to a private R2 bucket.
 6. **Token and environment**: the job runs in its own GitHub Environment `backup-production` (`backup-staging` for staging), separate from `production`, whose required reviewer would otherwise hold every nightly run. Store the D1 export token there as `CLOUDFLARE_BACKUP_TOKEN`; without it the backup is skipped with a notice.
 
-**Restore**: `age --decrypt -i croco-backup.key croco-d1-production-<stamp>.sql.gz.age | gunzip > restore.sql`.
+**Restore**: `age --decrypt -i corpo-backup.key corpo-d1-production-<stamp>.sql.gz.age | gunzip > restore.sql`.
 
 ## 3. Environment Separation
 
@@ -44,11 +44,11 @@ npx wrangler d1 time-travel restore DB --env production --timestamp="2026-11-25T
 ### Option B — Full Restore from Encrypted Backup Archive (up to 30 days)
 ```bash
 # 1. Verify ciphertext checksum
-sha256sum -c croco-d1-production-<timestamp>.sql.gz.enc.sha256
+sha256sum -c corpo-d1-production-<timestamp>.sql.gz.enc.sha256
 
 # 2. Decrypt and decompress locally on a secured operator workstation
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
-  -in croco-d1-production-<timestamp>.sql.gz.enc | gunzip -c > restore.sql
+  -in corpo-d1-production-<timestamp>.sql.gz.enc | gunzip -c > restore.sql
 
 # 3. Validate locally in SQLite before touching Cloudflare
 sqlite3 verify.db < restore.sql

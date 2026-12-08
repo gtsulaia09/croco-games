@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { env, runInDurableObject } from "cloudflare:test";
-import { budgetBytes, VOICE, voicePeriod } from "@croco/shared";
+import { budgetBytes, VOICE, voicePeriod } from "@corpo/shared";
 import { attach, msgId, openRoomSocket, player, type Client, type SocketHandle } from "./helpers";
 
 const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";

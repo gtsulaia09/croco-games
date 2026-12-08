@@ -4,13 +4,13 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@croco/web", "dev"],
+      "runtimeArgs": ["--filter", "@corpo/web", "dev"],
       "port": 5173
     },
     {
       "name": "api",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@croco/worker", "dev"],
+      "runtimeArgs": ["--filter", "@corpo/worker", "dev"],
       "port": 8787
     }
   ]

@@ -4,7 +4,7 @@
  * Presence changes are only fanned out to the user's friends.
  */
 import { DurableObject } from "cloudflare:workers";
-import { isAllowedOrigin, randomToken, sha256Hex, TokenBucket } from "@croco/security";
+import { isAllowedOrigin, randomToken, sha256Hex, TokenBucket } from "@corpo/security";
 import {
   clientLobbyMessageSchema,
   LIMITS,
@@ -15,7 +15,7 @@ import {
   type PresenceStatus,
   type ServerLobbyMessage,
   utf8ByteLength,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { all, one } from "../db";
 import { loadConfig, type Env } from "../env";
 import { publicUser } from "../users";

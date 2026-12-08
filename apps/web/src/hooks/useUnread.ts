@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "@croco/shared/client";
+import type { ChatMessage } from "@corpo/shared/client";
 
 /**
  * Chat messages from other players and bots that arrived while the chat was not on screen.

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Crown, Dumbbell, Play } from "lucide-react";
-import type { GameLeaderDto } from "@croco/shared/client";
+import type { GameLeaderDto } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { SuitIcon, UserName } from "../ui";
 

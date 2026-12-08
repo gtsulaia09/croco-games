@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightLeft, Flag, Hand, LogOut, ShieldCheck, Swords, Trophy, X } from "lucide-react";
-import { actionError, beats, tableRanks, type DurakAction, type DurakView } from "@croco/game-engine/games/durak";
+import { actionError, beats, tableRanks, type DurakAction, type DurakView } from "@corpo/game-engine/games/durak";
 import { useT } from "../i18n";
 import { cardLabel } from "../components/ui";
 import { sortHand } from "./cardOrder";

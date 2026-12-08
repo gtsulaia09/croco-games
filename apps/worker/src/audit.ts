@@ -1,4 +1,4 @@
-import { redact, sha256Hex } from "@croco/security";
+import { redact, sha256Hex } from "@corpo/security";
 import { all, one, run } from "./db";
 import type { Env } from "./env";
 

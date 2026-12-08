@@ -3,7 +3,7 @@
  * `room_members` (one active room per user, enforced by a unique partial index) and
  * `game_sessions` (match history). The Durable Object stays the authority; these rows mirror it.
  */
-import type { GameType, RoomPhase } from "@croco/shared";
+import type { GameType, RoomPhase } from "@corpo/shared";
 import { run, stmt } from "../db";
 
 /** Joins (or re-joins) a member. Throws a UNIQUE constraint error when the user is active in another room. */

@@ -1,4 +1,4 @@
-import { buyInRange, POKER_TABLE_STAKES } from "@croco/game-engine/games/poker";
+import { buyInRange, POKER_TABLE_STAKES } from "@corpo/game-engine/games/poker";
 import { withDefault, type OptionSpec } from "./types";
 
 /**

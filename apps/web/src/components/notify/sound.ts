@@ -1,4 +1,4 @@
-import type { NotificationDto } from "@croco/shared/client";
+import type { NotificationDto } from "@corpo/shared/client";
 
 /**
  * Short notification chimes synthesised with Web Audio (no audio files). One shared AudioContext,

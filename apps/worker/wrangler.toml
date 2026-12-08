@@ -1,4 +1,4 @@
-# Croco Games API Worker.
+# Corpo Games API Worker.
 # Secrets are NEVER stored here. Set them with `wrangler secret put <NAME> --env <env>`:
 #   MFA_ENCRYPTION_KEY, RECOVERY_CODE_PEPPER, IP_HASH_KEY, ADMIN_FIREBASE_UID,
 #   ADMIN_BOOTSTRAP_EMAIL, TURNSTILE_SECRET (optional),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env, SELF } from "cloudflare:test";
-import { currentTimeStep, randomToken, sha256Hex, totpCodeAt } from "@croco/security";
+import { currentTimeStep, randomToken, sha256Hex, totpCodeAt } from "@corpo/security";
 import { attach, msgId, ORIGIN, player, token, type Client } from "./helpers";
 
 function base32Decode(input: string): Uint8Array {
@@ -32,7 +32,7 @@ function adminWithStepUp() {
 async function createAdminWithStepUp(): Promise<{ admin: Client & { userId: string }; stepUp: Record<string, string> }> {
   const p = await player("panel_adm");
   p.uid = "owner-firebase-uid";
-  p.tok = await token("owner-firebase-uid", { email: "owner@croco.test" });
+  p.tok = await token("owner-firebase-uid", { email: "owner@corpo.test" });
   // "owner" is a reserved username; another test file may already have created the profile.
   const prof = await p.json("POST", "/api/me/profile", { username: "Giorgi_panel", avatar: "a01", locale: "en" });
   if (prof.status !== 201 && prof.body?.error?.code !== "profile_exists") throw new Error(JSON.stringify(prof.body));
@@ -152,8 +152,8 @@ describe("chat mute and username changes", () => {
   it("refuses chat messages from a muted player but still lets them read", async () => {
     const speaker = await player("mute_speaker");
     const ticket = (await speaker.json("POST", "/api/chat/dominoes/ticket")).body.ticket as string;
-    const res = await SELF.fetch("https://api.croco.test/api/chat/dominoes/ws", {
-      headers: { Upgrade: "websocket", Origin: ORIGIN, "Sec-WebSocket-Protocol": `croco.v1, t.${ticket}`, "CF-Connecting-IP": speaker.ip },
+    const res = await SELF.fetch("https://api.corpo.test/api/chat/dominoes/ws", {
+      headers: { Upgrade: "websocket", Origin: ORIGIN, "Sec-WebSocket-Protocol": `corpo.v1, t.${ticket}`, "CF-Connecting-IP": speaker.ip },
     });
     expect(res.status).toBe(101);
     const h = attach(res.webSocket!);
@@ -188,7 +188,7 @@ describe("day-long admin step-up", () => {
     const signedIn = admin.tok;
     // Signed in an hour ago: only a recent authenticator check can prove presence.
     const oldAuth = Math.floor(Date.now() / 1000) - 3600;
-    admin.tok = await token("owner-firebase-uid", { email: "owner@croco.test", authTime: oldAuth });
+    admin.tok = await token("owner-firebase-uid", { email: "owner@corpo.test", authTime: oldAuth });
     const stepUpIssuedAt = async (createdAt: number) => {
       const raw = randomToken(32);
       await env.DB.prepare("INSERT INTO admin_step_up (token_hash, user_id, auth_time, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")

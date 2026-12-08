@@ -8,7 +8,7 @@ import {
   type GameType,
   type GlobalLeaderboardEntry,
   type LeaderboardEntry,
-} from "@croco/shared";
+} from "@corpo/shared";
 import { authenticate, requireProfile } from "../auth";
 import { all, decodeOffsetCursor, nextOffsetCursor } from "../db";
 import type { AppEnv, Ctx } from "../http/context";

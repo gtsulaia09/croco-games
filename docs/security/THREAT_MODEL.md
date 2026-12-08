@@ -1,4 +1,4 @@
-# Croco Games — Threat Model
+# Corpo Games — Threat Model
 
 Status: **Maintained alongside the implemented codebase.** Last reviewed: 2026-11-25.
 Methodology: **STRIDE** per component plus scenario analysis of every attack listed in the

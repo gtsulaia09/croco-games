@@ -127,7 +127,7 @@ async function step(page: Page, game: (typeof GAMES)[number]): Promise<void> {
 
 test.describe("practice mode", () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("croco.locale", "en"));
+    await page.addInitScript(() => localStorage.setItem("corpo.locale", "en"));
   });
 
   for (const game of GAMES) {
@@ -168,7 +168,7 @@ test.describe("practice mode", () => {
 
 test.describe("offline (PWA)", () => {
   test("practice keeps working offline after one visit", async ({ guarded: page, context }) => {
-    await page.addInitScript(() => localStorage.setItem("croco.locale", "en"));
+    await page.addInitScript(() => localStorage.setItem("corpo.locale", "en"));
     // A game without a table-rules screen, so the table is live right after each load.
     await page.goto("./#/practice/phurti");
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

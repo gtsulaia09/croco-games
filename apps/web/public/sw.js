@@ -1,7 +1,7 @@
-/* Croco Games service worker: caches the static app shell only.
+/* Corpo Games service worker: caches the static app shell only.
  * API and WebSocket traffic is never cached or replayed — offline mode never pretends to
  * synchronise multiplayer actions. */
-const CACHE = "croco-shell-v2";
+const CACHE = "corpo-shell-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {

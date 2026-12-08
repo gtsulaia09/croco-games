@@ -1,4 +1,4 @@
-import type { JokerView } from "@croco/game-engine/games/joker";
+import type { JokerView } from "@corpo/game-engine/games/joker";
 
 /**
  * The Joker score sheet (ოქმი) built from the public game view — presentation only. Scores,

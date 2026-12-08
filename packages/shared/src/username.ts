@@ -31,7 +31,7 @@ const RESERVED_SKELETONS = [
   "moderator",
   "moder",
   "system",
-  "croco",
+  "corpo",
   "support",
   "official",
   "staff",
@@ -42,7 +42,7 @@ const RESERVED_SKELETONS = [
   "მოდერატორ",
   "სისტემა",
   "ბოტი",
-  "კროკო",
+  "კორპო",
 ];
 
 const LOOKALIKES: Record<string, string> = {

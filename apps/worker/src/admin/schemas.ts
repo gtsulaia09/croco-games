@@ -1,6 +1,6 @@
 /** Strict input schemas for the admin tools (announcements, voids, filters, exports, statistics). */
 import { z } from "zod";
-import { avatarSchema, GAME_TYPES, gameTypeSchema, isPermission, PERMISSION_KEYS, sanitizeText, userIdSchema } from "@croco/shared";
+import { avatarSchema, GAME_TYPES, gameTypeSchema, isPermission, PERMISSION_KEYS, sanitizeText, userIdSchema } from "@corpo/shared";
 
 const cleanText = (min: number, max: number) => z.string().transform(sanitizeText).pipe(z.string().min(min).max(max));
 

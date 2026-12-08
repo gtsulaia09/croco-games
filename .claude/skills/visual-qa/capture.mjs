@@ -1,4 +1,4 @@
-// Visual QA harness for Croco Games (development tool; not shipped).
+// Visual QA harness for Corpo Games (development tool; not shipped).
 //
 // Usage (dev server running on :5173, see SKILL.md):
 //   node .claude/skills/visual-qa/capture.mjs <outDir> [routeFilter] [viewportFilter] [--lang=en|ka] [--full]
@@ -121,7 +121,7 @@ for (const [vpName, width, height] of VIEWPORTS) {
   if (vpFilter && !vpFilter.test(vpName)) continue;
   const isTouch = width < 768 || height < 500;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: isTouch, isMobile: width < 768, serviceWorkers: "block" });
-  await ctx.addInitScript((l) => localStorage.setItem("croco.locale", l), lang);
+  await ctx.addInitScript((l) => localStorage.setItem("corpo.locale", l), lang);
   for (const [label, hash, signed, wait = 400] of ROUTES) {
     if (routeFilter && !routeFilter.test(label)) continue;
     const page = await ctx.newPage();

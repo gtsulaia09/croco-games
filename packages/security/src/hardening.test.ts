@@ -26,17 +26,17 @@ describe("security hardening regression tests", () => {
     const sign = (kid: string, key: CryptoKey) =>
       new SignJWT({ auth_time: now - 5, email: "u@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" } })
         .setProtectedHeader({ alg: "RS256", kid })
-        .setIssuer("https://securetoken.google.com/croco-rot")
-        .setAudience("croco-rot")
+        .setIssuer("https://securetoken.google.com/corpo-rot")
+        .setAudience("corpo-rot")
         .setSubject("uid-rot")
         .setIssuedAt(now - 5)
         .setExpirationTime(now + 1800)
         .sign(key);
 
-    expect((await verifyFirebaseIdToken(await sign("key-old", k1.privateKey), { projectId: "croco-rot", keys: jwks, nowSeconds: now })).uid).toBe("uid-rot");
-    expect((await verifyFirebaseIdToken(await sign("key-new", k2.privateKey), { projectId: "croco-rot", keys: jwks, nowSeconds: now })).uid).toBe("uid-rot");
+    expect((await verifyFirebaseIdToken(await sign("key-old", k1.privateKey), { projectId: "corpo-rot", keys: jwks, nowSeconds: now })).uid).toBe("uid-rot");
+    expect((await verifyFirebaseIdToken(await sign("key-new", k2.privateKey), { projectId: "corpo-rot", keys: jwks, nowSeconds: now })).uid).toBe("uid-rot");
     // Cross-kid signature mismatch must fail.
-    await expect(verifyFirebaseIdToken(await sign("key-new", k1.privateKey), { projectId: "croco-rot", keys: jwks, nowSeconds: now })).rejects.toThrow();
+    await expect(verifyFirebaseIdToken(await sign("key-new", k1.privateKey), { projectId: "corpo-rot", keys: jwks, nowSeconds: now })).rejects.toThrow();
   });
 
   it("uses unique IVs for AES-GCM encryption and rejects truncated ciphertexts", async () => {
@@ -64,21 +64,21 @@ describe("security hardening regression tests", () => {
     expect(API_SECURITY_HEADERS["X-Content-Type-Options"]).toBe("nosniff");
     expect(API_SECURITY_HEADERS["X-Frame-Options"]).toBe("DENY");
     expect(API_SECURITY_HEADERS["Cache-Control"]).toBe("no-store");
-    const cspWithTurnstile = spaContentSecurityPolicy({ apiBase: "https://api.croco.example", firebaseAuthDomain: "croco.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" });
+    const cspWithTurnstile = spaContentSecurityPolicy({ apiBase: "https://api.corpo.example", firebaseAuthDomain: "corpo.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" });
     expect(cspWithTurnstile).toContain("https://challenges.cloudflare.com");
     expect(cspWithTurnstile).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
   });
 
   it("builds the exact SPA CSP for a full production build", () => {
-    expect(spaContentSecurityPolicy({ apiBase: "https://api.croco.example/v1", firebaseAuthDomain: "croco.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" })).toBe(
+    expect(spaContentSecurityPolicy({ apiBase: "https://api.corpo.example/v1", firebaseAuthDomain: "corpo.firebaseapp.com", turnstile: true, cloudflareAnalytics: true, delivery: "header" })).toBe(
       [
         "default-src 'self'",
         "script-src 'self' https://apis.google.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
         "style-src 'self'",
         "img-src 'self' data:",
         "font-src 'self'",
-        "connect-src 'self' https://api.croco.example wss://api.croco.example https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://cloudflareinsights.com",
-        "frame-src https://croco.firebaseapp.com https://challenges.cloudflare.com",
+        "connect-src 'self' https://api.corpo.example wss://api.corpo.example https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://cloudflareinsights.com",
+        "frame-src https://corpo.firebaseapp.com https://challenges.cloudflare.com",
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
@@ -101,11 +101,11 @@ describe("security hardening regression tests", () => {
   });
 
   it("rejects malformed origins, path-bearing origins, and subdomain spoofing", () => {
-    const allowed = parseAllowedOrigins("https://croco.pages.dev, https://bad.example/path, https://user:pass@evil.example, null, *");
-    expect(allowed).toEqual(["https://croco.pages.dev"]);
-    expect(isAllowedOrigin("https://croco.pages.dev", allowed)).toBe(true);
-    expect(isAllowedOrigin("https://croco.pages.dev.attacker.com", allowed)).toBe(false);
-    expect(isAllowedOrigin("http://croco.pages.dev", allowed)).toBe(false);
+    const allowed = parseAllowedOrigins("https://corpo.pages.dev, https://bad.example/path, https://user:pass@evil.example, null, *");
+    expect(allowed).toEqual(["https://corpo.pages.dev"]);
+    expect(isAllowedOrigin("https://corpo.pages.dev", allowed)).toBe(true);
+    expect(isAllowedOrigin("https://corpo.pages.dev.attacker.com", allowed)).toBe(false);
+    expect(isAllowedOrigin("http://corpo.pages.dev", allowed)).toBe(false);
   });
 
   it("redacts nested secrets, recovery codes, step-up headers, and caps recursion depth", () => {

@@ -2,7 +2,7 @@
  * Voice chat budget: the monthly egress estimate in D1, the Owner's settings and the decision
  * whether voice may run. Fails closed: if the usage cannot be read, voice is not allowed.
  */
-import { budgetBytes, VOICE, voicePeriod, voicePeriodResetsAt, voiceQuotaExhausted, voiceUsedBytes, type VoiceBlock } from "@croco/shared";
+import { budgetBytes, VOICE, voicePeriod, voicePeriodResetsAt, voiceQuotaExhausted, voiceUsedBytes, type VoiceBlock } from "@corpo/shared";
 import { one, run, stmt } from "../db";
 import type { Env } from "../env";
 import type { VoiceConfig } from "./realtime";

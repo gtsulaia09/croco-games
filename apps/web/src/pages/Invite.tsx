@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { useNavigate, useParams } from "react-router";
-import { isGameType, type GameType, type PublicUser } from "@croco/shared/client";
+import { isGameType, type GameType, type PublicUser } from "@corpo/shared/client";
 import { get, post } from "../lib/api";
 import { useT } from "../i18n";
 import { Avatar, ErrorText, Spinner, UserName } from "../components/ui";

@@ -9,7 +9,7 @@
  *  - hard:   also counts the discard pile and unseen cards, estimates the chance the defender can
  *            beat a card, saves high trumps while the stock lasts and empties its hand at the end.
  */
-import type { BotDifficulty } from "@croco/shared";
+import type { BotDifficulty } from "@corpo/shared";
 import { DECK_36, rankOf, suitOf, type Card, type Suit } from "../../core/cards";
 import type { Rng } from "../../core/rng";
 import { actionError, beats, rankIndex, sortByStrength, strength, tableRanks } from "./rules";

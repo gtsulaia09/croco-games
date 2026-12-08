@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allEngines } from "@croco/game-engine";
-import { DEFAULT_STRUCTURE } from "@croco/game-engine/games/poker";
+import { allEngines } from "@corpo/game-engine";
+import { DEFAULT_STRUCTURE } from "@corpo/game-engine/games/poker";
 import { GAME_OPTIONS, defaultOptions } from "./options";
 
 /**

@@ -1,6 +1,6 @@
 /** Staff tools for player accounts: search, suspension, sessions, profile, chat mute, name, avatar, rating. */
 import type { Hono } from "hono";
-import { adminMuteSchema, adminRatingSchema, adminRenameSchema, adminSuspendSchema, sanitizeText, usernameSkeleton } from "@croco/shared";
+import { adminMuteSchema, adminRatingSchema, adminRenameSchema, adminSuspendSchema, sanitizeText, usernameSkeleton } from "@corpo/shared";
 import { assertCan, assertCanActOn, assertTargetRank, audit, loadTarget, perm, staffAccess, staffGuard } from "./common";
 import { adminAvatarSchema } from "./schemas";
 import { all, decodeOffsetCursor, nextOffsetCursor, one, run, stmt } from "../db";

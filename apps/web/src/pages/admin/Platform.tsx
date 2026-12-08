@@ -1,6 +1,6 @@
 /** Platform tabs: game availability and global settings. */
 import { useEffect, useState } from "react";
-import { type PlatformSettingsDto as PlatformSettings } from "@croco/shared/client";
+import { type PlatformSettingsDto as PlatformSettings } from "@corpo/shared/client";
 import { api } from "../../lib/api";
 import { useT } from "../../i18n";
 import { ErrorText, Spinner } from "../../components/ui";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAME_CATALOG, GAME_TYPES, type GameType } from "@croco/shared";
+import { GAME_CATALOG, GAME_TYPES, type GameType } from "@corpo/shared";
 import { allEngines } from "../all";
 import { testCtx } from "../testing";
 

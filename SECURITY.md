@@ -1,10 +1,10 @@
-# Security Policy — Croco Games
+# Security Policy — Corpo Games
 
 ## Security Posture & Honest Scope
 
-Croco Games is engineered with a **security-first, defense-in-depth architecture** targeting **OWASP ASVS 5.0.0 Level 2** as its baseline, with **Level 3-aligned controls** for authentication, authorization, administrator MFA, cryptographic storage, and server-authoritative game integrity.
+Corpo Games is engineered with a **security-first, defense-in-depth architecture** targeting **OWASP ASVS 5.0.0 Level 2** as its baseline, with **Level 3-aligned controls** for authentication, authorization, administrator MFA, cryptographic storage, and server-authoritative game integrity.
 
-> **Important disclosure:** Automated unit tests, integration tests, static analysis, and internal threat modeling do **not** constitute an independent security audit or formal certification. Croco Games is prepared for — and requires — an **independent human-led security assessment and staging penetration test** by authorized cybersecurity specialists. Note: production is already deployed automatically from `main`; the gate below therefore applies to the public launch, and until that assessment the deployment should be treated as pre-release. Never claim this platform is unbreakable; all known residual risks are tracked openly in [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) (§5).
+> **Important disclosure:** Automated unit tests, integration tests, static analysis, and internal threat modeling do **not** constitute an independent security audit or formal certification. Corpo Games is prepared for — and requires — an **independent human-led security assessment and staging penetration test** by authorized cybersecurity specialists. Note: production is already deployed automatically from `main`; the gate below therefore applies to the public launch, and until that assessment the deployment should be treated as pre-release. Never claim this platform is unbreakable; all known residual risks are tracked openly in [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) (§5).
 
 ## Security Release Gate
 

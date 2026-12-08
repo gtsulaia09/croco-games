@@ -3,7 +3,7 @@
  * security-hardening …) cover the same rules end to end through real sockets.
  */
 import { describe, expect, it } from "vitest";
-import type { ClientRoomMessage } from "@croco/shared";
+import type { ClientRoomMessage } from "@corpo/shared";
 import { roomCommandDenied, type Actor } from "../../src/room/policy";
 import { emptySeat, type RoomData } from "../../src/room/state";
 import { bot, human, member, room, user } from "./fixtures";

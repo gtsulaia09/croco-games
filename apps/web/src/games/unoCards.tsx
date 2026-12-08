@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import type { Color } from "@croco/game-engine/games/uno";
+import type { Color } from "@corpo/game-engine/games/uno";
 import { useT } from "../i18n";
 import { PlayingCard, type CardSize } from "./cards";
 import "./unoCards.css";

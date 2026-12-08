@@ -1,4 +1,4 @@
-# Croco Games — Security Architecture
+# Corpo Games — Security Architecture
 
 Status: **Implemented architecture**, synchronized with the codebase. Per-control implementation status and automated test evidence live in `SECURITY_CONTROLS.md` and `ASVS_CHECKLIST.md`.
 
@@ -96,11 +96,11 @@ application-level revocation achieve the required properties with fewer secrets.
 1. Client: `POST /api/rooms/:id/ticket` (bearer auth). Worker rate-limits, then calls
    `RoomDO.issueTicket(userId)`. The DO checks membership and returns a random 256-bit ticket;
    it stores only `SHA-256(ticket)`, `userId`, `expiresAt = now + 30 s`.
-2. Client opens `wss://api…/api/rooms/:id/ws` with subprotocols `["croco.v1", "t.<ticket>"]`.
+2. Client opens `wss://api…/api/rooms/:id/ws` with subprotocols `["corpo.v1", "t.<ticket>"]`.
    Tickets are never placed in URLs, so they do not appear in access logs.
 3. Worker checks `Origin` against the environment allowlist (CSWSH defence), then forwards to the
    DO. The DO consumes the ticket (single use), re-checks membership, accepts the socket with
-   subprotocol `croco.v1` via the Hibernation API and tags it with the user id.
+   subprotocol `corpo.v1` via the Hibernation API and tags it with the user id.
 4. Every frame: ≤ 4 KB, JSON parse in try/catch, Zod discriminated-union schema (strict),
    token-bucket rate limit, authorization (seat/host), game-state checks (`rev`, action id).
 5. One live socket per user per room: a newer authenticated socket supersedes the old one

@@ -73,7 +73,7 @@ jobs:
 
       - name: Install wrangler (frozen lockfile)
         if: steps.settings.outputs.ready == 'true'
-        run: pnpm install --frozen-lockfile --filter @croco/worker
+        run: pnpm install --frozen-lockfile --filter @corpo/worker
 
       - name: Export D1 database
         if: steps.settings.outputs.ready == 'true'
@@ -116,14 +116,14 @@ jobs:
             curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
             echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
             tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
-            OUT="croco-d1-${TARGET_ENV}-${STAMP}.sql.gz.age"
+            OUT="corpo-d1-${TARGET_ENV}-${STAMP}.sql.gz.age"
             gzip -9 -c backup-raw.sql | "$RUNNER_TEMP/age/age" --encrypt --recipient "$AGE_RECIPIENT" --output "backup-out/$OUT"
             rm -f backup-raw.sql
             exit 0
           fi
           echo "::warning::Backups use the passphrase method (no authentication, key held by CI). Set the BACKUP_AGE_RECIPIENT variable to switch to age."
           test -n "$BACKUP_KEY"
-          OUT="croco-d1-${TARGET_ENV}-${STAMP}.sql.gz.enc"
+          OUT="corpo-d1-${TARGET_ENV}-${STAMP}.sql.gz.enc"
           gzip -9 -c backup-raw.sql | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:BACKUP_KEY -out "$OUT"
           sha256sum "$OUT" > "${OUT}.sha256"
           # Verify decryption round-trip matches original SQL checksum

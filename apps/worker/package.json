@@ -1,5 +1,5 @@
 {
-  "name": "@croco/worker",
+  "name": "@corpo/worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,9 +14,9 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
-    "@croco/game-engine": "workspace:*",
-    "@croco/security": "workspace:*",
-    "@croco/shared": "workspace:*",
+    "@corpo/game-engine": "workspace:*",
+    "@corpo/security": "workspace:*",
+    "@corpo/shared": "workspace:*",
     "hono": "4.13.22",
     "zod": "4.6.7"
   },

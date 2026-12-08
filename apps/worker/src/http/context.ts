@@ -1,6 +1,6 @@
 import type { Context } from "hono";
-import type { VerifiedFirebaseToken } from "@croco/security";
-import type { StaffAccess } from "@croco/shared";
+import type { VerifiedFirebaseToken } from "@corpo/security";
+import type { StaffAccess } from "@corpo/shared";
 import type { AppConfig, Env } from "../env";
 
 export type Role = "admin" | "moderator";

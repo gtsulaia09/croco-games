@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { GAME_CATALOG } from "@croco/shared";
+import { GAME_CATALOG } from "@corpo/shared";
 import type { AppEnv } from "../http/context";
 import { rateLimit } from "../http/ratelimit";
 import { getSettings } from "../settings";
