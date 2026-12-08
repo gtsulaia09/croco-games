@@ -8,9 +8,10 @@
  *        cards / aces, each combination plus the played card totalling exactly 11; no two of the
  *        combinations may be made of the same ranks (a 2 takes one 9, never every 9 on the table);
  *      · a queen takes exactly one queen, a king exactly one king; face cards never count in sums;
- *      · a jack ("phurti") always takes numbers, aces and other jacks; with an even number of
- *        cards on the table it also sweeps kings and queens (regional even-count sweep). With
- *        nothing it could take, the jack stays on the table (always takes what it can — not optional);
+ *      · a jack ("phurti") always takes numbers, aces and other jacks, and kings and queens in
+ *        pairs: the largest even number of queens and of kings (3 queens → 2, one stays; 4 → all
+ *        4). With nothing it could take, the jack stays on the table (always takes what it can —
+ *        not optional);
  *    a card that captures nothing stays face up on the table;
  *  - when all hands are empty, 4 more cards each (no new table cards) until the deck is used up;
  *    after the last card the side that made the last capture takes what is left on the table;
@@ -157,13 +158,18 @@ export function captureValue(c: Card): number | null {
 /**
  * Table cards a jack (phurti) takes.
  * - Always: number cards, aces, and other jacks already on the table.
- * - Kings and queens: only on an even table count (regional sweep). Odd count → K/Q stay.
+ * - Queens and kings in pairs: the largest even number of each (owner's ruling, 2026-12):
+ *   2 queens → 2, 3 → 2 (one stays), 4 → 4. Kings the same, counted apart from the queens. With
+ *   an odd count the queen (king) placed last on the table stays.
  * Empty table → nothing (jack is placed).
  */
 export function jackTakes(table: readonly Card[]): Card[] {
-  if (table.length === 0) return [];
-  if (table.length % 2 === 0) return table.slice();
-  return table.filter((c) => rankOf(c) !== "K" && rankOf(c) !== "Q");
+  const pairs = (r: string) => {
+    const same = table.filter((c) => rankOf(c) === r);
+    return same.slice(0, same.length - (same.length % 2));
+  };
+  const faces = new Set([...pairs("Q"), ...pairs("K")]);
+  return table.filter((c) => (rankOf(c) !== "Q" && rankOf(c) !== "K") || faces.has(c));
 }
 
 /** Every subset of table number cards whose values make `need` (a combination for one capture). */
@@ -297,13 +303,23 @@ export function optionsFor(table: readonly Card[], card: Card): PhurtiAction[] {
 }
 
 /**
- * The "Best" (საუკეთესო) capture for a number card, queen or king: ONE legal choice — the first
- * (largest, then most valuable) of `optionsFor` — or null when the card takes nothing. A jack
- * needs no choice (it always takes `jackTakes`).
+ * The "Best" (საუკეთესო) capture for a number card, queen or king: exactly ONE combination
+ * (owner's ruling, 2026-12) — never several alternatives merged into one play. Among every
+ * combination the card could take: the most cards, then the more valuable (10♦, 2♣, clubs), then
+ * card order, so every client picks the same one. Null when the card takes nothing. A jack needs
+ * no choice (it always takes `jackTakes`). Taking several different combinations by hand stays
+ * legal (`resolvePlay`).
  */
 export function bestCapture(table: readonly Card[], card: Card): Card[][] | null {
   if (isJack(card)) return null;
-  return optionsFor(table, card).find((a) => a.captures?.length)?.captures ?? null;
+  const r = rankOf(card);
+  if (r === "Q" || r === "K") {
+    const same = table.find((c) => rankOf(c) === r);
+    return same ? [[same]] : null;
+  }
+  const groups = sumCombinations(table, CAPTURE_SUM - captureValue(card)!);
+  const best = groups.map((g) => [g]).sort((a, b) => b[0]!.length - a[0]!.length || packingValue(b) - packingValue(a) || (packingKey(a) < packingKey(b) ? -1 : packingKey(a) > packingKey(b) ? 1 : 0))[0];
+  return best ?? null;
 }
 
 // ───────────────────────────── scoring ─────────────────────────────
