@@ -91,12 +91,12 @@
 
 /* Printed-deck index: plain grotesque numerals, slightly condensed */
 .pc-rank {
-  font: 600 23px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font: 700 28px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
   letter-spacing: -0.04em;
 }
 
 .pc-joker-index {
-  font: 700 8.4px/1 Georgia, "Times New Roman", serif;
+  font: 700 10.8px/1 Georgia, "Times New Roman", serif;
 }
 
 .pc-joker-title {

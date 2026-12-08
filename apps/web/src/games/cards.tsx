@@ -46,9 +46,9 @@ function suitInk(suit: string): string {
 
 // Pip columns sit a little inside the corner indices, which are drawn large so the rank and the
 // suit stay readable on the narrow strip of each card that shows in an overlapping hand.
-const L = 33;
+const L = 35;
 const C = 50;
-const R = 67;
+const R = 65;
 const TOP = 25;
 const BOT = 115;
 const MID = 70;
@@ -82,10 +82,10 @@ function CornerIndex({ rank, suit }: { rank: string; suit: string }) {
   const ink = suitInk(suit);
   return (
     <g fill={ink}>
-      <text x={12} y={22.5} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 21, lengthAdjust: "spacingAndGlyphs" } : {})}>
+      <text x={13} y={26} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 24, lengthAdjust: "spacingAndGlyphs" } : {})}>
         {text}
       </text>
-      <Pip suit={suit} x={12} y={35} size={18} fill={ink} />
+      <Pip suit={suit} x={13} y={41.5} size={23} fill={ink} />
     </g>
   );
 }
@@ -202,9 +202,9 @@ function CourtHalf({ rank, suit }: { rank: string; suit: string }) {
 
 function CourtFace({ rank, suit }: { rank: string; suit: string }) {
   const clip = useId();
-  // Drawn on the classic 62.8-wide frame, then scaled about the centre to clear the corner indices.
+  // Drawn on the classic 62.8-wide frame, then scaled about the centre to clear the (large) corner indices.
   return (
-    <g transform="translate(50 70) scale(0.84) translate(-50 -70)">
+    <g transform="translate(50 70) scale(0.8) translate(-50 -70)">
       <defs>
         <clipPath id={clip}>
           <rect x={18.6} y={15.6} width={62.8} height={108.8} />
@@ -230,11 +230,11 @@ function JokerFace({ red }: { red: boolean }) {
   const index = (
     <g fill={ink}>
       {["J", "O", "K", "E", "R"].map((l, i) => (
-        <text key={l} x={10} y={15 + i * 8.6} textAnchor="middle" className="pc-joker-index">
+        <text key={l} x={10.5} y={16 + i * 10.2} textAnchor="middle" className="pc-joker-index">
           {l}
         </text>
       ))}
-      <path d="M10 56.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5Z" />
+      <path transform="translate(0.5 9)" d="M10 56.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5Z" />
     </g>
   );
   return (
