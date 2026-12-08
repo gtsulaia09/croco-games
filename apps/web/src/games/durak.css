@@ -426,8 +426,8 @@ button.dk-pair {
   }
 
   .pboard[data-game="durak"] > * {
-    --cw-trick: max(38px, calc(clamp(40px, 12.5cqi, 66px) * var(--fit, 1)));
-    --cw-pile: clamp(34px, 9cqi, 50px);
+    --cw-trick: max(44px, calc(clamp(46px, 14cqi, 76px) * var(--fit, 1)));
+    --cw-pile: clamp(38px, 10cqi, 56px);
   }
 
   .dk-field {
@@ -573,8 +573,8 @@ button.dk-pair {
  */
 @container (max-width: 359px) {
   .pboard[data-game="durak"] > * {
-    --cw-hand: max(46px, calc(56px * var(--fit, 1)));
-    --cw-pile: 30px;
+    --cw-hand: max(56px, calc(66px * var(--fit, 1)));
+    --cw-pile: 34px;
   }
 
   /* The hand's empty top band lies over the table's bottom rail */
