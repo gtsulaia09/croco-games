@@ -16,10 +16,10 @@ the owner's rules handbook and mygame.ge). All rules are validated on the server
 4. The declarer leads the first trick.
 
 ## Hand and table cards
-- The deal's **first card comes from the leader's hand**. Once it has been played, **both** players may play their own face-up table cards as well as their hand cards (so the follower may answer trick 1 from the table).
+- **Each player's first card of a deal comes from the hand**, so the whole first trick (lead and answer) is played from hands. After a player's own first card, that player may also play their face-up table cards. Enforced by the engine (`first_card_from_hand`), not only by the board (owner's rule, 2026-12-08).
 - When a face-up table card is played, **the card under it goes into that player's hand**. The opponent sees only that the hand count went up, never which card it is. Face-down cards are never playable straight from the table.
 - Each player plays only their own cards. Cards that have already been played, covered cards and the opponent's cards are rejected (`card_not_available`).
-- House option **`lastPileToHand`** (off by default): when only one stack is left on a player's table, both of its cards go to the hand.
+- **Last stack**: as soon as only one stack (an open card over a covered one) is left on a player's table, both cards go to that player's hand automatically. The opponent only sees the hand count grow (owner's rule, 2026-12-08; it was the house option `lastPileToHand`, which is still accepted and ignored).
 
 ## Following
 - You must follow the led suit (from the hand or open table cards). If you can't, you must trump. If you can't do either, play any card. A joker may always be played.
@@ -49,7 +49,7 @@ the owner's rules handbook and mygame.ge). All rules are validated on the server
 
 ## Ambiguities and interpretations
 - **Table distribution** (spec §3 asks for this to be confirmed): each player has their own 5 + 5 table cards and plays only from their own table. This accounts for all 36 cards.
-- **"Table cards only after the first card of the game"**: read as the first card of each deal, played by either player.
+- **"Table cards only after the first card"**: each player's own first card of each deal (owner's decision, 2026-12-08; before that the leader's first card opened both tables).
 - **Covered card**: it always goes to the owner's hand (owner's decision, 2026-11-29). The old `revealMode` key is still accepted but ignored.
 - **Who declares after the first deal**: the right alternates every deal.
 - **Must trump when void**: from the handbook. The spec only states trump priority.

@@ -4,9 +4,11 @@
  *  - 3 cards dealt, one player names trump or "bez" (no trump) and leads — the first declarer is
  *    random, then the right alternates; then each player receives 5 face-down table cards covered
  *    by 5 face-up cards and 5 more cards to the hand (3 + 5 in hand + 10 on the table = 18 each);
- *  - the deal's first card comes from the leader's hand; once it is on the table both players may
- *    also play their open table cards; when an open table card is played the card beneath goes to
- *    that player's HAND (owner's rule, 2026-11-29) — the opponent only sees the hand count grow;
+ *  - each player's first card of a deal comes from the hand, so the whole first trick is played
+ *    from hands (owner's rule, 2026-12-08); after that a player may also play their open table
+ *    cards; when an open table card is played the card beneath goes to that player's HAND (owner's
+ *    rule, 2026-11-29) — the opponent only sees the hand count grow; when a player's table is down
+ *    to its last stack, both of its cards go to the hand automatically (owner's rule, 2026-12-08);
  *  - following suit is compulsory, then trumping; a joker beats everything (a joker played on a
  *    joker wins); house option `jokerLow` (off by default): a following joker may instead be played
  *    low ("გატანება") and gives the trick away;
@@ -33,8 +35,11 @@ export const japaneseJokerConfigSchema = z.strictObject({
    * The covered card now always goes to the hand; the key is accepted and ignored.
    */
   revealMode: z.enum(["flip", "toHand"]).optional(),
-  /** House variant: when only one complete pile is left on a player's table, both cards go to the hand. */
-  lastPileToHand: z.boolean().default(false),
+  /**
+   * Legacy key (rooms created before 2026-12-08, when this was a house option). The last stack on
+   * a player's table now always goes to the hand; the key is accepted and ignored.
+   */
+  lastPileToHand: z.boolean().optional(),
   /**
    * House rule from the owner's handbook: a following joker may be played "low" (gives the trick
    * away). Off by default — the spec says a joker beats every card, including the other joker.
@@ -99,8 +104,8 @@ export interface JapaneseJokerState {
   won: number[];
   scores: number[];
   /**
-   * Whether each player has played a card this deal. Table cards open for both players once
-   * either has played (the deal's first card comes from the leader's hand).
+   * Whether each player has played a card this deal. A player's table cards open once that player
+   * has played their first card (from the hand) this deal.
    */
   playedThisDeal: [boolean, boolean];
   /** Party Doubling of the current deal (missing on matches saved before it existed). */
@@ -144,8 +149,11 @@ export interface JapaneseJokerView {
 
 const other = (s: number) => 1 - s;
 
-/** Table cards can be played once the deal's first card has been played (by either player). */
-const tableOpen = (state: Pick<JapaneseJokerState, "playedThisDeal">) => state.playedThisDeal[0] || state.playedThisDeal[1];
+/**
+ * A player's open table cards can be played once that player has played their first card of the
+ * deal — from the hand. So the whole first trick (lead and answer) is played from hands.
+ */
+const tableOpen = (state: Pick<JapaneseJokerState, "playedThisDeal">, seat: number) => state.playedThisDeal[seat] === true;
 const doublingOf = (state: JapaneseJokerState): DoublingState => state.doubling ?? freshDoubling();
 /** Seat that must answer a pending Party Doubling offer, or null. */
 const responder = (state: JapaneseJokerState): number | null => (state.doubling?.offer ? other(state.doubling.offer.by) : null);
@@ -189,7 +197,7 @@ function deal(state: JapaneseJokerState, ctx: EngineContext, events: PublicEvent
 }
 
 function playable(state: Pick<JapaneseJokerState, "hands" | "table" | "trick" | "trump" | "playedThisDeal">, seat: number): Card[] {
-  const tableUp = tableOpen(state) ? state.table[seat]!.map((p) => p.up).filter((c): c is Card => c !== null) : [];
+  const tableUp = tableOpen(state, seat) ? state.table[seat]!.map((p) => p.up).filter((c): c is Card => c !== null) : [];
   const pool = [...state.hands[seat]!, ...tableUp];
   const lead = state.trick[0];
   if (!lead) return pool;
@@ -245,13 +253,12 @@ function removeCard(state: JapaneseJokerState, seat: number, card: Card): "hand"
     hand.push(pile.down);
     pile.down = null;
   }
-  if (state.config.lastPileToHand) {
-    const remaining = state.table[seat]!.filter((p) => p.up || p.down);
-    if (remaining.length === 1 && remaining[0]!.up && remaining[0]!.down) {
-      hand.push(remaining[0]!.up, remaining[0]!.down);
-      remaining[0]!.up = null;
-      remaining[0]!.down = null;
-    }
+  // The last stack on the table (an open card over a covered one) goes to the hand by itself.
+  const remaining = state.table[seat]!.filter((p) => p.up || p.down);
+  if (remaining.length === 1 && remaining[0]!.up && remaining[0]!.down) {
+    hand.push(remaining[0]!.up, remaining[0]!.down);
+    remaining[0]!.up = null;
+    remaining[0]!.down = null;
   }
   return "table";
 }
@@ -385,7 +392,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
     if (!playable(next, seat).includes(action.card)) {
       const inHand = next.hands[seat]!.includes(action.card);
       const onTable = next.table[seat]!.some((p) => p.up === action.card);
-      if (onTable && !inHand && !tableOpen(next)) return fail("first_card_from_hand");
+      if (onTable && !inHand && !tableOpen(next, seat)) return fail("first_card_from_hand");
       return fail(inHand || onTable ? "must_follow_rules" : "card_not_available");
     }
     const leading = next.trick.length === 0;
@@ -453,7 +460,7 @@ export const japaneseJokerEngine: GameEngine<JapaneseJokerState, JapaneseJokerAc
               seat,
               hand: [...state.hands[seat]!],
               playable: state.phase === "play" && state.toAct === seat && answering === null ? playable(state, seat) : [],
-              firstFromHand: state.phase === "play" && !tableOpen(state),
+              firstFromHand: state.phase === "play" && !tableOpen(state, seat),
               canDouble: answering === null && mayOffer(state, seat),
               mustAnswer: answering === seat,
             },

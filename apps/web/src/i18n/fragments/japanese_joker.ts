@@ -8,11 +8,11 @@ import type { FragmentPair } from "../merge";
 export const japanese_joker: FragmentPair = {
   en: {
     jj: {
-      firstFromHand: "The deal's first card comes from the hand",
+      firstFromHand: "Your first card comes from the hand",
       playHint: "Play a highlighted card from your hand or your open table cards — the card under a played table card goes to your hand",
     },
     errors: {
-      first_card_from_hand: "The deal's first card must come from the hand.",
+      first_card_from_hand: "Your first card of the deal must come from the hand.",
       offer_pending: "Wait for the answer to the doubling offer.",
       answer_offer_first: "Answer the doubling offer first.",
       double_not_allowed: "You cannot offer a higher stake now.",
@@ -23,7 +23,6 @@ export const japanese_joker: FragmentPair = {
         opt: {
           doubling: "Party Doubling",
           jokerLow: "House rule: a joker on the opponent's card may go low",
-          lastPileToHand: "House rule: the last table stack goes to the hand",
         },
         values: { off: "Off", x2: "Up to ×2", x3: "Up to ×3", x4: "Up to ×4" },
         hints: {
@@ -46,11 +45,11 @@ export const japanese_joker: FragmentPair = {
   },
   ka: {
     jj: {
-      firstFromHand: "დარიგების პირველი კარტი ხელიდან ითამაშება",
+      firstFromHand: "პირველი კარტი ხელიდან ითამაშე",
       playHint: "ითამაშე განათებული კარტი ხელიდან ან მაგიდის ღია კარტებიდან — ნათამაშები მაგიდის კარტის ქვეშ მდებარე კარტი ხელში გადადის",
     },
     errors: {
-      first_card_from_hand: "დარიგების პირველი კარტი ხელიდან უნდა ითამაშო.",
+      first_card_from_hand: "დარიგებაში შენი პირველი კარტი ხელიდან უნდა ითამაშო.",
       offer_pending: "დაელოდე პასუხს გაორმაგების შეთავაზებაზე.",
       answer_offer_first: "ჯერ უპასუხე გაორმაგების შეთავაზებას.",
       double_not_allowed: "ახლა ფსონის გაზრდას ვერ შესთავაზებ.",
@@ -61,7 +60,6 @@ export const japanese_joker: FragmentPair = {
         opt: {
           doubling: "პარტიის გაორმაგება",
           jokerLow: "საშინაო წესი: მეტოქის კარტზე ჯოკერი შეიძლება დაბლა ჩავიდეს",
-          lastPileToHand: "საშინაო წესი: მაგიდის ბოლო წყება ხელში გადადის",
         },
         values: { off: "გამორთულია", x2: "×2-მდე", x3: "×3-მდე", x4: "×4-მდე" },
         hints: {

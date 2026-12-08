@@ -306,7 +306,6 @@ export default function DurakBoard({ view, mySeat, seats, deadline, onAction }: 
           <>
             <TrumpFact suit={view.trump} />
             <HudFact label={t("gx.durak.battleLabel")} value={view.battles + (over ? 0 : 1)} optional />
-            <HudFact value={t(`gx.durak.values.${view.variant}`)} optional />
           </>
         }
       />

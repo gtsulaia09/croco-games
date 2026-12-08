@@ -127,6 +127,7 @@ button.hud-chip:hover {
   background-color: var(--color-marigold);
   color: var(--color-on-accent);
   border-color: var(--color-marigold);
+  animation: turn-pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .turn-pill[data-state="mine"]::before {
@@ -1278,67 +1279,6 @@ button.chain-end {
 }
 
 /* ---------------------------------------------------------------------------
- * Backgammon wrapper (the board itself is an SVG)
- * ------------------------------------------------------------------------- */
-.bg-layout {
-  /* The board fits the stage height: HUD and the dice bar take ~150px (board ratio 1.59) */
-  --bg-w: min(100%, max(420px, calc((var(--stage-h, 100dvh) - 162px) * 1.59)));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--bg-w) minmax(0, 1fr);
-  grid-template-areas:
-    "opp board ."
-    "me board .";
-  gap: 10px 16px;
-  align-items: start;
-}
-
-.bg-opp {
-  grid-area: opp;
-  justify-self: end;
-  align-self: start;
-}
-
-.bg-me {
-  grid-area: me;
-  justify-self: end;
-  align-self: end;
-}
-
-.bg-board {
-  grid-area: board;
-  display: block;
-  width: 100%;
-  height: auto;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bg-board [data-source],
-.bg-board [data-target] {
-  cursor: pointer;
-}
-
-.bg-die {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: die-roll 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.bg-die + .bg-die {
-  animation-delay: 0.06s;
-}
-
-.bg-land {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: checker-land 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.bg-target-pulse {
-  animation: target-pulse 1.4s ease-in-out infinite;
-}
-
-/* ---------------------------------------------------------------------------
  * Layout helpers for the card tables
  * ------------------------------------------------------------------------- */
 .seat-ring {
@@ -1391,50 +1331,6 @@ button.chain-end {
   color: rgba(255, 255, 255, 0.62);
 }
 
-/* Narrow tables (phones, or the table next to the chat) */
-@container (max-width: 980px) {
-  .bg-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "opp"
-      "board"
-      "me";
-    justify-items: center;
-  }
-
-  .bg-opp,
-  .bg-me {
-    justify-self: center;
-  }
-
-  .bg-board {
-    max-width: min(760px, max(300px, calc((var(--stage-h, 100dvh) - 240px) * 1.59)));
-  }
-}
-
-/* Short, wide screens (landscape phones): the seats beside the board, the board fits the height */
-@media (max-height: 560px) {
-  @container (min-width: 640px) {
-    .bg-layout {
-      --bg-w: min(100% - 200px, max(320px, calc((var(--stage-h, 100dvh) - 110px) * 1.59)));
-      grid-template-columns: minmax(0, 1fr) var(--bg-w) minmax(0, 1fr);
-      grid-template-areas:
-        "opp board ."
-        "me board .";
-      justify-items: stretch;
-    }
-
-    .bg-opp,
-    .bg-me {
-      justify-self: end;
-    }
-
-    .bg-board {
-      max-width: none;
-    }
-  }
-}
-
 @container (max-width: 620px) {
   .seat-ring {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1483,41 +1379,6 @@ button.chain-end {
   }
   100% {
     transform: none;
-  }
-}
-
-@keyframes die-roll {
-  0% {
-    transform: translate(-40px, 14px) rotate(-220deg) scale(0.7);
-    opacity: 0;
-  }
-  70% {
-    transform: translate(3px, -2px) rotate(8deg) scale(1.03);
-    opacity: 1;
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes checker-land {
-  from {
-    transform: translateY(-10px) scale(1.1);
-    opacity: 0.4;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-@keyframes target-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
   }
 }
 
@@ -2176,61 +2037,3 @@ button.chain-end {
   }
 }
 
-/*
- * Backgammon on landscape phones: the seats on the left, the board in the middle and the dice /
- * move bar in a column on the right, so the board gets the whole height under the HUD.
- */
-@media (max-height: 560px) and (min-width: 640px) {
-  .board:has(> .bg-layout) {
-    grid-template-columns: minmax(0, 1fr) minmax(150px, 200px);
-    align-items: center;
-    column-gap: 10px;
-  }
-
-  .board:has(> .bg-layout) > * {
-    grid-column: 1 / -1;
-  }
-
-  .board:has(> .bg-layout) > .bg-layout {
-    grid-column: 1;
-    --bg-w: min(100% - 186px, max(320px, calc((var(--stage-h, 100dvh) - 56px) * 1.59)));
-    grid-template-columns: minmax(0, 1fr) var(--bg-w);
-    grid-template-areas:
-      "opp board"
-      "me board";
-  }
-
-  /* A notice above the board (opening roll, offers) takes its own line: the board gives way */
-  .board:has(> .bg-layout):has(> .notice) > .bg-layout {
-    --bg-w: min(100% - 186px, max(300px, calc((var(--stage-h, 100dvh) - 96px) * 1.59)));
-  }
-
-  .board:has(> .bg-layout) > .notice {
-    padding-block: 4px;
-    font-size: 12.5px;
-  }
-
-  .board:has(> .bg-layout) > .bg-layout > .bg-opp,
-  .board:has(> .bg-layout) > .bg-layout > .bg-me {
-    justify-self: stretch;
-    min-width: 0;
-  }
-
-  .board:has(> .bg-layout) > .action-bar {
-    grid-column: 2;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 6px;
-    padding: 8px;
-  }
-
-  .board:has(> .bg-layout) > .action-bar > * {
-    width: 100%;
-  }
-
-  .board:has(> .bg-layout) > .action-bar .btn-lg {
-    height: 40px;
-    padding-inline: 10px;
-  }
-}

@@ -206,9 +206,6 @@ export default function DominoesBoard({ view, mySeat, seats, deadline, onAction 
         extra={
           <>
             <HudChip>{handLabel}</HudChip>
-            <HudChip>
-              <Layers size={12} /> {t("dominoes.boneyard", { n: view.boneyardCount })}
-            </HudChip>
             <HudChip tone="gold">{t("gx.dominoes.target", { n: view.target })}</HudChip>
             {view.gameType === "partyDavi" && (
               <HudChip tone="brand">
@@ -266,7 +263,7 @@ export default function DominoesBoard({ view, mySeat, seats, deadline, onAction 
           <div className="w-full grid gap-2 min-h-[150px] content-center">
             <div ref={chainRef} className="domino-scroll" role="group" aria-label={t("ui.openEnds")}>
               {view.line.length === 0 ? (
-                <span className="felt-label block text-center !text-white/25">{t("games.dominoes.name")}</span>
+                <span className="block min-h-[40px]" aria-hidden="true" />
               ) : (
                 <div className="domino-cross" style={{ "--dh": `${dh}px` } as CSSProperties}>
                   {view.up.map((p, k) =>
@@ -377,12 +374,6 @@ export default function DominoesBoard({ view, mySeat, seats, deadline, onAction 
                   </button>
                 </>
               )}
-            </div>
-          )}
-
-          {canPlay && anyPlayable && !choose && (
-            <div className="flex justify-center">
-              <span className="hint-pill">{t("dominoes.playHint")}</span>
             </div>
           )}
 

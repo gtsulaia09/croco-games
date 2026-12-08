@@ -30,9 +30,9 @@
    * elsewhere), so the table, the hand and the current action fit without page scrolling.
    */
   --sh: var(--stage-h, 100dvh);
-  --cw-hand: max(56px, calc(clamp(60px, min(5.2cqi + 52px, calc(var(--sh) * 0.17)), 132px) * var(--fit, 1)));
-  --cw-trick: max(46px, calc(clamp(50px, min(5cqi + 40px, calc(var(--sh) * 0.13)), 116px) * var(--fit, 1)));
-  --cw-pile: max(38px, calc(clamp(40px, min(3.6cqi + 32px, calc(var(--sh) * 0.115)), 96px) * var(--fit, 1)));
+  --cw-hand: max(62px, calc(clamp(66px, min(5.8cqi + 58px, calc(var(--sh) * 0.19)), 144px) * var(--fit, 1)));
+  --cw-trick: max(52px, calc(clamp(56px, min(5.6cqi + 44px, calc(var(--sh) * 0.145)), 126px) * var(--fit, 1)));
+  --cw-pile: max(40px, calc(clamp(44px, min(4cqi + 34px, calc(var(--sh) * 0.125)), 104px) * var(--fit, 1)));
   --cw-mini: 30px;
 
   container-type: inline-size;
@@ -55,9 +55,9 @@
  * term grows the cards faster, up to the viewport-height cap.
  */
 .pboard[data-game="joker"] {
-  --cw-hand: max(56px, calc(clamp(60px, min(max(5.2cqi + 52px, 9cqi + 20px), calc(var(--sh) * 0.17)), 136px) * var(--fit, 1)));
-  --cw-trick: max(46px, calc(clamp(50px, min(max(5cqi + 40px, 17cqi - 48px), calc(var(--sh) * 0.14)), 140px) * var(--fit, 1)));
-  --cw-pile: max(38px, calc(clamp(40px, min(max(3.6cqi + 32px, 8cqi - 6px), calc(var(--sh) * 0.115)), 104px) * var(--fit, 1)));
+  --cw-hand: max(62px, calc(clamp(66px, min(max(5.8cqi + 58px, 10cqi + 22px), calc(var(--sh) * 0.19)), 148px) * var(--fit, 1)));
+  --cw-trick: max(52px, calc(clamp(56px, min(max(5.6cqi + 44px, 18cqi - 48px), calc(var(--sh) * 0.155)), 150px) * var(--fit, 1)));
+  --cw-pile: max(40px, calc(clamp(44px, min(max(4cqi + 34px, 8.6cqi - 6px), calc(var(--sh) * 0.125)), 112px) * var(--fit, 1)));
 }
 
 /* Joker on tablets and up: a wider centre column (and a slimmer rail gap) for the bigger trick */
@@ -108,11 +108,27 @@
   background-color: var(--muted);
 }
 
-/* Your turn is the live state: marigold, steady (no pulsing) */
+/* Your turn is the live state: marigold, steady (one short pop when it starts, no pulsing) */
 .phud-turn[data-state="mine"] {
   color: var(--color-on-accent);
   background-color: var(--color-marigold);
   border-color: var(--color-marigold);
+  animation: turn-pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes turn-pop {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-marigold) 70%, transparent);
+  }
+  55% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-marigold) 0%, transparent);
+  }
+  100% {
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .phud-turn[data-state="mine"] > i {
@@ -2158,9 +2174,11 @@
 
 /* The practice notice: one line under the row on narrow bars, inline on wide ones */
 .gbar-note {
-  order: 10;
+  order: 0;
   display: flex;
-  flex: 1 0 100%;
+  flex: none;
+  margin-left: auto;
+  cursor: help;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -2185,19 +2203,8 @@
   margin-left: auto;
 }
 
-@container gbar (min-width: 700px) {
-  .gbar-note {
-    order: 0;
-    flex: 1 1 0;
-    justify-content: flex-end;
-    max-width: 520px;
-    margin-left: auto;
-    padding: 0 4px;
-  }
-
-  .gbar-actions {
-    margin-left: 0;
-  }
+.gbar-note + .gbar-actions {
+  margin-left: 0;
 }
 
 @container gbar (max-width: 1099px) {
@@ -2298,9 +2305,9 @@
 @media (max-height: 900px) {
   .pboard,
   .pboard[data-game="joker"] {
-    --cw-hand: max(56px, calc(clamp(60px, min(5.2cqi + 52px, calc(var(--sh) * 0.152)), 132px) * var(--fit, 1)));
-    --cw-trick: max(46px, calc(clamp(50px, min(5cqi + 40px, calc(var(--sh) * 0.112)), 116px) * var(--fit, 1)));
-    --cw-pile: max(38px, calc(clamp(40px, min(3.6cqi + 32px, calc(var(--sh) * 0.1)), 96px) * var(--fit, 1)));
+    --cw-hand: max(62px, calc(clamp(66px, min(5.8cqi + 58px, calc(var(--sh) * 0.172)), 144px) * var(--fit, 1)));
+    --cw-trick: max(52px, calc(clamp(56px, min(5.6cqi + 44px, calc(var(--sh) * 0.126)), 126px) * var(--fit, 1)));
+    --cw-pile: max(40px, calc(clamp(44px, min(4cqi + 34px, calc(var(--sh) * 0.112)), 104px) * var(--fit, 1)));
   }
 }
 

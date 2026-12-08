@@ -29,7 +29,8 @@ export const jokerConfigSchema = z.strictObject({
    * პრემია — a player who makes every bid of a set adds their best deal of the set. Chosen by the
    * table creator, it also erases one deal from every other player of that set:
    * "eraseLast" (ბოლო იშლება) their last deal that scored points; "eraseHighest" (ბოლო არ იშლება)
-   * their highest deal. Legacy values: "simple" (no erasing), "double" (= eraseHighest), "none".
+   * their highest deal except the pulka's last deal, which is never erased. Legacy values:
+   * "simple" (no erasing), "double" (= eraseHighest), "none".
    */
   setBonus: z.enum(["eraseLast", "eraseHighest", "simple", "double", "none"]).default("eraseLast"),
   /**
@@ -300,10 +301,13 @@ export function trickWinner(trick: JokerPlay[], trump: Suit | null, ledJokerTrum
 
 /**
  * The deal erased from a player who did not take the premia, or null. "last": their most recent
- * deal of the set that scored points; "highest": their best deal of the set (the earliest on a tie).
+ * deal of the set that scored points; "highest" (ბოლო არ იშლება — "the last is not erased"): their
+ * best deal of the set (the earliest on a tie) among all but the set's last deal, which is never
+ * erased — when only the last deal scored, nothing is erased (owner's rule, 2026-12-08).
  */
 export function erasedHand(setHands: HandRecord[], seat: number, mode: "last" | "highest"): HandRecord | null {
-  const scoring = setHands.filter((h) => (h.scores[seat] ?? 0) > 0);
+  const candidates = mode === "highest" ? setHands.slice(0, -1) : setHands;
+  const scoring = candidates.filter((h) => (h.scores[seat] ?? 0) > 0);
   if (!scoring.length) return null;
   if (mode === "last") return scoring[scoring.length - 1]!;
   return scoring.reduce((best, h) => (h.scores[seat]! > best.scores[seat]! ? h : best));

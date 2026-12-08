@@ -291,9 +291,11 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
               </span>
             </button>
           )}
+          {/* One word on the bar; the full explanation is in the tooltip and for screen readers */}
           <p className="gbar-note" title={t("demo.practiceBanner")}>
-            <Info size={12} className="shrink-0 text-primary" aria-hidden="true" />
-            <span>{t("demo.practiceBanner")}</span>
+            <Info size={13} className="shrink-0 text-primary" aria-hidden="true" />
+            <span aria-hidden="true">{t("practice.title")}</span>
+            <span className="sr-only">{t("demo.practiceBanner")}</span>
           </p>
           {(!needsSetup || started) && (
             <div className="gbar-actions">

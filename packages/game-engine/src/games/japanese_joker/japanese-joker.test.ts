@@ -116,27 +116,51 @@ describe("Japanese Joker table cards", () => {
     }
   });
 
-  it("the deal's first card comes from the hand; then BOTH players may use open table cards", () => {
+  it("each player's first card of a deal comes from the hand — the whole first trick is played from hands", () => {
     const s = started(5);
     const leader = s.toAct;
     const follower = 1 - leader;
-    const up = s.table[leader]![0]!.up!;
-    const demand = up.startsWith("X") ? { demand: { kind: "highest" as const, suit: "S" as const } } : {};
-    expect(E.apply(s, leader, { type: "play", card: up, ...demand }, testCtx())).toEqual({ ok: false, error: "first_card_from_hand" });
+    const tableCard = (st: JapaneseJokerState, seat: number) => st.table[seat]!.find((pile) => pile.up && !pile.up.startsWith("X"))!.up!;
+    // The leader cannot open the deal from the table.
+    expect(E.apply(s, leader, { type: "play", card: tableCard(s, leader) }, testCtx())).toEqual({ ok: false, error: "first_card_from_hand" });
     const v = E.view(s, leader).you!;
     expect(v.firstFromHand).toBe(true);
     expect(v.playable.every((c) => s.hands[leader]!.includes(c))).toBe(true);
     expect(E.legalActions(s, leader).every((a) => a.type !== "play" || s.hands[leader]!.includes(a.card))).toBe(true);
-    // Lead from the hand: the follower may already answer trick 1 from the table.
+
+    // Lead from the hand. The follower has not played yet, so their table is still closed too.
     const lead = E.legalActions(s, leader).find((a) => a.type === "play")!;
     const after = act(s, leader, lead);
-    expect(E.view(after, follower).you!.firstFromHand).toBe(false);
-    const tableUps = after.table[follower]!.map((pile) => pile.up!);
-    const followerPool = E.view(after, follower).you!.playable;
-    // Whatever the follow rules allow, table cards are part of the pool now.
+    expect(E.view(after, leader).you!.firstFromHand).toBe(false);
+    expect(E.view(after, follower).you!.firstFromHand).toBe(true);
+    expect(E.view(after, follower).you!.playable.every((c) => after.hands[follower]!.includes(c))).toBe(true);
+    for (const a of E.legalActions(after, follower)) if (a.type === "play") expect(after.hands[follower]).toContain(a.card);
+    for (const pile of after.table[follower]!) {
+      const r = E.apply(after, follower, { type: "play", card: pile.up!, ...(pile.up!.startsWith("X") ? { joker: { mode: "high" as const } } : {}) }, testCtx());
+      expect(r).toEqual({ ok: false, error: "first_card_from_hand" });
+    }
+    // Even with no card of the led suit in the hand, a table card of that suit does not oblige the follower.
     const free = { ...after, trick: [] } as JapaneseJokerState;
-    expect(E.view({ ...free, toAct: follower }, follower).you!.playable).toEqual(expect.arrayContaining(tableUps));
-    expect(followerPool.length).toBeGreaterThan(0);
+    expect(E.view({ ...free, toAct: follower, leader: follower }, follower).you!.playable.every((c) => after.hands[follower]!.includes(c))).toBe(true);
+
+    // Once the follower has answered from the hand, both tables are open.
+    const answer = E.legalActions(after, follower).find((a) => a.type === "play")!;
+    const trick2 = act(after, follower, answer);
+    expect(trick2.trick).toEqual([]);
+    for (const seat of [0, 1]) expect(E.view(trick2, seat).you!.firstFromHand).toBe(false);
+    const next = trick2.toAct;
+    const open = { ...trick2, doubling: { ...trick2.doubling, offer: null } } as JapaneseJokerState;
+    expect(E.view(open, next).you!.playable).toEqual(expect.arrayContaining(trick2.table[next]!.map((pile) => pile.up!).filter((c) => !c.startsWith("X"))));
+  });
+
+  it("a new deal closes the tables again", () => {
+    let s = position([["AH"], ["7H"]], [[], []], { targetPoints: 21 });
+    s.won = [9, 8];
+    s = act(act(s, 0, { type: "play", card: "AH" }), 1, { type: "play", card: "7H" });
+    expect(s.phase).toBe("trump");
+    expect(s.playedThisDeal).toEqual([false, false]);
+    s = act(s, s.toAct, { type: "trump", suit: "S" });
+    for (const seat of [0, 1]) expect(E.view(s, seat).you!.firstFromHand).toBe(true);
   });
 
   it("the covered card goes to the player's hand when its open card is played", () => {
@@ -180,11 +204,57 @@ describe("Japanese Joker table cards", () => {
     expect(s.round).toBe(2);
   });
 
-  it("lastPileToHand moves the last complete pile into the hand", () => {
-    const s = position([["7D"], ["8D"]], [[["AH", "KC"], ["QH", "JC"]], [[null, null]]], { lastPileToHand: true });
+  it("moves the last table stack (open + covered card) into the hand automatically", () => {
+    const s = position([["7D"], ["8D", "9D"]], [[["AH", "KC"], ["QH", "JC"]], [["TS", "6H"]]]);
     const r = act(s, 0, { type: "play", card: "AH" });
+    // KC (under AH) and the whole last stack QH + JC go to the hand; the table is empty.
     expect(r.table[0]!.every((pile) => !pile.up && !pile.down)).toBe(true);
-    expect(r.hands[0]!.sort()).toEqual(["7D", "JC", "KC", "QH"]);
+    expect([...r.hands[0]!].sort()).toEqual(["7D", "JC", "KC", "QH"]);
+    // The opponent sees only the hand count; the covered card is never revealed.
+    const opp = E.view(r, 1);
+    expect(opp.handCounts[0]).toBe(4);
+    expect(JSON.stringify(opp)).not.toContain('"JC"');
+    expect(JSON.stringify(opp)).not.toContain('"KC"');
+    expect(JSON.stringify(E.view(r, null))).not.toContain('"JC"');
+    // Playing on: the owner can use the moved cards straight away; nothing is lost or duplicated.
+    const t = act(r, 1, { type: "play", card: "TS" }); // void in hearts: must trump
+    expect(E.view(t, t.toAct).you!.playable.length).toBeGreaterThan(0);
+  });
+
+  it("is always on — the legacy lastPileToHand key is accepted and ignored", () => {
+    expect(cfg({ lastPileToHand: false }).lastPileToHand).toBe(false);
+    const s = position([["7D"], ["8D"]], [[["AH", "KC"], ["QH", "JC"]], [[null, null]]], { lastPileToHand: false });
+    const r = act(s, 0, { type: "play", card: "AH" });
+    expect([...r.hands[0]!].sort()).toEqual(["7D", "JC", "KC", "QH"]);
+  });
+
+  it("playing from the hand leaves a table of two or more stacks alone", () => {
+    const s = position([["7D"], ["8D"]], [[["AH", "KC"], ["QH", "JC"]], [[null, null]]]);
+    const r = act(s, 0, { type: "play", card: "7D" });
+    expect(r.table[0]).toEqual([{ up: "AH", down: "KC" }, { up: "QH", down: "JC" }]);
+    expect(r.hands[0]).toEqual([]);
+  });
+
+  it("when both players are down to their last stacks (2 open + 2 covered), all four reach the hands and the deal finishes", () => {
+    // Each player: one card in hand, two stacks. Playing a table card leaves one stack → it moves to the hand.
+    let s = position([["7D"], ["8D"]], [[["AH", "KC"], ["QH", "JC"]], [["9H", "6D"], ["TH", "7C"]]]);
+    s.won = [6, 7];
+    s = act(s, 0, { type: "play", card: "AH" });
+    s = act(s, 1, { type: "play", card: "9H" });
+    expect(s.table.flat().every((pile) => !pile.up && !pile.down)).toBe(true);
+    expect([...s.hands[0]!].sort()).toEqual(["7D", "JC", "KC", "QH"]);
+    expect([...s.hands[1]!].sort()).toEqual(["6D", "7C", "8D", "TH"]);
+    // Play the rest out from the hands: 4 more tricks, 18 in all, no card lost or played twice.
+    const seen = new Set<string>(["AH", "9H"]);
+    while (s.phase === "play" && s.round === 1) {
+      const a = E.legalActions(s, s.toAct).find((x) => x.type === "play")!;
+      if (a.type !== "play") throw new Error("no play");
+      expect(seen.has(a.card)).toBe(false);
+      seen.add(a.card);
+      s = act(s, s.toAct, a);
+    }
+    expect(seen.size).toBe(10);
+    expect(s.lastRound!.won[0]! + s.lastRound!.won[1]!).toBe(18);
   });
 
   it("rejects unavailable, duplicate, out-of-turn and covered cards", () => {
@@ -303,8 +373,8 @@ describe("Japanese Joker follow rules", () => {
 });
 
 describe("Japanese Joker scoring and matches", () => {
-  it("uses the defaults: target 11, jokers always high, no doubling, no last-pile variant", () => {
-    expect(cfg()).toEqual({ targetPoints: 11, lastPileToHand: false, jokerLow: false, doubling: "off" });
+  it("uses the defaults: target 11, jokers always high, no doubling", () => {
+    expect(cfg()).toEqual({ targetPoints: 11, jokerLow: false, doubling: "off" });
     expect(japaneseJokerConfigSchema.safeParse({ targetPoints: 8 }).success).toBe(false);
     expect(japaneseJokerConfigSchema.safeParse({ doubling: "x5" }).success).toBe(false);
   });
@@ -361,6 +431,8 @@ describe("Japanese Joker scoring and matches", () => {
       const { state, finished } = simulate(E, cfg({ targetPoints: 7, ...o }), 2, seed, {
         difficulty: ["hard", "medium"],
         onStep: (st) => {
+          // The last-stack rule: after any play, no table is left with exactly one stack.
+          if (st.phase === "play") for (const t of st.table) expect(t.filter((pile) => pile.up || pile.down).length).not.toBe(1);
           if (st.lastRound) {
             expect(st.lastRound.won[0]! + st.lastRound.won[1]!).toBe(18);
             const m = st.lastRound.multiplier ?? 1;
