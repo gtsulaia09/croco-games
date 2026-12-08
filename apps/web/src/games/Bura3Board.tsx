@@ -14,6 +14,8 @@ import { seatRect, sweepTo } from "./ui/motion";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
+import { bura3Cues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 type Play = NonNullable<Bura3View["trick"]>["plays"][number];
 
@@ -23,6 +25,7 @@ type Play = NonNullable<Bura3View["trick"]>["plays"][number];
  * bura, malutka modes and calls (davi … shashi: accept, counter-call or surrender).
  */
 export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura3View>) {
+  useGameSounds(view, mySeat, bura3Cues);
   const t = useT();
   const name = useSeatName(seats);
   const boardRef = useRef<HTMLDivElement>(null);

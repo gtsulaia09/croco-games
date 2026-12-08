@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { playSound } from "../sound/player";
 
 /** Space kept free under the stage (the page's bottom padding). */
 const BOTTOM_GAP = 16;
@@ -16,6 +17,15 @@ function viewportHeight(): number {
   const vv = typeof window !== "undefined" ? window.visualViewport?.height : undefined;
   if (typeof vv === "number" && vv > 0) return vv;
   return window.innerHeight;
+}
+
+/**
+ * A soft tap for the board's control buttons (bids, pass, take, roll…). Cards, tiles and checkers
+ * are not "btn" buttons: they get their own sound when the move reaches the table.
+ */
+function tapSound(e: MouseEvent<HTMLDivElement>) {
+  const target = e.target instanceof Element ? e.target.closest("button") : null;
+  if (target && !target.disabled && (/\bbtn|nd-btn/.test(target.className) || target.dataset["sound"] === "tap")) playSound("tap");
 }
 
 /**
@@ -114,7 +124,7 @@ export function GameStage({ children, className = "" }: { children: ReactNode; c
   }, []);
 
   return (
-    <div ref={ref} className={`gstage ${className}`}>
+    <div ref={ref} className={`gstage ${className}`} onClick={tapSound}>
       {children}
     </div>
   );

@@ -5,6 +5,8 @@ import { useT } from "../i18n";
 import { CardHand, CardSlot, PlayingCard } from "./cards";
 import { sortHand } from "./cardOrder";
 import { ChipIcon, ChipStack, GameTable, HudChip, opponentsOrder, SeatTag, TurnBar, useSeatName, type BoardProps } from "./common";
+import { pokerCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 /** Blind seats: from the engine (current hand); computed for views saved before the engine sent them. */
 function blindSeats(view: PokerView): { sb: number | null; bb: number | null } {
@@ -34,6 +36,7 @@ const pct = (v: number) => `${v.toFixed(2)}%`;
 const fmt = (n: number) => n.toLocaleString();
 
 export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<PokerView>) {
+  useGameSounds(view, mySeat, pokerCues);
   const t = useT();
   const name = useSeatName(seats);
   const you = view.you;

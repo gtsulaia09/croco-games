@@ -13,6 +13,8 @@ import { GameTable } from "./ui/GameTable";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import "./phurti.css";
+import { phurtiCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 const rank = (c: string) => c[0]!;
 const isJack = (c: string) => rank(c) === "J";
@@ -105,6 +107,7 @@ function DealBreakdown({ deal, sideName, target }: { deal: DealResult; sideName(
 }
 
 export default function PhurtiBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<PhurtiView>) {
+  useGameSounds(view, mySeat, phurtiCues);
   const t = useT();
   const name = useSeatName(seats);
   const [picked, setPicked] = useState<string | null>(null);

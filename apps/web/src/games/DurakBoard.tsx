@@ -14,6 +14,8 @@ import { rememberCardRect } from "./ui/motion";
 import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat } from "./ui/PlayerSeat";
 import "./durak.css";
+import { durakCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 const rank = (c: string) => c[0]!;
 
@@ -22,6 +24,7 @@ const rank = (c: string) => c[0]!;
  * engine (`actionError` on this seat's view), so the board never offers an illegal move.
  */
 export default function DurakBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<DurakView>) {
+  useGameSounds(view, mySeat, durakCues);
   const t = useT();
   const name = useSeatName(seats);
   const boardRef = useRef<HTMLDivElement>(null);

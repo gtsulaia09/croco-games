@@ -11,6 +11,7 @@ import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
+import { SoundToggle } from "../games/sound/SoundToggle";
 import { botThinkMs, settleAfterEvents } from "../games/ui/pace";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal } from "../components/MatchResultsModal";
@@ -299,6 +300,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
           </p>
           {(!needsSetup || started) && (
             <div className="gbar-actions">
+              <SoundToggle className="gbar-btn" />
               <button type="button" className="gbar-btn" onClick={newGame} aria-label={t("practice.newGame")} title={t("practice.newGame")}>
                 <RotateCcw size={15} aria-hidden="true" /> <span className="gbar-btn-label">{t("practice.newGame")}</span>
               </button>

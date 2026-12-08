@@ -270,6 +270,10 @@ const kaBase: Dictionary = {
     hand: "დარიგება {n}",
     round: "რაუნდი {n}",
     lastTrick: "ბოლო კარტი",
+    soundOn: "ხმა ჩართულია",
+    soundQuiet: "ხმა დაწეულია",
+    soundOff: "ხმა გამორთულია",
+    soundHint: "თამაშის ხმის შეცვლა",
   },
   joker: {
     bid: "ნათქვამი",

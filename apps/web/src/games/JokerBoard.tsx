@@ -17,6 +17,8 @@ import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
 import "./jokerBoard.css";
+import { jokerCues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 type Pos = "n" | "w" | "e" | "s";
 type Play = JokerView["trick"][number];
@@ -152,6 +154,7 @@ function TrickCard({ play, pos, highlight, tag, scope, animate }: { play: Play; 
 }
 
 export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: BoardProps<JokerView>) {
+  useGameSounds(view, mySeat, jokerCues);
   const t = useT();
   const name = useSeatName(seats);
   const boardRef = useRef<HTMLDivElement>(null);

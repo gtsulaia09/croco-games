@@ -19,7 +19,7 @@
 .pcard:where([data-size="sm"]),
 .pc-slot:where([data-size="sm"]),
 .hand:where([data-size="sm"]) {
-  --cw: clamp(48px, 4.2vw + 20px, 72px);
+  --cw: clamp(54px, 4.6vw + 24px, 80px);
 }
 
 .pcard:where([data-size="md"]),

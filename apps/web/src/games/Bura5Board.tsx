@@ -15,6 +15,8 @@ import { PlayerHand } from "./ui/PlayerHand";
 import { PlayerSeat, SeatNumber } from "./ui/PlayerSeat";
 import { TRICK_SWEEP_MS, useTrickStage } from "./ui/useTrickStage";
 import "./bura5.css";
+import { bura5Cues } from "./sound/cues";
+import { useGameSounds } from "./sound/useGameSounds";
 
 const MAX_VALUE = 6;
 const VAR_POINTS = 61;
@@ -25,6 +27,7 @@ type Play = NonNullable<Bura5View["trick"]>["plays"][number];
  * malutka / bura (also out of turn), calls (accept, counter-call, surrender) and the Crawford hand.
  */
 export default function Bura5Board({ view, mySeat, seats, deadline, onAction }: BoardProps<Bura5View>) {
+  useGameSounds(view, mySeat, bura5Cues);
   const t = useT();
   const name = useSeatName(seats);
   const boardRef = useRef<HTMLDivElement>(null);

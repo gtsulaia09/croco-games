@@ -1526,7 +1526,7 @@ button.chain-end {
 
   .p-board .pcard,
   .p-board .pc-slot {
-    --cw: 44px;
+    --cw: 50px;
   }
 
   .p-board {
@@ -1627,7 +1627,7 @@ button.chain-end {
 
 .poker-dock .pcard,
 .poker-dock .pc-slot {
-  --cw: clamp(60px, min(6vw + 32px, calc(var(--sh) * 0.15)), 124px);
+  --cw: clamp(72px, min(7vw + 44px, calc(var(--sh) * 0.17)), 136px);
 }
 
 /* Stacked layout: the table gets what the HUD and the dock leave */
@@ -1683,7 +1683,7 @@ button.chain-end {
 @media ((min-aspect-ratio: 3/2) and (min-width: 640px) and (max-height: 560px)), (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
   .poker-dock .pcard,
   .poker-dock .pc-slot {
-    --cw: 52px;
+    --cw: 58px;
   }
 
   .poker-dock .hand {
@@ -1753,7 +1753,7 @@ button.chain-end {
 
   .poker-dock .pcard,
   .poker-dock .pc-slot {
-    --cw: clamp(56px, calc(var(--sh) * 0.1), 70px);
+    --cw: clamp(62px, calc(var(--sh) * 0.115), 80px);
   }
 
   /* Hole cards overlap a little so the action bar fits beside them */
