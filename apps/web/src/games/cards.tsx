@@ -44,9 +44,11 @@ function suitInk(suit: string): string {
   return isRedSuit(suit) ? RED : BLACK;
 }
 
-const L = 30;
+// Pip columns sit a little inside the corner indices, which are drawn large so the rank and the
+// suit stay readable on the narrow strip of each card that shows in an overlapping hand.
+const L = 33;
 const C = 50;
-const R = 70;
+const R = 67;
 const TOP = 25;
 const BOT = 115;
 const MID = 70;
@@ -71,16 +73,19 @@ function Pip({ suit, x, y, size, flip, fill, stroke }: { suit: string; x: number
   return <path d={SUIT_PATH[suit]} transform={flip ? `rotate(180 ${x} ${y}) ${t}` : t} fill={fill} stroke={stroke} strokeWidth={stroke ? LINE / s : undefined} />;
 }
 
-/** Corner index: rank over a small suit, tucked into the corner like a printed deck. */
+/**
+ * Corner index: rank over its suit, both large. In a fanned hand only the left edge of each card
+ * shows, so this corner is what the player reads.
+ */
 function CornerIndex({ rank, suit }: { rank: string; suit: string }) {
   const text = RANK_TEXT[rank] ?? rank;
   const ink = suitInk(suit);
   return (
     <g fill={ink}>
-      <text x={10.5} y={20} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 17, lengthAdjust: "spacingAndGlyphs" } : {})}>
+      <text x={12} y={22.5} textAnchor="middle" className="pc-rank" {...(text.length > 1 ? { textLength: 21, lengthAdjust: "spacingAndGlyphs" } : {})}>
         {text}
       </text>
-      <Pip suit={suit} x={10.5} y={29} size={11} fill={ink} />
+      <Pip suit={suit} x={12} y={35} size={18} fill={ink} />
     </g>
   );
 }
@@ -197,8 +202,9 @@ function CourtHalf({ rank, suit }: { rank: string; suit: string }) {
 
 function CourtFace({ rank, suit }: { rank: string; suit: string }) {
   const clip = useId();
+  // Drawn on the classic 62.8-wide frame, then scaled about the centre to clear the corner indices.
   return (
-    <g>
+    <g transform="translate(50 70) scale(0.84) translate(-50 -70)">
       <defs>
         <clipPath id={clip}>
           <rect x={18.6} y={15.6} width={62.8} height={108.8} />

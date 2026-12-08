@@ -370,7 +370,7 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
           <div className="pdock-hint" data-on={handActive ? "true" : "false"}>
             {view.you.firstFromHand ? t("jj.firstFromHand") : t("jj.playHint")}
           </div>
-          <PlayerHand label={t("game.yourHand")} dealKey={view.round} active={handActive} onPick={play} cards={hand.map((c) => ({ card: c, playable: playable.has(c) }))} />
+          <PlayerHand label={t("game.yourHand")} dealKey={view.round} orderKey={`${view.round}-${view.trump ?? ""}`} active={handActive} onPick={play} cards={hand.map((c) => ({ card: c, playable: playable.has(c) }))} />
         </div>
       )}
 

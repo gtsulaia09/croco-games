@@ -91,7 +91,7 @@
 
 /* Printed-deck index: plain grotesque numerals, slightly condensed */
 .pc-rank {
-  font: 500 19px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font: 600 23px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
   letter-spacing: -0.04em;
 }
 

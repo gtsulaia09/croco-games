@@ -470,6 +470,7 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
               <PlayerHand
                 label={t("game.yourHand")}
                 dealKey={view.handNumber}
+                orderKey={`${view.handNumber}-${view.trump ?? ""}`}
                 active={handActive}
                 onPick={play}
                 cards={hand.map((c) => ({ card: c, playable: playable.has(c) }))}
