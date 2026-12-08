@@ -303,7 +303,6 @@ const enBase = {
     lastTrickTook: "{name} took it",
     ledFirst: "1 · led",
     setupTitle: "Table rules",
-    setupText: "Choose the rules before the game starts — they stay fixed during play.",
     start: "Start game",
     rules: "Rules",
   },

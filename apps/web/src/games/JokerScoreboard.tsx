@@ -1,11 +1,12 @@
-import { useEffect, useRef } from "react";
-import { Crown, Maximize2, Star, X } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Crown, Star, X } from "lucide-react";
 import type { JokerView } from "@croco/game-engine/games/joker";
 import type { SeatInfo } from "@croco/shared/client";
 import { useT } from "../i18n";
 import { Avatar } from "../components/ui";
 import { useSeatName } from "./common";
-import { buildSheet, type SheetCell, type SheetSet, type SheetTeams } from "./jokerSheet";
+import { buildSheet, type SheetCell, type SheetSet } from "./jokerSheet";
 import { bidLabel, dealPoints, sheetTotal, signedPoints } from "./ui/labels";
 import "./jokerSheet.css";
 import "./jokerTeams.css";
@@ -34,24 +35,6 @@ function setTitle(t: ReturnType<typeof useT>, set: SheetSet): string {
   const last = set.cards[set.cards.length - 1]!;
   const shape = first === last ? `${set.cards.length} × ${first}` : `${first} → ${last}`;
   return `${t("joker.set", { n: ROMAN[set.index] ?? set.index + 1 })} · ${shape}`;
-}
-
-/** Pairs game: both team totals (in hundreds), the viewer's team highlighted. */
-function TeamTotals({ teams, mySeat }: { teams: SheetTeams; mySeat: number | null }) {
-  const t = useT();
-  return (
-    <div className="jteams" role="group" aria-label={t("gx.joker.teamScore")}>
-      {teams.totals.map((v, i) => (
-        <div key={i} className="jteam" data-team={i} data-mine={mySeat !== null && teams.members[i]!.includes(mySeat) ? "true" : "false"}>
-          <i className="jteam-dot" aria-hidden="true" />
-          <span className="truncate">
-            {teams.leader === i && <Crown size={11} className="scc-crown inline shrink-0" aria-label={t("table.leader")} />} {t(`gx.joker.teams.${i}`)}
-          </span>
-          <b data-sign={v < 0 ? "minus" : "plus"}>{sheetTotal(v)}</b>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 type CellState = "made" | "miss" | "khishti" | "current" | "upcoming";
@@ -100,98 +83,161 @@ function DealCell({ cell, status }: { cell: SheetCell; status: "done" | "current
   );
 }
 
-/**
- * Compact score panel shown during play: totals (in hundreds) and the current declarations for
- * every player and, when there is room, the deals of the current pulka.
- */
-export function CompactScoreboard({ view, seats, mySeat, onOpen }: { view: JokerView; seats: SeatInfo[]; mySeat: number | null; onOpen(): void }) {
+/** A pocket-sheet cell pair: the declaration (pass as —) and the points as written. */
+function PocketCells({ cell, status }: { cell: SheetCell; status: "done" | "current" | "upcoming" }) {
   const t = useT();
-  const name = useSeatName(seats);
-  const sheet = buildSheet(view);
-  const current = sheet.sets.find((s) => s.active) ?? sheet.sets.find((s) => !s.complete) ?? sheet.sets[sheet.sets.length - 1]!;
-  const anyDone = current.rows.some((r) => r.status === "done");
+  const state = cellState(cell, status);
+  const bid = cell.bid === null ? "" : cell.bid === 0 ? "—" : String(cell.bid);
   return (
-    <aside className="scc" aria-label={t("joker.sheet")}>
-      <div className="scc-head">
-        <div className="min-w-0">
-          <div className="scc-title">{t("joker.sheet")}</div>
-          <div className="scc-sub">
-            {setTitle(t, current)} · {t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })}
-          </div>
-        </div>
-        <button type="button" className="scc-open" onClick={onOpen} aria-label={t("table.fullSheet")} title={t("table.fullSheet")}>
-          <Maximize2 size={14} />
-          <span>{t("table.fullSheet")}</span>
-        </button>
-      </div>
-      {sheet.teams && <TeamTotals teams={sheet.teams} mySeat={mySeat} />}
-      <ol className="scc-players">
-        {[0, 1, 2, 3].map((s) => {
-          const bid = view.bids[s];
-          const tricks = view.tricks[s] ?? 0;
-          const tone = bid === null || bid === undefined ? "none" : tricks > bid ? "over" : tricks === bid ? "ok" : "short";
-          return (
-            <li
-              key={s}
-              className="scc-player"
-              data-you={s === mySeat ? "true" : "false"}
-              data-active={view.toAct === s ? "true" : "false"}
-              data-team={view.teams ? view.teams[s] : undefined}
-              title={view.teams ? t(`gx.joker.teams.${view.teams[s]}`) : undefined}
-            >
-              <SeatAvatar seats={seats} seat={s} size={26} />
-              <span className="scc-name">
-                {sheet.leaders.includes(s) && <Crown size={12} className="scc-crown shrink-0" aria-label={t("table.leader")} />}
-                <span className="truncate">{name(s)}</span>
-              </span>
-              <span className="scc-decl" data-tone={tone} title={`${t("joker.bid")} · ${t("joker.tricks")}`}>
-                <i data-pass={bid === 0 ? "true" : "false"}>{bidLabel(t, bid)}</i>
-                {view.phase === "play" && <em>{tricks}</em>}
-              </span>
-              <b className="scc-total" data-sign={(view.totals[s] ?? 0) < 0 ? "minus" : "plus"}>
-                {sheetTotal(view.totals[s] ?? 0)}
-              </b>
-            </li>
-          );
-        })}
-      </ol>
-      <table className="scc-set">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">{t("table.deal")}</span>
+    <>
+      <td className="jsh-bid" data-state={state}>
+        {state === "upcoming" ? "" : bid}
+      </td>
+      <td className="jsh-pts" data-state={state} data-erased={cell.erased ? "true" : "false"} title={status === "done" ? cellTitle(t, cell) : undefined}>
+        {status === "done" && (
+          <>
+            {cell.premia && <Star size={9} className="ok-star" aria-hidden="true" />}
+            {dealPoints(cell.points ?? 0)}
+          </>
+        )}
+      </td>
+    </>
+  );
+}
+
+/** The paper sheet in miniature: the given pulkas, a Σ line under each, the totals at the foot. */
+function PocketSheet({ sets, view, seats, mySeat, totals, leaders }: { sets: SheetSet[]; view: JokerView; seats: SeatInfo[]; mySeat: number | null; totals: number[]; leaders: number[] }) {
+  const name = useSeatName(seats);
+  return (
+    <table className="jsh-table">
+      <colgroup>
+        <col className="jsh-col-n" />
+        {[0, 1, 2, 3].map((s) => (
+          <Fragment key={s}>
+            <col className="jsh-col-bid" />
+            <col className="jsh-col-pts" />
+          </Fragment>
+        ))}
+      </colgroup>
+      <thead>
+        <tr>
+          <th />
+          {[0, 1, 2, 3].map((s) => (
+            <th key={s} colSpan={2} className="jsh-name" data-you={s === mySeat ? "true" : "false"} data-team={view.teams ? view.teams[s] : undefined}>
+              <span>{name(s)}</span>
             </th>
-            {[0, 1, 2, 3].map((s) => (
-              <th key={s} scope="col" data-you={s === mySeat ? "true" : "false"}>
-                {name(s)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {current.rows.map((r) => (
+          ))}
+        </tr>
+      </thead>
+      {sets.map((set) => (
+        <tbody key={set.index} data-active={set.active ? "true" : "false"}>
+          {set.rows.map((r) => (
             <tr key={r.hand} data-status={r.status}>
-              <th scope="row">{r.cards}</th>
+              <th scope="row" className="jsh-n">
+                {r.cards}
+              </th>
               {r.cells.map((c, s) => (
-                <DealCell key={s} cell={c} status={r.status} />
+                <PocketCells key={s} cell={c} status={r.status} />
               ))}
             </tr>
           ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" title={t("table.setTotal")}>
+          <tr className="jsh-sum">
+            <th scope="row" className="jsh-n">
               Σ
             </th>
-            {current.subtotal.map((v, s) => (
-              <td key={s} data-sign={v < 0 ? "minus" : "plus"}>
-                {anyDone ? sheetTotal(v) : "—"}
+            {set.subtotal.map((v, s) => (
+              <td key={s} colSpan={2} data-sign={v < 0 ? "minus" : "plus"}>
+                {set.complete ? sheetTotal(v) : ""}
               </td>
             ))}
           </tr>
-        </tfoot>
-      </table>
-    </aside>
+        </tbody>
+      ))}
+      <tfoot>
+        <tr>
+          <th />
+          {totals.map((v, s) => (
+            <td key={s} colSpan={2} data-sign={v < 0 ? "minus" : "plus"} data-leader={leaders.includes(s) ? "true" : "false"}>
+              {sheetTotal(v)}
+            </td>
+          ))}
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
+/**
+ * Compact score panel shown during play: the current pulka as on the paper sheet (cards per deal,
+ * each player's declaration and points) and the totals in hundreds. Hovering or focusing it shows
+ * the whole sheet over the table; a click or Enter opens the full sheet.
+ */
+export function CompactScoreboard({ view, seats, mySeat, onOpen }: { view: JokerView; seats: SeatInfo[]; mySeat: number | null; onOpen(): void }) {
+  const t = useT();
+  const sheet = buildSheet(view);
+  const current = sheet.sets.find((s) => s.active) ?? sheet.sets.find((s) => !s.complete) ?? sheet.sets[sheet.sets.length - 1]!;
+  const anchor = useRef<HTMLDivElement>(null);
+  const peekRef = useRef<HTMLDivElement>(null);
+  const [peek, setPeek] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  const show = () => {
+    const r = anchor.current?.getBoundingClientRect();
+    if (!r) return;
+    // Bigger than the small sheet, its right edge on the small sheet's: it opens over the table.
+    const width = Math.min(Math.max(r.width, 380), window.innerWidth - 16);
+    setPeek({ top: r.top, left: Math.max(8, r.right - width), width });
+  };
+  const hide = () => setPeek(null);
+
+  // Keep the whole sheet on screen: it opens over the small one and moves up when it would run off.
+  useLayoutEffect(() => {
+    const el = peekRef.current;
+    if (!el || !peek) return;
+    const room = window.innerHeight - 8;
+    if (peek.top + el.offsetHeight > room) el.style.top = `${Math.max(8, room - el.offsetHeight)}px`;
+  }, [peek]);
+
+  useEffect(() => {
+    if (!peek) return;
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, { capture: true });
+      window.removeEventListener("resize", hide);
+    };
+  }, [peek]);
+
+  return (
+    <>
+      <div
+        ref={anchor}
+        className="jsh"
+        role="button"
+        tabIndex={0}
+        aria-label={`${t("joker.sheet")} · ${t("table.fullSheet")}`}
+        title={t("table.fullSheet")}
+        onClick={onOpen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen();
+          }
+        }}
+        onPointerEnter={(e) => e.pointerType === "mouse" && show()}
+        onPointerLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        <PocketSheet sets={[current]} view={view} seats={seats} mySeat={mySeat} totals={sheet.totals} leaders={sheet.leaders} />
+      </div>
+      {peek &&
+        createPortal(
+          <div ref={peekRef} className="jsh jsh-peek" aria-hidden="true" style={{ top: peek.top, left: peek.left, width: peek.width }}>
+            <PocketSheet sets={sheet.sets} view={view} seats={seats} mySeat={mySeat} totals={sheet.totals} leaders={sheet.leaders} />
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -217,13 +263,8 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
 
   if (!open) return null;
   const sheet = buildSheet(view);
-  // Pairs: a player's place is their team's place (partners share it).
-  const teamTotals = sheet.teams?.totals;
-  const place = (s: number) =>
-    teamTotals && view.teams
-      ? 1 + teamTotals.filter((v) => v > teamTotals[view.teams![s]!]!).length
-      : 1 + view.totals.filter((v) => v > (view.totals[s] ?? 0)).length;
-  const rules = view.rules;
+  // Only what has been played: pulkas and deals still to come stay off the sheet.
+  const sets = sheet.sets.filter((set) => set.rows.some((r) => r.status !== "upcoming"));
 
   return (
     <div className="ok-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -235,16 +276,6 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
               {t(`joker.rulesets.${view.ruleset}`)}
               {view.teams ? ` · ${t("gx.joker.pairsShort")}` : ""} · {view.phase === "over" ? t("game.finished") : t("game.hand", { n: `${view.handNumber}/${view.totalHands}` })}
             </p>
-            {rules && (
-              <ul className="ok-rules" aria-label={t("joker.rules")}>
-                <li>
-                  {t("opt.setBonus")}: <b>{t(`opt.values.${rules.setBonus}`)}</b>
-                </li>
-                <li>
-                  {t("opt.hist")}: <b>{t(`opt.values.${rules.hist}`)}</b>
-                </li>
-              </ul>
-            )}
           </div>
           <button type="button" className="ok-close" onClick={onClose} aria-label="close">
             <X size={16} />
@@ -267,17 +298,20 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                       <span className="ok-player-name">
                         <span className="truncate">{name(s)}</span>
                         {view.teams && <span className="sr-only">{t(`gx.joker.teams.${view.teams[s]}`)}</span>}
-                        <span className="ok-place">
-                          {place(s) === 1 && sheet.leaders.length ? <Crown size={11} /> : null}#{place(s)}
-                        </span>
+                        {sheet.leaders.includes(s) && (
+                          <span className="ok-place" aria-label={t("table.leader")}>
+                            <Crown size={11} />
+                          </span>
+                        )}
                       </span>
                     </span>
                   </th>
                 ))}
               </tr>
             </thead>
-            {sheet.sets.map((set) => {
+            {sets.map((set) => {
               const anyDone = set.rows.some((r) => r.status === "done");
+              const played = set.rows.filter((r) => r.status !== "upcoming");
               const adjusted = set.premia.some((v) => v > 0) || set.erased.some((v) => v > 0);
               return (
                 <tbody key={set.index} data-active={set.active ? "true" : "false"}>
@@ -286,11 +320,10 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
                       {setTitle(t, set)}
                     </th>
                   </tr>
-                  {set.rows.map((r) => (
+                  {played.map((r) => (
                     <tr key={r.hand} data-status={r.status} ref={r.status === "current" ? currentRow : undefined}>
-                      <th scope="row" className="ok-hand">
+                      <th scope="row" className="ok-hand" title={t("table.cardsShort", { n: r.cards })}>
                         <b>{r.hand}</b>
-                        <span>{t("table.cardsShort", { n: r.cards })}</span>
                       </th>
                       {r.cells.map((c, s) => (
                         <DealCell key={s} cell={c} status={r.status} />
@@ -352,24 +385,6 @@ export function FullScoreboard({ open, onClose, view, seats, mySeat }: { open: b
               )}
             </tfoot>
           </table>
-        </div>
-        <div className="ok-legend">
-          <span>
-            <i className="lg-made" /> {t("table.legendMade")}
-          </span>
-          <span>
-            <i className="lg-miss" /> {t("table.legendMiss")}
-          </span>
-          <span>
-            <i className="lg-minus" /> {t("table.legendMinus")}
-          </span>
-          <span>
-            <Star size={11} className="lg-star" /> {t("table.legendPremia")}
-          </span>
-          <span>
-            <s className="lg-erased">300</s> {t("table.legendErased")}
-          </span>
-          <span className="lg-units">{t("table.legendUnits")}</span>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
-import { Play } from "lucide-react";
 import { optionKey, useT } from "../i18n";
+import { MoreRules, RuleChoice, RuleList, RuleSwitch, RulesSheet } from "./RulesSheet";
 
 export type BuraKind = "bura3" | "bura5";
 export type BuraGameType = "partyDavi" | "normal";
@@ -88,56 +88,9 @@ export function buraRulesToConfig(kind: BuraKind, rules: BuraTableRules): Record
   };
 }
 
-function Choice<T extends string>({
-  name,
-  legend,
-  value,
-  options,
-  label,
-  hint,
-  note,
-  onChange,
-  compact = false,
-  span = false,
-}: {
-  name: string;
-  legend: string;
-  value: T;
-  options: readonly T[];
-  label(v: T): string;
-  hint?(v: T): string;
-  note?: string;
-  onChange(v: T): void;
-  compact?: boolean;
-  span?: boolean;
-}) {
-  return (
-    <fieldset className={`jsetup-group${span ? " jsetup-span" : ""}`}>
-      <legend>{legend}</legend>
-      <div className="jsetup-options" data-count={options.length} data-compact={compact ? "true" : undefined}>
-        {options.map((v) => (
-          <label key={v} className="jsetup-option" data-checked={v === value ? "true" : "false"}>
-            <input type="radio" name={name} value={v} checked={v === value} onChange={() => onChange(v)} />
-            <b>{label(v)}</b>
-          </label>
-        ))}
-      </div>
-      {(note || hint) && <p className="jsetup-hint">{note ?? hint?.(value)}</p>}
-    </fieldset>
-  );
-}
-
-function Toggle({ name, checked, label, onChange }: { name: string; checked: boolean; label: string; onChange(v: boolean): void }) {
-  return (
-    <label className="jsetup-option" data-checked={checked ? "true" : "false"}>
-      <input type="checkbox" name={name} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <b>{label}</b>
-    </label>
-  );
-}
-
 /**
- * Shown before a Bura match starts: match length first, then the table rules that stay fixed.
+ * Bura table rules: players (Bura 5), match length and game type up front; malutka and the
+ * on/off extras under "More rules"; one Start button. Defaults are the usual house rules.
  */
 export function BuraSetup({
   kind,
@@ -151,91 +104,64 @@ export function BuraSetup({
   onStart(): void;
 }) {
   const t = useT();
+  const base = defaultBuraRules();
   const targets = (kind === "bura3" ? BURA3_TARGETS : BURA5_TARGETS).map(String);
   const title = kind === "bura3" ? t("gx.bura3.setupTitle") : t("gx.bura5.setupTitle");
-  const text = kind === "bura3" ? t("gx.bura3.setupText") : t("gx.bura5.setupText");
-  const targetHint = kind === "bura3" ? t("gx.bura3.targetHint") : t("gx.bura5.targetHint");
   const opt = (key: string) => t(optionKey(kind, "label", key));
   const val = (key: string) => t(optionKey(kind, "value", key));
-  const hint = (key: string) => t(optionKey(kind, "hint", key));
+  // Bura 3's long malutka values repeat the row name ("Malutka out of turn"); use its short ones.
+  const malutka = (v: BuraMalutka) => (kind === "bura3" ? t(`gx.bura3.setup.malutka.${v}`) : val(v));
+  const partyHint = kind === "bura3" ? t("gx.bura3.setup.partyDavi") : t("gx.bura5.setup.partyDavi");
+
+  const extras =
+    kind === "bura3"
+      ? [
+          { name: "royal", on: rules.royalBura, label: t("gx.bura3.setup.royalBura"), note: t("gx.bura3.setup.royalBuraNote"), set: (royalBura: boolean) => onChange({ royalBura }) },
+          { name: "fast", on: rules.fast, label: t("gx.bura3.setup.fast"), note: t("gx.bura3.setup.fastNote"), set: (fast: boolean) => onChange({ fast }) },
+          { name: "memory", on: rules.memoryAid, label: t("gx.bura3.setup.memoryAid"), note: t("gx.bura3.setup.memoryAidNote"), set: (memoryAid: boolean) => onChange({ memoryAid }) },
+        ]
+      : [{ name: "any", on: rules.malutkaAnySuit, label: opt("malutkaAnySuit"), note: undefined, set: (malutkaAnySuit: boolean) => onChange({ malutkaAnySuit }) }];
+  const summary = [`${opt("malutkaMode")}: ${malutka(rules.malutkaMode)}`, ...extras.filter((x) => x.on).map((x) => x.label)].join(" · ");
 
   return (
-    <form
-      className="jsetup fade-in"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onStart();
-      }}
-    >
-      <div className="jsetup-head">
-        <div className="jsetup-head-main">
-          <h2>{title}</h2>
-          <p>{text}</p>
-        </div>
-      </div>
-
-      <div className="jsetup-grid">
-        <Choice
-          name="target"
-          legend={opt("targetPoints")}
-          value={String(rules.targetPoints)}
-          options={targets}
-          label={(v) => v}
-          note={targetHint}
-          onChange={(v) => onChange({ targetPoints: Number(v) })}
-          compact
-          span
-        />
-        <Choice
-          name="gameType"
-          legend={opt("gameType")}
-          value={rules.gameType}
-          options={["partyDavi", "normal"] as const}
-          label={(v) => val(v)}
-          hint={(v) => hint(v)}
-          onChange={(gameType) => onChange({ gameType })}
-        />
-        <Choice
-          name="malutka"
-          legend={opt("malutkaMode")}
-          value={rules.malutkaMode}
-          options={["outOfTurn", "byTurn"] as const}
-          label={(v) => val(v)}
-          hint={(v) => hint(v)}
-          onChange={(malutkaMode) => onChange({ malutkaMode })}
-        />
+    <RulesSheet title={title} text={t("rulesSheet.text")} startLabel={t("joker.start")} onStart={onStart}>
+      <RuleList>
         {kind === "bura5" && (
-          <Choice
+          <RuleChoice
             name="players"
-            legend={t("gx.bura5.players")}
+            label={t("gx.bura5.players")}
             value={rules.players === 4 ? "teams" : "duel"}
             options={["duel", "teams"] as const}
-            label={(v) => t(`gx.bura5.modes.${v}`)}
+            optionLabel={(v) => t(`gx.bura5.modes.${v}`)}
             onChange={(v) => onChange({ players: v === "teams" ? 4 : 2 })}
-            span
           />
         )}
-        <fieldset className="jsetup-group jsetup-span">
-          <legend>{kind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules")}</legend>
-          <div className="jsetup-options" data-count={kind === "bura3" ? 3 : 1}>
-            {kind === "bura3" ? (
-              <>
-                <Toggle name="royal" checked={rules.royalBura} label={opt("royalBura")} onChange={(royalBura) => onChange({ royalBura })} />
-                <Toggle name="fast" checked={rules.fast} label={opt("fast")} onChange={(fast) => onChange({ fast })} />
-                <Toggle name="memory" checked={rules.memoryAid} label={opt("memoryAid")} onChange={(memoryAid) => onChange({ memoryAid })} />
-              </>
-            ) : (
-              <Toggle name="any" checked={rules.malutkaAnySuit} label={opt("malutkaAnySuit")} onChange={(malutkaAnySuit) => onChange({ malutkaAnySuit })} />
-            )}
-          </div>
-        </fieldset>
-      </div>
+        <RuleChoice name="target" label={opt("targetPoints")} value={String(rules.targetPoints)} options={targets} optionLabel={(v) => v} onChange={(v) => onChange({ targetPoints: Number(v) })} />
+        <RuleChoice
+          name="gameType"
+          label={opt("gameType")}
+          value={rules.gameType}
+          options={["partyDavi", "normal"] as const}
+          optionLabel={(v) => val(v)}
+          hint={rules.gameType === "partyDavi" ? partyHint : t(optionKey(kind, "hint", "normal"))}
+          onChange={(gameType) => onChange({ gameType })}
+        />
+      </RuleList>
 
-      <div className="jsetup-footer">
-        <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:px-8 shrink-0">
-          <Play size={14} className="fill-current" /> {t("joker.start")}
-        </button>
-      </div>
-    </form>
+      <MoreRules label={t("rulesSheet.more")} summary={summary} changed={rules.malutkaMode !== base.malutkaMode || extras.some((x) => x.on)}>
+        <RuleChoice
+          name="malutka"
+          label={opt("malutkaMode")}
+          value={rules.malutkaMode}
+          options={["outOfTurn", "byTurn"] as const}
+          optionLabel={malutka}
+          hint={t(optionKey(kind, "hint", rules.malutkaMode))}
+          onChange={(malutkaMode) => onChange({ malutkaMode })}
+        />
+        {extras.map((x) => (
+          <RuleSwitch key={x.name} name={x.name} label={x.label} hint={x.note} checked={x.on} onChange={x.set} />
+        ))}
+      </MoreRules>
+    </RulesSheet>
   );
 }

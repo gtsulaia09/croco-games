@@ -1551,7 +1551,7 @@
  * Joker score sheet (ოქმი) — flat matte warm-onyx ledger: crisp ruled columns,
  * vermilion margin line, sage met bids, champagne premia stars & totals.
  * ------------------------------------------------------------------------- */
-.scc,
+.jsh,
 .ok,
 .pjj-score {
   --pp-paper: var(--color-surface);
@@ -1603,6 +1603,14 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+/* Tablets: the pocket sheet and the last trick side by side above the table */
+@container (min-width: 641px) and (max-width: 899px) {
+  .pboard[data-game="joker"] .pj-side {
+    grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+    align-items: start;
   }
 }
 
@@ -2498,6 +2506,7 @@
 
   .pboard[data-game="joker"] .pj-side {
     order: 2;
+    grid-template-columns: minmax(0, 1fr);
     align-self: stretch;
     align-content: start;
     contain: size;
@@ -2506,7 +2515,7 @@
     scrollbar-width: thin;
   }
 
-  .pboard[data-game="joker"] .pj-side > .scc {
+  .pboard[data-game="joker"] .pj-side > .jsh {
     display: none;
   }
 
@@ -2712,7 +2721,7 @@
     gap: 6px;
   }
 
-  .pboard[data-game="joker"] .pj-side > .scc,
+  .pboard[data-game="joker"] .pj-side > .jsh,
   .pboard[data-game="joker"] .pj-layout:has(.pj-stage .pdecide) .pj-side {
     display: none;
   }

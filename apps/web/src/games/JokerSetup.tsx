@@ -1,6 +1,6 @@
-import { Play } from "lucide-react";
 import { useT } from "../i18n";
 import { JOKER_KHISHTI, JOKER_NINE_TRUMP, JOKER_PREMIA, type JokerKhishti, type JokerNineTrump, type JokerPremia } from "./options";
+import { MoreRules, RuleChoice, RuleList, RulesSheet } from "./RulesSheet";
 
 export type JokerRuleset = "standard" | "nines";
 
@@ -38,114 +38,70 @@ export function jokerRulesToParams(rules: JokerTableRules): Record<string, strin
   return out;
 }
 
-function Choice<T extends string>({
-  name,
-  legend,
-  value,
-  options,
-  label,
-  hint,
-  onChange,
-  span = false,
-}: {
-  name: string;
-  legend: string;
-  value: T;
-  options: readonly T[];
-  label(v: T): string;
-  hint?(v: T): string;
-  onChange(v: T): void;
-  span?: boolean;
-}) {
-  return (
-    <fieldset className={`jsetup-group${span ? " jsetup-span" : ""}`}>
-      <legend>{legend}</legend>
-      <div className="jsetup-options" data-count={options.length}>
-        {options.map((v) => (
-          <label key={v} className="jsetup-option" data-checked={v === value ? "true" : "false"}>
-            <input type="radio" name={name} value={v} checked={v === value} onChange={() => onChange(v)} />
-            <b>{label(v)}</b>
-          </label>
-        ))}
-      </div>
-      {hint && <p className="jsetup-hint">{hint(value)}</p>}
-    </fieldset>
-  );
+/** Khishti choices as the score sheet shows them: "× cards", then the fixed penalty in sheet points. */
+function khishtiLabel(t: ReturnType<typeof useT>, v: JokerKhishti): string {
+  return v === "perCard" ? t("gx.joker.setup.perCard") : `−${(Number(v.replace("fixed", "")) / 100).toFixed(1)}`;
 }
 
 /**
- * Tournament Joker Rule Sheet: numbered 2-column architectural ledger so every option and the
- * single primary Start action stay comfortable above the fold.
+ * Joker table rules: three everyday choices, two rarely changed ones behind "More rules", and one
+ * Start button. The defaults are the usual house rules, so most players just press Start.
  */
 export function JokerSetup({ rules, onChange, onStart }: { rules: JokerTableRules; onChange(patch: Partial<JokerTableRules>): void; onStart(): void }) {
   const t = useT();
   return (
-    <form
-      className="jsetup fade-in"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onStart();
-      }}
-    >
-      <div className="jsetup-head">
-        <div className="jsetup-head-main">
-          <h2>{t("joker.setupTitle")}</h2>
-          <p>{t("joker.setupText")}</p>
-        </div>
-      </div>
-
-      <div className="jsetup-grid">
-        <Choice
+    <RulesSheet title={t("joker.setupTitle")} text={t("rulesSheet.text")} startLabel={t("joker.start")} onStart={onStart}>
+      <RuleList>
+        <RuleChoice
           name="ruleset"
-          legend={t("opt.ruleset")}
+          label={t("opt.ruleset")}
           value={rules.ruleset}
           options={["standard", "nines"] as const}
-          label={(v) => t(`joker.rulesets.${v}`)}
+          optionLabel={(v) => t(`joker.rulesets.${v}`)}
           onChange={(ruleset) => onChange({ ruleset })}
         />
-        <Choice
+        <RuleChoice
           name="players"
-          legend={t("gx.joker.players")}
+          label={t("gx.joker.players")}
           value={rules.pairs ? "pairs" : "solo"}
           options={["solo", "pairs"] as const}
-          label={(v) => t(`gx.joker.modes.${v}`)}
+          optionLabel={(v) => t(`gx.joker.setup.modes.${v}`)}
           onChange={(v) => onChange({ pairs: v === "pairs" })}
         />
-        <Choice
+        <RuleChoice
           name="premia"
-          legend={t("opt.setBonus")}
+          label={t("opt.setBonus")}
           value={rules.setBonus}
           options={JOKER_PREMIA}
-          label={(v) => t(`opt.values.${v}`)}
-          hint={(v) => t(`opt.hints.${v}`)}
+          optionLabel={(v) => t(`opt.values.${v}`)}
+          hint={t(`opt.hints.${rules.setBonus}`)}
           onChange={(setBonus) => onChange({ setBonus })}
         />
-        <Choice
+      </RuleList>
+
+      <MoreRules
+        label={t("rulesSheet.more")}
+        summary={`${t(`gx.joker.setup.trump.${rules.nineTrump}`)} · ${t("opt.hist")}: ${khishtiLabel(t, rules.hist)}`}
+        changed={rules.nineTrump !== DEFAULT_JOKER_RULES.nineTrump || rules.hist !== DEFAULT_JOKER_RULES.hist}
+      >
+        <RuleChoice
           name="nineTrump"
-          legend={t("opt.nineTrump")}
+          label={t("opt.nineTrump")}
           value={rules.nineTrump}
           options={JOKER_NINE_TRUMP}
-          label={(v) => t(`opt.values.${v}`)}
-          hint={(v) => t(`opt.hints.${v}`)}
+          optionLabel={(v) => t(`gx.joker.setup.trump.${v}`)}
           onChange={(nineTrump) => onChange({ nineTrump })}
         />
-        <Choice
+        <RuleChoice
           name="khishti"
-          legend={t("opt.hist")}
+          label={t("opt.hist")}
           value={rules.hist}
           options={JOKER_KHISHTI}
-          label={(v) => t(`opt.values.${v}`)}
-          hint={(v) => t(`opt.hints.${v}`)}
+          optionLabel={(v) => khishtiLabel(t, v)}
+          hint={t(`opt.hints.${rules.hist}`)}
           onChange={(hist) => onChange({ hist })}
-          span
         />
-      </div>
-
-      <div className="jsetup-footer">
-        <button type="submit" className="btn-primary btn-lg w-full sm:w-auto sm:px-8 shrink-0">
-          <Play size={14} className="fill-current" /> {t("joker.start")}
-        </button>
-      </div>
-    </form>
+      </MoreRules>
+    </RulesSheet>
   );
 }

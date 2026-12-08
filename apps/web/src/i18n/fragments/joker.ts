@@ -18,6 +18,11 @@ export const joker: FragmentPair = {
         pairsShort: "Pairs · 2×2",
         teamWins: "{team} wins the match",
         teamsDraw: "The teams finish level",
+        setup: {
+          modes: { solo: "Solo", pairs: "Pairs (2\u00a0v\u00a02)" },
+          trump: { choose: "Next player calls", lastCard: "Dealer's last card" },
+          perCard: "Per card",
+        },
       },
     },
   },
@@ -33,6 +38,11 @@ export const joker: FragmentPair = {
         pairsShort: "წყვილები · 2×2",
         teamWins: "მატჩი მოიგო: {team}",
         teamsDraw: "გუნდებმა თანაბარი ქულით დაასრულეს",
+        setup: {
+          modes: { solo: "ყველა თავისთვის", pairs: "წყვილებში (2\u00a0×\u00a02)" },
+          trump: { choose: "დილერის შემდეგი ამბობს", lastCard: "დილერის ბოლო კარტი" },
+          perCard: "კარტზე",
+        },
       },
     },
   },
