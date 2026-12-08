@@ -342,7 +342,8 @@ export default function DurakBoard({ view, mySeat, seats, deadline, onAction }: 
             <PlayerHand
               label={t("game.yourHand")}
               mode="select"
-              dealKey={view.battles}
+              // One key per game: keying on the battle count re-dealt the whole hand after every battle.
+              dealKey={view.trumpCard}
               active={amActor && !over}
               onPick={pick}
               cards={hand.map((c) => ({ card: c, selected: sel.includes(c), playable: usable(c) }))}

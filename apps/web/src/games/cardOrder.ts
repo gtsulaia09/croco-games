@@ -57,3 +57,18 @@ export function sortHand(cards: readonly string[], options: { order?: RankOrder;
   const sorted = normal.slice().sort((a, b) => suits.indexOf(a[1]!) - suits.indexOf(b[1]!) || rankIndex(a) - rankIndex(b));
   return [...jokers, ...sorted];
 }
+
+/**
+ * The order a hand is shown in while it is being played. Within one deal (same `key`) cards never
+ * trade places: when cards only leave the hand, the rest keep the order they already had.
+ * Re-sorting from scratch there would move whole suits around (`suitOrder` rebalances colours when
+ * a suit runs out), which looks like the hand jumping at random. A new deal, or a card arriving
+ * (a draw), takes the order given.
+ */
+export function stableOrder<T extends { card: string }>(prev: { key: unknown; cards: readonly string[] }, key: unknown, cards: readonly T[]): T[] {
+  if (prev.key !== key || prev.cards.length === 0) return cards.slice();
+  const kept = new Set(prev.cards);
+  if (cards.some((c) => !kept.has(c.card))) return cards.slice();
+  const byCard = new Map(cards.map((c) => [c.card, c]));
+  return prev.cards.flatMap((c) => byCard.get(c) ?? []);
+}

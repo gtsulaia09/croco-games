@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortHand, suitOrder } from "./cardOrder";
+import { sortHand, stableOrder, suitOrder } from "./cardOrder";
 
 const suitRuns = (hand: string[]) => hand.filter((c) => !c.startsWith("X")).map((c) => c[1]).filter((s, i, a) => i === 0 || a[i - 1] !== s);
 
@@ -34,5 +34,31 @@ describe("sortHand", () => {
     const input = ["7H", "AD", "X2", "QC", "9S", "KH"];
     expect(sortHand(input).slice().sort()).toEqual(input.slice().sort());
     expect(input).toEqual(["7H", "AD", "X2", "QC", "9S", "KH"]);
+  });
+});
+
+describe("stableOrder", () => {
+  const entries = (cards: string[]) => cards.map((card) => ({ card }));
+  const ids = (list: { card: string }[]) => list.map((c) => c.card);
+
+  it("keeps the shown order when a card leaves, even if a fresh sort would move suits", () => {
+    const first = sortHand(["AS", "KH", "QC", "JD"]);
+    const prev = { key: 1, cards: first };
+    // Without the heart the sort would rebalance the colours and reorder the other suits.
+    const resorted = sortHand(["AS", "QC", "JD"]);
+    expect(ids(stableOrder(prev, 1, entries(resorted)))).toEqual(first.filter((c) => c !== "KH"));
+  });
+
+  it("takes the given order on a new deal", () => {
+    expect(ids(stableOrder({ key: 1, cards: ["AS", "KH"] }, 2, entries(["KH", "AS"])))).toEqual(["KH", "AS"]);
+  });
+
+  it("takes the given order when a card arrives", () => {
+    expect(ids(stableOrder({ key: 1, cards: ["AS", "KH"] }, 1, entries(["KH", "QD", "AS"])))).toEqual(["KH", "QD", "AS"]);
+  });
+
+  it("passes the entries through unchanged", () => {
+    const list = [{ card: "AS", playable: false }, { card: "KH", playable: true }];
+    expect(stableOrder({ key: 1, cards: ["KH", "AS"] }, 1, list)).toEqual([list[1], list[0]]);
   });
 });
