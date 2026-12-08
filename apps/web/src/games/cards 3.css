@@ -1,0 +1,296 @@
+/* ============================================================================
+ * Playing cards (shared by every card table and the lobby artwork)
+ * Width is one CSS variable (--cw); height is always 1.4 × width, so the 5:7 ratio never
+ * distorts. Everything animated uses transform / opacity only.
+ * ============================================================================ */
+
+.pcard,
+.pc-slot {
+  --cw: 72px;
+}
+
+/* Legacy fixed steps (poker boards) */
+.pcard:where([data-size="xs"]),
+.pc-slot:where([data-size="xs"]),
+.hand:where([data-size="xs"]) {
+  --cw: 40px;
+}
+
+.pcard:where([data-size="sm"]),
+.pc-slot:where([data-size="sm"]),
+.hand:where([data-size="sm"]) {
+  --cw: clamp(48px, 4.2vw + 20px, 72px);
+}
+
+.pcard:where([data-size="md"]),
+.pc-slot:where([data-size="md"]),
+.hand:where([data-size="md"]) {
+  --cw: clamp(56px, 4.6vw + 26px, 92px);
+}
+
+.pcard:where([data-size="lg"]),
+.pc-slot:where([data-size="lg"]),
+.hand:where([data-size="lg"]) {
+  --cw: clamp(76px, 6vw + 32px, 118px);
+}
+
+/* Role sizes: boards set --cw-* from their own width (container units) */
+.pcard:where([data-size="mini"]),
+.pc-slot:where([data-size="mini"]) {
+  --cw: var(--cw-mini, 34px);
+}
+
+.pcard:where([data-size="pile"]),
+.pc-slot:where([data-size="pile"]) {
+  --cw: var(--cw-pile, 64px);
+}
+
+.pcard:where([data-size="trick"]),
+.pc-slot:where([data-size="trick"]) {
+  --cw: var(--cw-trick, 88px);
+}
+
+.pcard:where([data-size="hand"]),
+.pc-slot:where([data-size="hand"]) {
+  --cw: var(--cw-hand, 104px);
+}
+
+.pcard {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  padding: 0;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  border-radius: calc(var(--cw) * 0.065);
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.22),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 0.2s ease,
+    scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s ease;
+}
+
+.pc-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Printed-deck index: plain grotesque numerals, slightly condensed */
+.pc-rank {
+  font: 700 28px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.pc-joker-index {
+  font: 700 10.8px/1 Georgia, "Times New Roman", serif;
+}
+
+.pc-joker-title {
+  font: 700 12.5px/1 Georgia, "Times New Roman", serif;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+/* Card back: drawn entirely by the SVG (white margin, lattice, medallion) */
+.pc-back {
+  background-color: #ffffff;
+}
+
+.pc-slot {
+  display: inline-block;
+  flex: none;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * 0.09);
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  background-color: rgba(0, 0, 0, 0.16);
+}
+
+button.pcard {
+  cursor: pointer;
+}
+
+button.pcard:disabled {
+  cursor: default;
+}
+
+button.pcard:focus-visible {
+  outline: 2.5px solid #dfb86b;
+  outline-offset: 2px;
+}
+
+/* Not a legal card right now: cleanly shaded, rank and suit stay readable */
+.pcard[data-playable="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: rgba(11, 11, 13, 0.44);
+}
+
+.pcard[data-selected="true"] {
+  box-shadow:
+    0 0 0 2.5px #dfb86b,
+    0 16px 26px -8px rgba(0, 0, 0, 0.6);
+}
+
+.pcard[data-selected="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--cw) * -0.09);
+  right: calc(var(--cw) * -0.09);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141008' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7'/%3E%3C/svg%3E") center / 13px no-repeat,
+    #dfb86b;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Trick highlights */
+.pcard[data-highlight="winner"] {
+  z-index: 2;
+  box-shadow:
+    0 0 0 2.5px #dfb86b,
+    0 12px 24px -6px rgba(0, 0, 0, 0.55);
+}
+
+.pcard[data-highlight="latest"] {
+  z-index: 3;
+  box-shadow:
+    0 0 0 2.5px #f3efe6,
+    0 0 0 5px rgba(243, 239, 230, 0.35),
+    0 12px 24px -6px rgba(0, 0, 0, 0.55);
+  animation: pc-latest 1.05s ease-out both;
+}
+
+/* ---------------------------------------------------------------------------
+ * Held hand (CSS grid; poker boards)
+ * ------------------------------------------------------------------------- */
+.hand {
+  --hand-step: calc(var(--cw) * 0.7);
+  --hand-min: calc(var(--cw) * 0.36);
+  display: grid;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 26px 4px 8px;
+}
+
+.hand[data-spread="loose"] {
+  --hand-step: calc(var(--cw) + 12px);
+  --hand-min: calc(var(--cw) * 0.55);
+}
+
+.hand > .pcard {
+  grid-row: 1;
+  rotate: var(--fan-r, 0deg);
+  translate: 0 var(--fan-y, 0px);
+  transform-origin: 50% 140%;
+}
+
+.hand > button.pcard:not(:disabled) {
+  translate: 0 calc(var(--fan-y, 0px) - 8px);
+}
+
+.hand > .pcard[data-selected="true"] {
+  translate: 0 calc(var(--fan-y, 0px) - 22px);
+  z-index: 3;
+}
+
+@media (hover: hover) {
+  .hand > button.pcard:not(:disabled):hover {
+    translate: 0 calc(var(--fan-y, 0px) - 18px);
+    z-index: 4;
+    box-shadow:
+      0 0 0 2.5px #dfb86b,
+      0 14px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Card motion
+ * ------------------------------------------------------------------------- */
+.pc-anim-deal {
+  animation: pc-deal 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--deal-i, 0) * 45ms);
+}
+
+.pc-anim-play {
+  animation: pc-play 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pc-anim-flip {
+  animation: pc-flip 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--deal-i, 0) * 90ms);
+}
+
+@keyframes pc-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.86) rotate(-6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pc-play {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0px), var(--from-y, 44px)) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pc-flip {
+  from {
+    opacity: 0.2;
+    transform: perspective(600px) rotateY(88deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pc-latest {
+  0% {
+    transform: scale(1.06);
+  }
+  55% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-anim-deal,
+  .pc-anim-play,
+  .pc-anim-flip,
+  .pcard[data-highlight="latest"] {
+    animation: none;
+  }
+}
