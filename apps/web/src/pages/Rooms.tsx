@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Eye, Globe, Info, KeyRound, Lock, Mail, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { isVisibleGame } from "../lib/availability";
 import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@corpo/shared/client";
 import { ApiError, get, post } from "../lib/api";
 import { optionKey, useT } from "../i18n";
@@ -16,7 +17,7 @@ const FILTERS = ["all", "public", "password", "invite", "waiting", "active", "se
 
 export default function Rooms() {
   const { gameType } = useParams();
-  if (!isGameType(gameType)) return <Navigate to="/" replace />;
+  if (!isGameType(gameType) || !isVisibleGame(gameType)) return <Navigate to="/" replace />;
   return <RoomBrowser game={gameType} />;
 }
 

@@ -52,7 +52,7 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
   dominoes: {
     accentClass: "text-text",
-    badgeClass: "bg-white/10 text-text-2 border border-white/15",
+    badgeClass: "bg-surface-2 text-text-2 border border-line",
     headerBg: "bg-surface",
     category: "board",
   },
@@ -82,7 +82,7 @@ export const GAME_THEMES: Record<GameType, GameVisualTheme> = {
   },
   mafia: {
     accentClass: "text-text",
-    badgeClass: "bg-white/10 text-text border border-white/20",
+    badgeClass: "bg-surface-2 text-text border border-line-strong",
     headerBg: "bg-surface",
     category: "party",
   },

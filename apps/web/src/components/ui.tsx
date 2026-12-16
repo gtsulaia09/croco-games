@@ -117,7 +117,7 @@ export function Avatar({ id, size = 36, title, ring }: { id: string | undefined;
     <span
       role="img"
       aria-label={title ?? "avatar"}
-      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-white/10 overflow-hidden ${ringCls}`}
+      className={`inline-flex items-center justify-center rounded-full shrink-0 border border-line overflow-hidden ${ringCls}`}
       style={{ width: size, height: size, background: p.bg }}
     >
       <svg width={size * 0.78} height={size * 0.78} viewBox="0 0 24 24" fill="none" aria-hidden="true">

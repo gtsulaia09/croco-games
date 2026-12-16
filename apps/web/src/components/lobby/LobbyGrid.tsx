@@ -2,21 +2,15 @@ import { useState, type ReactNode } from "react";
 import type { GameLeaderDto } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { GameLobbyCard, type LobbyMode } from "./GameLobbyCard";
-import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, MafiaArt, PhurtiArt, PokerArt } from "./LobbyArt";
+import { BackgammonArt, BuraArt, DominoesArt, DurakArt, UnoArt, JapaneseJokerArt, JokerArt, PhurtiArt, PokerArt } from "./LobbyArt";
 
-type Category = "all" | "cards" | "poker" | "board" | "party";
-
-/** The games are dealt in suit order (A, 2 … 10), so the index runs through all four inks. */
-const DEAL = ["H", "D", "C", "S"] as const;
-const suitOf = (index: string) => DEAL[(index === "A" ? 0 : Number(index) - 1) % DEAL.length] ?? "S";
+type Category = "all" | "cards" | "poker" | "board";
 
 /** Lobby entries that group several games open the rules of their first game. */
 const RULES_PAGE: Record<string, string> = { bura: "bura3", poker: "holdem" };
 
 interface CatalogItem {
   id: string;
-  /** Rank in the suit: the games read A, 2 … 10. */
-  index: string;
   category: Exclude<Category, "all">;
   title: string;
   tag: string;
@@ -26,10 +20,7 @@ interface CatalogItem {
   modes: LobbyMode[];
 }
 
-/**
- * The game index: one ruled sheet in which the nine games read from ace to nine, dealt in turn
- * to hearts, diamonds, clubs and spades (each suit has its own ink), filtered by the category tabs.
- */
+/** The game catalogue: an even grid of game tiles, filtered by the category tabs. */
 export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; leaders?: Record<string, GameLeaderDto>; header?: ReactNode }) {
   const t = useT();
   const [cat, setCat] = useState<Category>("all");
@@ -37,7 +28,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
   const items: CatalogItem[] = [
     {
       id: "joker",
-      index: "A",
       category: "cards",
       title: t("games.joker.name"),
       tag: t("games.joker.tag"),
@@ -51,7 +41,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "japanese_joker",
-      index: "2",
       category: "cards",
       title: t("games.japanese_joker.name"),
       tag: t("games.japanese_joker.tag"),
@@ -62,7 +51,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "bura",
-      index: "3",
       category: "cards",
       title: t("lobby.buraName"),
       tag: t("lobby.buraTag"),
@@ -76,7 +64,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "phurti",
-      index: "4",
       category: "cards",
       title: t("games.phurti.name"),
       tag: t("games.phurti.tag"),
@@ -90,7 +77,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "durak",
-      index: "5",
       category: "cards",
       title: t("games.durak.name"),
       tag: t("games.durak.tag"),
@@ -104,7 +90,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "uno",
-      index: "6",
       category: "cards",
       title: t("games.uno.name"),
       tag: t("games.uno.tag"),
@@ -119,7 +104,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "poker",
-      index: "7",
       category: "poker",
       title: t("lobby.pokerName"),
       tag: t("lobby.pokerTag"),
@@ -133,7 +117,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "dominoes",
-      index: "8",
       category: "board",
       title: t("games.dominoes.name"),
       tag: t("games.dominoes.tag"),
@@ -144,7 +127,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     },
     {
       id: "backgammon",
-      index: "9",
       category: "board",
       title: t("games.backgammon.name"),
       tag: t("games.backgammon.tag"),
@@ -157,20 +139,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
         practiceTo: v === "georgian" ? "/practice/backgammon" : `/practice/backgammon?variant=${v}`,
       })),
     },
-    {
-      id: "mafia",
-      index: "10",
-      category: "party",
-      title: t("games.mafia.name"),
-      tag: t("games.mafia.tag"),
-      description: t("games.mafia.desc"),
-      art: <MafiaArt />,
-      leader: leaders["mafia"],
-      modes: [
-        { label: t("lobby.mafiaClassic"), playTo: online ? "/games/mafia" : undefined, practiceTo: "/practice/mafia" },
-        { label: t("lobby.mafiaExtended"), playTo: online ? "/games/mafia" : undefined, practiceTo: "/practice/mafia?preset=extended" },
-      ],
-    },
   ];
 
   const countFor = (c: Category) => String(c === "all" ? items.length : items.filter((i) => i.category === c).length);
@@ -180,7 +148,6 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
     { id: "cards", label: t("ui.catCards"), count: countFor("cards") },
     { id: "poker", label: t("ui.catPoker"), count: countFor("poker") },
     { id: "board", label: t("ui.catBoard"), count: countFor("board") },
-    { id: "party", label: t("ui.catParty"), count: countFor("party") },
   ];
 
   const visible = cat === "all" ? items : items.filter((i) => i.category === cat);
@@ -206,12 +173,10 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
         </div>
       </div>
 
-      <ol className="deck-list" data-cat={cat}>
+      <ul className="game-grid">
         {visible.map((item) => (
           <GameLobbyCard
             key={item.id}
-            index={item.index}
-            suit={suitOf(item.index)}
             title={item.title}
             tag={item.tag}
             description={item.description}
@@ -221,7 +186,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
             rulesTo={`/rules/${RULES_PAGE[item.id] ?? item.id}`}
           />
         ))}
-      </ol>
+      </ul>
     </div>
   );
 }

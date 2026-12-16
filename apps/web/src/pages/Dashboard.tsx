@@ -7,7 +7,6 @@ import { useSession } from "../store/session";
 import { useT } from "../i18n";
 import { AdminBadge, Avatar, StatusDot, UserName } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
-import { HeroArt } from "../components/lobby/LobbyArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
 import { SessionProblem } from "../components/SessionProblem";
 
@@ -70,63 +69,49 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Hero: real cards dropped on the page, overhanging the ruled base */}
+      {/* Hero: what the site is, in one line, and the way in */}
       <section className="deck-hero" aria-labelledby="lobby-title">
-        <div className="deck-hero-copy">
-          <p className="deck-hero-kicker">
-            <span>{t("lobby.eyebrow")}</span>
-            {ready && me?.profile && (
-              <span className="deck-hero-who">
-                <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
-                <span className="truncate max-w-40">{me.profile.username}</span>
-                {me.profile.badges.admin && <AdminBadge />}
-              </span>
-            )}
+        {ready && me?.profile && (
+          <p className="deck-hero-who">
+            <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
+            <span className="truncate max-w-40">{me.profile.username}</span>
+            {me.profile.badges.admin && <AdminBadge />}
           </p>
-          <h1 id="lobby-title" className="deck-hero-title">
-            {t("lobby.heroTitle")}
-          </h1>
-          <p className="deck-hero-lead">{t("lobby.heroText")}</p>
-          <div className="deck-hero-cta">
-            {ready ? (
-              me?.activeRoomId ? (
-                <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                  <PlayCircle size={17} /> {t("dashboard.returnToGame")}
-                </Link>
-              ) : (
-                <Link to="/games/joker" className="btn-primary btn-lg">
-                  <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
-                </Link>
-              )
+        )}
+        <h1 id="lobby-title" className="deck-hero-title">
+          {t("lobby.heroTitle")}
+        </h1>
+        <p className="deck-hero-lead">{t("lobby.heroText")}</p>
+        <div className="deck-hero-cta">
+          {ready ? (
+            me?.activeRoomId ? (
+              <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
+                <PlayCircle size={17} /> {t("dashboard.returnToGame")}
+              </Link>
             ) : (
-              <Link to="/practice/joker" className="btn-primary btn-lg">
+              <Link to="/games/joker" className="btn-primary btn-lg">
                 <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
               </Link>
-            )}
-            {ready && (
-              <Link to="/practice" className="btn-secondary btn-lg">
-                <Dumbbell size={16} /> {t("lobby.practice")}
-              </Link>
-            )}
-            {ready && (
-              <span className="deck-hero-online">
-                <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="suit-rule" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="deck-hero-spread" aria-hidden="true">
-          <HeroArt />
+            )
+          ) : (
+            <Link to="/practice/joker" className="btn-primary btn-lg">
+              <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+            </Link>
+          )}
+          {ready && (
+            <Link to="/practice" className="btn-secondary btn-lg">
+              <Dumbbell size={16} /> {t("lobby.practice")}
+            </Link>
+          )}
+          {ready && (
+            <span className="deck-hero-online">
+              <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
+            </span>
+          )}
         </div>
       </section>
 
-      <div className={`grid grid-cols-1 gap-6 items-start mt-6 sm:mt-10 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+      <div className={`grid grid-cols-1 gap-6 items-start mt-2 sm:mt-4 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
         <div className="min-w-0">
           <LobbyGrid
             online={ready || status === "signedOut"}

@@ -204,21 +204,6 @@ export const howto: FragmentPair = {
             b: "All 15 checkers start on the head, and both players move the same way round the board. There is no hitting: a point with any opposing checker is closed.\nOnly one checker may leave the head each turn. The exception is the first roll of the game: on 6-6, 4-4 or 3-3 two checkers leave it.\nYou may not build six points in a row unless at least one opposing checker is already past them.\nA win scores 1, or 2 (mars) if the opponent has borne off nothing. There is no cube.",
           },
         },
-        mafia: {
-          goal: { t: "The aim", b: "A game of hidden roles for 4 to 16 players. The town wins by voting out every member of the Mafia. The Mafia wins once it is as large as the rest of the living players and no other killer is left." },
-          deck: {
-            t: "Roles",
-            b: "Everyone is dealt a secret role. In Classic, a third of the table is Mafia, led by the Don; one player is the Sheriff and the rest are Citizens. Extended adds the Doctor, the Detective and the Bodyguard. Other presets and a custom mix draw on 40 roles; each role's card explains exactly what it does.",
-          },
-          play: {
-            t: "Night",
-            b: "At night everyone's eyes are closed. The Mafia agree on a victim, by default chosen by the Don. Roles with night actions use them in secret: the Sheriff checks whether a player is red (innocent) or black (Mafia), the Doctor protects someone, and so on. All night actions are resolved together on the server. On the first night the Mafia only meet each other.",
-          },
-          day: {
-            t: "Day",
-            b: "In the morning the table learns who died. Players talk, nominate suspects and give a short defence, then vote. The player with the most votes is executed after their last words; a tie leads to a revote between the tied players by default.\nThe host can change the voting rules, what the table learns about the dead, the timers and every role's options before the match starts.",
-          },
-        },
       },
     },
   },
@@ -412,21 +397,6 @@ export const howto: FragmentPair = {
           long: {
             t: "გრძელი ნარდი",
             b: "15-ვე ქვა თავზე დგას და ორივე მოთამაშე ერთი მიმართულებით მოძრაობს. ქვის მოკვლა არ ხდება: პუნქტი, სადაც მეტოქის თუნდაც ერთი ქვაა, დაკეტილია.\nყოველ სვლაზე თავიდან მხოლოდ ერთი ქვა გამოდის. გამონაკლისია თამაშის პირველი გაგორება: 6-6, 4-4 ან 3-3-ზე თავიდან ორი ქვა გამოდის.\nზედიზედ ექვსი პუნქტის აშენება არ შეიძლება, თუ მეტოქის ერთი ქვა მაინც უკვე არ გასცდა მათ.\nმოგება 1 ქულაა, ან 2 (მარსი), თუ მეტოქეს არცერთი ქვა არ გაუყვანია. კუბი არ არის.",
-          },
-        },
-        mafia: {
-          goal: { t: "მიზანი", b: "ფარული როლების თამაში 4-დან 16 მოთამაშემდე. ქალაქი იგებს, როცა მაფიის ყველა წევრს კენჭისყრით გააძევებს. მაფია იგებს, როცა ცოცხალ მოთამაშეთა დანარჩენ ნაწილს გაუტოლდება და სხვა მკვლელი აღარ დარჩება." },
-          deck: {
-            t: "როლები",
-            b: "ყველა საიდუმლო როლს იღებს. კლასიკურში მაგიდის მესამედი მაფიაა დონის მეთაურობით; ერთი მოთამაშე შერიფია, დანარჩენები მოქალაქეები. გაფართოებულ ვერსიას ემატება ექიმი, დეტექტივი და მცველი. სხვა ნაკრებები და საკუთარი შერჩევა 40 როლს იყენებს; ყოველი როლის ბარათი ზუსტად ხსნის, რას აკეთებს ის.",
-          },
-          play: {
-            t: "ღამე",
-            b: "ღამით ყველას თვალები დახუჭული აქვს. მაფია მსხვერპლს ირჩევს, ნაგულისხმევად მას დონი ასახელებს. ღამის მოქმედების მქონე როლები მას ფარულად იყენებენ: შერიფი ამოწმებს, მოთამაშე წითელია (უდანაშაულო) თუ შავი (მაფია), ექიმი ვინმეს იცავს და ასე შემდეგ. ღამის ყველა მოქმედება სერვერზე ერთად წყდება. პირველ ღამეს მაფია მხოლოდ ერთმანეთს ეცნობა.",
-          },
-          day: {
-            t: "დღე",
-            b: "დილით მაგიდა იგებს, ვინ მოკვდა. მოთამაშეები საუბრობენ, ასახელებენ საეჭვოებს, რომლებიც მოკლე სიტყვით იცავენ თავს, შემდეგ კი კენჭს ყრიან. ყველაზე მეტი ხმის მიმღები ბოლო სიტყვის შემდეგ სიკვდილით ისჯება; ფრეზე ნაგულისხმევად თანაბარ ხმიანებს შორის ხელახალი კენჭისყრაა.\nწამყვანს მატჩის დაწყებამდე შეუძლია შეცვალოს კენჭისყრის წესები, რას იგებს მაგიდა დაღუპულებზე, ტაიმერები და ყოველი როლის პარამეტრები.",
           },
         },
       },

@@ -3,9 +3,9 @@ import { GAME_TYPES } from "@corpo/shared/client";
 import { isVisibleGame, LOBBY_ENTRIES, VISIBLE_GAMES } from "./availability";
 
 describe("public game availability", () => {
-  it("shows every game in the catalog", () => {
-    expect([...VISIBLE_GAMES].sort()).toEqual([...GAME_TYPES].sort());
-    for (const g of GAME_TYPES) expect(isVisibleGame(g)).toBe(true);
+  it("shows every game in the catalog except Mafia", () => {
+    expect([...VISIBLE_GAMES].sort()).toEqual(GAME_TYPES.filter((g) => g !== "mafia").sort());
+    for (const g of GAME_TYPES) expect(isVisibleGame(g)).toBe(g !== "mafia");
   });
 
   it("offers only Texas Hold'em and Omaha as poker games", () => {

@@ -9,7 +9,7 @@ import { useSession } from "../store/session";
 registerText(howto);
 
 /** The games in lobby order. */
-const ORDER: readonly GameType[] = ["joker", "japanese_joker", "bura3", "bura5", "phurti", "durak", "uno", "holdem", "omaha", "dominoes", "backgammon", "mafia"];
+const ORDER: readonly GameType[] = ["joker", "japanese_joker", "bura3", "bura5", "phurti", "durak", "uno", "holdem", "omaha", "dominoes", "backgammon"];
 
 type Sections = Record<string, { t: string; b: string }>;
 const SECTIONS = (howto.en.howto as unknown as { games: Record<GameType, Sections> }).games;
@@ -57,7 +57,7 @@ export default function HowToPlay() {
   useLocale((s) => s.textVersion);
   const { gameType } = useParams();
   const signedIn = useSession((s) => s.status === "ready");
-  if (gameType && !isGameType(gameType)) return <Navigate to="/rules" replace />;
+  if (gameType && !(isGameType(gameType) && ORDER.includes(gameType))) return <Navigate to="/rules" replace />;
   const game: GameType = gameType && isGameType(gameType) ? gameType : "joker";
   const name = t(`games.${game}.name`);
   const sections = Object.keys(SECTIONS[game]);

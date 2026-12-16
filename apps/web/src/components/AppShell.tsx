@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Bell, BookOpen, Megaphone, X, Dumbbell, Home, LogIn, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
+import { AlertTriangle, Bell, BookOpen, Megaphone, X, Dumbbell, Home, LogIn, LogOut, Moon, Settings, Shield, Sun, Trophy, Users } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured } from "../lib/config";
 import { get } from "../lib/api";
@@ -8,6 +8,7 @@ import { useLocale, useT } from "../i18n";
 import { Avatar, StatusDot } from "./ui";
 import { BrandMark } from "./GameArt";
 import { NotificationToasts } from "./notify/NotificationToasts";
+import { effectiveTheme, saveTheme, type Theme } from "../lib/theme";
 
 function LanguageToggle() {
   const { locale, setLocale } = useLocale();
@@ -31,6 +32,26 @@ function LanguageToggle() {
           <b>EN</b>
         </>
       )}
+    </button>
+  );
+}
+
+function ThemeToggle() {
+  const t = useT();
+  const [theme, setTheme] = useState<Theme>(() => effectiveTheme());
+  const next: Theme = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      className="shell-icon-btn"
+      onClick={() => {
+        saveTheme(next);
+        setTheme(next);
+      }}
+      aria-label={t(next === "light" ? "nav.themeLight" : "nav.themeDark")}
+      title={t(next === "light" ? "nav.themeLight" : "nav.themeDark")}
+    >
+      {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
     </button>
   );
 }
@@ -119,6 +140,7 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 shrink-0">
+            <ThemeToggle />
             <LanguageToggle />
             {status === "ready" && (
               <>

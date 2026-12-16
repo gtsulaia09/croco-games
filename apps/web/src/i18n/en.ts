@@ -8,6 +8,8 @@ const enBase = {
     badge: "Multiplayer Arena",
   },
   nav: {
+    themeLight: "Switch to light mode",
+    themeDark: "Switch to dark mode",
     dashboard: "Home",
     games: "Games",
     leaderboards: "Leaders",
@@ -109,7 +111,7 @@ const enBase = {
     phurti: { name: "Phurti", desc: "Take table cards that make 11 with the card you play; the jack sweeps the table.", tag: "1 v 1 · 2 v 2 · to 11" },
     omaha: { name: "Omaha", desc: "Four hole cards: use exactly 2 of them with 3 from the board.", tag: "Pot-Limit · 4 hole cards" },
     dominoes: { name: "Dominoes", desc: "Georgian dominoes: the stavka opens four ways, open ends score in fives, domino and riba.", tag: "2 players · 28 tiles" },
-    backgammon: { name: "Long Nardi", desc: "Long nardi: all fifteen stones start on the head, no hitting, a mars scores 2.", tag: "Head · Mars" },
+    backgammon: { name: "Nardi", desc: "Georgian nardi, international backgammon or long nardi, each with its own rules.", tag: "2 players · 15 checkers" },
   },
   rooms: {
     title: "{game} — Rooms",
@@ -745,10 +747,11 @@ const enBase = {
   },
   lobby: {
     eyebrow: "Tbilisi club night",
-    heroTitle: "Sit down at a real card table",
-    heroText: "Georgian classics on warm baize — live rooms or practice bots, large readable cards, clear scores, smooth play on any screen.",
+    heroTitle: "Georgian card and board games, online",
+    heroText: "Play Joker, Bura, Nardi and more with friends, or practise against bots. Nothing to install.",
     play: "Play",
     practiceShort: "Practice",
+    allModes: "All modes ({n})",
     rules: "How to play",
     practice: "Practice vs bots",
     modes: "Modes",

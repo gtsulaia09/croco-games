@@ -1,9 +1,8 @@
 /* ============================================================================
  * Self-hosted SIL OFL variable type (no external requests; CSP 'self'). Licences: ./OFL.txt
- *  - Latin, UI and numbers: Archivo (weight 100–900, width 62–125%). Display is set condensed
- *    and heavy; figures use tabular-nums, so the same face also stands in for the old mono.
- *  - Georgian (mkhedruli): Noto Sans Georgian (weight 100–900, width 62.5–100%), so Georgian
- *    headlines can be condensed like the Latin ones.
+ *  - Latin UI and headings: Archivo, set at normal width (no condensing).
+ *  - Georgian (mkhedruli): Noto Sans Georgian.
+ *  - Numbers, scores, ratings and short data labels: JetBrains Mono (weight 400–800).
  * ============================================================================ */
 
 @font-face {
@@ -34,4 +33,13 @@
   font-stretch: 62.5% 100%;
   src: url("./noto-sans-georgian-georgian-standard-normal.woff2") format("woff2-variations");
   unicode-range: U+0589, U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+205A, U+2D00-2D2F, U+2E31;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("./jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FFFD;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Dumbbell, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
 import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameHostCommand, type GameType, type SeatInfo } from "@corpo/shared/client";
 import type { GameEngine } from "@corpo/game-engine";
@@ -7,6 +7,7 @@ import { useT } from "../i18n";
 import { ErrorText, Spinner } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
+import { isVisibleGame } from "../lib/availability";
 import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
@@ -204,6 +205,7 @@ export default function Practice() {
       </div>
     );
   }
+  if (!isVisibleGame(gameType)) return <Navigate to="/practice" replace />;
   return <PracticeGame key={gameType} gameType={gameType} />;
 }
 

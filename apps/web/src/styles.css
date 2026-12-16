@@ -2,124 +2,213 @@
 @import "./fonts/fonts.css";
 
 /* ============================================================================
- * CORPO GAMES — "Minankari" (2026-12)
+ * CORPO GAMES — "Quiet Table" (2026-12)
  *
- * Georgian cloisonné enamel (მინანქარი): fields of fired colour held apart by
- * thin gold wire, on a deep lapis ground. The wire is the structure — hairlines,
- * gaps and the borders of every live control are gilt; the four suit inks are
- * the enamels: cinnabar hearts, turquoise diamonds, enamel-green clubs, ivory
- * spades, with gold for the live action. Each section of the app takes one
- * enamel (--color-section); each game in the index is set in one enamel cell.
- * Felt green lives only on the tables. Type is Archivo, set condensed and heavy
- * for display. No gradients, glow, blur or pills. See docs/DESIGN.md.
+ * Plain and calm, so the games are the first thing you see. One dark graphite
+ * room, one action colour (felt green: "start playing"), neutral hairlines and
+ * plain type at normal width. Colour comes from the cards themselves. Red and
+ * green also mark states (errors, online). No section colours, no decoration
+ * that carries no meaning. No gradients, glow, blur or pills. See docs/DESIGN.md.
  * ============================================================================ */
 @theme {
-  /* Ground: lapis night */
-  --color-bg: #0b1220;
-  --color-bg-elevated: #0f1828;
-  --color-surface: #121c2d;
-  --color-surface-2: #17233a;
-  --color-surface-3: #080e19;
-  --color-surface-hover: #1c2a44;
+  /* Room: graphite, neutral (no blue, no green cast) */
+  --color-bg: #16181b;
+  --color-bg-elevated: #1a1d20;
+  --color-surface: #1f2226;
+  --color-surface-2: #262a2f;
+  --color-surface-3: #121417;
+  --color-surface-hover: #2a2e34;
 
-  /* Rules: cool hairlines; the gold wire for structure that matters */
-  --color-line: #1e2a40;
-  --color-line-strong: #2d3c58;
-  --color-control-line: #56698a;
-  --color-brass-line: #4e4535;
-  --color-wire: #c9a45c;
-  --color-wire-hi: #e3c47e;
-  --color-wire-dim: #4e4535;
-  --color-wire-mid: #8a7448; /* control borders: 3.8:1 on surface */
+  /* Hairlines */
+  --color-line: #2d3137;
+  --color-line-strong: #3b4047;
+  --color-control-line: #6b727b;
+  --color-brass-line: #2d3137;
 
-  /* Four enamels */
-  --color-heart: #f0583f;
-  --color-diamond: #2ec4c4;
-  --color-club: #7cc45a;
-  --color-spade: #f1e9d8;
-  --color-marigold: #e2b54f;
+  /* Suits, used only where a suit is shown */
+  --color-heart: #ef6259;
+  --color-diamond: #ef6259;
+  --color-club: #ecebe6;
+  --color-spade: #ecebe6;
+  --color-marigold: #e3b341;
 
-  /* Ink = spades (ivory); primary = hearts (cinnabar) */
-  --color-ink: #f1e9d8;
+  /* One action colour */
+  --color-ink: #ecebe6;
   --color-ink-hover: #ffffff;
-  --color-on-ink: #0b1220;
-  --color-on-accent: #0b1220;
+  --color-on-ink: #16181b;
+  --color-on-accent: #10130f;
   --color-paper: #f3eee3;
   --color-paper-ink: #0e100f;
-  --color-primary: #f0583f;
-  --color-primary-hover: #f47a66;
-  --color-primary-active: #d84a33;
-  --color-primary-soft: #2a1a20;
+  --color-primary: #4cbf7a;
+  --color-primary-hover: #66cc8e;
+  --color-primary-active: #3fa86a;
+  --color-primary-soft: #1d2a22;
 
-  /* Semantic inks */
-  --color-secondary: #17233a;
-  --color-secondary-hover: #1c2a44;
-  --color-accent: #2ec4c4;
-  --color-lime: #7cc45a;
-  --color-felt: #132c21;
-  --color-felt-hi: #1b3d2e;
+  /* Semantic */
+  --color-secondary: #262a2f;
+  --color-secondary-hover: #2a2e34;
+  --color-accent: #4cbf7a;
+  --color-lime: #4cbf7a;
+  --color-felt: #173a2a;
+  --color-felt-hi: #1d4532;
 
-  --color-text: #f1e9d8;
-  --color-text-2: #c3c7cf;
-  --color-muted: #8e98aa;
+  --color-text: #ecebe6;
+  --color-text-2: #b5b9bf;
+  --color-muted: #8d939b;
 
   --color-ivory: #f3eee3;
   --color-ivory-hover: #ffffff;
-  --color-gold: #e2b54f;
+  --color-gold: #e3b341;
   --color-silver: #c4ccd2;
   --color-bronze: #d58e5e;
-  --color-danger: #ff6464;
+  --color-danger: #ff6b6b;
   --color-warning: #f2a03d;
 
-  /* Bundled, self-hosted variable faces (fonts/fonts.css). Display = the same families, condensed
-     and heavy. The old monospace role is Archivo with tabular figures. */
+  /* Bundled, self-hosted variable faces (fonts/fonts.css): Archivo for Latin, Noto Sans Georgian
+     for Mkhedruli; JetBrains Mono for numbers and data (ratings, counts, clocks, player counts). */
   --font-sans: "Archivo Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
   --font-display: "Archivo Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
-  --font-mono: "Archivo Variable", "Noto Sans Georgian Variable", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  /* Wire-thin corners: structure is square, objects are barely softened */
-  --radius-card: 3px;
-  --radius-panel: 1px;
-  --radius-control: 2px;
+  /* Small, graded corners: controls 6, cards 8, panels 4 */
+  --radius-card: 8px;
+  --radius-panel: 4px;
+  --radius-control: 6px;
 }
 
 :root {
   color-scheme: dark;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 24px -14px rgb(0 0 0 / 0.85);
+  --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.8);
   --focus-ring: var(--color-ink);
   --surface-flip: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --color-section: var(--color-heart);
+  --color-section: var(--color-primary);
 }
 
-/* Each part of the app is dealt one suit. Its ink becomes the primary colour there:
-   the main button, the active tab, the page kicker, icons and links. */
-[data-section="hearts"] { --color-primary: var(--color-heart); }
-[data-section="diamonds"] { --color-primary: var(--color-diamond); }
-[data-section="clubs"] { --color-primary: var(--color-club); }
-[data-section="spades"] { --color-primary: var(--color-spade); }
-[data-section="gold"] { --color-primary: var(--color-marigold); }
 [data-section] {
   --color-section: var(--color-primary);
-  --color-primary-hover: color-mix(in srgb, var(--color-primary) 78%, #fff);
-  --color-primary-active: color-mix(in srgb, var(--color-primary) 84%, #000);
-  --color-primary-soft: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg));
 }
 
-/* Table: the room dims one step further so the felt and cards are the brightest things */
+/* Light mode: chosen in the header (stored on <html data-theme>), or the system setting when the
+   person hasn't chosen. Every colour is a token, so the whole room follows. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f6f6f3;
+  --color-bg-elevated: #fbfbf9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f0ec;
+  --color-surface-3: #ebebe6;
+  --color-surface-hover: #ecece7;
+  --color-line: #dcdcd6;
+  --color-line-strong: #c7c7c0;
+  --color-control-line: #7d838c;
+  --color-brass-line: #dcdcd6;
+  --color-heart: #c8382f;
+  --color-diamond: #c8382f;
+  --color-club: #1b1d20;
+  --color-spade: #1b1d20;
+  --color-marigold: #946500;
+  --color-ink: #1b1d20;
+  --color-ink-hover: #000000;
+  --color-on-ink: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-primary: #1d7f47;
+  --color-primary-hover: #176b3b;
+  --color-primary-active: #135a32;
+  --color-primary-soft: #e3f1e8;
+  --color-secondary: #f0f0ec;
+  --color-secondary-hover: #e8e8e3;
+  --color-accent: #1d7f47;
+  --color-lime: #1d7f47;
+  --color-text: #1b1d20;
+  --color-text-2: #4a4f57;
+  --color-muted: #646a73;
+  --color-gold: #946500;
+  --color-danger: #c62828;
+  --color-warning: #a35a00;
+  --color-section: var(--color-primary);
+  --shadow-card: 0 8px 20px -14px rgb(20 22 25 / 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --color-bg: #f6f6f3;
+    --color-bg-elevated: #fbfbf9;
+    --color-surface: #ffffff;
+    --color-surface-2: #f0f0ec;
+    --color-surface-3: #ebebe6;
+    --color-surface-hover: #ecece7;
+    --color-line: #dcdcd6;
+    --color-line-strong: #c7c7c0;
+    --color-control-line: #7d838c;
+    --color-brass-line: #dcdcd6;
+    --color-heart: #c8382f;
+    --color-diamond: #c8382f;
+    --color-club: #1b1d20;
+    --color-spade: #1b1d20;
+    --color-marigold: #946500;
+    --color-ink: #1b1d20;
+    --color-ink-hover: #000000;
+    --color-on-ink: #ffffff;
+    --color-on-accent: #ffffff;
+    --color-primary: #1d7f47;
+    --color-primary-hover: #176b3b;
+    --color-primary-active: #135a32;
+    --color-primary-soft: #e3f1e8;
+    --color-secondary: #f0f0ec;
+    --color-secondary-hover: #e8e8e3;
+    --color-accent: #1d7f47;
+    --color-lime: #1d7f47;
+    --color-text: #1b1d20;
+    --color-text-2: #4a4f57;
+    --color-muted: #646a73;
+    --color-gold: #946500;
+    --color-danger: #c62828;
+    --color-warning: #a35a00;
+    --color-section: var(--color-primary);
+    --shadow-card: 0 8px 20px -14px rgb(20 22 25 / 0.35);
+  }
+}
+
+/* Tables stay dark in both modes, one step deeper than the room, so the felt and the cards are
+   the brightest things on screen. */
 [data-surface="table"] {
-  --color-bg: #070c15;
-  --color-bg-elevated: #0c1320;
-  --color-surface: #0f1726;
-  --color-surface-2: #142035;
-  --color-surface-3: #050911;
-  --color-surface-hover: #1a273f;
-  --color-line: #1a2538;
-  --color-line-strong: #283750;
-}
-
-/* Every table plays in cinnabar, whichever page it was opened from */
-[data-section][data-surface="table"] {
-  --color-primary: var(--color-heart);
+  color-scheme: dark;
+  --color-bg: #111315;
+  --color-bg-elevated: #15171a;
+  --color-surface: #1a1c20;
+  --color-surface-2: #212429;
+  --color-surface-3: #0d0f11;
+  --color-surface-hover: #25292e;
+  --color-line: #282b30;
+  --color-line-strong: #353a40;
+  --color-control-line: #6b727b;
+  --color-brass-line: #282b30;
+  --color-heart: #ef6259;
+  --color-diamond: #ef6259;
+  --color-club: #ecebe6;
+  --color-spade: #ecebe6;
+  --color-marigold: #e3b341;
+  --color-ink: #ecebe6;
+  --color-ink-hover: #ffffff;
+  --color-on-ink: #16181b;
+  --color-on-accent: #10130f;
+  --color-primary: #4cbf7a;
+  --color-primary-hover: #66cc8e;
+  --color-primary-active: #3fa86a;
+  --color-primary-soft: #1d2a22;
+  --color-secondary: #262a2f;
+  --color-secondary-hover: #2a2e34;
+  --color-accent: #4cbf7a;
+  --color-lime: #4cbf7a;
+  --color-text: #ecebe6;
+  --color-text-2: #b5b9bf;
+  --color-muted: #8d939b;
+  --color-gold: #e3b341;
+  --color-danger: #ff6b6b;
+  --color-warning: #f2a03d;
+  --color-section: var(--color-primary);
+  --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.8);
 }
 
 @layer base {
@@ -152,7 +241,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-wire-hi);
+    outline: 2px solid var(--color-text);
     outline-offset: 2px;
   }
 
@@ -173,24 +262,23 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-stretch: 78%;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.015em;
   }
 
-  /* Mkhedruli has no capitals and runs wide: condense it a little less */
+  /* Mkhedruli has no capitals: no negative tracking */
   html[lang="ka"] h1,
   html[lang="ka"] h2,
   html[lang="ka"] h3 {
-    font-stretch: 86%;
     letter-spacing: 0;
   }
 
-  /* The old monospace role: same face, figures in columns */
+  /* Numbers and data: JetBrains Mono, figures in columns */
   .font-mono,
   code,
   kbd {
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: 0;
   }
 
   .sr-only {
@@ -291,39 +379,37 @@
     border-top-color: var(--color-text);
   }
 
-  /* The section's enamel: the page's main action, set in a gold wire */
+  /* The one action colour: start playing */
   .btn-primary {
     color: var(--color-on-accent);
     background-color: var(--color-primary);
-    border-color: var(--color-wire);
-    box-shadow: inset 0 0 0 1px var(--color-bg);
+    border-color: var(--color-primary);
   }
 
   .btn-primary:hover {
     background-color: var(--color-primary-hover);
-    border-color: var(--color-wire-hi);
+    border-color: var(--color-primary-hover);
   }
 
   /* Marigold: a live action (return to your game, accept an invite) */
   .btn-gold {
     color: var(--color-on-accent);
     background-color: var(--color-marigold);
-    border-color: var(--color-wire-hi);
-    box-shadow: inset 0 0 0 1px var(--color-bg);
+    border-color: var(--color-marigold);
   }
 
   .btn-gold:hover {
-    background-color: #ecc56c;
+    background-color: color-mix(in srgb, var(--color-marigold) 86%, var(--color-text));
   }
 
   .btn-secondary {
     color: var(--color-text);
     background-color: var(--color-surface);
-    border-color: var(--color-wire-mid);
+    border-color: var(--color-control-line);
   }
 
   .btn-secondary:hover {
-    border-color: var(--color-wire);
+    border-color: var(--color-text-2);
     background-color: var(--color-surface-2);
   }
 
@@ -356,6 +442,19 @@
     @apply h-12 px-6 text-[14.5px];
   }
 
+  /* Touch screens get 44px targets for the small controls (WCAG 2.5.8 asks 24px; 44px is comfortable) */
+  @media (pointer: coarse) {
+    .btn-sm {
+      height: 44px;
+    }
+    .rule-tab {
+      height: 44px;
+    }
+    .rules-pick {
+      min-height: 44px;
+    }
+  }
+
   /* ==========================================================================
    * Sheets, wells, tabs, inputs
    * ========================================================================== */
@@ -382,7 +481,7 @@
     align-items: center;
     gap: 0;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-wire-dim);
+    border: 1px solid var(--color-line);
     background-color: var(--color-surface);
     overflow: hidden;
   }
@@ -404,7 +503,7 @@
   }
 
   .seg-pill + .seg-pill {
-    border-left: 1px solid var(--color-wire-dim);
+    border-left: 1px solid var(--color-line);
   }
 
   .seg-pill:hover {
@@ -435,7 +534,7 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    border-bottom: 1px solid var(--color-wire-dim);
+    border-bottom: 1px solid var(--color-line);
   }
 
   .rule-tabs::-webkit-scrollbar {
@@ -508,8 +607,8 @@
   }
 
   .input:focus {
-    border-color: var(--color-wire);
-    box-shadow: inset 0 0 0 1px var(--color-wire);
+    border-color: var(--color-line-strong);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 
   .label {
@@ -554,47 +653,17 @@
   }
 
   /* ==========================================================================
-   * Page head: a condensed title on a gold wire. The kicker is a plain sentence
-   * in the section's enamel, never a tracked uppercase label. A short cloison
-   * band (four enamel cells held in wire) sits on the base rule like a seal.
+   * Page head: a plain title, an optional one-line explanation, actions on the
+   * right. The kicker is a plain sentence with an icon, never an uppercase label.
    * ========================================================================== */
   .doc-head {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 14px 24px;
-    padding: 8px 0 20px;
-    border-bottom: 1px solid var(--color-wire-dim);
-  }
-
-  /* The cloison seal: a gold wire bar (::before) with four enamel cells laid in it (::after) */
-  .doc-head::before,
-  .doc-head::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-  }
-
-  .doc-head::before {
-    left: 0;
-    bottom: -4px;
-    width: 98px;
-    height: 7px;
-    background-color: var(--color-wire);
-  }
-
-  .doc-head::after {
-    left: 1px;
-    bottom: -3px;
-    width: 23px;
-    height: 5px;
-    background-color: var(--color-section);
-    box-shadow:
-      24px 0 0 var(--color-heart),
-      48px 0 0 var(--color-diamond),
-      72px 0 0 var(--color-club);
+    padding: 4px 0 20px;
+    border-bottom: 1px solid var(--color-line);
   }
 
   .doc-head-main {
@@ -609,23 +678,21 @@
     margin-bottom: 8px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--color-section);
+    color: var(--color-muted);
   }
 
   .doc-head h1 {
-    font-size: clamp(1.9rem, 1.35rem + 2vw, 2.9rem);
-    font-weight: 800;
-    font-stretch: 72%;
-    line-height: 1;
-    letter-spacing: -0.01em;
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--color-text);
   }
 
   html[lang="ka"] .doc-head h1 {
-    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
-    font-stretch: 82%;
+    font-size: clamp(1.4rem, 1.15rem + 1vw, 1.9rem);
     letter-spacing: 0;
-    line-height: 1.15;
+    line-height: 1.3;
   }
 
   .doc-head-sub {
@@ -792,9 +859,11 @@
   /* ==========================================================================
    * Shell: header, nav, language, phone tab bar
    * ========================================================================== */
+  /* Floating chrome (header, phone tab bar) is the only frosted glass. Text and data always sit
+     on solid surfaces; without backdrop-filter the bar is solid. */
   .shell-header {
     background-color: var(--color-bg-elevated);
-    border-bottom: 1px solid var(--color-wire-dim);
+    border-bottom: 1px solid var(--color-line);
     transition: background-color var(--surface-flip);
   }
 
@@ -821,19 +890,17 @@
   }
 
   .shell-brand-name {
-    font-weight: 850;
-    font-stretch: 70%;
-    font-size: 21px;
+    font-weight: 700;
+    font-size: 19px;
     letter-spacing: 0;
     color: var(--color-text);
   }
 
   .shell-brand-games {
-    font-weight: 500;
-    font-stretch: 70%;
-    font-size: 21px;
+    font-weight: 400;
+    font-size: 19px;
     letter-spacing: 0;
-    color: var(--color-wire);
+    color: var(--color-muted);
   }
 
   /* The narrowest phones keep the language switch and the sign-in button in the corner: the logo gives up its words. */
@@ -909,8 +976,7 @@
 
   .shell-nav-link.is-active::after,
   .shell-nav-link[data-active="true"]::after {
-    background-color: var(--color-section);
-    box-shadow: 0 -1px 0 var(--color-wire);
+    background-color: var(--color-primary);
   }
 
   .lang-toggle {
@@ -921,7 +987,7 @@
     padding: 0 10px;
     border-radius: var(--radius-control);
     background-color: transparent;
-    border: 1px solid var(--color-wire-dim);
+    border: 1px solid var(--color-line);
     font-size: 12px;
     font-weight: 600;
     color: var(--color-muted);
@@ -931,7 +997,7 @@
   }
 
   .lang-toggle:hover {
-    border-color: var(--color-wire);
+    border-color: var(--color-line-strong);
     color: var(--color-text);
   }
 
@@ -953,7 +1019,7 @@
     height: 32px;
     min-width: 32px;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-wire-dim);
+    border: 1px solid var(--color-line);
     color: var(--color-text-2);
     background-color: transparent;
     transition:
@@ -963,13 +1029,22 @@
   }
 
   .shell-icon-btn:hover {
-    border-color: var(--color-wire);
+    border-color: var(--color-line-strong);
     color: var(--color-text);
   }
 
   .mobile-dock {
     background-color: var(--color-bg-elevated);
-    border-top: 1px solid var(--color-wire-dim);
+    border-top: 1px solid var(--color-line);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .shell-header,
+    .mobile-dock {
+      background-color: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
+    }
   }
 
   .mobile-tab {
@@ -1117,117 +1192,45 @@ html[data-hidden="true"] *::after {
  * the band break it, as if laid on the enamel.
  * ============================================================================ */
 .deck-hero {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 0 0;
-}
-
-/* Signature: the hero stands on a cloison band, four enamel cells held in gold wire */
-.suit-rule {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  height: 9px;
-  padding: 1px;
-  background-color: var(--color-wire);
-  pointer-events: none;
-}
-
-.suit-rule > span:nth-child(1) { background-color: var(--color-heart); }
-.suit-rule > span:nth-child(2) { background-color: var(--color-diamond); }
-.suit-rule > span:nth-child(3) { background-color: var(--color-club); }
-.suit-rule > span:nth-child(4) { background-color: var(--color-spade); }
-
-@media (max-width: 639px) {
-  .suit-rule {
-    right: 14px;
-  }
-}
-
-/* The spread may bleed past the gutter on phones; never past the screen */
-@media (max-width: 639px) {
-  .deck-hero {
-    margin-right: -14px;
-    padding-right: 14px;
-    overflow-x: clip;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: 24px;
-    padding-top: 28px;
-  }
-}
-
-.deck-hero-copy {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding-bottom: 24px;
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-copy {
-    grid-column: 1 / span 7;
-    padding-bottom: 40px;
-  }
-}
-
-.deck-hero-kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-section);
+  justify-items: start;
+  gap: 0;
+  padding: clamp(8px, 2vw, 28px) 0 clamp(20px, 3vw, 36px);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .deck-hero-who {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--color-line-strong);
+  margin-bottom: 14px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-text-2);
 }
 
 .deck-hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem);
-  font-weight: 850;
-  font-stretch: 64%;
-  line-height: 0.94;
-  letter-spacing: -0.005em;
+  font-size: clamp(1.9rem, 1.35rem + 2.2vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
   color: var(--color-text);
   text-wrap: balance;
-  max-width: 13ch;
+  max-width: 20ch;
 }
 
 html[lang="ka"] .deck-hero-title {
-  font-size: clamp(2.05rem, 1.2rem + 3.4vw, 4rem);
-  font-stretch: 76%;
+  font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.4rem);
   letter-spacing: 0;
-  line-height: 1.1;
-  max-width: 16ch;
+  line-height: 1.3;
+  max-width: 24ch;
 }
 
 .deck-hero-lead {
-  margin-top: 16px;
-  max-width: 50ch;
+  margin-top: 12px;
+  max-width: 56ch;
   font-size: 16px;
   line-height: 1.6;
   color: var(--color-text-2);
@@ -1238,100 +1241,16 @@ html[lang="ka"] .deck-hero-title {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
-  margin-top: 26px;
+  margin-top: 22px;
 }
 
 .deck-hero-online {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-2);
-}
-
-.deck-hero-online b {
   font-family: var(--font-mono);
-  color: var(--color-text);
-}
-
-/* The spread: no felt plate, the cards rest on the page and overhang the rule */
-.deck-hero-spread {
-  position: relative;
-  z-index: 1;
-  height: 150px;
-  margin: -4px -28px -34px auto;
-  width: min(400px, 108%);
-  pointer-events: none;
-}
-
-@media (min-width: 640px) {
-  .deck-hero-spread {
-    position: absolute;
-    right: 0;
-    bottom: -44px;
-    width: 46%;
-    height: 220px;
-    margin: 0;
-  }
-  /* The lead stops short of the absolutely placed spread */
-  .deck-hero-lead {
-    max-width: min(50ch, 52%);
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-lead {
-    max-width: 50ch;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-spread {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    width: auto;
-    grid-column: 8 / span 5;
-    align-self: end;
-    height: 340px;
-    margin: 0 -12px -64px 0;
-  }
-}
-
-.deck-hero-spread > .lobby-art {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.deck-hero-spread .lobby-art-card {
-  filter: none;
-  animation: spread-settle 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.deck-hero-spread .lobby-art-card > .pcard {
-  box-shadow:
-    0 0 0 1px rgb(20 20 20 / 0.14),
-    0 14px 26px -14px rgb(20 20 20 / 0.55),
-    0 2px 4px rgb(20 20 20 / 0.08);
-}
-
-.deck-hero-spread .lobby-art-card:nth-child(2) { animation-delay: 30ms; }
-.deck-hero-spread .lobby-art-card:nth-child(3) { animation-delay: 60ms; }
-.deck-hero-spread .lobby-art-card:nth-child(4) { animation-delay: 90ms; }
-.deck-hero-spread .lobby-art-card:nth-child(5) { animation-delay: 120ms; }
-.deck-hero-spread .lobby-art-card:nth-child(6) { animation-delay: 150ms; }
-
-@keyframes spread-settle {
-  from {
-    opacity: 0;
-    translate: -50% -42%;
-  }
-  to {
-    opacity: 1;
-    translate: -50% -50%;
-  }
+  font-size: 12.5px;
+  color: var(--color-text-2);
 }
 
 /* ============================================================================
@@ -1347,7 +1266,7 @@ html[lang="ka"] .deck-hero-title {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: #0e3833;
+  background-color: #173a2a;
 }
 
 .lobby-art[data-felt="none"] .lobby-art-felt {
@@ -1387,14 +1306,15 @@ html[lang="ka"] .deck-hero-title {
 }
 
 /* ============================================================================
- * Game index — a cloisonné panel. Every game is one enamel cell set in gold
- * wire; the cell's suit sets its enamel colour and its corner index.
+ * Game catalogue — an even grid of tiles. Each tile: felt, name, format line,
+ * description, then the two main actions. Extra modes stay folded in a
+ * <details> until asked for (progressive disclosure).
  * ============================================================================ */
 .lobby-catalog {
   container: deck / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1405,14 +1325,14 @@ html[lang="ka"] .deck-hero-title {
   justify-content: space-between;
   gap: 4px 24px;
   min-width: 0;
-  border-bottom: 1px solid var(--color-wire-dim);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .catalog-toolbar h2 {
-  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.6rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: var(--color-text);
 }
 
@@ -1420,169 +1340,92 @@ html[lang="ka"] .deck-hero-title {
   border-bottom: 0;
 }
 
-/* The mosaic: one enamel cell per game, the gold wire showing through 1px gaps.
-   Each cell draws its own wire (box-shadow), so a short filtered row leaves bare
-   ground, never an empty gold block. Joker opens the index and Mafia closes it,
-   each across two cells. */
-.deck-list {
+.game-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  gap: 1px;
-  margin: 1px 0 0;
-  padding: 1px;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 @container deck (min-width: 560px) {
-  .deck-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .deck-list[data-cat="all"] > .deck-entry:first-child,
-  .deck-list[data-cat="all"] > .deck-entry:last-child {
-    grid-column: span 2;
+  .game-grid {
+    grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
   }
 }
 
-@container deck (min-width: 900px) {
-  .deck-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.deck-entry {
-  --suit: var(--color-spade);
-  container: entry / inline-size;
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas:
-    "art art"
-    "idx body"
-    "modes modes";
-  column-gap: 12px;
-  min-width: 0;
-  background-color: var(--color-surface);
-  box-shadow: 0 0 0 1px var(--color-wire-dim);
-  transition: background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.deck-entry[data-suit="H"] { --suit: var(--color-heart); }
-.deck-entry[data-suit="D"] { --suit: var(--color-diamond); }
-.deck-entry[data-suit="C"] { --suit: var(--color-club); }
-
-.deck-entry:hover,
-.deck-entry:focus-within {
-  z-index: 1;
-  background-color: var(--color-surface-2);
-  box-shadow: 0 0 0 1px var(--color-wire);
-}
-
-/* Two-cell entries lay the felt beside the words */
-@container entry (min-width: 600px) {
-  .deck-entry {
-    grid-template-columns: minmax(0, 0.95fr) auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "art idx body"
-      "art modes modes";
-  }
-}
-
-/* Corner index: rank over suit, like the corner of a card, in the cell's enamel */
-.deck-cindex {
-  grid-area: idx;
+.game-tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 14px 0 0 14px;
-  color: var(--suit);
-  line-height: 0.9;
-}
-
-.deck-cindex-rank {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 850;
-  font-stretch: 62%;
-}
-
-/* The felt, sitting on an enamel strip of the dealt suit */
-.deck-art {
-  grid-area: art;
-  position: relative;
-  height: 120px;
+  min-width: 0;
   overflow: hidden;
-  border-bottom: 4px solid var(--suit);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  transition: border-color 0.16s ease;
 }
 
-@container deck (min-width: 560px) {
-  .deck-art {
-    height: 138px;
-  }
+.game-tile:hover,
+.game-tile:focus-within {
+  border-color: var(--color-line-strong);
 }
 
-@container entry (min-width: 600px) {
-  .deck-art {
-    height: auto;
-    min-height: 190px;
-    border-bottom: 0;
-    border-right: 4px solid var(--suit);
-  }
+.game-tile-art {
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
 }
 
-.deck-art > .lobby-art {
+.game-tile-art > .lobby-art {
   position: absolute;
   inset: 0;
 }
 
-/* The fan opens when the cell is hovered or focused */
-.deck-entry:hover .lobby-art-card:nth-child(2),
-.deck-entry:focus-within .lobby-art-card:nth-child(2) {
+/* The fan opens a little when the tile is hovered or focused */
+.game-tile:hover .lobby-art-card:nth-child(2),
+.game-tile:focus-within .lobby-art-card:nth-child(2) {
   translate: -56% -53%;
 }
 
-.deck-entry:hover .lobby-art-card:last-child,
-.deck-entry:focus-within .lobby-art-card:last-child {
+.game-tile:hover .lobby-art-card:last-child,
+.game-tile:focus-within .lobby-art-card:last-child {
   translate: -42% -54%;
 }
 
-.deck-body {
-  grid-area: body;
+.game-tile-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
-  padding: 14px 16px 10px 0;
+  padding: 16px 16px 12px;
 }
 
-.deck-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 1.2rem + 0.7vw, 1.85rem);
-  font-weight: 850;
-  font-stretch: 68%;
-  letter-spacing: 0;
-  line-height: 1;
+.game-tile-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--color-text);
   overflow-wrap: break-word;
 }
 
-html[lang="ka"] .deck-title {
-  font-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
-  font-stretch: 80%;
-  line-height: 1.2;
+html[lang="ka"] .game-tile-title {
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 
-.deck-tag {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--suit);
+.game-tile-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
-.deck-desc {
+.game-tile-desc {
   margin-top: 4px;
   max-width: 52ch;
   font-size: 14px;
@@ -1590,45 +1433,106 @@ html[lang="ka"] .deck-title {
   color: var(--color-text-2);
 }
 
-.deck-rules {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 2px 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: var(--color-wire);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.deck-rules:hover {
-  color: var(--color-wire-hi);
-}
-
-.deck-leader {
+.game-tile-leader {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12.5px;
   color: var(--color-text-2);
 }
 
-.deck-leader b {
+.game-tile-leader b {
   margin-left: 2px;
   font-size: 12px;
+  font-weight: 600;
   color: var(--color-gold);
 }
 
-.deck-modes {
-  grid-area: modes;
-  align-self: end;
-  padding: 0 14px 6px;
+.game-tile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.game-tile-actions > .btn-sm {
+  min-width: 96px;
+  justify-content: center;
+}
+
+.game-tile-rules {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-2);
+  border-radius: var(--radius-control);
+}
+
+.game-tile-rules:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Extra modes, folded */
+.game-tile-more {
+  border-top: 1px solid var(--color-line);
+}
+
+.game-tile-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.game-tile-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.game-tile-more > summary:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+}
+
+.game-tile-more > summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.game-tile-chevron {
+  transition: rotate 0.18s ease;
+}
+
+.game-tile-more[open] .game-tile-chevron {
+  rotate: 180deg;
+}
+
+.game-tile-more[open] > .lobby-modes {
+  padding: 0 16px 8px;
+  animation: disclose 0.18s ease-out;
+}
+
+@keyframes disclose {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 /* ============================================================================
@@ -1645,10 +1549,7 @@ html[lang="ka"] .deck-title {
 .rules-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
-  padding: 1px;
-  background-color: var(--color-wire-dim);
-  width: fit-content;
+  gap: 6px;
   max-width: 100%;
 }
 
@@ -1658,10 +1559,12 @@ html[lang="ka"] .deck-title {
   min-height: 36px;
   padding: 6px 12px;
   background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
   color: var(--color-text-2);
   font-size: 13.5px;
   font-weight: 600;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .rules-pick:hover {
@@ -1670,8 +1573,9 @@ html[lang="ka"] .deck-title {
 }
 
 .rules-pick[aria-current="page"] {
-  background-color: var(--color-wire);
-  color: var(--color-on-accent);
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-text);
 }
 
 .rules-layout {
@@ -1694,7 +1598,7 @@ html[lang="ka"] .deck-title {
 }
 
 .rules-toc {
-  border-left: 3px solid var(--color-wire-dim);
+  border-left: 3px solid var(--color-line);
   padding: 2px 0 2px 14px;
 }
 
@@ -1728,7 +1632,7 @@ html[lang="ka"] .deck-title {
 }
 
 .rules-toc button:hover {
-  color: var(--color-wire-hi);
+  color: var(--color-text);
 }
 
 .rules-sheet {
@@ -1748,18 +1652,17 @@ html[lang="ka"] .deck-title {
   gap: 10px;
   margin-bottom: 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--color-wire-dim);
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 800;
-  font-stretch: 74%;
-  line-height: 1.1;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--color-text);
 }
 
 html[lang="ka"] .rules-section h2 {
-  font-size: 1.2rem;
-  font-stretch: 86%;
+  font-size: 1.15rem;
+  letter-spacing: 0;
 }
 
 .rules-section p {
@@ -1791,20 +1694,22 @@ html[lang="ka"] .rules-section h2 {
   color: var(--color-text-2);
 }
 
-/* A small enamel square in the wire colour, in place of a bullet */
 .rules-list li::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: 0.62em;
-  width: 7px;
-  height: 7px;
-  background-color: var(--color-wire);
+  left: 4px;
+  top: 0.66em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--color-muted);
 }
 
 .rules-note {
   padding: 10px 14px;
+  border: 1px solid var(--color-line);
   border-left: 3px solid var(--color-marigold);
+  border-radius: var(--radius-panel);
   background-color: var(--color-surface);
   font-size: 14.5px;
   line-height: 1.6;
@@ -1905,14 +1810,12 @@ html[lang="ka"] .rules-section h2 {
   }
 }
 
-/* Mode rows: one line per way to play; name left, actions right */
+/* Mode rows inside a tile's disclosure: name left, actions right */
 .lobby-modes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  border-top: 1px solid var(--color-line);
 }
-
 
 .lobby-mode {
   display: grid;
@@ -1922,7 +1825,7 @@ html[lang="ka"] .rules-section h2 {
   min-width: 0;
   min-height: 48px;
   padding: 6px 0;
-  border-bottom: 1px dashed var(--color-line);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .lobby-mode:last-child {
@@ -1939,28 +1842,14 @@ html[lang="ka"] .rules-section h2 {
 .lobby-mode-actions > a {
   justify-content: center;
   white-space: nowrap;
-  min-height: 36px;
-}
-
-/* Row actions stay quiet (outline) until hovered, then fill with the entry's suit ink */
-.lobby-mode-actions > .mode-play {
-  min-width: 96px;
-  border-color: var(--color-wire);
-}
-
-.lobby-mode-actions > .mode-play:hover {
-  color: var(--color-on-accent);
-  background-color: var(--suit, var(--color-ink));
-  border-color: var(--suit, var(--color-ink));
 }
 
 .lobby-mode-name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text);
   line-height: 1.3;
   overflow-wrap: break-word;
-  hyphens: manual;
 }
 
 .lobby-mode-note {
