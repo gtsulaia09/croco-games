@@ -1,203 +1,169 @@
-# Corpo Games — Design System: "Four-Colour Deck, After Dark" (2026-12 platform redesign)
+# Corpo Games — Design System: "Minankari" (2026-12 redesign)
 
 This document is the source of truth for the platform's visual system. The first half covers the
-platform chrome (lobby, practice, rooms, social, settings, admin, sign-in). The second half covers the
-game tables, cards and boards, which keep their own material language.
+platform chrome (lobby, rules, practice, rooms, social, settings, admin, sign-in). The second half
+covers the game tables, cards and boards, which keep their own material language.
 
 ## 1. Creative direction record
 
-**Selection mode:** owner-directed, then context-chosen. A first pass (2026-12, "Two-Ink Deck") put
-the platform on white card stock in black and red. The owner then asked for the whole site to be
-**dark** and for **different colours everywhere**. Their earlier exclusions still hold: no purple,
-violet, indigo, lavender or neon; no gradients, glow, glass, pills or uniform big radii; no
-beige editorial look and no oversized serif.
+**Selection mode:** owner-directed. The owner asked for a full redesign on a new branch. Their
+standing exclusions still hold: dark everywhere with many colours; no purple, violet, indigo,
+lavender or neon; no gradients, glow, glass, pills or uniform big radii; no beige editorial look and
+no oversized serif; no new dependencies; CSS-only motion; WCAG AA; 320 px phones; Georgian is the
+default locale.
 
 | Factor | Observation | Decision it drives |
 |---|---|---|
-| Primary activity | Pick a game, pick a mode, play online or practise against bots. Repeated daily, often in the evening. | A dark room that is easy on the eyes. The catalogue stays an index you scan and act on. |
-| Audience | Georgian players (Georgian is the default locale) plus English speakers; phones and old PCs. | Mkhedruli must look intentional at display sizes; small payload; 320 px phones. |
-| Real assets | Every card, domino and nardi board is drawn as SVG by the product itself. There are no photos. | The product's own cards are the imagery and the brightest things on screen. |
-| Product truth | Card players know the **four-colour deck**: each suit printed in its own ink so suits can't be confused. | Colour has a source: four suit inks. Variety is systematic, not decorative. |
-| Owner request | Dark everywhere, many colours. | One dark room; each section and each game is "dealt" a suit, so colour changes from page to page and row to row. |
-| Budget | Self-hosted fonts only (CSP `'self'`), small CSS budget, no new dependencies. | Reuse the bundled fonts. Motion stays CSS only. |
+| Audience | Georgian players first, English second; phones and old PCs. | Mkhedruli must look made for the page, not fallen back to. Small payload. |
+| Local craft | **Minankari**, Georgian cloisonné enamel: thin gold wire soldered into cells, each cell filled with one flat, opaque enamel colour on a deep ground. | The visual system. Structure is gold wire; colour lives in cells; colours are flat (enamel is never a gradient). |
+| Product truth | Card players read four suit colours. | The four enamel inks are the four suits. Every game and every section is "dealt" one. |
+| Real assets | Every card, domino and board is drawn by the product. No photos. | The cards stay the brightest objects; the chrome is quiet lapis and wire. |
+| Budget | CSP `'self'`, no new deps. | Two self-hosted variable fonts (OFL), CSS only. |
 
-**Visual thesis.** A card room at night: graphite stock with a faint green cast, and four suit inks
-(hearts coral, diamonds azure, clubs jade, spades bone) dealt across the app. Marigold marks the live
-action. Real cards sit straight on the page and are the brightest objects in it.
+**Visual thesis.** A lapis-blue ground set with gilt wire. The game index is a cloisonné panel: each
+game is one enamel cell, the wire showing through 1 px gaps. Four enamel inks (coral, turquoise,
+green, ivory) plus marigold for the live action. Condensed heavy type stands like lettering on a
+panel.
 
-### Three directions considered (dark pass)
+### Directions considered
 
-| Direction | Personality / composition | Colour | Brand fit /5 | Clarity /5 | Differentiation /5 | Feasibility /5 | Verdict |
-|---|---|---|---:|---:|---:|---:|---|
-| **A. Four-Colour Deck, After Dark** (Swiss structure + tactile print objects) | Ruled index of games A–9, each dealt a suit; each section of the app dealt a suit; hero stands on a four-ink rule | Graphite + coral / azure / jade / bone + marigold | 5 | 5 | 5 | 5 | **Chosen** |
-| B. Felt Room | The whole app on green baize, brass trim | Felt green + brass | 4 | 3 | 2 | 4 | Rejected: one colour everywhere is the opposite of the request; tables stop standing out from the lobby; brass on green repeats the old "dark premium" template |
-| C. Night Arcade | Black screen, saturated signal colours, glowing edges | Black + neon | 2 | 3 | 3 | 3 | Rejected: needs glow and neon, both excluded; suggests a casino; colour without meaning |
+| Direction | Verdict |
+|---|---|
+| **A. Minankari** (lapis + gilt wire + four enamels; cloisonné mosaic; condensed type) | **Chosen**: comes from Georgian craft, gives colour a structure, flat by nature (no gradient temptation). |
+| B. Four-Colour Deck, After Dark (the previous design) | Replaced: graphite + ruled list read as a generic dark dashboard; owner asked for a full redesign. |
+| C. Felt room (green baize, brass) | Rejected: one colour everywhere; tables stop standing out; a stock "casino" look. |
 
-**Supporting influence and its bounded role:** tactile print. It applies only to objects you can pick
-up: the cards, game entries on hover and buttons (3 px die-cut corner, one shadow). Structure stays
-flat and square.
+**Bounded influence:** enamel is used only for colour cells (game cells, section ink, the band under
+the hero, the page-head mark, bullets on the rules page). Everything else is lapis and wire.
 
 ## 2. Brand personality
 
-Sociable, local, evening. A deck dealt on a dark table among friends, not a casino. Confident heavy
-type, plain-spoken copy, colour that always means something (a suit, a section, a state).
+Sociable, local, evening. A table among friends, not a casino. Heavy condensed lettering, plain
+copy, colour that always means something (a suit, a section, a state).
 
-## 3. One room, two depths, five suits
+## 3. One room, two depths, five inks
 
-* **Room (`:root`)**: every page is dark. `color-scheme: dark`.
-* **Table (`[data-surface="table"]`)**: around a game table (`/practice/:game`, `/room/:id`) the room
-  dims one step further so the felt and cards are the brightest things. The change animates over
-  240 ms (instant with reduced motion). Every table plays in hearts.
-* **Sections (`data-section` on the app root, set by `AppShell` from the route):** each part of the
-  app is dealt one suit. Its ink becomes `--color-primary` there, so the main button, active nav
-  tab, page kicker, selected tab rule, page-head bar, icons and links all change together.
+* **Room (`:root`)**: every page is dark lapis. `color-scheme: dark`.
+* **Table (`[data-surface="table"]`)**: around a game table the room dims one more step, so the
+  felt and cards are the brightest things. Animated over 240 ms (instant with reduced motion).
+* **Sections (`data-section`, set by `AppShell` from the route):** each part of the app is dealt one
+  ink; it becomes `--color-primary` there (main button, active nav cell, kicker, page-head mark).
 
 | Section | Routes | Ink |
 |---|---|---|
-| hearts | `/`, `/games/*`, `/room/*`, `/login` | coral `#ff7a5f` |
-| diamonds | `/practice*`, `/settings`, `/setup`, `/verify` | azure `#5cb6ec` |
-| clubs | `/friends`, `/invite`, `/admin*` | jade `#4fca94` |
-| gold | `/leaderboards`, `/notifications` | marigold `#f2b544` |
+| hearts | `/`, `/games/*`, `/room/*`, `/login` | coral `#f0583f` |
+| diamonds | `/practice*`, `/settings`, `/setup`, `/verify` | turquoise `#2ec4c4` |
+| clubs | `/friends`, `/invite`, `/admin*` | green `#7cc45a` |
+| gold | `/leaderboards`, `/notifications`, `/rules*` | marigold `#e2b54f` |
 
-Spades (bone) is the fourth ink of the deck rule and the game index; it isn't dealt to a section,
-because a bone section would read as monochrome.
+Spades (ivory `#f1e9d8`) is the fourth enamel of the band and the index; it isn't dealt to a section.
 
 ## 4. Colour tokens (`apps/web/src/styles.css`)
 
 | Token | Value | Use |
 |---|---|---|
-| `--color-bg` | `#0f1211` | page |
-| `--color-bg-elevated` | `#141816` | header, dock |
-| `--color-surface` / `-2` / `-3` | `#171c1a` / `#1d2320` / `#0b0e0d` | sheets / hover rows / wells |
-| `--color-line` / `-strong` | `#262d2a` / `#38413d` | rules |
-| `--color-control-line` | `#66706b` | input and outline-button borders (3.4:1 on surface) |
-| `--color-heart` | `#ff7a5f` | hearts ink, brand "Games", default primary |
-| `--color-diamond` | `#5cb6ec` | diamonds ink, info |
-| `--color-club` | `#4fca94` | clubs ink, success / online (`--color-lime`) |
-| `--color-spade` | `#f2efe6` | spades ink, text, `--color-ink` |
-| `--color-marigold` | `#f2b544` | live action (`.btn-gold`), ranks, gold |
-| `--color-primary` | section ink | see §3 |
-| `--color-on-accent` | `#10130f` | text on any filled ink |
-| `--color-text` / `-2` / `muted` | `#f2efe6` / `#c4c7bf` / `#939b94` | text |
-| `--color-danger` / `warning` | `#ff5c63` / `#f2a03d` | states |
-| `--color-felt` | `#132c21` | tables and the sign-in poster only |
+| `--color-bg` / `-elevated` | `#0b1220` / `#0f1828` | page / header and dock |
+| `--color-surface` / `-2` / `-3` | `#121c2d` / `#17233a` / `#080e19` | cells and sheets / hover / wells |
+| `--color-line` / `-strong` | `#1e2a40` / `#2d3c58` | neutral rules |
+| `--color-wire` / `-hi` | `#c9a45c` / `#e3c47e` | gold wire: active and hover edges, focus ring (hi), bullets, picker selection |
+| `--color-wire-mid` | `#8a7448` | outline-button borders (3.8:1 on surface) |
+| `--color-wire-dim` | `#4e4535` | resting wire: cell edges, header and dock rules (decorative, never the only cue) |
+| `--color-control-line` | `#56698a` | input borders (3.1:1 on surface) |
+| `--color-heart` | `#f0583f` | coral enamel, default primary |
+| `--color-diamond` | `#2ec4c4` | turquoise enamel, info |
+| `--color-club` | `#7cc45a` | green enamel, success / online |
+| `--color-spade` | `#f1e9d8` | ivory enamel, text |
+| `--color-marigold` | `#e2b54f` | live action (`.btn-gold`), gold, house-rule notes |
+| `--color-on-accent` | `#0b1220` | text on any filled ink |
+| `--color-text` / `-2` / `muted` | `#f1e9d8` / `#c3c7cf` / `#8e98aa` | text |
+| `--color-danger` | `#ff6464` | errors |
 
-**Contrast (computed, WCAG relative luminance), on bg / on surface:** text 16.4 / 15.0, text-2
-11.0 / 10.1, muted 6.6 / 6.0, coral 7.4 / 6.7, azure 8.4 / 7.7, jade 9.2 / 8.4, marigold 10.3 / 9.4,
-danger 6.2 / 5.7. Dark label text on each filled ink: 7.3 (coral) to 10.2 (marigold). Every
-foreground pair passes AA; control borders pass the 3:1 non-text minimum.
+**Contrast (WCAG relative luminance), on bg / on surface:** text 15.5 / 14.1, text-2 11.0 / 10.1,
+muted 6.4 / 5.9, coral 5.5 / 5.0, turquoise 8.7 / 8.0, green 8.8 / 8.1, marigold 9.8 / 8.9, wire
+8.0 / 7.3, danger 6.5 / 5.9. Dark label text on each filled ink: 5.5 (coral) to 9.8 (marigold).
 
 ## 5. Typography
 
-| Role | Family | Setting |
-|---|---|---|
-| Display (hero) | `--font-display`: Plus Jakarta Sans 800 + Noto Sans Georgian 800 | `clamp(2.1rem, 1.25rem + 3.3vw, 4rem)`, line-height 1.02 (ka 1.12), tracking −0.035em (ka −0.01em), `text-wrap: balance` |
-| Page title (h1) | display | `clamp(1.6rem, 1.2rem + 1.6vw, 2.35rem)`, 800 |
-| Section (h2/h3) | display | 1.125–1.5rem, 800 |
-| Body / UI | `--font-sans`: Jakarta + Noto Sans Georgian | 15px body, 13–14px UI, weight 500/600/700; ka line-height 1.6 |
-| Numerals | `--font-mono`: JetBrains Mono | ratings, counts, clocks, ranks; tabular figures; **never** uppercase-tracked labels |
+Two variable families, self-hosted (SIL OFL, `apps/web/src/fonts/OFL.txt`):
+**Archivo** (latin + latin-ext, weight 100–900, width 62–125 %) and **Noto Sans Georgian** (weight
+100–900, width 62.5–100 %). Both have a width axis, so Latin and Mkhedruli condense together.
 
-The serif faces (Fraunces, Noto Serif Georgian) were removed. Their files are no longer referenced,
-so no font is downloaded for them.
+| Role | Setting |
+|---|---|
+| Hero | Archivo 850 at width 64 %, `clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem)`, line-height 0.94, max 13ch. Georgian: width 76 %, `clamp(2.05rem, 1.2rem + 3.4vw, 4rem)`, line-height 1.1 |
+| Page title (h1) | width 72 %, `clamp(1.9rem, 1.35rem + 2vw, 2.9rem)`, line-height 1 (ka width 82 %) |
+| Game name in the index | 850 at width 68 % (ka 80 %) |
+| Rules headings | 800 at width 74 % (ka 86 %) |
+| Body / UI | normal width, 15–15.5 px body, 13–14 px UI; ka line-height 1.6 |
+| Numerals | same family, `tabular-nums` everywhere (no monospace face) |
+
+Plus Jakarta Sans and JetBrains Mono were removed with their files.
 
 ## 6. Geometry
 
-* **Structure is square.** Page sheets, tables, headers, index rows: radius 0–2 px, 1 px rules.
-* **Objects are die-cut.** Buttons, inputs, chips and game cards use `--radius-control: 3px`. It is
-  the same proportion as a playing card's corner at UI scale. No pill buttons (round avatars and
-  status dots are the only circles).
-* **One shadow** (`--shadow-card`): a card resting on paper. It is used on lifted objects only, never
-  on sheets.
+* **Wire, not boxes.** Structure is 1 px gold wire (gaps in a grid or `box-shadow: 0 0 0 1px`).
+  Radii: panels 1 px, controls 2 px, cards 3 px. No pills (avatars and status dots are the only
+  circles).
+* **Cells are flat.** One colour per cell; no gradients, no glow.
 
 ## 7. Spacing and grid
 
-4 px base. Content measure `max-w-7xl` (1280 px) with 14 px (phone) / 24 px gutters. The lobby uses
-a 12-column grid: the hero copy takes 7 columns and the card spread takes 5 and breaks out of the
-hero's bottom rule. The game index is a single ruled column, because it is a list of decisions,
-not a gallery.
+4 px base; content measure 1280 px with 14 / 24 px gutters. The rules page reads in one column of
+at most 68ch.
 
-## 8. Signature motifs: the corner index and the four-ink rule
+## 8. Signature motifs
 
-* **Corner index.** Like the rank and suit in a card's corner, each game in the index carries a
-  stacked index **A, 2, 3 … 9**. The nine games are dealt in turn to ♥ ♦ ♣ ♠, so the list runs
-  through all four inks. The entry's suit ink (`--suit`) colours the index, slides in as a 3 px
-  left edge on hover or focus, and fills the row's Play button on hover. It is decorative
-  (`aria-hidden`); the game name remains the accessible label.
-* **Four-ink rule.** The lobby hero stands on a 3 px rule split into four equal segments: coral,
-  azure, jade, bone. The card spread overlaps it.
-* **Page-head bar.** Every page head has a 1 px base rule with a 72 px bar of the section ink on it,
-  like a tab.
+* **The cloisonné index.** The game list is a mosaic of enamel cells in wire: 1 column under a
+  560 px container, 2 from 560, 3 from 900. With the *All* filter, the first and the last game span
+  two cells and lay their felt beside the words. Each cell carries a corner index (rank over suit)
+  in its enamel, a 4 px enamel strip under its felt, and its modes at the bottom. Hover or focus
+  lifts the cell's wire to full gold and fans the art cards.
+* **The enamel band.** The hero stands on a gold-wired band of four enamel cells: coral, turquoise,
+  green, ivory.
+* **Page-head mark.** Every page head ends on a wire rule with a small gilt bar holding three enamel
+  cells (section ink, turquoise, green).
+* **Active nav cell.** The active desktop tab sits on a 3 px enamel bar with a wire line above it.
 
 ## 9. Components
 
-| Component | Default | Hover | Focus-visible | Pressed | Disabled / loading |
-|---|---|---|---|---|---|
-| `.btn-primary` | section ink fill, dark text | ink mixed 22 % toward white | 2 px bone outline, 2 px offset | translate 1 px | neutral: surface-2 fill, muted text / spinner, text hidden |
-| `.btn-gold` (live action: return to game, accept invite) | marigold fill, dark text | lighter marigold | same | same | same |
-| `.btn-secondary` | surface fill, control-line border, text ink | border and text go to ink | same | same | same |
-| `.btn-ghost` | text-2, no border | surface-2 | same | same | same |
-| `.btn-danger` | danger fill, dark text | lighter | same | same | same |
-| `.input` | surface, control-line border | — | bone border + 1 px inner ring | — | — |
-| `.rule-tabs` | muted label + mono count | text | outline | — | — |
-| ↳ selected | text label, 2 px section-ink rule under | | | | |
-| `.notice-pill` | surface, 3 px left rule (bone by default; state colours by context) | | | | |
-| Game index row | row on the index sheet | surface-2, suit edge slides in, art cards fan out | outline on each action | | |
-
-**Mode actions:** rows carry no filled buttons. Signed in: *Play* (outline; fills with the entry's
-suit ink on hover) + *Practice* (ghost). Offline: *Practice* (outline). The hero holds the page's one filled
-primary, so the eye lands on it first and the index reads as a list to scan, not a wall of buttons.
+| Component | Default | Hover | Focus-visible |
+|---|---|---|---|
+| `.btn-primary` | section ink fill, dark text, wire border + inset bg line (a set stone) | lighter ink, wire-hi border | 2 px wire-hi outline |
+| `.btn-gold` | marigold fill, wire-hi border | lighter | same |
+| `.btn-secondary` | surface fill, wire-mid border | wire border, surface-2 | same |
+| `.input` | surface, control-line border | — | wire border |
+| `.rule-tabs` | wire-dim base rule; selected tab has a 3 px section-ink rule | | |
+| `.rules-picker` | game names as cells in a wire strip; current game filled with wire, dark text | surface-hover | outline |
+| `.rules-note` | house-rule note: surface, 3 px marigold edge, marigold label | | |
 
 ## 10. Motion
 
-| Moment | Trigger | Duration / easing | Reduced motion |
-|---|---|---|---|
-| Table dim | route enters or leaves a table | 240 ms `cubic-bezier(.2,.8,.2,1)` on background and colour | instant |
-| Suit edge | hover or focus within an index row | 200 ms, transform only (scaleY) | static |
-| Card fan | pointer hover or keyboard focus within an index row | 280 ms, transform only | none (static) |
-| Hero spread settle | first paint | 420 ms, cards translate 6 px to rest | static |
-| Page enter | route change | 160 ms opacity | none |
-| Tab rule | selection | 140 ms colour | instant |
-
-No fade-up on scroll, no hover scaling, no continuous background motion. Hidden tabs pause all
-animation (`html[data-hidden]`).
+Unchanged from the previous system: table dim 240 ms, card fan 280 ms on hover/focus, hero spread
+settle on first paint, 160 ms page fade, cell wire transition 160 ms. No scroll reveals, no
+continuous motion; reduced motion honoured globally.
 
 ## 11. Responsive rules
 
-The hero follows the viewport. The game index follows its **own width** (`.lobby-catalog` is a
-`deck` size container), because signed in it shares the row with the friends sidebar.
-
-* **Hero ≥ 1024 px:** 12-column grid, copy on 1–7, card spread on 8–12 overhanging the base rule.
-* **Hero 640–1023 px:** copy stacked; the spread is placed bottom-right and the lead is capped at
-  52 % of the width so the cards never cover text.
-* **Hero < 640 px:** its own composition. Title, lead, CTA, then the spread as a band that bleeds off
-  the right edge (clipped at the screen).
-* **Index ≥ 1000 px container:** index | art | text | modes (modes in a left-ruled column).
-* **Index 600–999 px container:** index | art | text, modes under the text.
-* **Index < 600 px container:** index + title + a 112 px thumbnail on one line, the description
-  hidden, modes as full-width rows below (tap targets ≥ 32 px high, full row width).
-* **Index < 340 px container:** 84 px thumbnail and a smaller title so long Georgian names wrap
-  between words.
-* Phones get a bottom tab bar instead of the header nav.
-* At a table the header and tab bar step aside on phones (unchanged behaviour).
+The hero follows the viewport; the game index follows its own width (`deck` container), because
+signed in it shares the row with the friends sidebar. Cells that span two columns switch to a
+side-by-side layout from a 600 px cell width (`entry` container). The rules page shows its contents
+list as a sticky column from 1024 px and as a wrapped row above the text below that. Phones keep
+the bottom tab bar (the rules page is reached from each game's cell).
 
 ## 12. Accessibility
 
-WCAG 2.2 AA is the target. Contrast is measured above. Focus is always a visible 2 px outline in
-the current ink. Keyboard reaches every action. The corner index and the art are `aria-hidden`.
-Reduced motion is honoured globally. Georgian and English must both hold at 320 px and at 200 %
-zoom (320 px rendered in Georgian, the longer of the two; 200 % zoom is still to be checked by hand).
+WCAG 2.2 AA. Contrast measured above. Focus is a visible 2 px wire-hi outline. The corner index and
+the art are `aria-hidden`; each cell's *How to play* link names its game. Georgian and English must
+hold at 320 px and 200 % zoom (to be checked by hand on this redesign).
 
 ## 13. Acceptance criteria (design contract)
 
-1. Lobby at 1440 / 1024 / 768 / 375 / 320: no horizontal overflow. The hero headline wraps without
-   orphans in both languages. Exactly one filled primary in the hero.
-2. Every game and mode in the index reaches the same routes as before (`/practice/...`,
-   `/games/...`).
-3. Category tabs filter the index. The selected tab shows a section-ink rule and `aria-selected`.
-4. A table route renders on the dimmer table surface in hearts. Tables, cards and hands look as before.
-5. Every page is dark. Each section shows its own ink on the active tab, kicker, page-head bar and
-   main button. No dark-on-dark or light-on-light text; every pair passes AA.
-6. `pnpm lint`, `typecheck`, `test` and `build` pass, and the bundle budget holds.
+1. Lobby at 1440 / 1024 / 768 / 375 / 320: no horizontal overflow in either language.
+2. Every game and mode reaches the same routes as before; every game has a How to play link.
+3. Category tabs filter the mosaic; spanning cells only with *All*.
+4. Tables, cards and hands look as before apart from the lapis rail.
+5. Each section shows its own ink; every text pair passes AA.
+6. `pnpm lint`, `typecheck`, `test`, `build`, security checks and the bundle budget pass.
 
 ## Game tables, cards and boards
 
@@ -210,7 +176,7 @@ from the five suit inks.
 
 | Element | Treatment |
 | --- | --- |
-| Rail | Flat graphite `#1a1f1d` with a `line-strong` border and a 1px inlay line in the table's suit ink (`--inlay`); no leather gradient, stitching or brass |
+| Rail | Flat lapis `#142035` with a `line-strong` border and a 1px inlay line in the table's suit ink (`--inlay`); no leather gradient, stitching or brass |
 | Felt | One flat colour + the shared noise texture + inset shading, no radial "lamp". Default green `#13382a`; per game: Durak wine `#361820` (heart inlay), Phurti `#17423a`, Uno, Omaha and sapphire tables navy (diamond inlay) |
 | Felt print / labels | Display sans, sentence case, 5% white — no tracked uppercase serif |
 | Turn (anyone) | Marigold: seat plate border + inset 3px edge, solid avatar ring, timed ring is a marigold conic sweep. No glow, spin or pulse |
@@ -268,7 +234,7 @@ play"), the second plays it — the same safety JokerStars uses, without slowing
 
 ### Tables
 
-- `GameTable`: flat graphite rail with a suit-ink inlay line around a flat felt (see *In-game
+- `GameTable`: flat lapis rail with a suit-ink inlay line around a flat felt (see *In-game
   skin*), a faint emblem in the middle. `shape="oval"` for four seats (stadium),
   `shape="duel"` for two players.
 - `PlayerSeat`: avatar with a turn ring (a countdown sweep when the server sets a move deadline,

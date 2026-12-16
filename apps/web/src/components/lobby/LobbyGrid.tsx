@@ -206,7 +206,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
         </div>
       </div>
 
-      <ol className="deck-list">
+      <ol className="deck-list" data-cat={cat}>
         {visible.map((item) => (
           <GameLobbyCard
             key={item.id}

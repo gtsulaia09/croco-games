@@ -198,7 +198,7 @@ button.hud-chip:hover {
 /* Rails are flat graphite; a hairline inlay in the felt's suit ink runs inside the rail.
    The rail names (walnut, mahogany, …) stay as variants with a faint tint each. */
 .gt {
-  background-color: #1a1f1d;
+  background-color: #142035;
   border: 1px solid var(--color-line-strong);
 }
 
@@ -713,7 +713,7 @@ button.hud-chip:hover {
   inset: var(--rail-pad);
   border-radius: 999px;
   box-shadow:
-    0 0 0 5px #1a1f1d,
+    0 0 0 5px #142035,
     0 0 0 6px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(0, 0, 0, 0.5),
     inset 0 14px 40px rgba(0, 0, 0, 0.5),
@@ -1247,7 +1247,7 @@ button.chain-end {
   gap: 8px;
   padding: 20px 16px 14px;
   border-radius: var(--radius-control);
-  background-color: #1a1f1d;
+  background-color: #142035;
   background-image: var(--noise);
   border: 1px solid var(--color-line-strong);
   border-top: 2px solid color-mix(in srgb, var(--color-spade) 35%, transparent);
