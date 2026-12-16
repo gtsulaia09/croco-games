@@ -10,6 +10,9 @@ type Category = "all" | "cards" | "poker" | "board" | "party";
 const DEAL = ["H", "D", "C", "S"] as const;
 const suitOf = (index: string) => DEAL[(index === "A" ? 0 : Number(index) - 1) % DEAL.length] ?? "S";
 
+/** Lobby entries that group several games open the rules of their first game. */
+const RULES_PAGE: Record<string, string> = { bura: "bura3", poker: "holdem" };
+
 interface CatalogItem {
   id: string;
   /** Rank in the suit: the games read A, 2 … 10. */
@@ -215,6 +218,7 @@ export function LobbyGrid({ online, leaders = {}, header }: { online: boolean; l
             art={item.art}
             leader={item.leader}
             modes={item.modes}
+            rulesTo={`/rules/${RULES_PAGE[item.id] ?? item.id}`}
           />
         ))}
       </ol>

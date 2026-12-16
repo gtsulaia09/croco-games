@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Bell, Megaphone, X, Dumbbell, Home, LogIn, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
+import { AlertTriangle, Bell, BookOpen, Megaphone, X, Dumbbell, Home, LogIn, LogOut, Settings, Shield, Trophy, Users } from "lucide-react";
 import { useSession } from "../store/session";
 import { backendConfigured } from "../lib/config";
 import { get } from "../lib/api";
@@ -40,6 +40,7 @@ function sectionOf(pathname: string): "hearts" | "diamonds" | "clubs" | "gold" {
   if (pathname.startsWith("/leaderboards") || pathname.startsWith("/notifications")) return "gold";
   if (pathname.startsWith("/friends") || pathname.startsWith("/invite") || pathname.startsWith("/admin")) return "clubs";
   if (/^\/(practice|settings|setup|verify)/.test(pathname)) return "diamonds";
+  if (pathname.startsWith("/rules")) return "gold";
   return "hearts";
 }
 
@@ -76,6 +77,8 @@ export function AppShell() {
     { to: "/friends", icon: Users, label: t("nav.friends"), short: t("nav.short.friends") },
     { to: "/practice", icon: Dumbbell, label: t("nav.practice"), short: t("nav.short.practice") },
   ];
+  /** The rules pages sit in the header on wide screens; on phones they are reached from each game in the lobby. */
+  const desktopLinks = [...links, { to: "/rules", icon: BookOpen, label: t("nav.rules"), short: t("nav.short.rules") }];
   const mobileLinks = [
     ...links,
     isStaff ? { to: "/admin", icon: Shield, label: t("nav.admin"), short: t("nav.short.admin") } : { to: "/settings", icon: Settings, label: t("nav.settings"), short: t("nav.short.settings") },
@@ -101,8 +104,8 @@ export function AppShell() {
           </button>
 
           <nav className="shell-nav" aria-label="main">
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
+            {desktopLinks.map((l) => (
+              <NavLink key={l.to} to={l.to} end={"end" in l ? l.end : false} className={({ isActive }) => `shell-nav-link${isActive ? " is-active" : ""}`}>
                 <l.icon size={14} className="shrink-0" />
                 <span className="hidden lg:inline">{l.label}</span>
                 <span className="lg:hidden">{l.short}</span>

@@ -12,7 +12,7 @@ export const platform: FragmentPair = {
       more: "More rules",
     },
     nav: {
-      short: { dashboard: "Home", leaderboards: "Leaders", friends: "Friends", practice: "Practice", settings: "Profile", admin: "Admin" },
+      short: { dashboard: "Home", leaderboards: "Leaders", friends: "Friends", practice: "Practice", settings: "Profile", admin: "Admin", rules: "Rules" },
     },
     notifications: {
       kinds: { announcement: "Announcement: {title}" },
@@ -107,7 +107,7 @@ export const platform: FragmentPair = {
       more: "სხვა წესები",
     },
     nav: {
-      short: { dashboard: "მთავარი", leaderboards: "ლიდერები", friends: "მეგობრები", practice: "ვარჯიში", settings: "პროფილი", admin: "ადმინი" },
+      short: { dashboard: "მთავარი", leaderboards: "ლიდერები", friends: "მეგობრები", practice: "ვარჯიში", settings: "პროფილი", admin: "ადმინი", rules: "წესები" },
     },
     notifications: {
       kinds: { announcement: "განცხადება: {title}" },

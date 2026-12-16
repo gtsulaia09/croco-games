@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Crown, Dumbbell, Play } from "lucide-react";
+import { BookOpen, Crown, Dumbbell, Play } from "lucide-react";
 import type { GameLeaderDto } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { SuitIcon, UserName } from "../ui";
@@ -30,6 +30,7 @@ export function GameLobbyCard({
   art,
   modes,
   leader,
+  rulesTo,
 }: {
   index: string;
   suit: "H" | "D" | "C" | "S";
@@ -39,6 +40,8 @@ export function GameLobbyCard({
   art: ReactNode;
   modes: LobbyMode[];
   leader?: GameLeaderDto | undefined;
+  /** The game's "How to play" page. */
+  rulesTo?: string;
 }) {
   const t = useT();
   return (
@@ -52,6 +55,11 @@ export function GameLobbyCard({
         <h3 className="deck-title">{title}</h3>
         <p className="deck-tag">{tag}</p>
         <p className="deck-desc">{description}</p>
+        {rulesTo && (
+          <Link to={rulesTo} className="deck-rules" aria-label={`${t("lobby.rules")}: ${title}`}>
+            <BookOpen size={13} aria-hidden="true" /> {t("lobby.rules")}
+          </Link>
+        )}
         {leader?.leader && (
           <p className="deck-leader">
             <Crown size={13} className="text-gold shrink-0" aria-hidden="true" />

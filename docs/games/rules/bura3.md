@@ -44,7 +44,8 @@ All of this is decided by the server from the room's configuration.
   ends. After the hand they are revealed in the hand result.
 
 ## Ending a hand
-- **Var** (ვარ): only on your own turn (when leading or answering). The server counts your whole
+- **Var** (ვარ): in the window right after each trick, before the stock is drawn, either player may
+  call var (the trick winner may also pass, and play goes on). The server counts the caller's whole
   pile, face-down cards included: 31 or more wins the hand, fewer loses it (the opponent scores).
   Nothing happens automatically at 31.
 - **Bura** (ბურა, three trumps in hand): may be shown at any time — on your turn, out of turn,
