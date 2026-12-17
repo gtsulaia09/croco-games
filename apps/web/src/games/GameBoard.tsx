@@ -15,7 +15,7 @@ type AnyBoard = BoardProps<any>;
 
 // Each game's UI is a separate lazy chunk: only the selected game is downloaded.
 const JokerBoard = lazy(() => import("./JokerBoard"));
-const PokerBoard = lazy(() => import("./PokerBoard"));
+const PokerBoard = lazy(() => import("./poker/PokerBoard"));
 
 /** The board of every game type. A new game type does not compile until it has a board here. */
 const BOARDS: Record<GameType, LazyExoticComponent<ComponentType<AnyBoard>>> = {

@@ -6,7 +6,7 @@
  */
 import { bestHand, HOLE_CARDS, type HandCategory, type HandSummary, type PokerAction, type PokerView } from "@corpo/game-engine/games/poker";
 
-export type PresetId = "min" | "third" | "half" | "pot" | "allin";
+export type PresetId = "min" | "half" | "twoThirds" | "threeQuarters" | "pot" | "allin";
 export interface BetPreset {
   id: PresetId;
   /** The player's total bet on this street ("bet/raise to"). */
@@ -14,8 +14,9 @@ export interface BetPreset {
 }
 
 const FRACTIONS: Array<[PresetId, number]> = [
-  ["third", 1 / 3],
   ["half", 1 / 2],
+  ["twoThirds", 2 / 3],
+  ["threeQuarters", 3 / 4],
   ["pot", 1],
 ];
 
@@ -23,7 +24,7 @@ const FRACTIONS: Array<[PresetId, number]> = [
  * Sizing presets for the seat to act. Pot fractions are measured on the pot after calling, the
  * same base the Pot-Limit cap uses, so "Pot" in Omaha is exactly the largest legal raise.
  * Every value is clamped into the engine's legal range; presets that land on the same amount
- * are merged: the first label is kept ("Min" rather than "⅓ Pot"), except that "All-in" always
+ * are merged: the first label is kept ("Min" rather than "½ Pot"), except that "All-in" always
  * wins, so a short stack reads "All-in" rather than "Pot".
  */
 export function betPresets(view: PokerView): BetPreset[] {
@@ -96,4 +97,38 @@ export function winningCards(last: HandSummary | null): Set<string> {
   if (!last?.hands) return out;
   for (const a of last.awards) for (const c of last.hands[a.seat]?.cards ?? []) out.add(c);
   return out;
+}
+
+/** One winner's five cards, split into the cards from their hand and the cards from the board. */
+export interface WinningFive {
+  category: HandCategory;
+  hole: string[];
+  board: string[];
+}
+
+/**
+ * The five cards a seat won with, split by where they came from. In Hold'em that is any mix
+ * (0, 1 or 2 hole cards); in Omaha the engine's evaluator always returns 2 hole + 3 board.
+ * Null when the hand ended without a showdown for that seat.
+ */
+export function winningFive(last: HandSummary | null, seat: number): WinningFive | null {
+  const hand = last?.hands?.[seat];
+  if (!last || !hand) return null;
+  const hole = last.revealed[seat] ?? [];
+  return {
+    category: hand.category,
+    hole: hand.cards.filter((c) => hole.includes(c)),
+    board: hand.cards.filter((c) => last.board.includes(c) && !hole.includes(c)),
+  };
+}
+
+/** True when a pot was shared: two or more awards from the same pot. */
+export function isSplit(last: HandSummary | null): boolean {
+  if (!last) return false;
+  const seen = new Set<number>();
+  for (const a of last.awards) {
+    if (seen.has(a.pot)) return true;
+    seen.add(a.pot);
+  }
+  return false;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { holdemEngine, omahaEngine, pokerConfigSchema, type PokerAction, type PokerState, type PokerView } from "@corpo/game-engine/games/poker";
 import { testCtx } from "@corpo/game-engine/testing";
-import { bestHandPreview, betPresets, resolvePreAction, wagerAction, winningCards } from "./pokerUi";
+import { bestHandPreview, betPresets, isSplit, resolvePreAction, wagerAction, winningCards, winningFive } from "./pokerUi";
 
 type Engine = typeof holdemEngine;
 const table = (engine: Engine, n: number, over: Record<string, unknown> = {}) =>
@@ -23,14 +23,17 @@ describe("bet presets", () => {
     expect(to(v, "pot")).toBe(v.you!.raise!.max); // bet the pot: 20
     expect(to(v, "min")).toBe(10);
     expect(to(v, "half")).toBeUndefined(); // half the pot is the minimum bet, shown once as "Min"
+    expect(to(v, "twoThirds")).toBe(13);
+    expect(to(v, "threeQuarters")).toBe(15);
     s = act(omahaEngine, s, { type: "raise", to: 20 });
     v = viewOf(omahaEngine, s);
     // Facing 20 into 40: call 20, pot after call 60, raise to 20 + 60 = 80.
     expect(v.you!.raise!.max).toBe(80);
     expect(to(v, "pot")).toBe(80);
     expect(to(v, "half")).toBe(50);
-    expect(to(v, "min")).toBe(40); // a third of the pot (40) equals the minimum raise, so it shows once
-    expect(to(v, "third")).toBeUndefined();
+    expect(to(v, "twoThirds")).toBe(60);
+    expect(to(v, "threeQuarters")).toBe(65);
+    expect(to(v, "min")).toBe(40);
     // All-in is not legal above the pot limit, so it is not offered.
     expect(to(v, "allin")).toBeUndefined();
   });
@@ -116,5 +119,31 @@ describe("best-hand preview", () => {
       refunded: [],
     });
     expect([...set].sort()).toEqual(["2C", "3C", "4C", "AC", "TC"]);
+  });
+
+  it("splits a winner's five into hand and board cards: Hold'em any mix, Omaha exactly 2 + 3", () => {
+    for (const engine of [holdemEngine, omahaEngine]) {
+      for (let seed = 1; seed <= 30; seed++) {
+        let s = engine.create(pokerConfigSchema.parse({ startingChips: 1000, smallBlind: 5, bigBlind: 10 }), 3, testCtx(seed));
+        const hand = s.handNumber;
+        // Everyone checks or calls down to the showdown.
+        while (s.handNumber === hand && s.toAct !== null) {
+          const v = engine.view(s, s.toAct);
+          s = act(engine, s, v.you!.canCheck ? { type: "check" } : { type: "call" });
+        }
+        const last = s.lastHand!;
+        for (const a of last.awards) {
+          const five = winningFive(last, a.seat)!;
+          expect(five.hole.length + five.board.length).toBe(5);
+          if (engine === omahaEngine) {
+            expect(five.hole).toHaveLength(2);
+            expect(five.board).toHaveLength(3);
+          }
+          for (const c of five.board) expect(last.board).toContain(c);
+          for (const c of five.hole) expect(last.revealed[a.seat]).toContain(c);
+        }
+        expect(isSplit(last)).toBe(last.awards.some((a, i) => last.awards.some((b, j) => j !== i && b.pot === a.pot)));
+      }
+    }
   });
 });

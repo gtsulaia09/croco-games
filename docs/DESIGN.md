@@ -115,3 +115,24 @@ and the green "online" chip in the room bar.
 The modes popover uses the Popover API (top layer, light dismiss, Esc) with no JavaScript state.
 Anchor positioning and view transitions were left out: the popover is centred, which suits phones,
 and route animations would add motion without helping anyone choose.
+
+## Poker table (Hold'em and Omaha)
+
+The poker board lives in `apps/web/src/games/poker/` and draws only what the server sends: the
+engine decides every amount, every legal action and the pot-limit maximum.
+
+- **Felt:** an emerald stadium (`--pk-felt` #0f3f2b) with a brass rail and inlay (`--pk-brass`
+  #c9a24a). It is the one place the room gets colour; everything around it stays in the Quiet
+  Table tokens.
+- **Shape:** `pickShape` chooses a wide table (aspect 2.15) or a tall one (0.8) by which gives the
+  felt more area; short, wide screens put the betting panel beside the table. Seat, bet and
+  dealer-button positions come from `tableLayout(n, shape, holeCards)` for 2 to 10 seats, and the
+  tests check that no two boxes overlap and none leaves the felt.
+- **Seats:** the hero always sits at the bottom with their cards on their own seat. Each state has
+  an icon and a word as well as a colour (Fold, All-in, Out, Offline, Bot, Time to act, winner).
+- **Betting panel:** three fixed rows (best hand and to-call, sizing, actions) so nothing jumps
+  when the turn arrives. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until
+  the server answers.
+- **Motion:** deal and flop staggers, turn and river flips, bets sliding in, the sweep to the pot
+  and the award to the winner. A "Reduced" setting in the drawer, or the device setting, removes
+  movement but keeps every state visible.
