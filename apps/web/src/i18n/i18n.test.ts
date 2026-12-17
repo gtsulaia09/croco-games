@@ -27,7 +27,7 @@ const walk = (dir: string) => {
 };
 walk(join(import.meta.dirname, ".."));
 
-const ALLOWED_NON_GEORGIAN_KEYS = new Set(["app.name", "common.admin", "leaderboard.rank", "ui.sb", "ui.bb", "opt.values.classic", "opt.values.none"]);
+const ALLOWED_NON_GEORGIAN_KEYS = new Set(["app.name", "common.admin", "leaderboard.rank", "ui.sb", "ui.bb", "gx.poker.btn", "opt.values.classic", "opt.values.none"]);
 
 describe("translations", () => {
   const enKeys = new Map(flat(en as unknown as Tree));

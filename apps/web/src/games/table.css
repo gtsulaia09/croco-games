@@ -2037,3 +2037,192 @@ button.chain-end {
   }
 }
 
+
+/* ---------------------------------------------------------------------------
+ * Poker: action bar, pre-actions, best-hand preview and the history/settings drawer
+ * ------------------------------------------------------------------------- */
+.poker-dock > .action-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(100%, 560px);
+  background-color: var(--color-surface);
+}
+
+.action-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.action-row > button {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.act-fold {
+  color: var(--color-heart);
+}
+
+.bet-row {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.bet-presets > .hud-chip,
+.pre-actions > .hud-chip {
+  height: 36px;
+  background: var(--color-surface-2);
+}
+
+.bet-presets > .hud-chip[aria-pressed="true"],
+.pre-actions > .hud-chip[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--ink);
+}
+
+.pre-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.p-best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.p-best b {
+  color: var(--ink);
+}
+
+.p-best-cards {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.poker-dock .p-best .pcard,
+.poker-drawer .pcard {
+  --cw: 30px;
+}
+
+.poker-drawer {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.poker-drawer > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.poker-drawer > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.poker-drawer-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 14px 14px;
+}
+
+.poker-drawer h3 {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ph-list {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.ph-list > li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: 13px;
+}
+
+.ph-num {
+  color: var(--ink-2);
+}
+
+.ph-board {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.ph-result {
+  display: grid;
+  gap: 2px;
+}
+
+.deck-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+}
+
+.deck-choice legend {
+  margin-bottom: 6px;
+  color: var(--ink-2);
+}
+
+.deck-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.deck-choice input {
+  accent-color: var(--color-primary);
+}
+
+@media (max-width: 520px) {
+  .action-row {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ph-list > li {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ph-result {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (pointer: coarse) {
+  .bet-presets > .hud-chip,
+  .pre-actions > .hud-chip {
+    height: 44px;
+  }
+}
