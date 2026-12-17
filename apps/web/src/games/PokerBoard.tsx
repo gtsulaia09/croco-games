@@ -3,7 +3,7 @@ import { Trophy, Undo2 } from "lucide-react";
 import type { HandSummary, PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../i18n";
 import { saveDeck, storedDeck, type DeckColours } from "../lib/deck";
-import { CardHand, CardSlot, PlayingCard } from "./cards";
+import { CardSlot, PlayingCard } from "./cards";
 import { betPresets, bestHandPreview, resolvePreAction, wagerAction, winningCards, type PreAction, type PresetId } from "./pokerUi";
 import { sortHand } from "./cardOrder";
 import { ChipIcon, ChipStack, GameTable, HudChip, opponentsOrder, SeatTag, TurnBar, useSeatName, type BoardProps } from "./common";
@@ -202,19 +202,35 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
           const dOff = (0.32 * 2 * Math.PI) / n;
           const wide = place(aw, { x: 45, y: 41 });
           const tall = place(at, { x: 38, y: 42 });
-          const bet = place(aw, { x: 28, y: 26 });
-          const betTall = place(at, { x: 22, y: 26 });
-          const dl = place(aw + dOff, { x: 33, y: 31 });
-          const dlTall = place(at + 0.35, { x: 27, y: 33 });
+          const isMe = s === mySeat && !!you;
+          // Your own seat sits on the bottom rail with your cards above it, so your bet and the
+          // dealer button move to the sides to keep the cards clear.
+          const bet = isMe ? { x: 66, y: 80 } : place(aw, { x: 28, y: 26 });
+          const betTall = isMe ? { x: 80, y: 72 } : place(at, { x: 22, y: 26 });
+          const dl = isMe && view.dealer === s ? { x: 36, y: 84 } : place(aw + dOff, { x: 33, y: 31 });
+          const dlTall = isMe && view.dealer === s ? { x: 20, y: 80 } : place(at + 0.35, { x: 27, y: 33 });
           const shown = last?.revealed[s];
           const shownHand = last?.hands?.[s];
-          const isMe = s === mySeat;
           const posStyle = (a: { x: number; y: number }, b: { x: number; y: number }) =>
             ({ "--xw": pct(a.x), "--yw": pct(a.y), "--xt": pct(b.x), "--yt": pct(b.y) }) as CSSProperties;
           return (
             <div key={s} className="contents">
-              <div className="p-seat" style={posStyle(wide, tall)}>
-                {shown && view.board.length === 0 ? (
+              <div className="p-seat" data-me={isMe || undefined} style={posStyle(wide, tall)}>
+                {isMe && you && you.hole.length > 0 ? (
+                  <div key={view.handNumber} className="p-hero-cards" data-n={you.hole.length} role="group" aria-label={t("game.yourHand")}>
+                    {sortHand(you.hole).map((c, i) => (
+                      <PlayingCard
+                        key={c}
+                        card={c}
+                        size="md"
+                        animate="deal"
+                        highlight={usedHole.has(c) ? "used" : false}
+                        className={p.folded ? "pc-dim" : ""}
+                        style={{ "--deal-i": i } as CSSProperties}
+                      />
+                    ))}
+                  </div>
+                ) : shown && view.board.length === 0 ? (
                   <div className="p-holes" title={shownHand ? t(`poker.hands.${shownHand.category}`) : undefined}>
                     {shown.map((c) => (
                       <PlayingCard
@@ -281,13 +297,6 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
       {me && you && (
         <div className="poker-dock">
           <div className="grid justify-items-center gap-1.5">
-            <CardHand
-              label={t("game.yourHand")}
-              size={isOmaha ? "md" : "lg"}
-              spread="loose"
-              dealKey={view.handNumber}
-              cards={sortHand(you.hole).map((c) => ({ card: c, highlight: usedHole.has(c) ? ("used" as const) : false }))}
-            />
             {preview ? (
               <div className="p-best" aria-live="polite">
                 <span className="p-best-label">

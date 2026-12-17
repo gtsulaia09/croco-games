@@ -2226,3 +2226,73 @@ button.chain-end {
     height: 44px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Poker: your own seat. Your cards sit at your place on the bottom rail, not in a side panel.
+ * The seat's width is a share of the felt, and the cards are sized from that width
+ * (the card row is its own size container), so they scale with the table.
+ * ------------------------------------------------------------------------- */
+.poker-table .p-center {
+  inset: 8% 16% 34%;
+}
+
+.poker-table .p-seat[data-me] {
+  top: auto;
+  bottom: 1.5%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 16%;
+  max-width: none;
+}
+
+.poker-table .p-seat[data-me] > .seat {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-top: -12px;
+}
+
+.p-hero-cards {
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.p-hero-cards > .pcard {
+  --cw: 46cqi;
+  flex: none;
+}
+
+.p-hero-cards > .pcard + .pcard {
+  margin-left: -6cqi;
+}
+
+.p-hero-cards[data-n="4"] > .pcard {
+  --cw: 32cqi;
+}
+
+.p-hero-cards[data-n="4"] > .pcard + .pcard {
+  margin-left: -9cqi;
+}
+
+@container (max-width: 620px) {
+  .poker-table .p-center {
+    inset: 20% 5% 40%;
+  }
+
+  .poker-table .p-seat[data-me] {
+    left: 50%;
+    width: 42%;
+    max-width: none;
+  }
+
+  .poker-table .p-seat[data-me] .seat {
+    flex-direction: row;
+    max-width: none;
+  }
+}
