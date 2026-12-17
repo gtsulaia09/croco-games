@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
-import { BookOpen, ChevronDown, Crown, Dumbbell, Play } from "lucide-react";
-import type { GameLeaderDto } from "@corpo/shared/client";
+import { X } from "lucide-react";
 import { useT } from "../../i18n";
-import { UserName } from "../ui";
 
 export interface LobbyMode {
   /** Mode name, e.g. "Standard · 24 deals". */
@@ -17,80 +15,73 @@ export interface LobbyMode {
 }
 
 /**
- * One game tile: the felt, the name, a one-line format, a short description and the two things
- * most people want (play the default mode, or practise it). Further modes stay folded in a
- * disclosure until asked for, so the grid reads as nine choices rather than twenty buttons.
+ * One game tile. The whole tile is a single way in (the game's tables, or practice when there
+ * are no online tables), so the grid reads as nine choices, not nine rows of buttons.
+ *
+ * Everything else is one quiet line under it: practice, the rules, and — only for games with
+ * more than one mode — a "Modes" button that opens the full list in a popover (top layer, light
+ * dismiss and Esc for free, no JavaScript state).
  */
 export function GameLobbyCard({
   title,
   tag,
-  description,
   art,
   modes,
-  leader,
   rulesTo,
 }: {
   title: string;
   tag: string;
-  description: string;
   art: ReactNode;
   modes: LobbyMode[];
-  leader?: GameLeaderDto | undefined;
   /** The game's "How to play" page. */
   rulesTo?: string;
 }) {
   const t = useT();
-  const [main, ...rest] = modes;
+  const popId = `modes-${useId().replace(/:/g, "")}`;
+  const main = modes[0];
+  if (!main) return null;
+  const primary = main.playTo ?? main.practiceTo;
   return (
     <li className="game-tile">
-      <div className="game-tile-art">{art}</div>
-      <div className="game-tile-body">
-        <h3 className="game-tile-title">{title}</h3>
-        <p className="game-tile-tag">{tag}</p>
-        <p className="game-tile-desc">{description}</p>
-        {leader?.leader && (
-          <p className="game-tile-leader">
-            <Crown size={13} className="text-gold shrink-0" aria-hidden="true" />
-            <span className="text-muted">{t("lobby.leaderTitle")}</span>
-            <UserName user={leader.leader.user} className="font-semibold text-text min-w-0" />
-            <b className="font-mono">{leader.leader.rating.toLocaleString()}</b>
-          </p>
+      <Link to={primary} className="game-tile-main" aria-label={`${main.playTo ? t("lobby.play") : t("lobby.practice")}: ${title}`}>
+        <div className="game-tile-art">{art}</div>
+        <div className="game-tile-body">
+          <h3 className="game-tile-title">{title}</h3>
+          <p className="game-tile-tag">{tag}</p>
+        </div>
+      </Link>
+      <div className="game-tile-foot">
+        {main.playTo && (
+          <Link to={main.practiceTo} className="game-tile-link" aria-label={`${t("lobby.practice")}: ${title}`}>
+            {t("lobby.practiceShort")}
+          </Link>
+        )}
+        {rulesTo && (
+          <Link to={rulesTo} className="game-tile-link" aria-label={`${t("lobby.rules")}: ${title}`}>
+            {t("lobby.rules")}
+          </Link>
+        )}
+        {modes.length > 1 && (
+          <>
+            <button type="button" className="game-tile-link game-tile-modes" popoverTarget={popId}>
+              {t("lobby.allModes", { n: modes.length })}
+            </button>
+            <div id={popId} popover="auto" className="modes-pop" role="dialog" aria-label={title}>
+              <div className="modes-pop-head">
+                <h4>{title}</h4>
+                <button type="button" className="btn-ghost btn-sm size-9 px-0" popoverTarget={popId} popoverTargetAction="hide" aria-label={t("common.close")}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="lobby-modes">
+                {modes.map((m) => (
+                  <ModeRow key={m.label} mode={m} />
+                ))}
+              </div>
+            </div>
+          </>
         )}
       </div>
-      {main && (
-        <div className="game-tile-actions">
-          {main.playTo ? (
-            <Link to={main.playTo} className="btn-primary btn-sm" aria-label={`${t("lobby.play")}: ${title}`}>
-              <Play size={11} className="fill-current" aria-hidden="true" /> {t("lobby.play")}
-            </Link>
-          ) : null}
-          <Link
-            to={main.practiceTo}
-            className={main.playTo ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
-            aria-label={`${t("lobby.practice")}: ${title} · ${main.label}`}
-          >
-            <Dumbbell size={14} aria-hidden="true" /> {t("lobby.practiceShort")}
-          </Link>
-          {rulesTo && (
-            <Link to={rulesTo} className="game-tile-rules" aria-label={`${t("lobby.rules")}: ${title}`}>
-              <BookOpen size={14} aria-hidden="true" /> {t("lobby.rules")}
-            </Link>
-          )}
-        </div>
-      )}
-      {rest.length > 0 && (
-        <details className="game-tile-more">
-          <summary>
-            <span>{t("lobby.allModes", { n: modes.length })}</span>
-            <ChevronDown size={16} aria-hidden="true" className="game-tile-chevron" />
-          </summary>
-          <div className="lobby-modes">
-            {modes.map((m) => (
-              <ModeRow key={m.label} mode={m} />
-            ))}
-          </div>
-        </details>
-      )}
     </li>
   );
 }

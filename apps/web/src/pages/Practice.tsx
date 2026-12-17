@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Dumbbell, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
+import { ArrowLeft, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
 import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameHostCommand, type GameType, type SeatInfo } from "@corpo/shared/client";
 import type { GameEngine } from "@corpo/game-engine";
 import { useT } from "../i18n";
@@ -186,20 +186,10 @@ export default function Practice() {
       <div className="grid grid-cols-1 gap-5 min-w-0 fade-in">
         <header className="doc-head">
           <div className="doc-head-main">
-            <div className="doc-kicker">
-              <Dumbbell size={13} /> <span>{t("lobby.practice")}</span>
-            </div>
             <h1>{t("practice.title")}</h1>
             <p className="doc-head-sub">{t("practice.choose")}</p>
           </div>
         </header>
-
-        <div className="notice-pill text-text-2">
-          <span className="flex items-center gap-2.5 min-w-0">
-            <Info size={14} className="text-primary shrink-0" />
-            <span>{t("demo.practiceBanner")}</span>
-          </span>
-        </div>
 
         <LobbyGrid online={false} />
       </div>

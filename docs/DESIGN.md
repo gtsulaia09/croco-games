@@ -78,7 +78,7 @@ No pure black is used in dark mode; the darkest surface is `#121417`.
 - Visible `:focus-visible` rings on every control.
 - Landmarks: header with nav, `main`, and the phone tab bar as a nav.
 - Targets: small buttons are 32px with a pointer, 44px on touch (`@media (pointer: coarse)`), as are
-  tabs, rule pills and the "All modes" summary.
+  tabs, rule pills and the tile links (Practice, Rules, Modes).
 - Icon-only buttons (theme, notifications) carry `aria-label` text in both languages.
 
 ## Light and dark
@@ -93,3 +93,25 @@ token set.
 Mafia was removed from the site on 2026-12-16: no lobby tile, rules page or practice/room route
 (`HIDDEN_GAMES` in `lib/availability.ts`). Its engine and server code are untouched, so it can be
 brought back by emptying that list.
+
+## Information levels
+
+Every screen sorts what it shows into three levels (2026-12-17 pass):
+
+1. **Always visible**: what the next decision needs. Lobby: the game tiles (art, name, one format
+   line). Rooms: the list, Create room, Join with code. In a game: the table, whose turn, your
+   hand and your actions.
+2. **When it applies**: shown only in that state. Return to game (only with a running table), the
+   reconnecting line (only while reconnecting), pre-actions (only while waiting).
+3. **On demand**: a game's modes (a popover from the tile), the online-players list (folded to a
+   count), room options with defaults ("More settings" in Create room), rarely changed table rules
+   ("More rules" in the practice setup), hand history and deck colours (the poker drawer).
+
+Removed from view: the lobby's lead paragraph and fixed "Play Joker" button (the grid is the call
+to action), tile descriptions and leader lines (the rules and leaderboard pages hold them), the
+rooms page's description and call-to-action panel, the seven room filter pills (now one select),
+and the green "online" chip in the room bar.
+
+The modes popover uses the Popover API (top layer, light dismiss, Esc) with no JavaScript state.
+Anchor positioning and view transitions were left out: the popover is centred, which suits phones,
+and route animations would add motion without helping anyone choose.

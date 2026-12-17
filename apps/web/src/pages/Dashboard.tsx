@@ -1,35 +1,35 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router";
-import { ArrowRight, Dumbbell, Info, Play, PlayCircle, Trophy, Users } from "lucide-react";
-import type { FriendDto, GameLeaderDto, GameType, MatchHistoryDto, PresenceStatus, PublicUser } from "@corpo/shared/client";
+import { Link, Navigate, useNavigate } from "react-router";
+import { ArrowRight, ChevronDown, Info, KeyRound, PlayCircle, Trophy, Users } from "lucide-react";
+import type { FriendDto, GameType, MatchHistoryDto, PresenceStatus, PublicUser } from "@corpo/shared/client";
 import { get } from "../lib/api";
 import { useSession } from "../store/session";
 import { useT } from "../i18n";
-import { AdminBadge, Avatar, StatusDot, UserName } from "../components/ui";
+import { Avatar, StatusDot, UserName } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
 import { LobbyGrid } from "../components/lobby/LobbyGrid";
 import { SessionProblem } from "../components/SessionProblem";
+import { InviteCodeDialog } from "../components/InviteCodeDialog";
 
 export default function Dashboard() {
   const t = useT();
   const { status, me } = useSession();
-  const [leaders, setLeaders] = useState<Record<string, GameLeaderDto>>({});
   const [online, setOnline] = useState<Array<{ user: PublicUser; status: PresenceStatus }>>([]);
   const [friends, setFriends] = useState<FriendDto[]>([]);
   const [recentMatches, setRecentMatches] = useState<MatchHistoryDto[]>([]);
   const ready = status === "ready";
+  const navigate = useNavigate();
+  const [codeOpen, setCodeOpen] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     void Promise.all([
-      get<{ items: GameLeaderDto[] }>("/api/leaders").catch(() => ({ items: [] })),
       get<{ items: Array<{ user: PublicUser; status: PresenceStatus }> }>("/api/presence/online?limit=20").catch(() => ({ items: [] })),
       get<{ items: FriendDto[] }>("/api/friends").catch(() => ({ items: [] })),
-      get<{ items: MatchHistoryDto[] }>("/api/me/matches?limit=5").catch(() => ({ items: [] })),
-    ]).then(([l, o, f, m]) => {
+      get<{ items: MatchHistoryDto[] }>("/api/me/matches?limit=3").catch(() => ({ items: [] })),
+    ]).then(([o, f, m]) => {
       if (cancelled) return;
-      setLeaders(Object.fromEntries(l.items.map((i) => [i.gameType, i])));
       setOnline(o.items);
       setFriends(f.items.filter((x) => x.status !== "offline"));
       setRecentMatches(m.items);
@@ -57,67 +57,29 @@ export default function Dashboard() {
         </div>
       )}
 
-      {ready && me?.activeRoomId && (
-        <div className="notice-pill border-l-lime">
-          <span className="flex items-center gap-2.5 font-bold text-text min-w-0">
-            <span className="size-2 rounded-full bg-lime turn-dot" />
-            {t("dashboard.activeGame")}
-          </span>
-          <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-sm">
-            <PlayCircle size={14} /> {t("dashboard.returnToGame")}
-          </Link>
-        </div>
-      )}
-
-      {/* Hero: what the site is, in one line, and the way in */}
+      {/* The lobby opens on the games. Above them: one line that says where you are, and the
+          two shortcuts that skip the grid (back to a running table, or a code from a friend). */}
       <section className="deck-hero" aria-labelledby="lobby-title">
-        {ready && me?.profile && (
-          <p className="deck-hero-who">
-            <Avatar id={me.profile.avatar} size={20} ring={me.profile.badges.admin ? "gold" : "none"} />
-            <span className="truncate max-w-40">{me.profile.username}</span>
-            {me.profile.badges.admin && <AdminBadge />}
-          </p>
-        )}
         <h1 id="lobby-title" className="deck-hero-title">
           {t("lobby.heroTitle")}
         </h1>
-        <p className="deck-hero-lead">{t("lobby.heroText")}</p>
         <div className="deck-hero-cta">
-          {ready ? (
-            me?.activeRoomId ? (
-              <Link to={`/room/${me.activeRoomId}`} className="btn-gold btn-lg">
-                <PlayCircle size={17} /> {t("dashboard.returnToGame")}
-              </Link>
-            ) : (
-              <Link to="/games/joker" className="btn-primary btn-lg">
-                <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
-              </Link>
-            )
-          ) : (
-            <Link to="/practice/joker" className="btn-primary btn-lg">
-              <Play size={14} className="fill-current" /> {t("lobby.play")} · {t("games.joker.name")}
+          {ready && me?.activeRoomId && (
+            <Link to={`/room/${me.activeRoomId}`} className="btn-gold">
+              <PlayCircle size={16} /> {t("dashboard.returnToGame")}
             </Link>
           )}
           {ready && (
-            <Link to="/practice" className="btn-secondary btn-lg">
-              <Dumbbell size={16} /> {t("lobby.practice")}
-            </Link>
-          )}
-          {ready && (
-            <span className="deck-hero-online">
-              <StatusDot status="online" /> {t("ui.onlinePlayersCount", { n: online.length })}
-            </span>
+            <button type="button" className="btn-secondary" onClick={() => setCodeOpen(true)}>
+              <KeyRound size={15} /> {t("rooms.joinWithCode")}
+            </button>
           )}
         </div>
       </section>
 
-      <div className={`grid grid-cols-1 gap-6 items-start mt-2 sm:mt-4 ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+      <div className={`grid grid-cols-1 gap-6 items-start ${ready ? "xl:grid-cols-[minmax(0,1fr)_308px] 2xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
         <div className="min-w-0">
-          <LobbyGrid
-            online={ready || status === "signedOut"}
-            leaders={leaders}
-            header={<h2>{t("lobby.choose")}</h2>}
-          />
+          <LobbyGrid online={ready || status === "signedOut"} />
         </div>
 
         {/* Unified Parlor Activity Ledger (Authenticated) */}
@@ -155,13 +117,16 @@ export default function Dashboard() {
               )}
             </section>
 
-            <section className="ledger-block">
-              <div className="ledger-head">
+            {/* Everyone online is on demand: a count, and the list when asked for. */}
+            <details className="ledger-block ledger-more">
+              <summary className="ledger-head">
                 <span className="ledger-head-title">
                   <StatusDot status="online" /> {t("dashboard.online")}
                 </span>
-                <span className="font-mono text-xs font-bold text-text-2 tabular-nums">{online.length}</span>
-              </div>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-text-2 tabular-nums">
+                  {online.length} <ChevronDown size={14} aria-hidden="true" className="ledger-more-chevron" />
+                </span>
+              </summary>
               {online.length ? (
                 <ul className="divide-y divide-line max-h-56 overflow-y-auto">
                   {online.map((o) => (
@@ -175,7 +140,7 @@ export default function Dashboard() {
               ) : (
                 <p className="px-3.5 py-4 text-xs text-muted">{t("dashboard.nobodyOnline")}</p>
               )}
-            </section>
+            </details>
 
             {recentMatches.length > 0 && (
               <section className="ledger-block">
@@ -210,6 +175,7 @@ export default function Dashboard() {
           </aside>
         )}
       </div>
+      {ready && <InviteCodeDialog open={codeOpen} onClose={() => setCodeOpen(false)} onCode={(code) => navigate(`/invite/${encodeURIComponent(code)}`)} />}
     </div>
   );
 }

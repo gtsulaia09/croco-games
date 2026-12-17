@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { ArrowLeft, Bot, CheckCircle2, Clock, Copy, Crown, Eye, LogOut, Play, Search, Trophy, UserMinus, UserPlus, Users, VolumeX } from "lucide-react";
 import { BOT_DIFFICULTIES, WS_CLOSE, type FriendDto, type GameHostCommand, type MatchResult, type PublicUser, type RoomSnapshot, type SeatInfo } from "@corpo/shared/client";
 import { get, post } from "../lib/api";
 import { useRoom } from "../hooks/useRoom";
@@ -176,7 +176,7 @@ export default function RoomPage() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             <h1 className={`truncate text-text ${playing ? "font-bold text-sm" : "font-bold text-sm sm:text-base"}`}>{room.name}</h1>
-            <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>
+            {!playing && <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>}
           </div>
           <p className={`text-[11px] text-muted flex items-center gap-2 ${playing ? "flex-nowrap whitespace-nowrap overflow-hidden" : "flex-wrap"}`}>
             <span className="font-mono">{room.matchNumber > 0 ? t("room.match", { n: room.matchNumber }) : t("rooms.status.waiting")}</span>
@@ -190,10 +190,7 @@ export default function RoomPage() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
-          <span className={`chip border ${conn.status === "open" ? "bg-lime/12 border-lime/35 text-lime" : "bg-warning/15 border-warning/35 text-warning"}`}>
-            {conn.status === "open" ? <Wifi size={12} aria-label="online" /> : <WifiOff size={12} aria-label="offline" />}
-            <span className="hidden sm:inline">{conn.status === "open" ? t("common.online") : t("room.reconnecting")}</span>
-          </span>
+          {/* The connection gets a line under the bar only while it is reconnecting (below). */}
           {playing && <SoundToggle className="btn-secondary btn-sm size-8 px-0" />}
           {you.canManage && playing && me?.profile?.badges.admin && (
             <button className="btn-secondary btn-sm" onClick={() => setPlayersOpen(true)} aria-label={t("room.players")}>
@@ -202,11 +199,11 @@ export default function RoomPage() {
           )}
           {(room.settings.allowInvites || you.canManage) && !you.spectator && (
             <button className="btn-secondary btn-sm" onClick={() => setInviteOpen(true)} aria-label={t("room.invite")}>
-              <UserPlus size={14} /> <span className="hidden sm:inline">{t("room.invite")}</span>
+              <UserPlus size={14} /> <span className={playing ? "sr-only" : "hidden sm:inline"}>{t("room.invite")}</span>
             </button>
           )}
           <button className="btn-danger btn-sm" onClick={() => void leave()} aria-label={t("room.leave")}>
-            <LogOut size={14} /> <span className="hidden sm:inline">{t("room.leave")}</span>
+            <LogOut size={14} /> <span className={playing ? "sr-only" : "hidden sm:inline"}>{t("room.leave")}</span>
           </button>
         </div>
       </div>
