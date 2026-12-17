@@ -71,6 +71,13 @@ describe("poker table", () => {
     expect(html).toMatch(/aria-pressed="false"/);
   });
 
+  it("hides the betting panel from a player who is out of chips", () => {
+    const state = structuredClone(table(holdemEngine, 3));
+    const out = (state.toAct! + 1) % 3;
+    Object.assign(state.players[out]!, { chips: 0, busted: true });
+    expect(render(holdemEngine, state, out)).not.toContain('class="pk-panel"');
+  });
+
   it("draws a spectator's table without a betting panel", () => {
     const state = table(holdemEngine, 3);
     expect(render(holdemEngine, state, null)).not.toContain('class="pk-panel"');

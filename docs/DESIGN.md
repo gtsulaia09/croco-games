@@ -124,14 +124,18 @@ engine decides every amount, every legal action and the pot-limit maximum.
 - **Felt:** an emerald stadium (`--pk-felt` #0f3f2b) with a brass rail and inlay (`--pk-brass`
   #c9a24a). It is the one place the room gets colour; everything around it stays in the Quiet
   Table tokens.
-- **Shape:** `pickShape` chooses a wide table (aspect 2.15) or a tall one (0.8) by which gives the
-  felt more area; short, wide screens put the betting panel beside the table. Seat, bet and
+- **Shape:** `pickShape` chooses a wide table (aspect 1.85) or a tall one (0.78) by which gives the
+  felt more area; laptops and other short, wide screens put the betting panel beside the table so
+  the felt keeps the height. Seat, bet and
   dealer-button positions come from `tableLayout(n, shape, holeCards)` for 2 to 10 seats, and the
   tests check that no two boxes overlap and none leaves the felt.
-- **Seats:** the hero always sits at the bottom with their cards on their own seat. Each state has
+- **Seats:** the hero always sits at the bottom with their cards on their own seat. Cards are
+  sized from the felt width: the hero's hand largest (9cqw), then the board (7.2cqw), then
+  opponents' backs (5.4cqw), and a plate never covers more than a sliver of its cards. Status tags
+  sit above an opponent's plate (below the hero's), never over the name; blinds are a corner badge. Each state has
   an icon and a word as well as a colour (Fold, All-in, Out, Offline, Bot, Time to act, winner).
-- **Betting panel:** three fixed rows (best hand and to-call, sizing, actions) so nothing jumps
-  when the turn arrives. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until
+- **Betting panel:** best hand and to-call, then sizing, then actions. While waiting it shrinks to
+  the hint and the pre-action toggles; a player who is out of chips gets no panel. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until
   the server answers.
 - **Motion:** deal and flop staggers, turn and river flips, bets sliding in, the sweep to the pot
   and the award to the winner. A "Reduced" setting in the drawer, or the device setting, removes

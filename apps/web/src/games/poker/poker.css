@@ -37,7 +37,7 @@
  * Rail and felt
  * ------------------------------------------------------------------------- */
 .pk-rail {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 260px) * 2.15)));
+  width: min(100%, 1180px, max(320px, calc((var(--sh) - 370px) * 1.85)));
   padding: clamp(6px, 1.1cqw, 14px);
   border-radius: 999px;
   background: linear-gradient(180deg, #1f2327 0%, #121417 100%);
@@ -49,7 +49,7 @@
 }
 
 .pk[data-shape="tall"] .pk-rail {
-  width: min(100%, 560px, max(280px, calc((var(--sh) - 280px) * 0.8)));
+  width: min(100%, 560px, max(280px, calc((var(--sh) - 280px) * 0.78)));
   padding: clamp(5px, 1.6cqw, 10px);
 }
 
@@ -57,7 +57,7 @@
   position: relative;
   container: pk-felt / inline-size;
   width: 100%;
-  aspect-ratio: var(--pk-ar, 2.15);
+  aspect-ratio: var(--pk-ar, 1.85);
   border-radius: 999px;
   background: radial-gradient(ellipse 70% 62% at 50% 44%, var(--pk-felt-hi) 0%, var(--pk-felt) 52%, var(--pk-felt-edge) 100%);
   box-shadow:
@@ -95,9 +95,9 @@
  * Seats
  * ------------------------------------------------------------------------- */
 .pk-seat {
-  --cw-mini: 3.6cqw;
-  --plate-h: 4.8cqw;
-  --tuck: 0.62;
+  --cw-mini: 5.4cqw;
+  --plate-h: 4.6cqw;
+  --tuck: 0.25;
   position: absolute;
   z-index: 2;
   display: flex;
@@ -106,29 +106,34 @@
   justify-content: flex-end;
 }
 
+/* The viewer's seat: the biggest cards, only touching the plate, and room for its tags below */
 .pk-seat[data-bottom] {
-  --cw-mini: 7cqw;
-  --tuck: 0.2;
+  --cw-mini: 9cqw;
+  --plate-h: 5.2cqw;
+  --tuck: 0.1;
   z-index: 3;
+  padding-bottom: max(2.4cqw, 20px);
 }
 
 .pk[data-variant="omaha"] .pk-seat[data-bottom] {
-  --cw-mini: 5.6cqw;
+  --cw-mini: 7.6cqw;
 }
 
 .pk[data-shape="tall"] .pk-seat {
-  --cw-mini: 7cqw;
-  --plate-h: 7cqw;
-  --tuck: 0.6;
+  --cw-mini: 9cqw;
+  --plate-h: 6.6cqw;
+  --tuck: 0.3;
 }
 
 .pk[data-shape="tall"] .pk-seat[data-bottom] {
-  --cw-mini: 15.5cqw;
-  --tuck: 0.17;
+  --cw-mini: 16cqw;
+  --plate-h: 7.4cqw;
+  --tuck: 0.1;
+  padding-bottom: max(4.4cqw, 18px);
 }
 
 .pk[data-shape="tall"][data-variant="omaha"] .pk-seat[data-bottom] {
-  --cw-mini: 12cqw;
+  --cw-mini: 13cqw;
 }
 
 .pk-cards {
@@ -222,6 +227,7 @@
 .pk-id {
   display: grid;
   min-width: 0;
+  overflow: hidden;
   line-height: 1.15;
 }
 
@@ -248,14 +254,19 @@
 }
 
 .pk-blind {
-  margin-left: 0.3cqw;
-  padding: 0.05em 0.4em;
+  position: absolute;
+  right: 8%;
+  bottom: 0;
+  translate: 0 45%;
+  padding: 0.12em 0.45em;
   border-radius: 4px;
   font-family: var(--font-sans);
-  font-size: 0.85em;
+  font-size: clamp(9px, 0.85cqw, 11px);
   font-weight: 700;
+  line-height: 1.1;
   color: var(--pk-text);
   background: #2a2f35;
+  border: 1px solid var(--pk-plate-line);
 }
 
 /* Phones: opponent plates drop the avatar to keep the name and stack readable */
@@ -282,14 +293,13 @@
   display: flex;
   gap: 3px;
   white-space: nowrap;
-  translate: -50% -62%;
+  translate: -50% calc(-100% - 3px);
   pointer-events: none;
 }
 
 .pk-seat[data-bottom] .pk-tags {
-  top: auto;
-  bottom: 0;
-  translate: -50% 62%;
+  top: calc(100% + 3px);
+  translate: -50% 0;
 }
 
 .pk-tag {
@@ -363,6 +373,18 @@
   opacity: 0.45;
 }
 
+.pk-seat[data-bottom][data-state="out"] {
+  opacity: 0.8;
+}
+
+.pk-seat[data-bottom] .pk-name {
+  font-size: clamp(12px, 1.3cqw, 16px);
+}
+
+.pk-seat[data-bottom] .pk-stack {
+  font-size: clamp(11px, 1.2cqw, 15px);
+}
+
 .pk-seat[data-state="winner"] .pk-plate {
   border-color: var(--pk-gold);
   box-shadow:
@@ -417,7 +439,7 @@
  * Middle: pot, board, result
  * ------------------------------------------------------------------------- */
 .pk-center {
-  --cw-mini: 5.4cqw;
+  --cw-mini: 7.2cqw;
   position: absolute;
   z-index: 1;
   display: grid;
@@ -919,6 +941,10 @@
   min-height: 104px;
 }
 
+.pk-panel-size[data-pre] {
+  min-height: 0;
+}
+
 .pk-presets {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -1131,10 +1157,6 @@
   cursor: default;
 }
 
-.pk-wait {
-  grid-column: 1 / -1;
-}
-
 .pk-sending {
   position: absolute;
   inset: 0;
@@ -1242,11 +1264,11 @@
  * ------------------------------------------------------------------------- */
 .pk[data-side] .pk-main {
   grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
-  align-items: center;
+  align-items: end;
 }
 
 .pk[data-side] .pk-rail {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 100px) * 2.15)));
+  width: min(100%, 1180px, max(320px, calc((var(--sh) - 140px) * 1.85)));
 }
 
 .pk[data-side] .pk-panel {

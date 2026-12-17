@@ -185,7 +185,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
           </div>
         </div>
 
-        {mySeat !== null && me && you && <BetPanel view={view} mySeat={mySeat} onAction={onAction} />}
+        {mySeat !== null && me && you && !me.busted && view.phase !== "over" && <BetPanel view={view} mySeat={mySeat} onAction={onAction} />}
       </div>
 
       <Drawer history={history} name={name} motion={motionPref} onMotion={setMotion} />

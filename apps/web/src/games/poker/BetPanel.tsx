@@ -129,6 +129,8 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
           </span>
         ) : omaha && !out ? (
           <span className="pk-hint">{t("gx.poker.omahaHint")}</span>
+        ) : !myTurn ? (
+          <span className="pk-hint">{t("gx.poker.waitTurn")}</span>
         ) : null}
         <span className="pk-cost">
           {myTurn && (you.toCall > 0 ? t("poker.toCall", { n: fmt(you.toCall) }) : t("gx.poker.noBetToCall"))}
@@ -137,59 +139,59 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
         </span>
       </div>
 
-      {/* Row B: bet size */}
-      <div className="pk-panel-size">
-        {range && range.max > range.min ? (
-          <>
-            <div className="pk-presets" role="group" aria-label={t("gx.poker.sizing")}>
-              {presets.map((p) => (
-                <button key={p.id} type="button" className="pk-preset" aria-pressed={pending === p.to} title={fmt(p.to)} disabled={busy} onClick={() => setAmount(p.to)}>
-                  <span>{t(PRESET_KEYS[p.id])}</span>
-                  <small>{fmt(p.to)}</small>
-                </button>
-              ))}
-            </div>
-            <div className="pk-slider">
-              <button type="button" className="pk-step" aria-label={t("gx.poker.less")} disabled={busy || pending === range.min} onClick={() => setAmount(clamp((pending ?? range.min) - step))}>
-                <Minus size={16} aria-hidden="true" />
+      {/* Row B: bet size on your turn; pre-actions while you wait */}
+      {myTurn && range && range.max > range.min ? (
+        <div className="pk-panel-size">
+          <div className="pk-presets" role="group" aria-label={t("gx.poker.sizing")}>
+            {presets.map((p) => (
+              <button key={p.id} type="button" className="pk-preset" aria-pressed={pending === p.to} title={fmt(p.to)} disabled={busy} onClick={() => setAmount(p.to)}>
+                <span>{t(PRESET_KEYS[p.id])}</span>
+                <small>{fmt(p.to)}</small>
               </button>
-              <span className="pk-range">
-                <input
-                  type="range"
-                  min={range.min}
-                  max={range.max}
-                  step={1}
-                  value={pending ?? range.min}
-                  disabled={busy}
-                  onChange={(e) => setAmount(Number(e.target.value))}
-                  style={{ "--fill": `${fill.toFixed(1)}%` } as CSSProperties}
-                  aria-label={opening ? t("poker.bet") : t("poker.raise")}
-                  aria-valuetext={fmt(pending ?? range.min)}
-                />
-                <span className="pk-range-ends" aria-hidden="true">
-                  <span>{fmt(range.min)}</span>
-                  <span>{fmt(range.max)}</span>
-                </span>
-              </span>
-              <button type="button" className="pk-step" aria-label={t("gx.poker.more")} disabled={busy || pending === range.max} onClick={() => setAmount(clamp((pending ?? range.min) + step))}>
-                <Plus size={16} aria-hidden="true" />
-              </button>
+            ))}
+          </div>
+          <div className="pk-slider">
+            <button type="button" className="pk-step" aria-label={t("gx.poker.less")} disabled={busy || pending === range.min} onClick={() => setAmount(clamp((pending ?? range.min) - step))}>
+              <Minus size={16} aria-hidden="true" />
+            </button>
+            <span className="pk-range">
               <input
-                type="text"
-                inputMode="numeric"
-                className="pk-amount"
-                value={draft ?? String(pending ?? "")}
+                type="range"
+                min={range.min}
+                max={range.max}
+                step={1}
+                value={pending ?? range.min}
                 disabled={busy}
-                onChange={(e) => setDraft(e.target.value)}
-                onBlur={commitDraft}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitDraft();
-                }}
+                onChange={(e) => setAmount(Number(e.target.value))}
+                style={{ "--fill": `${fill.toFixed(1)}%` } as CSSProperties}
                 aria-label={opening ? t("poker.bet") : t("poker.raise")}
+                aria-valuetext={fmt(pending ?? range.min)}
               />
-            </div>
-          </>
-        ) : canPreAct ? (
+              <span className="pk-range-ends" aria-hidden="true">
+                <span>{fmt(range.min)}</span>
+                <span>{fmt(range.max)}</span>
+              </span>
+            </span>
+            <button type="button" className="pk-step" aria-label={t("gx.poker.more")} disabled={busy || pending === range.max} onClick={() => setAmount(clamp((pending ?? range.min) + step))}>
+              <Plus size={16} aria-hidden="true" />
+            </button>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="pk-amount"
+              value={draft ?? String(pending ?? "")}
+              disabled={busy}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={commitDraft}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitDraft();
+              }}
+              aria-label={opening ? t("poker.bet") : t("poker.raise")}
+            />
+          </div>
+        </div>
+      ) : canPreAct ? (
+        <div className="pk-panel-size" data-pre>
           <div className="pk-presets" role="group" aria-label={t("gx.poker.preActions")}>
             <button type="button" className="pk-preset" aria-pressed={pre?.kind === "checkFold"} onClick={() => togglePre({ kind: "checkFold" })}>
               <span>{t("gx.poker.checkFold")}</span>
@@ -204,47 +206,45 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
               </button>
             )}
           </div>
-        ) : !myTurn ? (
-          <span className="pk-hint">{out ? "" : t("gx.poker.waitTurn")}</span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* Row C: the actions, each with its amount */}
-      <div className="pk-actions" role="group" aria-label={t("gx.poker.yourMove")}>
-        {myTurn ? (
-          <>
-            <button type="button" className="pk-act" data-kind="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
-              {t("poker.fold")}
-            </button>
-            {you.canCheck ? (
-              <button type="button" className="pk-act" data-kind="check" disabled={busy} onClick={() => send({ type: "check" })}>
-                {t("poker.check")}
+      {(myTurn || busy) && (
+        <div className="pk-actions" role="group" aria-label={t("gx.poker.yourMove")}>
+          {myTurn ? (
+            <>
+              <button type="button" className="pk-act" data-kind="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
+                {t("poker.fold")}
               </button>
-            ) : (
-              <button type="button" className="pk-act" data-kind="call" disabled={busy} onClick={() => send({ type: "call" })}>
-                {callAllIn ? t("gx.poker.allInFor", { n: fmt(you.allInTo ?? me.street + me.chips) }) : t("poker.call", { n: fmt(you.toCall) })}
-              </button>
-            )}
-            {pending !== null && (
-              <button type="button" className="pk-act" data-kind={pendingAllIn ? "allin" : "raise"} disabled={busy} onClick={() => send(wagerAction(view, pending))}>
-                {pendingAllIn ? t("gx.poker.allInFor", { n: fmt(pending) }) : opening ? t("gx.poker.betTo", { n: fmt(pending) }) : t("gx.poker.raiseTo", { n: fmt(pending) })}
-              </button>
-            )}
-            {extraAllIn && you.allInTo !== null && (
-              <button type="button" className="pk-act" data-kind="allin" disabled={busy} onClick={() => send({ type: "allin" })}>
-                {t("gx.poker.allInFor", { n: fmt(you.allInTo) })}
-              </button>
-            )}
-          </>
-        ) : (
-          <span className="pk-wait" aria-hidden="true" />
-        )}
-        {busy && (
-          <span className="pk-sending" role="status">
-            {t("gx.poker.sending")}
-          </span>
-        )}
-      </div>
+              {you.canCheck ? (
+                <button type="button" className="pk-act" data-kind="check" disabled={busy} onClick={() => send({ type: "check" })}>
+                  {t("poker.check")}
+                </button>
+              ) : (
+                <button type="button" className="pk-act" data-kind="call" disabled={busy} onClick={() => send({ type: "call" })}>
+                  {callAllIn ? t("gx.poker.allInFor", { n: fmt(you.allInTo ?? me.street + me.chips) }) : t("poker.call", { n: fmt(you.toCall) })}
+                </button>
+              )}
+              {pending !== null && (
+                <button type="button" className="pk-act" data-kind={pendingAllIn ? "allin" : "raise"} disabled={busy} onClick={() => send(wagerAction(view, pending))}>
+                  {pendingAllIn ? t("gx.poker.allInFor", { n: fmt(pending) }) : opening ? t("gx.poker.betTo", { n: fmt(pending) }) : t("gx.poker.raiseTo", { n: fmt(pending) })}
+                </button>
+              )}
+              {extraAllIn && you.allInTo !== null && (
+                <button type="button" className="pk-act" data-kind="allin" disabled={busy} onClick={() => send({ type: "allin" })}>
+                  {t("gx.poker.allInFor", { n: fmt(you.allInTo) })}
+                </button>
+              )}
+            </>
+          ) : null}
+          {busy && (
+            <span className="pk-sending" role="status">
+              {t("gx.poker.sending")}
+            </span>
+          )}
+        </div>
+      )}
     </section>
   );
 }
