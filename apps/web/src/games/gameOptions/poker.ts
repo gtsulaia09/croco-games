@@ -1,4 +1,5 @@
-import { buyInRange, POKER_TABLE_STAKES } from "@corpo/game-engine/games/poker";
+// The light table-stakes module, not the engine index, so the lobby never downloads the poker engine.
+import { buyInRange, POKER_TABLE_STAKES } from "@corpo/game-engine/games/poker/table";
 import { withDefault, type OptionSpec } from "./types";
 
 /**

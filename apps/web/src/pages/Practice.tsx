@@ -188,6 +188,8 @@ export default function Practice() {
           <div className="doc-head-main">
             <h1>{t("practice.title")}</h1>
             <p className="doc-head-sub">{t("practice.choose")}</p>
+            {/* Honest label: practice is local, saves nothing and never touches leaderboards. */}
+            <p className="doc-head-sub text-sm text-text-2">{t("demo.practiceBanner")}</p>
           </div>
         </header>
 

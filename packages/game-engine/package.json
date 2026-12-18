@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./registry": "./src/registry.ts",
+    "./games/poker/table": "./src/games/poker/table.ts",
     "./games/*": "./src/games/*/index.ts",
     "./testing": "./src/testing/index.ts",
     "./rng": "./src/core/rng.ts"
