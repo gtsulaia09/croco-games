@@ -159,10 +159,18 @@ test.describe("practice mode", () => {
   }
 
   test("new game restarts the table", async ({ guarded: page }) => {
+    // The hand counter lives in the game-info window, so the bar stays one line.
+    const handOne = async () => {
+      await page.getByRole("button", { name: "Game info" }).click();
+      const info = page.getByRole("dialog");
+      await expect(info.getByText(/Hand 1 of/)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(info).toHaveCount(0);
+    };
     await page.goto("./#/practice/dominoes");
-    await expect(page.getByText(/Hand 1 of/)).toBeVisible();
+    await handOne();
     await page.getByRole("button", { name: "New game" }).click();
-    await expect(page.getByText(/Hand 1 of/)).toBeVisible();
+    await handOne();
   });
 });
 
