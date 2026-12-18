@@ -513,10 +513,11 @@
 /* ---------------------------------------------------------------------------
  * Middle: pot, board, result
  * ------------------------------------------------------------------------- */
+/* No z-index on the box itself, so its parts can stack on their own: the board stays under the
+   seats, while the hand's result rises above seats, cards, bets and chips in flight. */
 .pk-center {
   --cw-mini: 7.2cqw;
   position: absolute;
-  z-index: 1;
   display: grid;
   grid-template-rows: auto auto auto;
   align-content: center;
@@ -527,6 +528,15 @@
 .pk[data-shape="tall"] .pk-center {
   --cw-mini: 9.6cqw;
   gap: 0.9cqw;
+}
+
+.pk-center > * {
+  position: relative;
+  z-index: 1;
+}
+
+.pk-center[data-result] > :is(.pk-center-top, .pk-center-foot) {
+  z-index: 6;
 }
 
 .pk-center-top,
