@@ -12,6 +12,7 @@ import { ChatPanel } from "../components/ChatPanel";
 import { GameBoard } from "../games/GameBoard";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
+import { GameBarSlot } from "../games/ui/GameBarSlot";
 import { SoundToggle } from "../games/sound/SoundToggle";
 import { useUnread } from "../hooks/useUnread";
 import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
@@ -65,6 +66,8 @@ export default function RoomPage() {
   const [chatWindow, setChatWindow] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
+  /** During a match the board's status (whose turn, timer, game facts) is drawn into the room bar. */
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const [leaveAsk, setLeaveAsk] = useState(false);
   /** The results popup opens for every finished match until it is dismissed. */
   const [dismissedMatch, setDismissedMatch] = useState<string | null>(null);
@@ -154,6 +157,7 @@ export default function RoomPage() {
 
   return (
     <TableSocialContext.Provider value={social}>
+    <GameBarSlot.Provider value={playing ? barSlot : null}>
     <div className={`grid grid-cols-1 fade-in ${playing ? "gap-2" : "gap-4 pb-20"}`}>
       <ConfirmDialog
         open={leaveAsk}
@@ -166,14 +170,14 @@ export default function RoomPage() {
         onCancel={() => setLeaveAsk(false)}
       />
       {/* Room Top Bar (one compact row during a match, architectural header in waiting room) */}
-      <div className={`card border-line-strong flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-2 flex-nowrap bg-bg-elevated" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap bg-bg-elevated"}`}>
+      <div className={`card border-line-strong flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-x-2 gap-y-1 flex-wrap bg-bg-elevated" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap bg-bg-elevated"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8 px-0" aria-label={t("common.back")}>
           <ArrowLeft size={15} />
         </Link>
         <span className={playing ? "" : "page-hero-icon !size-8.5"}>
           <GameBadgeIcon game={room.gameType} size={playing ? 19 : 17} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className={playing ? "room-bar-title min-w-0" : "min-w-0 flex-1"}>
           <div className="flex items-center gap-2 min-w-0">
             <h1 className={`truncate text-text ${playing ? "font-bold text-sm" : "font-bold text-sm sm:text-base"}`}>{room.name}</h1>
             {!playing && <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>}
@@ -188,6 +192,8 @@ export default function RoomPage() {
             {you.spectator && <span className="text-accent font-semibold">{t("room.spectating")}</span>}
           </p>
         </div>
+
+        {playing && <div className="gbar-hud" ref={setBarSlot} />}
 
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
           {/* The connection gets a line under the bar only while it is reconnecting (below). */}
@@ -292,6 +298,7 @@ export default function RoomPage() {
       <PlayersDialog open={playersOpen} onClose={() => setPlayersOpen(false)} room={room} you={you} send={conn.send} />
       {resultsPopup}
     </div>
+    </GameBarSlot.Provider>
     </TableSocialContext.Provider>
   );
 }

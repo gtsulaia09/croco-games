@@ -12,6 +12,7 @@ import { GameBoard } from "../games/GameBoard";
 import { ChatPanel } from "../components/ChatPanel";
 import { ChatWindow, GameChatContext, GameChatDock } from "../games/ui/gameChat";
 import { GameStage } from "../games/ui/GameStage";
+import { GameBarSlot } from "../games/ui/GameBarSlot";
 import { SoundToggle } from "../games/sound/SoundToggle";
 import { botThinkMs, settleAfterEvents } from "../games/ui/pace";
 import { useUnread } from "../hooks/useUnread";
@@ -291,6 +292,8 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   const closeChat = useCallback(() => setChatOpen(false), []);
   /** The final-scores popup opens once per finished game (keyed by the game version). */
   const [resultsClosedFor, setResultsClosedFor] = useState<number | null>(null);
+  /** The board's status (whose turn, timer, game facts) is drawn into this bar: one header per game. */
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const seats: SeatInfo[] = Array.from({ length: players }, (_, i) =>
     i === 0
       ? { seat: 0, occupant: "human", user: { id: "local", username: t("common.you"), avatar: "a01", badges: { admin: false, moderator: false } }, connected: true, botControlled: false, ready: true }
@@ -298,6 +301,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   );
 
   return (
+    <GameBarSlot.Provider value={barSlot}>
     <GameChatContext.Provider value={{ open: chatOpen, unread, toggle: toggleChat }}>
       <div className="grid gap-2 min-w-0 fade-in">
         {/* One compact table bar: back, game, ruleset, the practice notice, chat and new game */}
@@ -332,6 +336,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
               </span>
             </button>
           )}
+          <div className="gbar-hud" ref={setBarSlot} />
           {/* One word on the bar; the full explanation is in the tooltip and for screen readers */}
           <p className="gbar-note" title={t("demo.practiceBanner")}>
             <Info size={13} className="shrink-0 text-primary" aria-hidden="true" />
@@ -442,5 +447,6 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
         )}
       </div>
     </GameChatContext.Provider>
+    </GameBarSlot.Provider>
   );
 }

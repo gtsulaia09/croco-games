@@ -31,10 +31,10 @@ export function saveMotion(pref: MotionPref): void {
  * Table shape: wide or tall, whichever gives the felt more area in the space the board has.
  * ------------------------------------------------------------------------------------------- */
 /**
- * Space the turn bar, the action panel under the table and the rail take from the stage
- * height (px). Kept in step with the `.pk` width rules in poker.css.
+ * Space the action panel under the table takes from the stage height (px); the turn status sits
+ * in the page bar. Kept in step with the `.pk-rail` width rules in poker.css.
  */
-export const RESERVE = { wide: 230, tall: 300 } as const;
+export const RESERVE = { wide: 160, tall: 260 } as const;
 const ASPECT: Record<Shape, number> = { wide: 1.85, tall: 0.78 };
 const MAX_W = 1180;
 

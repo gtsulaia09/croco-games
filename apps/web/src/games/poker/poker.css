@@ -44,9 +44,13 @@
 /* ---------------------------------------------------------------------------
  * Rail and felt
  * ------------------------------------------------------------------------- */
-.pk-rail,
+.pk-rail {
+  width: min(100%, 1180px, max(320px, calc((var(--sh) - 160px) * 1.85)));
+}
+
+/* At least 600px wide where there is room, so it keeps its short three-column layout */
 .pk-panel {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 230px) * 1.85)));
+  width: min(100%, 1180px, max(600px, calc((var(--sh) - 160px) * 1.85)));
 }
 
 .pk-rail {
@@ -63,7 +67,7 @@
 }
 
 .pk[data-shape="tall"] .pk-rail {
-  width: min(100%, 560px, max(280px, calc((var(--sh) - 300px) * 0.78)));
+  width: min(100%, 560px, max(280px, calc((var(--sh) - 260px) * 0.78)));
   padding: clamp(5px, 1.6cqw, 10px);
 }
 
@@ -1058,7 +1062,7 @@
  * ------------------------------------------------------------------------- */
 .pk-panel {
   container: pk-panel / inline-size;
-  padding: 12px;
+  padding: 8px;
   border-radius: 14px;
   background: #1b1b20;
   border: 1px solid var(--pk-ui-edge);
@@ -1072,27 +1076,27 @@
 
 .pk-panel-grid {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .pk-panel-play {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .pk-panel-info {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
   color: var(--pk-ui-text);
 }
 
 /* Wide panel: what you hold on the left, the bet size and the actions side by side */
-@container pk-panel (min-width: 700px) {
+@container pk-panel (min-width: 600px) {
   .pk-panel-grid {
-    grid-template-columns: minmax(190px, 0.8fr) minmax(0, 2.4fr);
+    grid-template-columns: minmax(170px, 0.75fr) minmax(0, 2.4fr);
     align-items: stretch;
   }
 
@@ -1118,11 +1122,13 @@
 /* Chance to win: a big number with a flat bar under it */
 .pk-odds {
   --odds-c: var(--pk-accent-hi);
+  position: relative;
   display: grid;
-  flex: 1 1 170px;
-  gap: 5px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  flex: 1 1 150px;
+  align-content: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
   background: var(--pk-ui);
   border: 1px solid var(--pk-ui-edge);
 }
@@ -1143,13 +1149,13 @@
 }
 
 .pk-odds-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--pk-ui-text);
 }
 
 .pk-odds-value {
-  font-size: 28px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1162,7 +1168,7 @@
 
 .pk-odds-bar {
   display: block;
-  height: 6px;
+  height: 4px;
   overflow: hidden;
   border-radius: 3px;
   background: #2e2e37;
@@ -1176,20 +1182,25 @@
   transition: width 0.3s ease;
 }
 
+/* The opponent count stays for screen readers; on screen it is part of the tooltip */
 .pk-odds-sub {
-  font-size: 11px;
-  color: var(--pk-ui-text);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Your hand: a button that opens the full view */
 .pk-best-btn {
   display: flex;
-  flex: 1 1 170px;
+  flex: 1 1 150px;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 14px;
-  border-radius: 10px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 8px;
   text-align: left;
   color: var(--pk-accent-hi);
   background: var(--pk-ui);
@@ -1216,14 +1227,14 @@
 }
 
 .pk-best-btn-text small {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--pk-ui-text);
 }
 
 .pk-best-btn-text b {
   overflow: hidden;
-  font-size: 16px;
+  font-size: 14px;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: #fff;
@@ -1329,7 +1340,7 @@
 .pk-panel-size {
   display: grid;
   align-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pk-panel-size[data-pre] {
@@ -1340,23 +1351,23 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .pk-preset {
   display: grid;
   place-items: center;
-  gap: 1px;
+  gap: 0;
   min-width: 0;
-  min-height: 48px;
-  padding: 4px 6px;
-  border-radius: 10px;
-  font-size: 13px;
+  min-height: 36px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
   color: #c3c5cc;
   background: var(--pk-ui-soft);
-  border: 2px solid var(--pk-ui-edge);
+  border: 1.5px solid var(--pk-ui-edge);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -1376,7 +1387,7 @@
 }
 
 .pk-preset small {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--pk-ui-text);
@@ -1400,19 +1411,19 @@
 
 .pk-slider {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px 46px;
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .pk-slider-box {
   display: grid;
-  grid-template-columns: minmax(56px, 88px) minmax(0, 1fr);
+  grid-template-columns: minmax(52px, 76px) minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  height: 50px;
-  padding: 0 12px 0 4px;
+  height: 38px;
+  padding: 0 10px 0 3px;
   border-radius: 8px;
   background: var(--pk-ui-soft);
   border: 1.5px solid var(--pk-ui-edge);
@@ -1421,8 +1432,8 @@
 .pk-step {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
   color: #c3c5cc;
   background: var(--pk-ui-soft);
@@ -1443,7 +1454,7 @@
 
 .pk-range input[type="range"] {
   width: 100%;
-  height: 28px;
+  height: 20px;
   margin: 0;
   accent-color: var(--pk-accent);
   cursor: pointer;
@@ -1452,7 +1463,7 @@
 .pk-range-ends {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--pk-ui-text);
@@ -1465,10 +1476,10 @@
 .pk-amount {
   width: 100%;
   min-width: 0;
-  height: 38px;
-  padding: 0 8px;
+  height: 30px;
+  padding: 0 6px;
   border-radius: 6px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -1486,17 +1497,17 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 8px;
-  min-height: 60px;
+  gap: 6px;
+  min-height: 44px;
 }
 
 .pk-act {
   min-width: 0;
-  min-height: 60px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 4px 8px;
   overflow: hidden;
-  border-radius: 10px;
-  font-size: 17px;
+  border-radius: 8px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -1560,7 +1571,7 @@
 /* Phones */
 @media (max-width: 480px) {
   .pk-panel {
-    padding: 8px;
+    padding: 6px;
   }
 
   .pk-presets {
@@ -1568,14 +1579,14 @@
   }
 
   .pk-preset {
-    min-height: 40px;
+    min-height: 36px;
     padding: 3px 2px;
     font-size: 11px;
   }
 
   .pk-slider {
-    grid-template-columns: minmax(0, 1fr) 36px 36px;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 34px 34px;
+    gap: 4px;
   }
 
   .pk-slider-box {
@@ -1583,8 +1594,8 @@
   }
 
   .pk-step {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .pk-act {
@@ -1596,10 +1607,10 @@
 @media (pointer: coarse) {
   .pk-preset,
   .pk-step {
-    min-height: 44px;
+    min-height: 40px;
   }
 
   .pk-step {
-    height: 44px;
+    height: 40px;
   }
 }

@@ -2207,6 +2207,46 @@
   margin-left: 0;
 }
 
+/* One header per game: the board's status (whose turn, the timer, the game facts) sits inside the
+   page bar between the game name and the bar's buttons, without a panel of its own. */
+.room-bar-playing {
+  container: gbar / inline-size;
+}
+
+.gbar-hud {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  min-width: 0;
+}
+
+.gbar-hud:empty {
+  display: none;
+}
+
+.gbar-hud > .hud,
+.gbar-hud > .phud {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.room-bar-title {
+  flex: 0 1 auto;
+  max-width: 34cqi;
+}
+
+/* Narrow bars: the status takes the second row of the same bar */
+@container gbar (max-width: 759px) {
+  .gbar-hud {
+    order: 10;
+    flex-basis: 100%;
+  }
+}
+
 @container gbar (max-width: 1099px) {
   .gbar-wide {
     display: none;

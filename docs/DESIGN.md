@@ -113,6 +113,10 @@ to action), tile descriptions and leader lines (the rules and leaderboard pages 
 rooms page's description and call-to-action panel, the seven room filter pills (now one select),
 and the green "online" chip in the room bar.
 
+Each game has one header. The board's status (whose turn, the timer and the game facts such as
+blinds or trump) is drawn inside the page bar, between the game name and the bar's buttons, by a
+portal (`games/ui/GameBarSlot.tsx`); on narrow bars it takes the bar's second row.
+
 The modes popover uses the Popover API (top layer, light dismiss, Esc) with no JavaScript state.
 Anchor positioning and view transitions were left out: the popover is centred, which suits phones,
 and route animations would add motion without helping anyone choose.
@@ -142,7 +146,8 @@ engine decides every amount, every legal action and the pot-limit maximum.
   badge. Each state has
   an icon and a word as well as a colour (Fold, All-in, Out, Offline, Bot, Time to act, winner).
 - **Betting panel:** the chance to win, the best-hand button and to-call, then sizing, then
-  actions (60px tall). The chance to win is an estimate in the browser (`equity.ts`): it deals the
+  actions (44px tall). The panel is at least 600px wide where there is room, so it keeps one
+  short row of three columns. The chance to win is an estimate in the browser (`equity.ts`): it deals the
   unseen cards at random against the players still in the hand, a few thousand times, and updates
   on the flop, turn and river. It uses only your cards and the board, never anything hidden. The
   best-hand button names the hand and opens a window with the five cards and the hand ranking. While waiting it shrinks to
