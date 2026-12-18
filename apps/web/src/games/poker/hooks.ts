@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { HandSummary, PokerView } from "@corpo/game-engine/games/poker";
-import { fullMotion } from "../ui/pace";
+import { fullMotion, POKER_RESULT_MS, POKER_QUIET_RESULT_MS } from "../ui/pace";
 import { finishedHand, inferAction, streetClosed, sweptBets, type SeenAction } from "./motion";
 import type { Shape } from "./layout";
 
@@ -86,8 +86,16 @@ export interface TableEvents {
   actions: Map<number, SeenAction>;
   /** Chips moving to the pot or to a winner. */
   flights: Flight[];
-  /** The finished hand, held on the table for a few seconds (or until the next flop). */
+  /**
+   * The finished hand, shown on the table for a few seconds before the next hand appears (or kept
+   * when it ended the match). While it is shown the table is the finished hand: its board, the
+   * cards that were shown and your own cards from that hand.
+   */
   result: HandSummary | null;
+  /** Your own cards in the finished hand, while it is shown (the new hand is dealt after it). */
+  lastHole: string[] | null;
+  /** Ends the shown result now and moves on to the next hand. */
+  skipResult(): void;
   /** Board cards of the result that were never seen live (an all-in run-out). */
   runout: ReadonlySet<string>;
   /** Seats that just went all-in (one short pulse). */
@@ -96,7 +104,6 @@ export interface TableEvents {
   live: boolean;
 }
 
-export const RESULT_HOLD_MS = 4500;
 const COLLECT_MS = 420;
 const AWARD_MS = 650;
 /** Gap between run-out cards (matches the flip delay in poker.css). */
@@ -108,7 +115,9 @@ export function useTableEvents(view: PokerView, motion: boolean): TableEvents {
   const prev = useRef<PokerView | null>(null);
   const [actions, setActions] = useState<Map<number, SeenAction>>(new Map());
   const [flights, setFlights] = useState<Flight[]>([]);
-  const [result, setResult] = useState<HandSummary | null>(null);
+  // Opening a table whose match is over shows how its last hand ended.
+  const [result, setResult] = useState<HandSummary | null>(() => (view.phase === "over" && view.lastHand && view.lastHand.awards.length > 0 ? view.lastHand : null));
+  const [lastHole, setLastHole] = useState<string[] | null>(() => (view.phase === "over" ? (view.you?.hole ?? null) : null));
   const [runout, setRunout] = useState<ReadonlySet<string>>(new Set());
   const [allInNow, setAllInNow] = useState<Set<number>>(new Set());
   const [live, setLive] = useState(false);
@@ -139,6 +148,7 @@ export function useTableEvents(view: PokerView, motion: boolean): TableEvents {
     const fresh = done ? done.board.filter((c) => !before.board.includes(c)) : [];
     if (done) {
       setResult(done.awards.length > 0 ? done : null);
+      setLastHole(before.you?.hole && before.you.hole.length > 0 ? [...before.you.hole] : null);
       setRunout(new Set(fresh));
     }
 
@@ -157,16 +167,20 @@ export function useTableEvents(view: PokerView, motion: boolean): TableEvents {
     return () => clearTimeout(timer);
   }, [view, motion]);
 
-  // The result stays for a few seconds, and goes as soon as the next flop is dealt.
+  // The result stays for a few seconds, then the table shows the next hand from its first card.
+  // The hand that ended the match stays. A new flop dealt meanwhile ends it at once.
+  const finalHand = view.phase === "over" && result !== null && view.lastHand?.handNumber === result.handNumber;
   useEffect(() => {
-    if (!result) return;
+    if (!result || finalHand) return;
     if (view.board.length >= 3 && view.handNumber !== result.handNumber) {
       setResult(null);
       return;
     }
-    const timer = setTimeout(() => setResult(null), RESULT_HOLD_MS);
+    const timer = setTimeout(() => setResult(null), result.uncontested ? POKER_QUIET_RESULT_MS : POKER_RESULT_MS);
     return () => clearTimeout(timer);
-  }, [result, view.board.length, view.handNumber]);
+  }, [result, finalHand, view.board.length, view.handNumber]);
+
+  const skipResult = useCallback(() => setResult(null), []);
 
   useEffect(() => {
     if (allInNow.size === 0) return;
@@ -174,7 +188,7 @@ export function useTableEvents(view: PokerView, motion: boolean): TableEvents {
     return () => clearTimeout(timer);
   }, [allInNow]);
 
-  return { actions, flights, result, runout, allInNow, live };
+  return { actions, flights, result, lastHole: result ? lastHole : null, skipResult, runout, allInNow, live };
 }
 
 /** Motion is on unless the device or the table setting asks for less. */

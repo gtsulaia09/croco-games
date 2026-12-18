@@ -282,7 +282,7 @@ export default function JapaneseJokerBoard({ view, mySeat, seats, deadline, onAc
         }
         actions={
           canDouble && nextStake ? (
-            <button type="button" className="phud-btn" onClick={() => onAction({ type: "double" })} title={t("gx.japanese_joker.offerHint", { n: nextStake })}>
+            <button type="button" className="phud-btn" data-keep-label onClick={() => onAction({ type: "double" })} title={t("gx.japanese_joker.offerHint", { n: nextStake })}>
               <TrendingUp size={15} /> <span>{t("gx.japanese_joker.offer", { n: nextStake })}</span>
             </button>
           ) : undefined

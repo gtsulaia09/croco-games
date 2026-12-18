@@ -17,6 +17,14 @@ export const BOT_THINK_MS = 420;
 /** How long a seat keeps the “just acted” flash after leaving the turn. */
 export const ACTED_FLASH_MS = CARD_FLY_MS + PLAY_SETTLE_MS;
 
+/**
+ * Poker: how long a finished hand stays on the table before the next hand is shown, so the winner,
+ * the shown cards and the winning hand can be read. Reading time, so not shortened for reduced motion.
+ */
+export const POKER_RESULT_MS = 3600;
+/** The same for a hand everyone else folded: nothing to compare, only who took the pot. */
+export const POKER_QUIET_RESULT_MS = 2000;
+
 /** True when the user has not asked for reduced motion. */
 export function fullMotion(): boolean {
   if (typeof window === "undefined") return true;
@@ -52,7 +60,10 @@ const VISIBLE_PLAY = /^(play|action|cover|attack|throw|transfer|take|pass|fold|c
  * Trick resolutions need the full hold+sweep; ordinary plays need fly+settle; other actions
  * still get a short think pause so multi-bot sequences are not machine-gunned.
  */
-export function settleAfterEvents(events: ReadonlyArray<{ type: string }>): number {
+export function settleAfterEvents(events: ReadonlyArray<{ type: string; summary?: unknown }>, game?: string): number {
+  // Practice poker: bots wait while the finished hand is on the table, as the player does.
+  const handEnd = game === "poker" ? events.find((e) => e.type === "hand_end") : undefined;
+  if (handEnd) return (handEnd.summary as { uncontested?: boolean } | undefined)?.uncontested ? POKER_QUIET_RESULT_MS : POKER_RESULT_MS;
   if (events.some((e) => e.type === "trick_won" || e.type === "battle_end")) return trickPauseMs();
   if (events.some((e) => VISIBLE_PLAY.test(e.type))) return playSettleMs();
   return paced(Math.round(BOT_THINK_MS * 0.75));

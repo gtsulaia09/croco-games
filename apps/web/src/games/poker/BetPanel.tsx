@@ -22,6 +22,8 @@ export interface BetPanelProps {
   view: PokerView;
   mySeat: number;
   onAction(action: Record<string, unknown>): void;
+  /** While the finished hand is on the table: the panel waits, and this moves on to the next hand. */
+  hold?: (() => void) | null;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface BetPanelProps {
  * stay where the thumb is: a line about the hand, the bet size, then the actions. On another
  * player's turn the same places hold the pre-select buttons.
  */
-export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
+export function BetPanel({ view, mySeat, onAction, hold = null }: BetPanelProps) {
   const t = useT();
   const you = view.you;
   const me = view.players[mySeat];
@@ -106,8 +108,16 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
   };
 
   return (
-    <section className="pk-panel" data-turn={myTurn || undefined} aria-label={t("gx.poker.yourMove")} aria-busy={busy || undefined}>
-      <div className="pk-panel-grid">
+    <section className="pk-panel" data-turn={(myTurn && !hold) || undefined} data-hold={hold ? "true" : undefined} aria-label={t("gx.poker.yourMove")} aria-busy={busy || undefined}>
+      {hold && (
+        <div className="pk-hold">
+          <span>{t("gx.poker.handEnded")}</span>
+          <button type="button" className="pk-hold-btn" onClick={hold}>
+            {t("gx.poker.nextHand")}
+          </button>
+        </div>
+      )}
+      <div className="pk-panel-grid" inert={hold ? true : undefined}>
       {/* Row A: your chance to win, your hand, and what it costs */}
       <div className="pk-panel-info">
         <WinChance view={view} mySeat={mySeat} />

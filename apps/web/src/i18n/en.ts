@@ -268,6 +268,7 @@ const enBase = {
     soundQuiet: "Sound low",
     soundOff: "Sound off",
     soundHint: "Change the game sound volume",
+    info: "Game info",
   },
   joker: {
     bid: "Bid",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Info, RotateCcw, ScrollText, Trophy } from "lucide-react";
+import { ArrowLeft, RotateCcw, ScrollText, Trophy } from "lucide-react";
 import { botChatDelay, isGameType, pickBotLine, type ChatMessage, type GameHostCommand, type GameType, type SeatInfo } from "@corpo/shared/client";
 import type { GameEngine } from "@corpo/game-engine";
 import { useT } from "../i18n";
@@ -16,11 +16,10 @@ import { GameBarSlot } from "../games/ui/GameBarSlot";
 import { SoundToggle } from "../games/sound/SoundToggle";
 import { botThinkMs, settleAfterEvents } from "../games/ui/pace";
 import { useUnread } from "../hooks/useUnread";
-import { MatchResultsModal } from "../components/MatchResultsModal";
+import { MatchResultsModal, useResultsDelay } from "../components/MatchResultsModal";
 import { JokerSetup, jokerRulesFromParams, jokerRulesToParams } from "../games/JokerSetup";
 import { BuraSetup, buraRulesFromParams, buraRulesToConfig, buraRulesToParams, type BuraKind, type BuraTableRules } from "../games/BuraSetup";
 import { BuraRulesModal } from "../games/BuraRules";
-import { optionKey } from "../i18n";
 
 const PRACTICE_PLAYERS: Record<GameType, number> = {
   joker: 4,
@@ -113,14 +112,14 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
         const r = engine.apply(state, actor, action, { rng: rngRef.current!, now: Date.now() });
         if (r.ok) {
           // Hold long enough for the card flight / trick sweep before the next bot fires.
-          pauseUntil.current = Date.now() + settleAfterEvents(r.events);
+          pauseUntil.current = Date.now() + settleAfterEvents(r.events, gameType === "holdem" || gameType === "omaha" ? "poker" : gameType);
           setState(r.state);
         }
       },
       Math.max(botThinkMs(), pauseUntil.current - Date.now()),
     );
     return () => clearTimeout(id);
-  }, [engine, state, humanOut]);
+  }, [engine, state, humanOut, gameType]);
 
   // Phase-timed games (Mafia): as in a room, every awaited bot acts after a pause and the phase
   // timer plays the default action for whoever is still awaited, the player included.
@@ -168,12 +167,12 @@ function useLocalGame(gameType: GameType, version: number, config: Record<string
       if (!parsed.success) return setError("invalid_action");
       const r = engine.apply(state, 0, parsed.data, { rng: rngRef.current!, now: Date.now() });
       if (r.ok) {
-        pauseUntil.current = Date.now() + settleAfterEvents(r.events);
+        pauseUntil.current = Date.now() + settleAfterEvents(r.events, gameType === "holdem" || gameType === "omaha" ? "poker" : gameType);
         setState(r.state);
         setError(null);
       } else setError(r.error);
     },
-    [engine, state],
+    [engine, state, gameType],
   );
 
   return { engine, state, act, host, error, humanOut };
@@ -292,6 +291,8 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
   const closeChat = useCallback(() => setChatOpen(false), []);
   /** The final-scores popup opens once per finished game (keyed by the game version). */
   const [resultsClosedFor, setResultsClosedFor] = useState<number | null>(null);
+  // The final scores wait a moment so the last hand or trick can be seen on the table first.
+  const resultsReady = useResultsDelay(engine && state !== null && engine.isOver(state) ? version : null);
   /** The board's status (whose turn, timer, game facts) is drawn into this bar: one header per game. */
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const seats: SeatInfo[] = Array.from({ length: players }, (_, i) =>
@@ -304,45 +305,23 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
     <GameBarSlot.Provider value={barSlot}>
     <GameChatContext.Provider value={{ open: chatOpen, unread, toggle: toggleChat }}>
       <div className="grid gap-2 min-w-0 fade-in">
-        {/* One compact table bar: back, game, ruleset, the practice notice, chat and new game */}
+        {/* One line: back, the game, its turn status, sound and new game */}
         <div className="gbar">
           <Link to="/practice" className="gbar-btn" aria-label={t("common.back")} title={t("common.back")}>
             <ArrowLeft size={16} aria-hidden="true" /> <span className="gbar-btn-label gbar-wide">{t("common.back")}</span>
           </Link>
-          <div className="gbar-title">
+          {/* Practice games are not rated: said in the tooltip and to screen readers, not on the bar */}
+          <div className="gbar-title" title={t("demo.practiceBanner")}>
             <GameBadgeIcon game={gameType} size={20} />
             <h1>{t(`games.${gameType}.name`)}</h1>
+            <span className="sr-only">{t("demo.practiceBanner")}</span>
           </div>
           {isJoker && started && (
-            <button type="button" className="gbar-rules" onClick={() => setStarted(false)} title={t("joker.setupTitle")} aria-label={t("joker.setupTitle")}>
-              <ScrollText size={14} className="shrink-0 text-gold" aria-hidden="true" />
-              <span className="gbar-rules-text">
-                {jokerRules.ruleset === "nines" ? t("joker.ninesShort") : t("joker.standardShort")} · {t(`opt.values.${jokerRules.setBonus}`)} · {t("opt.hist")}{" "}
-                {t(`opt.values.${jokerRules.hist}`)}
-              </span>
-            </button>
-          )}
-          {buraKind && started && (
-            <button
-              type="button"
-              className="gbar-rules"
-              onClick={() => setRulesOpen(true)}
-              title={buraKind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules")}
-              aria-label={buraKind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules")}
-            >
-              <ScrollText size={14} className="shrink-0 text-gold" aria-hidden="true" />
-              <span className="gbar-rules-text">
-                {t("table.target", { n: buraRules.targetPoints })} · {t(optionKey(buraKind, "value", buraRules.gameType))}
-              </span>
+            <button type="button" className="gbar-btn" onClick={() => setStarted(false)} title={t("joker.setupTitle")} aria-label={t("joker.setupTitle")}>
+              <ScrollText size={15} className="shrink-0 text-gold" aria-hidden="true" />
             </button>
           )}
           <div className="gbar-hud" ref={setBarSlot} />
-          {/* One word on the bar; the full explanation is in the tooltip and for screen readers */}
-          <p className="gbar-note" title={t("demo.practiceBanner")}>
-            <Info size={13} className="shrink-0 text-primary" aria-hidden="true" />
-            <span aria-hidden="true">{t("practice.title")}</span>
-            <span className="sr-only">{t("demo.practiceBanner")}</span>
-          </p>
           {(!needsSetup || started) && (
             <div className="gbar-actions">
               <SoundToggle className="gbar-btn" />
@@ -387,7 +366,7 @@ function PracticeGame({ gameType }: { gameType: GameType }) {
             )}
             {engine.isOver(state) && (
               <MatchResultsModal
-                open={resultsClosedFor !== version}
+                open={resultsReady && resultsClosedFor !== version}
                 onClose={() => setResultsClosedFor(version)}
                 rows={engine.outcome(state).placements.map((placement, i) => ({
                   seat: i,

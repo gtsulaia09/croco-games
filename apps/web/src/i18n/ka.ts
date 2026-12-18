@@ -279,6 +279,7 @@ const kaBase: Dictionary = {
     soundQuiet: "ხმა დაწეულია",
     soundOff: "ხმა გამორთულია",
     soundHint: "თამაშის ხმის შეცვლა",
+    info: "თამაშის ინფორმაცია",
   },
   joker: {
     bid: "ნათქვამი",

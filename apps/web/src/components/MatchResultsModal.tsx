@@ -1,5 +1,5 @@
 import { Trophy } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../i18n";
 import { playSound } from "../games/sound/player";
 import { Modal } from "./ui";
@@ -14,6 +14,23 @@ export interface ResultRow {
   score: number;
   /** Rating change in a rated online match; undefined when not rated. */
   ratingDelta?: number | null;
+}
+
+/** How long the table stays in view after the last move before the final scores open. */
+export const RESULTS_DELAY_MS = 4000;
+
+/**
+ * True once the finished game named by `key` has been on screen for `ms`, so the last hand or
+ * trick can be seen before the final scores cover the table. Null means no finished game.
+ */
+export function useResultsDelay(key: string | number | null, ms = RESULTS_DELAY_MS): boolean {
+  const [ready, setReady] = useState<string | number | null>(null);
+  useEffect(() => {
+    if (key === null) return;
+    const id = setTimeout(() => setReady(key), ms);
+    return () => clearTimeout(id);
+  }, [key, ms]);
+  return key !== null && ready === key;
 }
 
 /**

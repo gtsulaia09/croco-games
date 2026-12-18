@@ -66,7 +66,7 @@ export function BuraRulesButton({ kind, rules }: { kind: BuraKind; rules: BuraMa
   const label = kind === "bura3" ? t("gx.bura3.rules") : t("gx.bura5.rules");
   return (
     <>
-      <button type="button" className="phud-btn" onClick={() => setOpen(true)} aria-label={label}>
+      <button type="button" className="phud-btn" onClick={() => setOpen(true)} aria-label={label} title={label}>
         <ScrollText size={15} /> <span>{label}</span>
       </button>
       <BuraRulesModal open={open} onClose={() => setOpen(false)} kind={kind} rules={rules} />

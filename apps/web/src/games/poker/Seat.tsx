@@ -90,6 +90,17 @@ export function Seat(p: SeatProps) {
     if (p.action) return { icon: null, text: t(`gx.poker.did.${p.action.kind}`, { n: fmt(p.action.to) }) };
     return null;
   })();
+  // One tag under the avatar, so two words never collide: at a showdown the shown hand (with the
+  // amount won), otherwise the seat's state. Offline and bot are small icons beside it.
+  const main = p.shownHand
+    ? {
+        tone: state === "winner" ? "winner" : "hand",
+        icon: state === "winner" ? <Trophy size={12} aria-hidden="true" /> : null,
+        text: state === "winner" ? `+${fmt(p.won ?? 0)} · ${p.shownHand}` : p.shownHand,
+      }
+    : p.mucked && state !== "winner"
+      ? { tone: "folded", icon: null, text: t("poker.mucked") }
+      : tag && { tone: state, icon: tag.icon, text: tag.text };
 
   const cards = (() => {
     if (p.own && p.own.length > 0) {
@@ -151,26 +162,24 @@ export function Seat(p: SeatProps) {
             {p.blind && <span className="pk-blind">{t(p.blind === "sb" ? "ui.sb" : "ui.bb")}</span>}
           </span>
         </span>
-        {(tag || offline || bot || p.shownHand || p.mucked) && (
+        {(main || offline || bot) && (
           <span className="pk-tags">
-            {tag && (
-              <span className="pk-tag" data-tone={state}>
-                {tag.icon}
-                {tag.text}
+            {main && (
+              <span className="pk-tag" data-tone={main.tone}>
+                {main.icon}
+                {main.text}
               </span>
             )}
-            {p.shownHand && <span className="pk-tag" data-tone="hand">{p.shownHand}</span>}
-            {p.mucked && <span className="pk-tag">{t("poker.mucked")}</span>}
             {offline && state !== "out" && (
-              <span className="pk-tag" data-tone="offline">
+              <span className="pk-tag pk-tag-icon" data-tone="offline" title={t("room.disconnected")}>
                 <WifiOff size={11} aria-hidden="true" />
-                {t("room.disconnected")}
+                <span className="sr-only">{t("room.disconnected")}</span>
               </span>
             )}
             {bot && !offline && state !== "out" && (
-              <span className="pk-tag" data-tone="bot">
+              <span className="pk-tag pk-tag-icon" data-tone="bot" title={t("room.botControlled")}>
                 <Bot size={11} aria-hidden="true" />
-                {t("room.botControlled")}
+                <span className="sr-only">{t("room.botControlled")}</span>
               </span>
             )}
           </span>

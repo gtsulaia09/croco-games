@@ -44,8 +44,16 @@
 /* ---------------------------------------------------------------------------
  * Rail and felt
  * ------------------------------------------------------------------------- */
+/* The table takes the height the action panel leaves (--pk-panel-h is the panel's measured
+   height), so table and panel fit one screen with no scrolling. */
 .pk-rail {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 160px) * 1.85)));
+  width: min(100%, 1180px, max(320px, calc((var(--sh) - var(--pk-panel-h, 150px) - 22px) * 1.85)));
+}
+
+.pk-panel-wrap {
+  display: grid;
+  justify-items: center;
+  width: 100%;
 }
 
 /* At least 600px wide where there is room, so it keeps its short three-column layout */
@@ -67,7 +75,7 @@
 }
 
 .pk[data-shape="tall"] .pk-rail {
-  width: min(100%, 560px, max(280px, calc((var(--sh) - 260px) * 0.78)));
+  width: min(100%, 560px, max(280px, calc((var(--sh) - var(--pk-panel-h, 250px) - 22px) * 0.78)));
   padding: clamp(5px, 1.6cqw, 10px);
 }
 
@@ -563,15 +571,29 @@
   z-index: 6;
 }
 
+/* Above and below the board: one line each, placed from the board's middle so they never push into
+   the seats or cover the cards. A card is 1.4 times as tall as it is wide. */
 .pk-center-top,
 .pk-center-foot {
+  position: absolute;
+  left: 50%;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5cqw 0.7cqw;
-  min-height: 2.2cqw;
-  max-width: 100%;
+  gap: 0.6cqw;
+  width: max-content;
+  max-width: 74cqw;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.pk-center-top {
+  bottom: calc(50% + var(--cw-mini) * 0.7 + 0.7cqw);
+}
+
+.pk-center-foot {
+  top: calc(50% + var(--cw-mini) * 0.7 + 0.7cqw);
 }
 
 .pk-pot {
@@ -594,7 +616,9 @@
 
 .pk-pots {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
   justify-content: center;
   gap: 4px;
 }
@@ -644,21 +668,28 @@
    Your own win takes the orange fill so it reads at a glance. */
 .pk-result {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 0.25em 0.55em;
+  gap: 0.5em;
+  min-width: 0;
   max-width: 100%;
-  padding: 0.4em 1em;
+  padding: 0.32em 0.9em;
   border-radius: 999px;
-  font-size: clamp(12px, 1.45cqw, 18px);
+  font-size: clamp(11px, 1.3cqw, 16px);
   font-weight: 600;
   line-height: 1.15;
   color: #fff;
-  background: rgb(36 36 44 / 0.9);
+  background: rgb(36 36 44 / 0.92);
   border: 1px solid var(--pk-ui-edge);
-  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.6);
+}
+
+.pk-result-main,
+.pk-result-hand {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pk-result-icon {
@@ -673,51 +704,33 @@
   color: var(--pk-accent-hi);
 }
 
+/* Your own win: the orange fill, same size, so it reads at a glance without covering anything */
 .pk-result[data-you="won"] {
-  gap: 0.2em 0.6em;
-  padding: 0.45em 1.3em;
-  font-size: clamp(15px, 2.3cqw, 30px);
   font-weight: 800;
   color: #1b1b20;
   background: var(--pk-accent-fill);
   border-color: var(--pk-accent-hi);
   box-shadow:
-    0 0 0 3px rgb(248 150 26 / 0.25),
-    0 0 40px -4px rgb(248 150 26 / 0.85),
-    0 10px 24px -8px rgb(0 0 0 / 0.6);
+    0 0 0 2px rgb(248 150 26 / 0.25),
+    0 0 22px -6px rgb(248 150 26 / 0.85);
 }
 
-.pk-result[data-you="won"] .pk-result-icon {
+.pk-result[data-you="won"] .pk-result-icon,
+.pk-result[data-you="won"] .pk-result-hand {
   color: #1b1b20;
 }
 
-.pk-result[data-you="won"] .pk-result-hand {
-  font-size: 0.62em;
-  font-weight: 700;
-  padding: 0.25em 0.65em;
-  border-radius: 999px;
-  color: #fff;
-  background: rgb(27 27 32 / 0.85);
-}
-
-.pk[data-shape="tall"] .pk-result[data-you="won"] {
-  font-size: clamp(15px, 3.6cqw, 24px);
-}
-
 .pk[data-motion="full"] .pk-result[data-you="won"] {
-  animation: pk-you-won 0.6s var(--pk-ease) both;
+  animation: pk-you-won 0.45s var(--pk-ease) both;
 }
 
 @keyframes pk-you-won {
   0% {
     opacity: 0;
-    scale: 0.6;
-  }
-  60% {
-    opacity: 1;
-    scale: 1.08;
+    scale: 0.85;
   }
   100% {
+    opacity: 1;
     scale: 1;
   }
 }
@@ -736,45 +749,6 @@
   box-shadow: 0 0 26px 2px rgb(248 150 26 / 0.8);
 }
 
-.pk-five {
-  --cw-mini: 2.3cqw;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5cqw;
-}
-
-.pk-five-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2cqw;
-}
-
-.pk-five-label {
-  margin-right: 0.25cqw;
-  font-size: clamp(9px, 0.85cqw, 11px);
-  color: rgb(236 235 230 / 0.7);
-}
-
-.pk-five-plus {
-  font-weight: 700;
-  color: var(--pk-gold);
-}
-
-.pk-five-text {
-  display: none;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--pk-gold);
-}
-
-.pk[data-shape="tall"] .pk-five {
-  display: none;
-}
-
-.pk[data-shape="tall"] .pk-five-text {
-  display: inline;
-}
-
 .pk-note {
   display: inline-flex;
   align-items: center;
@@ -783,8 +757,13 @@
   color: rgb(236 235 230 / 0.78);
 }
 
-/* What the winner beat at the showdown */
+/* What the winner beat, other pots and returned bets: one line under the board */
 .pk-beaten {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0.25em 0.7em;
   border-radius: 999px;
   color: #d7d8de;
@@ -1062,6 +1041,7 @@
  * ------------------------------------------------------------------------- */
 .pk-panel {
   container: pk-panel / inline-size;
+  position: relative;
   padding: 8px;
   border-radius: 14px;
   background: #1b1b20;
@@ -1072,6 +1052,45 @@
 
 .pk-panel[data-turn] {
   border-color: rgb(248 150 26 / 0.55);
+}
+
+/* While the finished hand is on the table the panel waits under a short note */
+.pk-panel[data-hold] .pk-panel-grid {
+  opacity: 0.35;
+}
+
+.pk-hold {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 8px;
+  border-radius: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+  background: rgb(27 27 32 / 0.55);
+}
+
+.pk-hold-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #1b1b20;
+  background: var(--pk-accent-fill);
+  border: 0;
+  cursor: pointer;
+}
+
+.pk-hold-btn:focus-visible {
+  outline: 2px solid var(--pk-accent-hi);
+  outline-offset: 2px;
 }
 
 .pk-panel-grid {
@@ -1103,10 +1122,17 @@
   .pk-panel-info {
     flex-direction: column;
     flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  /* In a column the flex basis would be a height: the tiles keep their own height instead */
+  .pk-panel-info > .pk-odds,
+  .pk-panel-info > .pk-best-btn {
+    flex: 0 0 auto;
   }
 
   .pk-panel-play[data-split] {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: stretch;
   }
 
@@ -1338,10 +1364,12 @@
 }
 
 .pk-panel-size {
+  container: pk-size / inline-size;
   display: grid;
   align-content: center;
   gap: 6px;
 }
+
 
 .pk-panel-size[data-pre] {
   min-height: 0;
@@ -1383,7 +1411,6 @@
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .pk-preset small {
@@ -1407,6 +1434,20 @@
 .pk-preset:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* A narrow bet-size column: the size buttons take two rows so their words are never cut */
+@container pk-size (max-width: 460px) {
+  .pk-presets {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  }
+
+  .pk-preset {
+    grid-auto-flow: column;
+    gap: 5px;
+    min-height: 32px;
+  }
 }
 
 .pk-slider {

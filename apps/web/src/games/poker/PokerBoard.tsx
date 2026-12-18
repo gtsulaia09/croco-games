@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../../i18n";
 import { sortHand } from "../cardOrder";
@@ -47,6 +47,11 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
   const kOf = (s: number) => (s - bottom + n) % n;
   const middle = { x: 50, y: layout.center.y };
   const result = ev.result;
+  // While a finished hand is on the table, the table is that hand: its board, the cards shown and
+  // your cards from it. The next hand is dealt when it goes (or when you move on).
+  const showing = result !== null;
+  const ownHole = showing && ev.lastHole ? ev.lastHole : (view.you?.hole ?? []);
+  const dealHand = showing ? result.handNumber : view.handNumber;
   const lit = useMemo(() => (result ? winningCards(result) : (EMPTY as Set<string>)), [result]);
   const preview = bestHandPreview(view);
   const usedHole = useMemo(() => new Set(preview?.hole ?? []), [preview]);
@@ -57,6 +62,23 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
   const you = view.you;
   const me = mySeat !== null ? view.players[mySeat] : undefined;
   const dealerSpot = layout.seats[kOf(view.dealer)]?.dealer;
+  const hasPanel = mySeat !== null && !!me && !!you && !me.busted && view.phase !== "over";
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The table takes the height the panel leaves: its measured height goes to --pk-panel-h.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const el = panelRef.current;
+    if (!root) return;
+    if (!el || typeof ResizeObserver === "undefined") {
+      root.style.removeProperty("--pk-panel-h");
+      return;
+    }
+    const set = () => root.style.setProperty("--pk-panel-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasPanel]);
 
   return (
     <div ref={rootRef} className="board pk" data-shape={shape} data-motion={motion ? "full" : "reduced"} data-variant={view.variant}>
@@ -105,10 +127,10 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
                   allIn={p.allIn}
                   busted={p.busted}
                   holeCount={p.holeCount}
-                  own={mine ? sortHand(you!.hole) : null}
+                  own={mine ? sortHand(ownHole) : null}
                   shown={shown}
                   lit={shown || (mine && result) ? lit : null}
-                  used={mine ? usedHole : EMPTY}
+                  used={mine && !showing ? usedHole : EMPTY}
                   shownHand={hand ? t(`poker.hands.${hand.category}`) : null}
                   mucked={Boolean(result?.mucked?.includes(s))}
                   won={won.get(s) ?? null}
@@ -117,7 +139,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
                   deadline={view.toAct === s ? deadline : null}
                   action={ev.actions.get(s)}
                   pulse={ev.allInNow.has(s)}
-                  dealKey={`h${view.handNumber}`}
+                  dealKey={`h${dealHand}`}
                   dealOrder={(s - view.dealer - 1 + 2 * n) % n}
                   players={n}
                   motion={motion && ev.live}
@@ -127,7 +149,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
             })}
 
             {view.players.map((p) => {
-              if (p.street <= 0) return null;
+              if (p.street <= 0 || showing) return null;
               const spot = layout.seats[kOf(p.seat)];
               if (!spot) return null;
               const from = cqwOffset(layout, spot.bet, spot.seat);
@@ -172,7 +194,11 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
           </div>
         </div>
 
-        {mySeat !== null && me && you && !me.busted && view.phase !== "over" && <BetPanel view={view} mySeat={mySeat} onAction={onAction} />}
+        {hasPanel && mySeat !== null && (
+          <div className="pk-panel-wrap" ref={panelRef}>
+            <BetPanel view={view} mySeat={mySeat} onAction={onAction} hold={showing ? ev.skipResult : null} />
+          </div>
+        )}
       </div>
     </div>
   );

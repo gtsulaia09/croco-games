@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import { Trophy, Undo2 } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { evaluate5, type HandSummary, type PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../../i18n";
 import { CardSlot, PlayingCard } from "../cards";
 import { ChipStack } from "../common";
 import type { Box } from "./layout";
-import { handDetail, isSplit, winningFive } from "./pokerUi";
+import { handDetail, isSplit } from "./pokerUi";
 import { boxStyle, fmt } from "./Seat";
 
 export interface CenterProps {
@@ -41,7 +41,6 @@ export function Center({ view, box, result, runout, lit, used, name, mySeat, mot
   const yourAwards = result && mySeat !== null ? result.awards.filter((a) => a.seat === mySeat) : [];
   const youWon = yourAwards.reduce((s, a) => s + a.amount, 0);
   const yours = yourAwards[0] ?? null;
-  const five = result && first ? winningFive(result, (yours ?? first).seat) : null;
   // Your own hand when you won, otherwise the first winner's, named with the ranks that decide it.
   const headSeat = yours?.seat ?? first?.seat ?? null;
   const headHand = result && headSeat !== null ? result.hands?.[headSeat] : undefined;
@@ -49,6 +48,22 @@ export function Center({ view, box, result, runout, lit, used, name, mySeat, mot
   const headText = headHand ? handDetail(headHand, t) : headCategory ? t(`poker.hands.${headCategory}`) : null;
   // The best hand that lost at the showdown, so you can see what the winner beat.
   const beaten = result ? strongestLoser(result) : null;
+  // Everything else about the result on one line under the board: what the winner beat, the other
+  // pots, a hand nobody contested, uncalled bets returned. The winning cards are lit on the table.
+  const details = result
+    ? [
+        beaten ? t("gx.poker.beaten", { name: name(beaten.seat), hand: handDetail(beaten.hand, t) }) : null,
+        ...result.awards
+          .filter((a, i) => (youWon > 0 ? a.seat !== mySeat : i > 0))
+          .map(
+            (a) =>
+              `${(result.pots?.length ?? 0) > 1 ? `${a.pot === 0 ? t("gx.poker.mainPot") : t("gx.poker.sidePot", { n: a.pot })}: ` : ""}${t("poker.won", { name: name(a.seat), amount: fmt(a.amount) })}`,
+          ),
+        result.uncontested ? t("gx.poker.uncontested") : null,
+        ...result.refunded.map((r) => t("gx.poker.refunded", { name: name(r.seat), amount: fmt(r.amount) })),
+      ].filter((x): x is string => Boolean(x))
+    : [];
+  const sidePots = pots.length > 1 || (pots.length === 1 && streetBets > 0);
 
   return (
     <div className="pk-center" style={boxStyle(box)} data-result={result ? "true" : undefined}>
@@ -64,11 +79,11 @@ export function Center({ view, box, result, runout, lit, used, name, mySeat, mot
           </span>
         ) : (
           <>
-            {view.pot > 0 && <ChipStack amount={view.pot} max={5} />}
+            {view.pot > 0 && !sidePots && <ChipStack amount={view.pot} max={5} />}
             <span key={view.pot} className="pk-pot" data-pot-anchor="true">
               {t("poker.pot")} <b>{fmt(view.pot)}</b>
             </span>
-            {(pots.length > 1 || (pots.length === 1 && streetBets > 0)) && (
+            {sidePots && (
               <span className="pk-pots" aria-label={t("gx.poker.pots")}>
                 {pots.map((p, i) => (
                   <span key={i} className="pk-pill" title={p.eligible.map((s) => name(s)).join(", ")}>
@@ -104,42 +119,11 @@ export function Center({ view, box, result, runout, lit, used, name, mySeat, mot
 
       <div className="pk-center-foot">
         {result ? (
-          <>
-            {five && (
-              <span className="pk-five" aria-label={`${t(`poker.hands.${five.category}`)}: ${[...five.hole, ...five.board].join(" ")}`}>
-                <span className="pk-five-group">
-                  <span className="pk-five-label">{t("gx.poker.fromHand")}</span>
-                  {five.hole.map((c) => (
-                    <PlayingCard key={c} card={c} size="mini" highlight="winner" />
-                  ))}
-                </span>
-                <span className="pk-five-plus" aria-hidden="true">
-                  +
-                </span>
-                <span className="pk-five-group">
-                  <span className="pk-five-label">{t("gx.poker.fromBoard")}</span>
-                  {five.board.map((c) => (
-                    <PlayingCard key={c} card={c} size="mini" highlight="winner" />
-                  ))}
-                </span>
-              </span>
-            )}
-            {beaten && <span className="pk-note pk-beaten">{t("gx.poker.beaten", { name: name(beaten.seat), hand: handDetail(beaten.hand, t) })}</span>}
-            {five && <span className="pk-five-text">{`${t(`poker.hands.${five.category}`)} · ${five.hole.length} + ${five.board.length}`}</span>}
-            {result.awards.filter((a, i) => (youWon > 0 ? a.seat !== mySeat : i > 0)).map((a, i) => (
-              <span key={i} className="pk-note">
-                {(result.pots?.length ?? 0) > 1 ? `${a.pot === 0 ? t("gx.poker.mainPot") : t("gx.poker.sidePot", { n: a.pot })}: ` : ""}
-                {t("poker.won", { name: name(a.seat), amount: fmt(a.amount) })}
-              </span>
-            ))}
-            {result.uncontested && <span className="pk-note">{t("gx.poker.uncontested")}</span>}
-            {result.refunded.map((r) => (
-              <span key={`r${r.seat}`} className="pk-note">
-                <Undo2 size={11} aria-hidden="true" />
-                {t("gx.poker.refunded", { name: name(r.seat), amount: fmt(r.amount) })}
-              </span>
-            ))}
-          </>
+          details.length > 0 && (
+            <span className="pk-note pk-beaten" title={details.join("\n")}>
+              {details.join(" · ")}
+            </span>
+          )
         ) : (
           <span className="pk-street" title={t(omaha ? "gx.poker.omahaRule" : "gx.poker.holdemRule")}>
             {t(`poker.streets.${view.phase}`)}

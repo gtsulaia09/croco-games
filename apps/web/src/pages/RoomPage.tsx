@@ -15,7 +15,7 @@ import { GameStage } from "../games/ui/GameStage";
 import { GameBarSlot } from "../games/ui/GameBarSlot";
 import { SoundToggle } from "../games/sound/SoundToggle";
 import { useUnread } from "../hooks/useUnread";
-import { MatchResultsModal, type ResultRow } from "../components/MatchResultsModal";
+import { MatchResultsModal, useResultsDelay, type ResultRow } from "../components/MatchResultsModal";
 import { GameClockStrip } from "../components/GameClock";
 import { VoicePanel, VoiceQuickButton } from "../components/VoicePanel";
 import { useVoice } from "../voice/store";
@@ -78,6 +78,8 @@ export default function RoomPage() {
   const toggleChatWindow = useCallback(() => setChatWindow((v) => !v), []);
   const wide = useMediaQuery("(min-width: 1024px)");
   const closeChatWindow = useCallback(() => setChatWindow(false), []);
+  // The results wait a moment so everyone sees the last hand or trick on the table first.
+  const resultsReady = useResultsDelay(conn.result?.matchId ?? null);
 
   useEffect(() => {
     if (conn.closeCode === WS_CLOSE.roomClosed || conn.closeCode === WS_CLOSE.kicked) void refresh();
@@ -101,7 +103,7 @@ export default function RoomPage() {
   const result = conn.result;
   const resultsPopup = result ? (
     <MatchResultsModal
-      open={result.matchId !== dismissedMatch}
+      open={resultsReady && result.matchId !== dismissedMatch}
       onClose={() => setDismissedMatch(result.matchId)}
       rows={resultRows(result, conn.room?.seats ?? [], conn.you?.userId)}
       rated={result.rated}
@@ -127,6 +129,23 @@ export default function RoomPage() {
             </Link>
           </div>
         </div>
+        {/* A finished match: its table stays below, so the last hand or trick can be seen */}
+        {finished && conn.room && conn.room.gameType !== "mafia" && conn.lastGame && (
+          <div className="mt-4 fade-in min-w-0" aria-label={t("room.lastGame")}>
+            <GameStage>
+              <GameBoard
+                gameType={conn.room.gameType}
+                view={conn.lastGame.view}
+                deadline={null}
+                mySeat={conn.you && !conn.you.spectator ? conn.you.seat : null}
+                seats={conn.room.seats}
+                onAction={() => {}}
+                host={null}
+                hostId={conn.room.hostId}
+              />
+            </GameStage>
+          </div>
+        )}
         {conn.room?.gameType === "mafia" && (conn.lastGame?.view as MafiaView | undefined)?.summary && (
           <div className="mt-4 fade-in">
             <Suspense fallback={<Spinner />}>
@@ -170,27 +189,30 @@ export default function RoomPage() {
         onCancel={() => setLeaveAsk(false)}
       />
       {/* Room Top Bar (one compact row during a match, architectural header in waiting room) */}
-      <div className={`card border-line-strong flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-x-2 gap-y-1 flex-wrap bg-bg-elevated" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap bg-bg-elevated"}`}>
+      <div className={`card border-line-strong flex items-center ${playing ? "room-bar-playing px-2.5 py-1.5 gap-x-2 flex-nowrap bg-bg-elevated" : "room-bar-lobby px-3.5 py-2.5 gap-2.5 flex-wrap bg-bg-elevated"}`}>
         <Link to={`/games/${room.gameType}`} className="btn-ghost btn-sm size-8 px-0" aria-label={t("common.back")}>
           <ArrowLeft size={15} />
         </Link>
         <span className={playing ? "" : "page-hero-icon !size-8.5"}>
           <GameBadgeIcon game={room.gameType} size={playing ? 19 : 17} />
         </span>
-        <div className={playing ? "room-bar-title min-w-0" : "min-w-0 flex-1"}>
+        <div className={playing ? "room-bar-title min-w-0" : "min-w-0 flex-1"} title={playing && room.matchNumber > 0 ? t("room.match", { n: room.matchNumber }) : undefined}>
           <div className="flex items-center gap-2 min-w-0">
             <h1 className={`truncate text-text ${playing ? "font-bold text-sm" : "font-bold text-sm sm:text-base"}`}>{room.name}</h1>
             {!playing && <span className={`chip hidden sm:inline-flex ${GAME_THEMES[room.gameType].badgeClass}`}>{t(`games.${room.gameType}.name`)}</span>}
           </div>
-          <p className={`text-[11px] text-muted flex items-center gap-2 ${playing ? "flex-nowrap whitespace-nowrap overflow-hidden" : "flex-wrap"}`}>
-            <span className="font-mono">{room.matchNumber > 0 ? t("room.match", { n: room.matchNumber }) : t("rooms.status.waiting")}</span>
-            {room.spectators > 0 && (
-              <span className="inline-flex items-center gap-1 font-mono">
-                <Eye size={11} /> {t("room.spectators", { count: room.spectators })}
-              </span>
-            )}
-            {you.spectator && <span className="text-accent font-semibold">{t("room.spectating")}</span>}
-          </p>
+          {/* During a match the bar keeps one line: only a spectator's own note stays under the name */}
+          {(!playing || you.spectator) && (
+            <p className={`text-[11px] text-muted flex items-center gap-2 ${playing ? "flex-nowrap whitespace-nowrap overflow-hidden" : "flex-wrap"}`}>
+              {!playing && <span className="font-mono">{room.matchNumber > 0 ? t("room.match", { n: room.matchNumber }) : t("rooms.status.waiting")}</span>}
+              {!playing && room.spectators > 0 && (
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <Eye size={11} /> {t("room.spectators", { count: room.spectators })}
+                </span>
+              )}
+              {you.spectator && <span className="text-accent font-semibold">{t("room.spectating")}</span>}
+            </p>
+          )}
         </div>
 
         {playing && <div className="gbar-hud" ref={setBarSlot} />}
