@@ -121,6 +121,7 @@ export function Seat(p: SeatProps) {
       className="pk-seat"
       style={boxStyle(p.spot)}
       data-bottom={p.bottom || undefined}
+      data-edge={!p.bottom && p.spot.x > 52 ? "right" : undefined}
       data-state={state}
       data-n={p.own?.length ?? p.shown?.length ?? p.holeCount}
       data-pulse={p.pulse || undefined}
@@ -138,6 +139,7 @@ export function Seat(p: SeatProps) {
               <WifiOff size={11} aria-hidden="true" />
             </span>
           )}
+          {p.acting && <SeatTimer deadline={p.deadline} />}
         </span>
         <span className="pk-id">
           <span className="pk-name" title={p.name}>
@@ -173,7 +175,6 @@ export function Seat(p: SeatProps) {
             )}
           </span>
         )}
-        {p.acting && <SeatTimer deadline={p.deadline} />}
       </div>
     </div>
   );
@@ -194,7 +195,7 @@ function FoldedBacks({ n, to }: { n: number; to: { dx: number; dy: number } }) {
   );
 }
 
-/** The acting seat's clock: a bar along the bottom of the plate, and the seconds left. */
+/** The acting seat's clock: a ring around the avatar that drains, and the seconds left. */
 function SeatTimer({ deadline }: { deadline: number | null }) {
   const t = useT();
   const clock = useTurnClock(deadline);
@@ -203,7 +204,7 @@ function SeatTimer({ deadline }: { deadline: number | null }) {
   const low = secs <= 5 || clock.share < 0.25;
   return (
     <span className="pk-timer" data-low={low || undefined} role="timer" aria-label={`${t("gx.poker.timeLeft")}: ${secs}`}>
-      <span className="pk-timer-bar" style={{ transform: `scaleX(${clock.share.toFixed(3)})` }} />
+      <span className="pk-timer-bar" style={{ "--share": clock.share.toFixed(3) } as CSSProperties} />
       <span className="pk-timer-secs">{secs}</span>
     </span>
   );

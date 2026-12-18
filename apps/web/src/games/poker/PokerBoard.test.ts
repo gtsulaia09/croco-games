@@ -78,6 +78,13 @@ describe("poker table", () => {
     expect(render(holdemEngine, state, out)).not.toContain('class="pk-panel"');
   });
 
+  it("mirrors seats on the right half so their avatars face outwards", () => {
+    const state = table(holdemEngine, 6);
+    const html = render(holdemEngine, state, 0);
+    expect((html.match(/data-edge="right"/g) ?? []).length).toBe(2);
+    expect(html).not.toMatch(/data-bottom="true"[^>]*data-edge/);
+  });
+
   it("draws a spectator's table without a betting panel", () => {
     const state = table(holdemEngine, 3);
     expect(render(holdemEngine, state, null)).not.toContain('class="pk-panel"');

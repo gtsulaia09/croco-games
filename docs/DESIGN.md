@@ -121,9 +121,11 @@ and route animations would add motion without helping anyone choose.
 The poker board lives in `apps/web/src/games/poker/` and draws only what the server sends: the
 engine decides every amount, every legal action and the pot-limit maximum.
 
-- **Felt:** an emerald stadium (`--pk-felt` #0f3f2b) with a brass rail and inlay (`--pk-brass`
-  #c9a24a). It is the one place the room gets colour; everything around it stays in the Quiet
-  Table tokens.
+- **Felt:** after the poker UI kit the user chose in Figma: a green felt (`--pk-felt` #1f5c2e)
+  in a wooden rim, with one thin inlay line. Controls and seat plates are charcoal (#24242c on
+  #1b1b20) and the one accent is orange (`--pk-accent` #f8961a, a warm gradient on the main
+  button, the chosen preset and the acting seat). The kit's logos, avatars and card art are not
+  used; cards, chips and avatars stay our own.
 - **Shape:** `pickShape` chooses a wide table (aspect 1.85) or a tall one (0.78) by which gives the
   felt more area; laptops and other short, wide screens put the betting panel beside the table so
   the felt keeps the height. Seat, bet and
@@ -131,8 +133,11 @@ engine decides every amount, every legal action and the pot-limit maximum.
   tests check that no two boxes overlap and none leaves the felt.
 - **Seats:** the hero always sits at the bottom with their cards on their own seat. Cards are
   sized from the felt width: the hero's hand largest (9cqw), then the board (7.2cqw), then
-  opponents' backs (5.4cqw), and a plate never covers more than a sliver of its cards. Status tags
-  sit above an opponent's plate (below the hero's), never over the name; blinds are a corner badge. Each state has
+  opponents' backs (5.4cqw), and a plate never covers more than a sliver of its cards. Each seat is a
+  round avatar with an orange ring overlapping a translucent pill with the name and stack; seats on
+  the right half mirror so the avatar faces outwards, and the cards fan above the pill. Status tags
+  hang under the avatar, the turn clock is a ring that drains around it, and blinds are a corner
+  badge. Each state has
   an icon and a word as well as a colour (Fold, All-in, Out, Offline, Bot, Time to act, winner).
 - **Betting panel:** best hand and to-call, then sizing, then actions. While waiting it shrinks to
   the hint and the pre-action toggles; a player who is out of chips gets no panel. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until

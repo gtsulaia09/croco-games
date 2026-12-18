@@ -151,43 +151,45 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
             ))}
           </div>
           <div className="pk-slider">
+            <span className="pk-slider-box">
+              <input
+                type="text"
+                inputMode="numeric"
+                className="pk-amount"
+                value={draft ?? String(pending ?? "")}
+                disabled={busy}
+                onChange={(e) => setDraft(e.target.value)}
+                onBlur={commitDraft}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitDraft();
+                }}
+                aria-label={opening ? t("poker.bet") : t("poker.raise")}
+              />
+              <span className="pk-range">
+                <input
+                  type="range"
+                  min={range.min}
+                  max={range.max}
+                  step={1}
+                  value={pending ?? range.min}
+                  disabled={busy}
+                  onChange={(e) => setAmount(Number(e.target.value))}
+                  style={{ "--fill": `${fill.toFixed(1)}%` } as CSSProperties}
+                  aria-label={opening ? t("poker.bet") : t("poker.raise")}
+                  aria-valuetext={fmt(pending ?? range.min)}
+                />
+                <span className="pk-range-ends" aria-hidden="true">
+                  <span>{fmt(range.min)}</span>
+                  <span>{fmt(range.max)}</span>
+                </span>
+              </span>
+            </span>
             <button type="button" className="pk-step" aria-label={t("gx.poker.less")} disabled={busy || pending === range.min} onClick={() => setAmount(clamp((pending ?? range.min) - step))}>
               <Minus size={16} aria-hidden="true" />
             </button>
-            <span className="pk-range">
-              <input
-                type="range"
-                min={range.min}
-                max={range.max}
-                step={1}
-                value={pending ?? range.min}
-                disabled={busy}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                style={{ "--fill": `${fill.toFixed(1)}%` } as CSSProperties}
-                aria-label={opening ? t("poker.bet") : t("poker.raise")}
-                aria-valuetext={fmt(pending ?? range.min)}
-              />
-              <span className="pk-range-ends" aria-hidden="true">
-                <span>{fmt(range.min)}</span>
-                <span>{fmt(range.max)}</span>
-              </span>
-            </span>
             <button type="button" className="pk-step" aria-label={t("gx.poker.more")} disabled={busy || pending === range.max} onClick={() => setAmount(clamp((pending ?? range.min) + step))}>
               <Plus size={16} aria-hidden="true" />
             </button>
-            <input
-              type="text"
-              inputMode="numeric"
-              className="pk-amount"
-              value={draft ?? String(pending ?? "")}
-              disabled={busy}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={commitDraft}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitDraft();
-              }}
-              aria-label={opening ? t("poker.bet") : t("poker.raise")}
-            />
           </div>
         </div>
       ) : canPreAct ? (
