@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { PokerAction, PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../../i18n";
-import { PlayingCard } from "../cards";
+import { BestHandButton, WinChance } from "./HandTools";
 import { betPresets, bestHandPreview, resolvePreAction, wagerAction, type PreAction, type PresetId } from "./pokerUi";
 import { fmt } from "./Seat";
 
@@ -93,7 +93,6 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
   const extraAllIn = myTurn && you.allInTo !== null && !presets.some((p) => p.id === "allin") && you.allInTo !== pending;
   const callAllIn = you.toCall > 0 && you.toCall >= me.chips;
   const step = Math.max(1, view.blinds.big);
-  const fill = range && range.max > range.min && pending !== null ? ((pending - range.min) / (range.max - range.min)) * 100 : 0;
   const preview = bestHandPreview(view);
   const omaha = view.variant === "omaha";
   const out = me.folded || me.busted || you.hole.length === 0;
@@ -108,30 +107,11 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
 
   return (
     <section className="pk-panel" data-turn={myTurn || undefined} aria-label={t("gx.poker.yourMove")} aria-busy={busy || undefined}>
-      {/* Row A: what you hold and what it costs */}
+      <div className="pk-panel-grid">
+      {/* Row A: your chance to win, your hand, and what it costs */}
       <div className="pk-panel-info">
-        {preview ? (
-          <span className="pk-best" aria-live="polite">
-            <span className="pk-best-name">
-              {t("gx.poker.bestHand")}: <b>{t(`poker.hands.${preview.category}`)}</b>
-            </span>
-            <span className="pk-best-cards" aria-label={preview.cards.join(" ")}>
-              {preview.hole.map((c) => (
-                <PlayingCard key={c} card={c} size="mini" highlight="used" />
-              ))}
-              <span className="pk-best-plus" aria-hidden="true">
-                +
-              </span>
-              {preview.board.map((c) => (
-                <PlayingCard key={c} card={c} size="mini" />
-              ))}
-            </span>
-          </span>
-        ) : omaha && !out ? (
-          <span className="pk-hint">{t("gx.poker.omahaHint")}</span>
-        ) : !myTurn ? (
-          <span className="pk-hint">{t("gx.poker.waitTurn")}</span>
-        ) : null}
+        <WinChance view={view} mySeat={mySeat} />
+        {preview ? <BestHandButton preview={preview} /> : omaha && !out ? <span className="pk-hint">{t("gx.poker.omahaHint")}</span> : null}
         <span className="pk-cost">
           {myTurn && (you.toCall > 0 ? t("poker.toCall", { n: fmt(you.toCall) }) : t("gx.poker.noBetToCall"))}
           {myTurn && range && view.structure === "pot_limit" && <span className="pk-pill">{t("gx.poker.potLimitMax", { n: fmt(range.max) })}</span>}
@@ -139,6 +119,7 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
         </span>
       </div>
 
+      <div className="pk-panel-play" data-split={(myTurn && range && range.max > range.min) || undefined}>
       {/* Row B: bet size on your turn; pre-actions while you wait */}
       {myTurn && range && range.max > range.min ? (
         <div className="pk-panel-size">
@@ -174,7 +155,6 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
                   value={pending ?? range.min}
                   disabled={busy}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  style={{ "--fill": `${fill.toFixed(1)}%` } as CSSProperties}
                   aria-label={opening ? t("poker.bet") : t("poker.raise")}
                   aria-valuetext={fmt(pending ?? range.min)}
                 />
@@ -247,6 +227,8 @@ export function BetPanel({ view, mySeat, onAction }: BetPanelProps) {
           )}
         </div>
       )}
+      </div>
+      </div>
     </section>
   );
 }

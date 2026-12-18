@@ -31,37 +31,23 @@ export function saveMotion(pref: MotionPref): void {
  * Table shape: wide or tall, whichever gives the felt more area in the space the board has.
  * ------------------------------------------------------------------------------------------- */
 /**
- * Space the turn bar, the action panel, the drawer and the rail take from the stage height (px).
- * `side`: the panel sits beside the table, so only the turn bar, the drawer and the rail count.
- * Kept in step with the `.pk-rail` widths in poker.css.
+ * Space the turn bar, the action panel under the table and the rail take from the stage
+ * height (px). Kept in step with the `.pk` width rules in poker.css.
  */
-export const RESERVE = { wide: 370, tall: 280, side: 140 } as const;
-/** Width of the action panel when it sits beside the table, with its gap (px). */
-export const SIDE_PANEL = 312;
+export const RESERVE = { wide: 230, tall: 300 } as const;
 const ASPECT: Record<Shape, number> = { wide: 1.85, tall: 0.78 };
 const MAX_W = 1180;
 
-export interface TableShape {
-  shape: Shape;
-  /** The panel sits beside the table: short, wide screens, and laptops where that gives a bigger felt. */
-  side: boolean;
+/** Wide or tall: whichever gives the felt more area. The action panel is always under the table. */
+export function pickShape(width: number, height: number): Shape {
+  const fit = (shape: Shape) => Math.max(0, Math.min(width, MAX_W, (height - RESERVE[shape]) * ASPECT[shape]));
+  const area = (shape: Shape) => fit(shape) ** 2 / ASPECT[shape];
+  if (fit("wide") < 600) return "tall";
+  return area("wide") >= area("tall") ? "wide" : "tall";
 }
 
-export function pickShape(width: number, height: number): TableShape {
-  const fit = (shape: Shape, w: number, reserve: number) => Math.max(0, Math.min(w, MAX_W, (height - reserve) * ASPECT[shape]));
-  const area = (shape: Shape, w: number) => w ** 2 / ASPECT[shape];
-  if (width >= 640 && height < 600 && width / Math.max(1, height) > 1.5) return { shape: "wide", side: true };
-  const wide = fit("wide", width, RESERVE.wide);
-  const side = width >= 900 ? fit("wide", width - SIDE_PANEL, RESERVE.side) : 0;
-  // A wide screen that is short for its width (most laptops): the felt grows a lot with the panel beside it.
-  if (side >= 600 && side > wide * 1.12) return { shape: "wide", side: true };
-  const tall = fit("tall", width, RESERVE.tall);
-  if (wide < 600) return { shape: "tall", side: false };
-  return { shape: area("wide", wide) >= area("tall", tall) ? "wide" : "tall", side: false };
-}
-
-export function useTableShape(ref: RefObject<HTMLElement | null>): TableShape {
-  const [shape, setShape] = useState<TableShape>({ shape: "wide", side: false });
+export function useTableShape(ref: RefObject<HTMLElement | null>): Shape {
+  const [shape, setShape] = useState<Shape>("wide");
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -70,7 +56,7 @@ export function useTableShape(ref: RefObject<HTMLElement | null>): TableShape {
       const vh = window.visualViewport?.height ?? window.innerHeight;
       // Measured from the top of the page, as the stage height is, so scrolling never changes the shape.
       const next = pickShape(rect.width, vh - Math.max(0, rect.top + window.scrollY) - 16);
-      setShape((cur) => (cur.shape === next.shape && cur.side === next.side ? cur : next));
+      setShape(next);
     };
     measure();
     const ro = new ResizeObserver(measure);

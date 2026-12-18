@@ -204,7 +204,10 @@ function SeatTimer({ deadline }: { deadline: number | null }) {
   const low = secs <= 5 || clock.share < 0.25;
   return (
     <span className="pk-timer" data-low={low || undefined} role="timer" aria-label={`${t("gx.poker.timeLeft")}: ${secs}`}>
-      <span className="pk-timer-bar" style={{ "--share": clock.share.toFixed(3) } as CSSProperties} />
+      <svg className="pk-timer-bar" viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="pk-timer-track" cx="50" cy="50" r="47" pathLength={1} />
+        <circle className="pk-timer-left" cx="50" cy="50" r="47" pathLength={1} strokeDasharray={`${clock.share.toFixed(3)} 1`} />
+      </svg>
       <span className="pk-timer-secs">{secs}</span>
     </span>
   );

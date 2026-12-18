@@ -105,7 +105,8 @@ Every screen sorts what it shows into three levels (2026-12-17 pass):
    reconnecting line (only while reconnecting), pre-actions (only while waiting).
 3. **On demand**: a game's modes (a popover from the tile), the online-players list (folded to a
    count), room options with defaults ("More settings" in Create room), rarely changed table rules
-   ("More rules" in the practice setup), hand history and deck colours (the poker drawer).
+   ("More rules" in the practice setup), and the poker hand ranking (a window from the best-hand
+   button).
 
 Removed from view: the lobby's lead paragraph and fixed "Play Joker" button (the grid is the call
 to action), tile descriptions and leader lines (the rules and leaderboard pages hold them), the
@@ -123,23 +124,28 @@ engine decides every amount, every legal action and the pot-limit maximum.
 
 - **Felt:** after the poker UI kit the user chose in Figma: a green felt (`--pk-felt` #1f5c2e)
   in a wooden rim, with one thin inlay line. Controls and seat plates are charcoal (#24242c on
-  #1b1b20) and the one accent is orange (`--pk-accent` #f8961a, a warm gradient on the main
-  button, the chosen preset and the acting seat). The kit's logos, avatars and card art are not
+  #1b1b20) and the one accent is orange (`--pk-accent` #f8961a, flat, on the main button, the
+  chosen preset and the acting seat). The table uses flat colours only, with no gradients. The kit's logos, avatars and card art are not
   used; cards, chips and avatars stay our own.
 - **Shape:** `pickShape` chooses a wide table (aspect 1.85) or a tall one (0.78) by which gives the
-  felt more area; laptops and other short, wide screens put the betting panel beside the table so
-  the felt keeps the height. Seat, bet and
+  felt more area. The betting panel always sits under the table, under the hero's cards, and is
+  kept short (three columns on wide screens) so the felt keeps its height. Seat, bet and
   dealer-button positions come from `tableLayout(n, shape, holeCards)` for 2 to 10 seats, and the
   tests check that no two boxes overlap and none leaves the felt.
 - **Seats:** the hero always sits at the bottom with their cards on their own seat. Cards are
-  sized from the felt width: the hero's hand largest (9cqw), then the board (7.2cqw), then
-  opponents' backs (5.4cqw), and a plate never covers more than a sliver of its cards. Each seat is a
+  sized from the felt width: the hero's hand largest (9.2cqw), then the board (8cqw), then
+  opponents' backs (6cqw). The hero's cards stand above the name plate and never cover it; a
+  folded hero's cards turn grey and faint. Each seat is a
   round avatar with an orange ring overlapping a translucent pill with the name and stack; seats on
   the right half mirror so the avatar faces outwards, and the cards fan above the pill. Status tags
   hang under the avatar, the turn clock is a ring that drains around it, and blinds are a corner
   badge. Each state has
   an icon and a word as well as a colour (Fold, All-in, Out, Offline, Bot, Time to act, winner).
-- **Betting panel:** best hand and to-call, then sizing, then actions. While waiting it shrinks to
+- **Betting panel:** the chance to win, the best-hand button and to-call, then sizing, then
+  actions (60px tall). The chance to win is an estimate in the browser (`equity.ts`): it deals the
+  unseen cards at random against the players still in the hand, a few thousand times, and updates
+  on the flop, turn and river. It uses only your cards and the board, never anything hidden. The
+  best-hand button names the hand and opens a window with the five cards and the hand ranking. While waiting it shrinks to
   the hint and the pre-action toggles; a player who is out of chips gets no panel. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until
   the server answers.
 - **Hand result:** a banner on the felt says who won, how much and the hand with the ranks that
@@ -148,5 +154,6 @@ engine decides every amount, every legal action and the pot-limit maximum.
   and in the winner's hand, the rest dim, the five are repeated as hand + board, and a line names
   the best losing hand ("Beaten: …"). Split pots and side pots are listed per winner.
 - **Motion:** deal and flop staggers, turn and river flips, bets sliding in, the sweep to the pot
-  and the award to the winner. A "Reduced" setting in the drawer, or the device setting, removes
-  movement but keeps every state visible.
+  and the award to the winner. The device's reduced-motion setting, or a stored "Reduced" choice,
+  removes movement but keeps every state visible. The drawer with hand history and table settings
+  was removed.

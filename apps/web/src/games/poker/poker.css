@@ -9,9 +9,7 @@
  * ========================================================================= */
 
 .pk {
-  --pk-felt: #1f5c2e;
-  --pk-felt-hi: #2f7d3d;
-  --pk-felt-edge: #123b1d;
+  --pk-felt: #236b35;
   --pk-brass: #c8b75a;
   --pk-brass-dim: rgb(200 183 90 / 0.3);
   --pk-wood: #5b4433;
@@ -24,8 +22,8 @@
   --pk-ui-text: #8c8f99;
   --pk-accent: #f8961a;
   --pk-accent-hi: #fdb44f;
-  --pk-accent-fill: radial-gradient(120% 140% at 100% 100%, #f38300 0%, #f8961a 32%, #fea929 66%, #fab854 100%);
-  --pk-green-tag: linear-gradient(90deg, #779a2c 34%, #bbd61a 140%);
+  --pk-accent-fill: #f8961a;
+  --pk-green-tag: #84a62a;
   --pk-text: #ecebe6;
   --pk-muted: #a3a9b0;
   --pk-gold: var(--color-marigold, #e3b341);
@@ -46,22 +44,26 @@
 /* ---------------------------------------------------------------------------
  * Rail and felt
  * ------------------------------------------------------------------------- */
+.pk-rail,
+.pk-panel {
+  width: min(100%, 1180px, max(320px, calc((var(--sh) - 230px) * 1.85)));
+}
+
 .pk-rail {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 370px) * 1.85)));
   padding: clamp(6px, 1.1cqw, 14px);
   border-radius: 999px;
-  background:
-    radial-gradient(120% 90% at 50% 18%, rgb(255 255 255 / 0.1), transparent 55%),
-    linear-gradient(180deg, var(--pk-wood) 0%, #463325 55%, var(--pk-wood-dark) 100%);
+  background: var(--pk-wood);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    inset 0 -3px 6px rgb(0 0 0 / 0.45),
     0 0 0 3px #1d1712,
     0 28px 60px -26px rgb(0 0 0 / 0.95);
 }
 
+.pk[data-shape="tall"] .pk-panel {
+  width: min(100%, 640px);
+}
+
 .pk[data-shape="tall"] .pk-rail {
-  width: min(100%, 560px, max(280px, calc((var(--sh) - 280px) * 0.78)));
+  width: min(100%, 560px, max(280px, calc((var(--sh) - 300px) * 0.78)));
   padding: clamp(5px, 1.6cqw, 10px);
 }
 
@@ -71,23 +73,9 @@
   width: 100%;
   aspect-ratio: var(--pk-ar, 1.85);
   border-radius: 999px;
-  background: radial-gradient(ellipse 72% 66% at 50% 46%, var(--pk-felt-hi) 0%, var(--pk-felt) 58%, var(--pk-felt-edge) 100%);
-  box-shadow:
-    inset 0 0 0 2px rgb(0 0 0 / 0.45),
-    inset 0 18px 40px rgb(0 0 0 / 0.5),
-    inset 0 -10px 30px rgb(0 0 0 / 0.25);
+  background: var(--pk-felt);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.35);
   color: var(--pk-text);
-}
-
-.pk-felt::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: var(--noise);
-  opacity: 0.22;
-  mix-blend-mode: overlay;
-  pointer-events: none;
 }
 
 /* The betting line: one thin brass inlay */
@@ -107,7 +95,7 @@
  * Seats
  * ------------------------------------------------------------------------- */
 .pk-seat {
-  --cw-mini: 5.4cqw;
+  --cw-mini: 6cqw;
   --plate-h: 4.6cqw;
   --tuck: 0.25;
   position: absolute;
@@ -118,17 +106,17 @@
   justify-content: flex-end;
 }
 
-/* The viewer's seat: the biggest cards, only touching the plate, and room for its tags below */
+/* The viewer's seat: the biggest cards, kept clear of the plate, and room for its tags below */
 .pk-seat[data-bottom] {
-  --cw-mini: 9cqw;
+  --cw-mini: 9.2cqw;
   --plate-h: 5.2cqw;
-  --tuck: 0.1;
+  --tuck: 0;
   z-index: 3;
-  padding-bottom: max(2.4cqw, 20px);
+  padding-bottom: max(1.8cqw, 16px);
 }
 
 .pk[data-variant="omaha"] .pk-seat[data-bottom] {
-  --cw-mini: 7.6cqw;
+  --cw-mini: 7.8cqw;
 }
 
 .pk[data-shape="tall"] .pk-seat {
@@ -138,10 +126,10 @@
 }
 
 .pk[data-shape="tall"] .pk-seat[data-bottom] {
-  --cw-mini: 16cqw;
+  --cw-mini: 15.6cqw;
   --plate-h: 7.4cqw;
-  --tuck: 0.1;
-  padding-bottom: max(4.4cqw, 18px);
+  --tuck: 0;
+  padding-bottom: max(3.4cqw, 16px);
 }
 
 .pk[data-shape="tall"][data-variant="omaha"] .pk-seat[data-bottom] {
@@ -181,7 +169,24 @@
 }
 
 .pk-seat[data-bottom] .pk-cards {
-  translate: calc(var(--plate-h) * 0.3) 0;
+  translate: 0 0;
+}
+
+/* Your own cards lean only a little, so no corner dips onto your name */
+.pk-seat[data-bottom] .pk-cards > .pcard:first-child {
+  rotate: -3deg;
+  transform-origin: 50% 100%;
+}
+
+.pk-seat[data-bottom] .pk-cards > .pcard:last-child:not(:first-child) {
+  rotate: 3deg;
+  transform-origin: 50% 100%;
+}
+
+/* After you fold, your cards fade right back so the table reads you as out of the hand */
+.pk-seat[data-bottom][data-state="folded"] .pk-cards {
+  opacity: 0.55;
+  filter: grayscale(1);
 }
 
 /* Four cards overlap a little so Omaha fits the same seat */
@@ -252,7 +257,7 @@
   height: var(--av);
   padding: 2px;
   border-radius: 50%;
-  background: linear-gradient(160deg, var(--pk-accent-hi), #b8640f);
+  background: var(--pk-accent);
   box-shadow: 0 4px 10px -3px rgb(0 0 0 / 0.7);
 }
 
@@ -277,7 +282,7 @@
   height: 100%;
   border-radius: 50%;
   color: #c9cbd2;
-  background: radial-gradient(circle at 35% 30%, #3a3a46, #1c1c23);
+  background: #2a2a33;
 }
 
 .pk-avatar-bot > svg {
@@ -398,7 +403,7 @@
 }
 
 .pk-tag[data-tone="allin"] {
-  background: linear-gradient(90deg, #9a2c39 30%, #d6471a 140%);
+  background: #c7361f;
 }
 
 .pk-tag[data-tone="winner"] {
@@ -478,13 +483,28 @@
 .pk-timer-bar {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(var(--pk-accent-hi) calc(var(--share, 1) * 1turn), rgb(255 255 255 / 0.14) 0);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+  overflow: visible;
 }
 
-.pk-timer[data-low] .pk-timer-bar {
-  background: conic-gradient(var(--pk-red) calc(var(--share, 1) * 1turn), rgb(255 255 255 / 0.14) 0);
+.pk-timer-bar circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.pk-timer-track {
+  stroke: rgb(255 255 255 / 0.14);
+}
+
+.pk-timer-left {
+  stroke: var(--pk-accent-hi);
+  transition: stroke-dasharray 0.5s linear;
+}
+
+.pk-timer[data-low] .pk-timer-left {
+  stroke: var(--pk-red);
 }
 
 .pk-timer-secs {
@@ -516,7 +536,7 @@
 /* No z-index on the box itself, so its parts can stack on their own: the board stays under the
    seats, while the hand's result rises above seats, cards, bets and chips in flight. */
 .pk-center {
-  --cw-mini: 7.2cqw;
+  --cw-mini: 8cqw;
   position: absolute;
   display: grid;
   grid-template-rows: auto auto auto;
@@ -526,7 +546,7 @@
 }
 
 .pk[data-shape="tall"] .pk-center {
-  --cw-mini: 9.6cqw;
+  --cw-mini: 10cqw;
   gap: 0.9cqw;
 }
 
@@ -799,9 +819,9 @@
   width: var(--chip);
   height: var(--chip);
   border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--c) 0 42%, var(--e) 43% 47%, var(--c) 48% 62%, transparent 63%),
-    repeating-conic-gradient(var(--c) 0 22.5deg, var(--e) 22.5deg 45deg);
+  box-sizing: border-box;
+  background: var(--c);
+  border: max(2px, calc(var(--chip) * 0.16)) dashed var(--e);
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 0.35),
     0 2px 0 rgb(0 0 0 / 0.35),
@@ -1037,9 +1057,7 @@
  * Action panel
  * ------------------------------------------------------------------------- */
 .pk-panel {
-  display: grid;
-  gap: 10px;
-  width: min(100%, 760px);
+  container: pk-panel / inline-size;
   padding: 12px;
   border-radius: 14px;
   background: #1b1b20;
@@ -1049,51 +1067,233 @@
 }
 
 .pk-panel[data-turn] {
-  border-color: rgb(248 150 26 / 0.45);
+  border-color: rgb(248 150 26 / 0.55);
+}
+
+.pk-panel-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.pk-panel-play {
+  display: grid;
+  gap: 10px;
 }
 
 .pk-panel-info {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  min-height: 32px;
+  align-items: stretch;
+  gap: 8px;
   font-size: 14px;
   color: var(--pk-ui-text);
 }
 
-.pk-panel-info b,
-.pk-cost {
+/* Wide panel: what you hold on the left, the bet size and the actions side by side */
+@container pk-panel (min-width: 700px) {
+  .pk-panel-grid {
+    grid-template-columns: minmax(190px, 0.8fr) minmax(0, 2.4fr);
+    align-items: stretch;
+  }
+
+  .pk-panel-info {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .pk-panel-play[data-split] {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .pk-panel-play[data-split] .pk-actions {
+    height: 100%;
+  }
+
+  .pk-cost {
+    margin-left: 0;
+  }
+}
+
+/* Chance to win: a big number with a flat bar under it */
+.pk-odds {
+  --odds-c: var(--pk-accent-hi);
+  display: grid;
+  flex: 1 1 170px;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--pk-ui);
+  border: 1px solid var(--pk-ui-edge);
+}
+
+.pk-odds[data-level="high"] {
+  --odds-c: #7fcf5c;
+}
+
+.pk-odds[data-level="low"] {
+  --odds-c: var(--pk-red);
+}
+
+.pk-odds-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pk-odds-label {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--pk-ui-text);
 }
 
-.pk-best {
-  --cw-mini: 22px;
-  display: inline-flex;
-  flex-wrap: wrap;
+.pk-odds-value {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--odds-c);
+}
+
+.pk-odds[data-stale] .pk-odds-value {
+  opacity: 0.5;
+}
+
+.pk-odds-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #2e2e37;
+}
+
+.pk-odds-bar > i {
+  display: block;
+  width: var(--odds, 0%);
+  height: 100%;
+  background: var(--odds-c);
+  transition: width 0.3s ease;
+}
+
+.pk-odds-sub {
+  font-size: 11px;
+  color: var(--pk-ui-text);
+}
+
+/* Your hand: a button that opens the full view */
+.pk-best-btn {
+  display: flex;
+  flex: 1 1 170px;
   align-items: center;
-  gap: 4px 8px;
-}
-
-.pk-best-name b {
-  color: var(--color-text, #ecebe6);
-}
-
-.pk-best-cards {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.pk-best-plus {
-  margin: 0 3px;
-  font-weight: 700;
-  color: var(--pk-accent);
-}
-
-.pk-best-name b {
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  text-align: left;
   color: var(--pk-accent-hi);
+  background: var(--pk-ui);
+  border: 1.5px solid var(--pk-accent);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pk-best-btn:hover {
+  background: #2c2c36;
+}
+
+.pk-best-btn:focus-visible,
+.pk-act:focus-visible,
+.pk-preset:focus-visible,
+.pk-step:focus-visible {
+  outline: 2px solid var(--pk-accent-hi);
+  outline-offset: 2px;
+}
+
+.pk-best-btn-text {
+  display: grid;
+  min-width: 0;
+}
+
+.pk-best-btn-text small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pk-ui-text);
+}
+
+.pk-best-btn-text b {
+  overflow: hidden;
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+/* The window with your hand in full */
+.pk-hand-modal {
+  --cw-mini: clamp(52px, 13vw, 76px);
+  display: grid;
+  gap: 16px;
+}
+
+.pk-hand-now {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.pk-hand-now small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.pk-hand-now b {
+  font-size: 20px;
+}
+
+.pk-hand-five {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.pk-hand-group {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.95;
+}
+
+.pk-hand-cards {
+  display: flex;
+  gap: 6px;
+}
+
+.pk-ranking-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pk-ranking {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: 14px;
+}
+
+.pk-ranking li {
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.pk-ranking li[aria-current="true"] {
+  font-weight: 800;
+  color: #1b1b20;
+  background: var(--pk-accent);
 }
 
 .pk-cost {
@@ -1103,6 +1303,11 @@
   gap: 6px;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+  color: var(--pk-ui-text);
+}
+
+.pk-cost:empty {
+  display: none;
 }
 
 .pk-cost .pk-pill {
@@ -1116,6 +1321,7 @@
 }
 
 .pk-hint {
+  align-self: center;
   font-size: 13px;
   color: var(--pk-ui-text);
 }
@@ -1124,7 +1330,6 @@
   display: grid;
   align-content: center;
   gap: 8px;
-  min-height: 104px;
 }
 
 .pk-panel-size[data-pre] {
@@ -1143,10 +1348,10 @@
   place-items: center;
   gap: 1px;
   min-width: 0;
-  min-height: 42px;
+  min-height: 48px;
   padding: 4px 6px;
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.1;
   color: #c3c5cc;
@@ -1171,7 +1376,7 @@
 }
 
 .pk-preset small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--pk-ui-text);
@@ -1193,17 +1398,9 @@
   cursor: default;
 }
 
-.pk-sound {
-  display: inline-flex;
-  grid-auto-flow: column;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
-}
-
 .pk-slider {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px 40px;
+  grid-template-columns: minmax(0, 1fr) 46px 46px;
   align-items: center;
   gap: 6px;
 }
@@ -1214,7 +1411,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  height: 44px;
+  height: 50px;
   padding: 0 12px 0 4px;
   border-radius: 8px;
   background: var(--pk-ui-soft);
@@ -1224,8 +1421,8 @@
 .pk-step {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   border-radius: 8px;
   color: #c3c5cc;
   background: var(--pk-ui-soft);
@@ -1246,45 +1443,10 @@
 
 .pk-range input[type="range"] {
   width: 100%;
-  height: 24px;
+  height: 28px;
   margin: 0;
-  background: transparent;
-  appearance: none;
+  accent-color: var(--pk-accent);
   cursor: pointer;
-}
-
-.pk-range input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, var(--pk-accent) var(--fill, 0%), #2e2e37 var(--fill, 0%));
-  border: 0;
-}
-
-.pk-range input[type="range"]::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, var(--pk-accent) var(--fill, 0%), #2e2e37 var(--fill, 0%));
-  border: 0;
-}
-
-.pk-range input[type="range"]::-webkit-slider-thumb {
-  width: 22px;
-  height: 22px;
-  margin-top: -8px;
-  border-radius: 50%;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
-  appearance: none;
-}
-
-.pk-range input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
 }
 
 .pk-range-ends {
@@ -1303,10 +1465,10 @@
 .pk-amount {
   width: 100%;
   min-width: 0;
-  height: 34px;
+  height: 38px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -1325,21 +1487,20 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 8px;
-  min-height: 52px;
+  min-height: 60px;
 }
 
 .pk-act {
   min-width: 0;
-  height: 52px;
-  padding: 0 10px;
+  min-height: 60px;
+  padding: 6px 10px;
   overflow: hidden;
-  border-radius: 9px;
-  font-size: 15px;
+  border-radius: 10px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: #e4e5ea;
   background: var(--pk-ui);
   border: 1.5px solid rgb(255 255 255 / 0.05);
@@ -1376,7 +1537,7 @@
 }
 
 .pk-act[data-kind="allin"] {
-  background: linear-gradient(90deg, #c7361f 0%, #f38300 100%);
+  background: #d9481c;
 }
 
 .pk-act:disabled {
@@ -1394,143 +1555,6 @@
   font-weight: 600;
   color: #fff;
   background: rgb(27 27 32 / 0.78);
-}
-
-/* ---------------------------------------------------------------------------
- * History and settings drawer
- * ------------------------------------------------------------------------- */
-.pk-drawer {
-  justify-self: center;
-  width: min(100%, 760px);
-  border-radius: 10px;
-  background: var(--color-surface, #1f2226);
-  border: 1px solid var(--color-line, #2d3137);
-}
-
-.pk-drawer > summary {
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-2, #b5b9bf);
-  cursor: pointer;
-}
-
-.pk-drawer-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  padding: 4px 14px 14px;
-}
-
-.pk-drawer-body h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.pk-history {
-  display: grid;
-  gap: 8px;
-  max-height: 280px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.pk-history li {
-  --cw-mini: 22px;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.pk-history-num {
-  font-family: var(--font-mono);
-  color: var(--color-muted, #8d939b);
-}
-
-.pk-history-board {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.pk-history-result {
-  display: grid;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
-}
-
-.pk-choice {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 0;
-  border: 0;
-  font-size: 13px;
-}
-
-.pk-choice legend,
-.pk-choice-title {
-  margin-bottom: 4px;
-  font-weight: 600;
-  color: var(--color-text-2, #b5b9bf);
-}
-
-.pk-choice label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-/* ---------------------------------------------------------------------------
- * Short, wide screens: the panel sits beside the table
- * ------------------------------------------------------------------------- */
-.pk[data-side] .pk-main {
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
-  align-items: end;
-}
-
-.pk[data-side] .pk-rail {
-  width: min(100%, 1180px, max(320px, calc((var(--sh) - 140px) * 1.85)));
-}
-
-.pk[data-side] .pk-panel {
-  width: 100%;
-  padding: 8px;
-}
-
-.pk[data-side] .pk-presets {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-flow: row;
-}
-
-.pk[data-side] .pk-slider {
-  grid-template-columns: minmax(0, 1fr) 34px 34px;
-  gap: 4px;
-}
-
-.pk[data-side] .pk-slider-box {
-  grid-template-columns: minmax(48px, 64px) minmax(0, 1fr);
-  gap: 6px;
-  padding-right: 8px;
-}
-
-.pk[data-side] .pk-step {
-  width: 34px;
-  height: 34px;
-}
-
-.pk[data-side] .pk-actions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-flow: row;
-}
-
-.pk[data-side] .pk-act {
-  height: 44px;
 }
 
 /* Phones */

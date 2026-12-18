@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { HandSummary, PokerView } from "@corpo/game-engine/games/poker";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import type { PokerView } from "@corpo/game-engine/games/poker";
 import { useT } from "../../i18n";
 import { sortHand } from "../cardOrder";
 import { ChipStack, HudChip, TurnBar, useSeatName, type BoardProps } from "../common";
@@ -7,8 +7,7 @@ import { pokerCues } from "../sound/cues";
 import { useGameSounds } from "../sound/useGameSounds";
 import { BetPanel } from "./BetPanel";
 import { Center } from "./Center";
-import { Drawer } from "./Drawer";
-import { motionAllowed, saveMotion, storedMotion, useTableEvents, useTableShape, type MotionPref } from "./hooks";
+import { motionAllowed, storedMotion, useTableEvents, useTableShape } from "./hooks";
 import { cqwOffset, tableLayout } from "./layout";
 import { bestHandPreview, winningCards } from "./pokerUi";
 import { boxStyle, fmt, Seat } from "./Seat";
@@ -36,17 +35,10 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
   const t = useT();
   const name = useSeatName(seats);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { shape, side } = useTableShape(rootRef);
-  const [motionPref, setMotionPref] = useState<MotionPref>(storedMotion);
+  const shape = useTableShape(rootRef);
+  const [motionPref] = useState(storedMotion);
   const motion = motionAllowed(motionPref);
   const ev = useTableEvents(view, motion);
-  const [history, setHistory] = useState<HandSummary[]>([]);
-
-  const last = view.lastHand;
-  useEffect(() => {
-    if (!last) return;
-    setHistory((h) => (h.some((x) => x.handNumber === last.handNumber) ? h : [last, ...h].slice(0, 20)));
-  }, [last]);
 
   const n = view.players.length;
   const holeCards = view.holeCards ?? (view.variant === "omaha" ? 4 : 2);
@@ -66,13 +58,8 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
   const me = mySeat !== null ? view.players[mySeat] : undefined;
   const dealerSpot = layout.seats[kOf(view.dealer)]?.dealer;
 
-  const setMotion = (m: MotionPref) => {
-    setMotionPref(m);
-    saveMotion(m);
-  };
-
   return (
-    <div ref={rootRef} className="board pk" data-shape={shape} data-side={side || undefined} data-motion={motion ? "full" : "reduced"} data-variant={view.variant}>
+    <div ref={rootRef} className="board pk" data-shape={shape} data-motion={motion ? "full" : "reduced"} data-variant={view.variant}>
       <TurnBar
         toAct={view.toAct}
         mySeat={mySeat}
@@ -187,8 +174,6 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
 
         {mySeat !== null && me && you && !me.busted && view.phase !== "over" && <BetPanel view={view} mySeat={mySeat} onAction={onAction} />}
       </div>
-
-      <Drawer history={history} name={name} motion={motionPref} onMotion={setMotion} />
     </div>
   );
 }
