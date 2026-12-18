@@ -40,8 +40,12 @@ function isRedSuit(suit: string): boolean {
   return suit === "H" || suit === "D";
 }
 
+/**
+ * Suit ink as a CSS variable with the two-colour default as fallback, so <html data-deck="four">
+ * can turn diamonds blue and clubs green (cards.css) without re-rendering any card.
+ */
 function suitInk(suit: string): string {
-  return isRedSuit(suit) ? RED : BLACK;
+  return `var(--ink-${suit}, ${isRedSuit(suit) ? RED : BLACK})`;
 }
 
 // Pip columns sit a little inside the corner indices, which are drawn large so the rank and the
@@ -347,7 +351,7 @@ export interface PlayingCardProps {
   className?: string;
   style?: CSSProperties;
   /** Extra state hooks for styling (e.g. "winner", "latest"). */
-  highlight?: "winner" | "latest" | false;
+  highlight?: "winner" | "latest" | "used" | false;
   /**
    * Always render a button (disabled while it cannot be clicked). Cards in the hand use this so
    * the element never switches between <span> and <button> when the turn changes: a switch
@@ -412,6 +416,8 @@ export interface HandCard {
   playable?: boolean;
   selected?: boolean;
   onClick?: () => void;
+  /** Marks the card (e.g. "used" for a hole card in the current best hand). */
+  highlight?: "winner" | "latest" | "used" | false;
 }
 
 /**
@@ -462,6 +468,7 @@ export function CardHand({
             selected={c.selected}
             onClick={c.onClick}
             animate="deal"
+            highlight={c.highlight}
             style={vars}
           />
         );

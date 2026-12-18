@@ -204,7 +204,7 @@ export default function ShortBackgammonBoard({ view, mySeat, seats, deadline, on
       score={view.scores}
       matchLength={view.matchLength}
       notice={notice}
-      chips={cube.crawford ? <HudFact tone="danger" value={t("gx.backgammon.crawford")} /> : undefined}
+      flags={cube.crawford ? <HudFact tone="danger" value={t("gx.backgammon.crawford")} /> : undefined}
     >
       <NardiSurface
         snap={snap}

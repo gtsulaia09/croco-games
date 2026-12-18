@@ -90,14 +90,14 @@ exists, "verified" means verified against the owner's specification.
 - 2 players, 20 cards (T J Q K A), 120 points; strength A > T > K > Q > J, separate from points.
 - **Matches pagat / Wikipedia / BuraStars**: points, 31 to win, multi-card leads of one suit, bura
   (three trumps) wins, false declaration loses, raise names davi / se / chari / ფანჯი / შაში.
-- **House rules (owner's spec)**: var may be declared on your own turn (leading or answering);
+- **House rules (owner's spec)**: var is declared in the window right after each trick, before the
+  refill, by either player;
   face-down surrender is hidden from everyone, the taker included; malutka over a 1–2-card lead;
   royal bura (three aces incl. trump ace) wins the match (option, off); first colour call once per
   match.
-- **Open question (not changed)**: the audit brief asks for var to be evaluated "right after
-  winning a trick, before the cards are replenished"; the owner's spec says "only when it is their
-  turn" and the engine follows the owner. Card points are unaffected by the refill, so the result
-  of a var is the same either way; only *when* it may be called differs. Needs the owner's ruling.
+- **Resolved**: var is now evaluated right after a trick, before the cards are replenished (the
+  engine's `var` phase; either seat may call). Card points are unaffected by the refill, so the
+  result of a var is the same as an own-turn call; only *when* it may be called differs.
 
 ### 3.4 Five-Card Bura — `bura5` — VERIFIED
 - 1 v 1 or 2 v 2; 36 cards, 120 points; colour call every hand; 5 cards; refill winner first,

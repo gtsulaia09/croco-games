@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Eye, Globe, Info, KeyRound, Lock, Mail, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, Globe, Info, KeyRound, Lock, Mail, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { isVisibleGame } from "../lib/availability";
 import { allowedSeatCounts, BOT_DIFFICULTIES, GAME_CATALOG, isGameType, type GameType, type RoomSummary } from "@corpo/shared/client";
 import { ApiError, get, post } from "../lib/api";
 import { optionKey, useT } from "../i18n";
 import { Avatar, EmptyState, ErrorText, Modal, Spinner, UserName } from "../components/ui";
 import { GameBadgeIcon } from "../components/GameArt";
+import { InviteCodeDialog } from "../components/InviteCodeDialog";
 import { defaultOptions, GAME_OPTIONS } from "../games/options";
 import { pokerOptionsIssue } from "../games/gameOptions/poker";
 import { ChatPanel } from "../components/ChatPanel";
@@ -16,7 +18,7 @@ const FILTERS = ["all", "public", "password", "invite", "waiting", "active", "se
 
 export default function Rooms() {
   const { gameType } = useParams();
-  if (!isGameType(gameType)) return <Navigate to="/" replace />;
+  if (!isGameType(gameType) || !isVisibleGame(gameType)) return <Navigate to="/" replace />;
   return <RoomBrowser game={gameType} />;
 }
 
@@ -79,42 +81,29 @@ function RoomBrowser({ game }: { game: GameType }) {
 
   return (
     <div className="grid grid-cols-1 gap-5 fade-in">
+      {/* One header line: where you are, then the two ways to start. The game's own description
+          lives on its rules page, not here. */}
       <header className="doc-head">
         <div className="doc-head-main">
           <div className="doc-kicker">
             <Link to="/" className="inline-flex items-center gap-1 text-text-2 hover:text-text transition-colors">
               <ArrowLeft size={12} /> {t("rooms.backToGames")}
             </Link>
-            <span className="text-line-strong" aria-hidden="true">/</span>
-            <span className="inline-flex items-center gap-1.5">
-              <GameBadgeIcon game={game} size={14} /> {t(`games.${game}.tag`)}
-            </span>
           </div>
-          <h1 className="truncate">{t("rooms.title", { game: t(`games.${game}.name`) })}</h1>
-          <p className="doc-head-sub">{t(`games.${game}.desc`)}</p>
+          <h1 className="flex items-center gap-2.5 min-w-0">
+            <GameBadgeIcon game={game} size={22} />
+            <span className="truncate">{t(`games.${game}.name`)}</span>
+          </h1>
         </div>
-        <div className="doc-head-actions">
-          <button className="btn-secondary btn-sm" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
-            <RefreshCw size={14} /> <span className="hidden sm:inline">{t("common.refresh")}</span>
+        <div className="doc-head-actions rooms-actions">
+          <button className="btn-primary" onClick={() => setCreating(true)}>
+            <Plus size={16} strokeWidth={2.6} /> {t("rooms.create")}
+          </button>
+          <button className="btn-secondary" onClick={() => setInviteOpen(true)}>
+            <KeyRound size={15} /> {t("rooms.joinWithCode")}
           </button>
         </div>
       </header>
-
-      {/* The two ways to start: a clear, large call to action on every screen size */}
-      <section className="rooms-cta" aria-label={t("rooms.ctaTitle")}>
-        <div className="rooms-cta-text">
-          <h2>{t("rooms.ctaTitle")}</h2>
-          <p>{t("rooms.ctaText")}</p>
-        </div>
-        <div className="rooms-cta-actions">
-          <button className="btn-primary btn-lg rooms-cta-create" onClick={() => setCreating(true)}>
-            <Plus size={18} strokeWidth={2.6} /> {t("rooms.create")}
-          </button>
-          <button className="btn-secondary btn-lg" onClick={() => setInviteOpen(true)}>
-            <KeyRound size={16} /> {t("rooms.joinWithCode")}
-          </button>
-        </div>
-      </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid grid-cols-1 gap-3.5 min-w-0">
@@ -134,18 +123,17 @@ function RoomBrowser({ game }: { game: GameType }) {
                   aria-label={t("common.search")}
                 />
               </div>
-              <div className="seg-bar max-w-full overflow-x-auto [scrollbar-width:none]" role="tablist">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f}
-                    role="tab"
-                    aria-selected={filter === f}
-                    className="seg-pill !h-7 !px-2.5 shrink-0"
-                    onClick={() => setFilter(f)}
-                  >
-                    {t(`rooms.filters.${f}`)}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                <select className="input h-8.5 w-auto text-xs" value={filter} onChange={(e) => setFilter(e.target.value as (typeof FILTERS)[number])} aria-label={t("rooms.filterLabel")}>
+                  {FILTERS.map((f) => (
+                    <option key={f} value={f}>
+                      {t(`rooms.filters.${f}`)}
+                    </option>
+                  ))}
+                </select>
+                <button className="btn-ghost btn-sm size-8.5 px-0" onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}>
+                  <RefreshCw size={14} />
+                </button>
               </div>
             </div>
 
@@ -376,32 +364,6 @@ function RoomDetailsDialog({ room, onClose, onJoin }: { room: RoomSummary | null
   );
 }
 
-function InviteCodeDialog({ open, onClose, onCode }: { open: boolean; onClose(): void; onCode(code: string): void }) {
-  const t = useT();
-  const [raw, setRaw] = useState("");
-  const extracted = raw.trim().replace(/^.*#\/invite\//, "").replace(/[^A-Za-z0-9_-]/g, "");
-  return (
-    <Modal open={open} onClose={onClose} title={t("rooms.joinWithCode")}>
-      <form
-        className="grid grid-cols-1 gap-3.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (extracted.length >= 22) {
-            onClose();
-            onCode(extracted);
-          }
-        }}
-      >
-        <label className="label" htmlFor="invite-code-input">{t("rooms.enterInviteCode")}</label>
-        <input id="invite-code-input" className="input font-mono" value={raw} onChange={(e) => setRaw(e.target.value)} maxLength={200} />
-        <button className="btn-primary h-10.5" disabled={extracted.length < 22}>
-          {t("rooms.join")}
-        </button>
-      </form>
-    </Modal>
-  );
-}
-
 function PasswordDialog({ room, onClose, onJoin }: { room: RoomSummary | null; onClose(): void; onJoin(password: string): Promise<void> }) {
   const t = useT();
   const [password, setPassword] = useState("");
@@ -485,8 +447,8 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
       }
     >
       <form id="create-room-form" onSubmit={(e) => void submit(e)} className="grid grid-cols-1 gap-4">
-        <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 text-xs font-bold text-primary">01 · {t("ui.roomBasics")}</div>
+        {/* What most tables need: a name, who may join, and how many seats. */}
+        <div className="grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
             <label className="label" htmlFor="room-name">{t("create.name")}</label>
             <input id="room-name" className="input" required minLength={3} maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -499,16 +461,14 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
               <option value="invite">{t("create.invite")}</option>
             </select>
           </div>
-          {form.visibility !== "invite" && (
+          {form.visibility === "private" ? (
             <div>
               <label className="label" htmlFor="create-password">{t("create.password")}</label>
-              <input id="create-password" className="input" type="password" autoComplete="new-password" minLength={8} maxLength={64} required={form.visibility === "private"} value={form.password} onChange={(e) => set("password", e.target.value)} />
+              <input id="create-password" className="input" type="password" autoComplete="new-password" minLength={8} maxLength={64} required value={form.password} onChange={(e) => set("password", e.target.value)} />
             </div>
+          ) : (
+            <div />
           )}
-        </div>
-
-        <div className="panel-inset p-4 grid sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2 text-xs font-bold text-primary">02 · {t("ui.seatsAndTimer")}</div>
           <div>
             <label className="label" htmlFor="max-players">{t("create.maxPlayers")}</label>
             <select id="max-players" className="input" value={form.maxPlayers} onChange={(e) => set("maxPlayers", Number(e.target.value))}>
@@ -525,78 +485,95 @@ function CreateRoomDialog({ game, open, onClose, onCreated }: { game: GameType; 
               ))}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="difficulty">{t("create.botDifficulty")}</label>
-            <select id="difficulty" className="input" value={form.botDifficulty} onChange={(e) => set("botDifficulty", e.target.value as typeof form.botDifficulty)}>
-              {BOT_DIFFICULTIES.map((d) => (
-                <option key={d} value={d}>{t(`difficulty.${d}`)}</option>
-              ))}
-            </select>
-          </div>
-          {/* Mafia times each phase with its own timers (set in the room's role setup). */}
-          {game !== "mafia" && (
-            <div>
-              <label className="label" htmlFor="turn">{t("create.turnSeconds")}</label>
-              <input id="turn" className="input font-mono" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
-            </div>
-          )}
         </div>
 
-        <div className="panel-inset p-4 grid sm:grid-cols-2 gap-2.5 text-sm">
-          <div className="sm:col-span-2 text-xs font-bold text-primary">03 · {t("ui.roomRules")}</div>
-          {(["allowSpectators", "autoStart", "chatEnabled", "allowInvites"] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2.5 rounded-[3px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
-              <input type="checkbox" className="accent-[var(--color-primary)]" checked={form[k]} onChange={(e) => set(k, e.target.checked)} />
-              <span className="text-xs font-semibold text-text-2">
-                {t(`create.${k === "allowSpectators" ? "spectators" : k === "chatEnabled" ? "chat" : k === "allowInvites" ? "invites" : "autoStart"}`)}
-              </span>
-            </label>
-          ))}
-        </div>
-
-        <fieldset className="panel-inset p-4 grid sm:grid-cols-2 gap-3 min-w-0">
-          <legend className="text-xs font-bold text-gold px-1">04 · {t("create.gameOptions")}</legend>
-          {GAME_OPTIONS[game].map((opt) => (
-            <div key={opt.key}>
-              {opt.kind === "boolean" ? (
-                <label className="flex items-center gap-2.5 text-xs font-semibold text-text-2 mt-4 rounded-[3px] bg-surface border border-line px-3 py-2.5 cursor-pointer hover:border-line-strong transition-colors">
-                  <input type="checkbox" className="accent-[var(--color-primary)]" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
-                  {t(optionKey(game, "label", opt.key))}
-                </label>
-              ) : (
-                <>
-                  <label className="label" htmlFor={`opt-${opt.key}`}>{t(optionKey(game, "label", opt.key))}</label>
-                  {opt.kind === "select" ? (
-                    <>
-                      <select
-                        id={`opt-${opt.key}`}
-                        className="input"
-                        value={String(gameConfig[opt.key])}
-                        onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: typeof opt.default === "number" ? Number(e.target.value) : e.target.value }))}
-                      >
-                        {opt.options.map((v) => (
-                          <option key={String(v)} value={String(v)}>{typeof v === "number" ? v : t(optionKey(game, "value", String(v)))}</option>
-                        ))}
-                      </select>
-                      {opt.hints && <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t(optionKey(game, "hint", String(gameConfig[opt.key])))}</p>}
-                    </>
-                  ) : (
-                    <input
-                      id={`opt-${opt.key}`}
-                      className="input font-mono"
-                      type="number"
-                      min={opt.min}
-                      max={opt.max}
-                      step={opt.step ?? 1}
-                      value={Number(gameConfig[opt.key])}
-                      onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: Number(e.target.value) }))}
-                    />
-                  )}
-                </>
+        {/* Everything else has a sensible default and stays folded until asked for. */}
+        <details className="create-more">
+          <summary>
+            <span>{t("create.moreSettings")}</span>
+            <ChevronDown size={16} aria-hidden="true" className="create-more-chevron" />
+          </summary>
+          <div className="create-more-body">
+            <div className="grid sm:grid-cols-2 gap-3">
+              {form.visibility === "public" && (
+                <div>
+                  <label className="label" htmlFor="create-password">{t("create.password")}</label>
+                  <input id="create-password" className="input" type="password" autoComplete="new-password" minLength={8} maxLength={64} value={form.password} onChange={(e) => set("password", e.target.value)} />
+                </div>
+              )}
+              <div>
+                <label className="label" htmlFor="difficulty">{t("create.botDifficulty")}</label>
+                <select id="difficulty" className="input" value={form.botDifficulty} onChange={(e) => set("botDifficulty", e.target.value as typeof form.botDifficulty)}>
+                  {BOT_DIFFICULTIES.map((d) => (
+                    <option key={d} value={d}>{t(`difficulty.${d}`)}</option>
+                  ))}
+                </select>
+              </div>
+              {/* Mafia times each phase with its own timers (set in the room's role setup). */}
+              {game !== "mafia" && (
+                <div>
+                  <label className="label" htmlFor="turn">{t("create.turnSeconds")}</label>
+                  <input id="turn" className="input font-mono" type="number" min={10} max={120} value={form.turnSeconds} onChange={(e) => set("turnSeconds", Number(e.target.value))} />
+                </div>
               )}
             </div>
-          ))}
-        </fieldset>
+
+            <div className="grid sm:grid-cols-2 gap-2">
+              {(["allowSpectators", "autoStart", "chatEnabled", "allowInvites"] as const).map((k) => (
+                <label key={k} className="create-check">
+                  <input type="checkbox" className="accent-[var(--color-primary)]" checked={form[k]} onChange={(e) => set(k, e.target.checked)} />
+                  <span>{t(`create.${k === "allowSpectators" ? "spectators" : k === "chatEnabled" ? "chat" : k === "allowInvites" ? "invites" : "autoStart"}`)}</span>
+                </label>
+              ))}
+            </div>
+
+            {GAME_OPTIONS[game].length > 0 && (
+              <fieldset className="grid sm:grid-cols-2 gap-3 min-w-0">
+                <legend className="create-more-legend">{t("create.gameOptions")}</legend>
+                {GAME_OPTIONS[game].map((opt) => (
+                  <div key={opt.key}>
+                    {opt.kind === "boolean" ? (
+                      <label className="create-check sm:mt-6">
+                        <input type="checkbox" className="accent-[var(--color-primary)]" checked={Boolean(gameConfig[opt.key])} onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: e.target.checked }))} />
+                        <span>{t(optionKey(game, "label", opt.key))}</span>
+                      </label>
+                    ) : (
+                      <>
+                        <label className="label" htmlFor={`opt-${opt.key}`}>{t(optionKey(game, "label", opt.key))}</label>
+                        {opt.kind === "select" ? (
+                          <>
+                            <select
+                              id={`opt-${opt.key}`}
+                              className="input"
+                              value={String(gameConfig[opt.key])}
+                              onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: typeof opt.default === "number" ? Number(e.target.value) : e.target.value }))}
+                            >
+                              {opt.options.map((v) => (
+                                <option key={String(v)} value={String(v)}>{typeof v === "number" ? v : t(optionKey(game, "value", String(v)))}</option>
+                              ))}
+                            </select>
+                            {opt.hints && <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{t(optionKey(game, "hint", String(gameConfig[opt.key])))}</p>}
+                          </>
+                        ) : (
+                          <input
+                            id={`opt-${opt.key}`}
+                            className="input font-mono"
+                            type="number"
+                            min={opt.min}
+                            max={opt.max}
+                            step={opt.step ?? 1}
+                            value={Number(gameConfig[opt.key])}
+                            onChange={(e) => setGameConfig((g) => ({ ...g, [opt.key]: Number(e.target.value) }))}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+              </fieldset>
+            )}
+          </div>
+        </details>
       </form>
     </Modal>
   );

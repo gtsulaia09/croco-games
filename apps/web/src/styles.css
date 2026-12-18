@@ -2,117 +2,213 @@
 @import "./fonts/fonts.css";
 
 /* ============================================================================
- * CORPO GAMES — "Four-Colour Deck, After Dark" (2026-12)
+ * CORPO GAMES — "Quiet Table" (2026-12)
  *
- * A card room at night. Graphite stock with a faint green cast; four suit inks
- * from a four-colour deck carry all colour: hearts coral, diamonds azure, clubs
- * jade, spades bone. Marigold marks the live action. Each section of the app
- * takes one suit (--color-section); each game in the index is dealt one suit.
- * Felt green lives only on the tables. No gradients, glow, blur or pills.
- * See docs/DESIGN.md.
+ * Plain and calm, so the games are the first thing you see. One dark graphite
+ * room, one action colour (felt green: "start playing"), neutral hairlines and
+ * plain type at normal width. Colour comes from the cards themselves. Red and
+ * green also mark states (errors, online). No section colours, no decoration
+ * that carries no meaning. No gradients, glow, blur or pills. See docs/DESIGN.md.
  * ============================================================================ */
 @theme {
-  /* Room: graphite stock */
-  --color-bg: #0f1211;
-  --color-bg-elevated: #141816;
-  --color-surface: #171c1a;
-  --color-surface-2: #1d2320;
-  --color-surface-3: #0b0e0d;
-  --color-surface-hover: #232a27;
+  /* Room: graphite, neutral (no blue, no green cast) */
+  --color-bg: #16181b;
+  --color-bg-elevated: #1a1d20;
+  --color-surface: #1f2226;
+  --color-surface-2: #262a2f;
+  --color-surface-3: #121417;
+  --color-surface-hover: #2a2e34;
 
-  /* Rules */
-  --color-line: #262d2a;
-  --color-line-strong: #38413d;
-  --color-control-line: #66706b;
-  --color-brass-line: #4a4232;
+  /* Hairlines */
+  --color-line: #2d3137;
+  --color-line-strong: #3b4047;
+  --color-control-line: #6b727b;
+  --color-brass-line: #2d3137;
 
-  /* Four suit inks */
-  --color-heart: #ff7a5f;
-  --color-diamond: #5cb6ec;
-  --color-club: #4fca94;
-  --color-spade: #f2efe6;
-  --color-marigold: #f2b544;
+  /* Suits, used only where a suit is shown */
+  --color-heart: #ef6259;
+  --color-diamond: #ef6259;
+  --color-club: #ecebe6;
+  --color-spade: #ecebe6;
+  --color-marigold: #e3b341;
 
-  /* Ink = spades (bone); primary = hearts (coral) */
-  --color-ink: #f2efe6;
+  /* One action colour */
+  --color-ink: #ecebe6;
   --color-ink-hover: #ffffff;
-  --color-on-ink: #0f1211;
+  --color-on-ink: #16181b;
   --color-on-accent: #10130f;
   --color-paper: #f3eee3;
   --color-paper-ink: #0e100f;
-  --color-primary: #ff7a5f;
-  --color-primary-hover: #ff9580;
-  --color-primary-active: #ec6247;
-  --color-primary-soft: #2e1a15;
+  --color-primary: #4cbf7a;
+  --color-primary-hover: #66cc8e;
+  --color-primary-active: #3fa86a;
+  --color-primary-soft: #1d2a22;
 
-  /* Semantic inks */
-  --color-secondary: #1d2320;
-  --color-secondary-hover: #232a27;
-  --color-accent: #5cb6ec;
-  --color-lime: #4fca94;
-  --color-felt: #132c21;
-  --color-felt-hi: #1b3d2e;
+  /* Semantic */
+  --color-secondary: #262a2f;
+  --color-secondary-hover: #2a2e34;
+  --color-accent: #4cbf7a;
+  --color-lime: #4cbf7a;
+  --color-felt: #173a2a;
+  --color-felt-hi: #1d4532;
 
-  --color-text: #f2efe6;
-  --color-text-2: #c4c7bf;
-  --color-muted: #939b94;
+  --color-text: #ecebe6;
+  --color-text-2: #b5b9bf;
+  --color-muted: #8d939b;
 
   --color-ivory: #f3eee3;
   --color-ivory-hover: #ffffff;
-  --color-gold: #f2b544;
+  --color-gold: #e3b341;
   --color-silver: #c4ccd2;
   --color-bronze: #d58e5e;
-  --color-danger: #ff5c63;
+  --color-danger: #ff6b6b;
   --color-warning: #f2a03d;
 
-  /* Bundled, self-hosted variable faces. Display = the same families at 800. */
-  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "Noto Sans Georgian Variable", ui-monospace, monospace;
+  /* Bundled, self-hosted variable faces (fonts/fonts.css): Archivo for Latin, Noto Sans Georgian
+     for Mkhedruli; JetBrains Mono for numbers and data (ratings, counts, clocks, player counts). */
+  --font-sans: "Archivo Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
+  --font-display: "Archivo Variable", "Noto Sans Georgian Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  /* Structure is square; objects are die-cut */
-  --radius-card: 3px;
-  --radius-panel: 2px;
-  --radius-control: 3px;
+  /* Small, graded corners: controls 6, cards 8, panels 4 */
+  --radius-card: 8px;
+  --radius-panel: 4px;
+  --radius-control: 6px;
 }
 
 :root {
   color-scheme: dark;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 24px -14px rgb(0 0 0 / 0.85);
+  --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.8);
   --focus-ring: var(--color-ink);
   --surface-flip: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --color-section: var(--color-heart);
+  --color-section: var(--color-primary);
 }
 
-/* Each part of the app is dealt one suit. Its ink becomes the primary colour there:
-   the main button, the active tab, the page kicker, icons and links. */
-[data-section="hearts"] { --color-primary: var(--color-heart); }
-[data-section="diamonds"] { --color-primary: var(--color-diamond); }
-[data-section="clubs"] { --color-primary: var(--color-club); }
-[data-section="spades"] { --color-primary: var(--color-spade); }
-[data-section="gold"] { --color-primary: var(--color-marigold); }
 [data-section] {
   --color-section: var(--color-primary);
-  --color-primary-hover: color-mix(in srgb, var(--color-primary) 78%, #fff);
-  --color-primary-active: color-mix(in srgb, var(--color-primary) 84%, #000);
-  --color-primary-soft: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg));
 }
 
-/* Table: the room dims one step further so the felt and cards are the brightest things */
+/* Light mode: chosen in the header (stored on <html data-theme>), or the system setting when the
+   person hasn't chosen. Every colour is a token, so the whole room follows. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f6f6f3;
+  --color-bg-elevated: #fbfbf9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f0ec;
+  --color-surface-3: #ebebe6;
+  --color-surface-hover: #ecece7;
+  --color-line: #dcdcd6;
+  --color-line-strong: #c7c7c0;
+  --color-control-line: #7d838c;
+  --color-brass-line: #dcdcd6;
+  --color-heart: #c8382f;
+  --color-diamond: #c8382f;
+  --color-club: #1b1d20;
+  --color-spade: #1b1d20;
+  --color-marigold: #946500;
+  --color-ink: #1b1d20;
+  --color-ink-hover: #000000;
+  --color-on-ink: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-primary: #1d7f47;
+  --color-primary-hover: #176b3b;
+  --color-primary-active: #135a32;
+  --color-primary-soft: #e3f1e8;
+  --color-secondary: #f0f0ec;
+  --color-secondary-hover: #e8e8e3;
+  --color-accent: #1d7f47;
+  --color-lime: #1d7f47;
+  --color-text: #1b1d20;
+  --color-text-2: #4a4f57;
+  --color-muted: #646a73;
+  --color-gold: #946500;
+  --color-danger: #c62828;
+  --color-warning: #a35a00;
+  --color-section: var(--color-primary);
+  --shadow-card: 0 8px 20px -14px rgb(20 22 25 / 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --color-bg: #f6f6f3;
+    --color-bg-elevated: #fbfbf9;
+    --color-surface: #ffffff;
+    --color-surface-2: #f0f0ec;
+    --color-surface-3: #ebebe6;
+    --color-surface-hover: #ecece7;
+    --color-line: #dcdcd6;
+    --color-line-strong: #c7c7c0;
+    --color-control-line: #7d838c;
+    --color-brass-line: #dcdcd6;
+    --color-heart: #c8382f;
+    --color-diamond: #c8382f;
+    --color-club: #1b1d20;
+    --color-spade: #1b1d20;
+    --color-marigold: #946500;
+    --color-ink: #1b1d20;
+    --color-ink-hover: #000000;
+    --color-on-ink: #ffffff;
+    --color-on-accent: #ffffff;
+    --color-primary: #1d7f47;
+    --color-primary-hover: #176b3b;
+    --color-primary-active: #135a32;
+    --color-primary-soft: #e3f1e8;
+    --color-secondary: #f0f0ec;
+    --color-secondary-hover: #e8e8e3;
+    --color-accent: #1d7f47;
+    --color-lime: #1d7f47;
+    --color-text: #1b1d20;
+    --color-text-2: #4a4f57;
+    --color-muted: #646a73;
+    --color-gold: #946500;
+    --color-danger: #c62828;
+    --color-warning: #a35a00;
+    --color-section: var(--color-primary);
+    --shadow-card: 0 8px 20px -14px rgb(20 22 25 / 0.35);
+  }
+}
+
+/* Tables stay dark in both modes, one step deeper than the room, so the felt and the cards are
+   the brightest things on screen. */
 [data-surface="table"] {
-  --color-bg: #0a0c0b;
-  --color-bg-elevated: #111413;
-  --color-surface: #131716;
-  --color-surface-2: #1a1f1d;
-  --color-surface-3: #070908;
-  --color-surface-hover: #212725;
-  --color-line: #222826;
-  --color-line-strong: #343c38;
-}
-
-/* Every table plays in hearts, whichever page it was opened from */
-[data-section][data-surface="table"] {
-  --color-primary: var(--color-heart);
+  color-scheme: dark;
+  --color-bg: #111315;
+  --color-bg-elevated: #15171a;
+  --color-surface: #1a1c20;
+  --color-surface-2: #212429;
+  --color-surface-3: #0d0f11;
+  --color-surface-hover: #25292e;
+  --color-line: #282b30;
+  --color-line-strong: #353a40;
+  --color-control-line: #6b727b;
+  --color-brass-line: #282b30;
+  --color-heart: #ef6259;
+  --color-diamond: #ef6259;
+  --color-club: #ecebe6;
+  --color-spade: #ecebe6;
+  --color-marigold: #e3b341;
+  --color-ink: #ecebe6;
+  --color-ink-hover: #ffffff;
+  --color-on-ink: #16181b;
+  --color-on-accent: #10130f;
+  --color-primary: #4cbf7a;
+  --color-primary-hover: #66cc8e;
+  --color-primary-active: #3fa86a;
+  --color-primary-soft: #1d2a22;
+  --color-secondary: #262a2f;
+  --color-secondary-hover: #2a2e34;
+  --color-accent: #4cbf7a;
+  --color-lime: #4cbf7a;
+  --color-text: #ecebe6;
+  --color-text-2: #b5b9bf;
+  --color-muted: #8d939b;
+  --color-gold: #e3b341;
+  --color-danger: #ff6b6b;
+  --color-warning: #f2a03d;
+  --color-section: var(--color-primary);
+  --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.8);
 }
 
 @layer base {
@@ -131,6 +227,8 @@
   body {
     @apply bg-bg text-text font-sans antialiased;
     min-height: 100dvh;
+    /* Scores, timers and counts line up everywhere */
+    font-variant-numeric: tabular-nums;
   }
 
   /* The app root carries the surface, so the whole screen turns over at a table */
@@ -164,13 +262,23 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
+  /* Mkhedruli has no capitals: no negative tracking */
   html[lang="ka"] h1,
   html[lang="ka"] h2,
   html[lang="ka"] h3 {
-    letter-spacing: -0.004em;
+    letter-spacing: 0;
+  }
+
+  /* Numbers and data: JetBrains Mono, figures in columns */
+  .font-mono,
+  code,
+  kbd {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
   }
 
   .sr-only {
@@ -271,7 +379,7 @@
     border-top-color: var(--color-text);
   }
 
-  /* Hearts: the page's main action */
+  /* The one action colour: start playing */
   .btn-primary {
     color: var(--color-on-accent);
     background-color: var(--color-primary);
@@ -291,8 +399,7 @@
   }
 
   .btn-gold:hover {
-    background-color: #f7c86a;
-    border-color: #f7c86a;
+    background-color: color-mix(in srgb, var(--color-marigold) 86%, var(--color-text));
   }
 
   .btn-secondary {
@@ -302,7 +409,7 @@
   }
 
   .btn-secondary:hover {
-    border-color: var(--color-text);
+    border-color: var(--color-text-2);
     background-color: var(--color-surface-2);
   }
 
@@ -335,6 +442,19 @@
     @apply h-12 px-6 text-[14.5px];
   }
 
+  /* Touch screens get 44px targets for the small controls (WCAG 2.5.8 asks 24px; 44px is comfortable) */
+  @media (pointer: coarse) {
+    .btn-sm {
+      height: 44px;
+    }
+    .rule-tab {
+      height: 44px;
+    }
+    .rules-pick {
+      min-height: 44px;
+    }
+  }
+
   /* ==========================================================================
    * Sheets, wells, tabs, inputs
    * ========================================================================== */
@@ -361,7 +481,7 @@
     align-items: center;
     gap: 0;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-control-line);
+    border: 1px solid var(--color-line);
     background-color: var(--color-surface);
     overflow: hidden;
   }
@@ -432,7 +552,7 @@
     font-weight: 600;
     white-space: nowrap;
     color: var(--color-muted);
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     margin-bottom: -1px;
     transition:
       color 0.14s ease,
@@ -487,8 +607,8 @@
   }
 
   .input:focus {
-    border-color: var(--color-text);
-    box-shadow: inset 0 0 0 1px var(--color-text);
+    border-color: var(--color-line-strong);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 
   .label {
@@ -533,29 +653,17 @@
   }
 
   /* ==========================================================================
-   * Page head: title on the grid with a ruled base. The kicker is a plain
-   * sentence in the section's suit ink, never a tracked uppercase label; a short
-   * bar of the same ink sits on the base rule like a tab.
+   * Page head: a plain title, an optional one-line explanation, actions on the
+   * right. The kicker is a plain sentence with an icon, never an uppercase label.
    * ========================================================================== */
   .doc-head {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 14px 24px;
-    padding: 8px 0 18px;
-    border-bottom: 1px solid var(--color-line-strong);
-  }
-
-  .doc-head::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    width: 72px;
-    height: 3px;
-    background-color: var(--color-section);
+    padding: 4px 0 20px;
+    border-bottom: 1px solid var(--color-line);
   }
 
   .doc-head-main {
@@ -570,20 +678,21 @@
     margin-bottom: 8px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--color-section);
+    color: var(--color-muted);
   }
 
   .doc-head h1 {
-    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.35rem);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--color-text);
   }
 
   html[lang="ka"] .doc-head h1 {
-    letter-spacing: -0.008em;
-    line-height: 1.15;
+    font-size: clamp(1.4rem, 1.15rem + 1vw, 1.9rem);
+    letter-spacing: 0;
+    line-height: 1.3;
   }
 
   .doc-head-sub {
@@ -750,6 +859,8 @@
   /* ==========================================================================
    * Shell: header, nav, language, phone tab bar
    * ========================================================================== */
+  /* Floating chrome (header, phone tab bar) is the only frosted glass. Text and data always sit
+     on solid surfaces; without backdrop-filter the bar is solid. */
   .shell-header {
     background-color: var(--color-bg-elevated);
     border-bottom: 1px solid var(--color-line);
@@ -779,17 +890,17 @@
   }
 
   .shell-brand-name {
-    font-weight: 800;
-    font-size: 18px;
-    letter-spacing: -0.035em;
+    font-weight: 700;
+    font-size: 19px;
+    letter-spacing: 0;
     color: var(--color-text);
   }
 
   .shell-brand-games {
-    font-weight: 800;
-    font-size: 18px;
-    letter-spacing: -0.035em;
-    color: var(--color-heart);
+    font-weight: 400;
+    font-size: 19px;
+    letter-spacing: 0;
+    color: var(--color-muted);
   }
 
   /* The narrowest phones keep the language switch and the sign-in button in the corner: the logo gives up its words. */
@@ -865,7 +976,7 @@
 
   .shell-nav-link.is-active::after,
   .shell-nav-link[data-active="true"]::after {
-    background-color: var(--color-section);
+    background-color: var(--color-primary);
   }
 
   .lang-toggle {
@@ -876,7 +987,7 @@
     padding: 0 10px;
     border-radius: var(--radius-control);
     background-color: transparent;
-    border: 1px solid var(--color-control-line);
+    border: 1px solid var(--color-line);
     font-size: 12px;
     font-weight: 600;
     color: var(--color-muted);
@@ -886,7 +997,7 @@
   }
 
   .lang-toggle:hover {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
     color: var(--color-text);
   }
 
@@ -908,7 +1019,7 @@
     height: 32px;
     min-width: 32px;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-control-line);
+    border: 1px solid var(--color-line);
     color: var(--color-text-2);
     background-color: transparent;
     transition:
@@ -918,13 +1029,22 @@
   }
 
   .shell-icon-btn:hover {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
     color: var(--color-text);
   }
 
   .mobile-dock {
     background-color: var(--color-bg-elevated);
-    border-top: 1px solid var(--color-line-strong);
+    border-top: 1px solid var(--color-line);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .shell-header,
+    .mobile-dock {
+      background-color: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
+    }
   }
 
   .mobile-tab {
@@ -1068,218 +1188,45 @@ html[data-hidden="true"] *::after {
 }
 
 /* ============================================================================
- * Lobby hero — real cards dropped on the stock, breaking the hero's ruled base.
+ * Lobby head — one line: the page's name and, when they apply, the two shortcuts
+ * that skip the grid (back to a running table, join with a code). The games are
+ * the first thing under it; nothing to read before choosing.
  * ============================================================================ */
 .deck-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 0 0;
-}
-
-/* Signature: the hero stands on a four-ink rule, one segment per suit */
-.suit-rule {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: 3px;
-  pointer-events: none;
-}
-
-.suit-rule > span:nth-child(1) { background-color: var(--color-heart); }
-.suit-rule > span:nth-child(2) { background-color: var(--color-diamond); }
-.suit-rule > span:nth-child(3) { background-color: var(--color-club); }
-.suit-rule > span:nth-child(4) { background-color: var(--color-spade); }
-
-@media (max-width: 639px) {
-  .suit-rule {
-    right: 14px;
-  }
-}
-
-/* The spread may bleed past the gutter on phones; never past the screen */
-@media (max-width: 639px) {
-  .deck-hero {
-    margin-right: -14px;
-    padding-right: 14px;
-    overflow-x: clip;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: 24px;
-    padding-top: 28px;
-  }
-}
-
-.deck-hero-copy {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding-bottom: 24px;
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-copy {
-    grid-column: 1 / span 7;
-    padding-bottom: 40px;
-  }
-}
-
-.deck-hero-kicker {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-section);
-}
-
-.deck-hero-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--color-line-strong);
-  font-weight: 600;
-  color: var(--color-text);
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: clamp(4px, 1.2vw, 16px);
 }
 
 .deck-hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 1.25rem + 3.3vw, 4rem);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-size: clamp(1.45rem, 1.15rem + 1.2vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--color-text);
   text-wrap: balance;
-  max-width: 15ch;
+  max-width: 28ch;
 }
 
 html[lang="ka"] .deck-hero-title {
-  letter-spacing: -0.012em;
-  line-height: 1.12;
-  max-width: 17ch;
-}
-
-.deck-hero-lead {
-  margin-top: 16px;
-  max-width: 50ch;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--color-text-2);
+  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.7rem);
+  letter-spacing: 0;
+  line-height: 1.35;
 }
 
 .deck-hero-cta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  margin-top: 26px;
-}
-
-.deck-hero-online {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-2);
 }
 
-.deck-hero-online b {
-  font-family: var(--font-mono);
-  color: var(--color-text);
-}
-
-/* The spread: no felt plate, the cards rest on the page and overhang the rule */
-.deck-hero-spread {
-  position: relative;
-  z-index: 1;
-  height: 150px;
-  margin: -4px -28px -34px auto;
-  width: min(400px, 108%);
-  pointer-events: none;
-}
-
-@media (min-width: 640px) {
-  .deck-hero-spread {
-    position: absolute;
-    right: 0;
-    bottom: -44px;
-    width: 46%;
-    height: 220px;
-    margin: 0;
-  }
-  /* The lead stops short of the absolutely placed spread */
-  .deck-hero-lead {
-    max-width: min(50ch, 52%);
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-lead {
-    max-width: 50ch;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-hero-spread {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    width: auto;
-    grid-column: 8 / span 5;
-    align-self: end;
-    height: 340px;
-    margin: 0 -12px -64px 0;
-  }
-}
-
-.deck-hero-spread > .lobby-art {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.deck-hero-spread .lobby-art-card {
-  filter: none;
-  animation: spread-settle 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.deck-hero-spread .lobby-art-card > .pcard {
-  box-shadow:
-    0 0 0 1px rgb(20 20 20 / 0.14),
-    0 14px 26px -14px rgb(20 20 20 / 0.55),
-    0 2px 4px rgb(20 20 20 / 0.08);
-}
-
-.deck-hero-spread .lobby-art-card:nth-child(2) { animation-delay: 30ms; }
-.deck-hero-spread .lobby-art-card:nth-child(3) { animation-delay: 60ms; }
-.deck-hero-spread .lobby-art-card:nth-child(4) { animation-delay: 90ms; }
-.deck-hero-spread .lobby-art-card:nth-child(5) { animation-delay: 120ms; }
-.deck-hero-spread .lobby-art-card:nth-child(6) { animation-delay: 150ms; }
-
-@keyframes spread-settle {
-  from {
-    opacity: 0;
-    translate: -50% -42%;
-  }
-  to {
-    opacity: 1;
-    translate: -50% -50%;
-  }
+.deck-hero-cta:empty {
+  display: none;
 }
 
 /* ============================================================================
@@ -1295,7 +1242,7 @@ html[lang="ka"] .deck-hero-title {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: #133a2a;
+  background-color: #173a2a;
 }
 
 .lobby-art[data-felt="none"] .lobby-art-felt {
@@ -1303,7 +1250,7 @@ html[lang="ka"] .deck-hero-title {
 }
 
 .lobby-art[data-felt="indigo"] .lobby-art-felt {
-  background-color: #143440;
+  background-color: #10304a;
 }
 
 .lobby-art[data-felt="wine"] .lobby-art-felt {
@@ -1335,14 +1282,15 @@ html[lang="ka"] .deck-hero-title {
 }
 
 /* ============================================================================
- * Game index — the nine games read as a suit, ace to nine.
- * One ruled sheet; each entry: corner index | felt art | name | modes.
+ * Game catalogue — an even grid of tiles. Each tile: felt, name, format line,
+ * description, then the two main actions. Extra modes stay folded in a
+ * <details> until asked for (progressive disclosure).
  * ============================================================================ */
 .lobby-catalog {
   container: deck / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1353,14 +1301,14 @@ html[lang="ka"] .deck-hero-title {
   justify-content: space-between;
   gap: 4px 24px;
   min-width: 0;
-  border-bottom: 1px solid var(--color-line-strong);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .catalog-toolbar h2 {
-  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.6rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: var(--color-text);
 }
 
@@ -1368,251 +1316,383 @@ html[lang="ka"] .deck-hero-title {
   border-bottom: 0;
 }
 
-.deck-list {
+.game-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-top: 0;
 }
 
-.deck-entry {
-  position: relative;
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 112px;
-  grid-template-areas:
-    "idx body art"
-    "modes modes modes";
-  column-gap: 12px;
-  row-gap: 10px;
-  padding: 16px 14px 10px;
-  min-width: 0;
-  border-top: 1px solid var(--color-line);
-  transition: background-color 0.16s ease;
-}
-
-.deck-entry:first-child {
-  border-top: 0;
-}
-
-.deck-entry:hover,
-.deck-entry:focus-within {
-  background-color: var(--color-surface-2);
-}
-
-@container deck (min-width: 600px) {
-  .deck-entry {
-    grid-template-columns: 48px 188px minmax(0, 1fr);
-    grid-template-areas:
-      "idx art body"
-      "idx art modes";
-    grid-template-rows: auto 1fr;
-    column-gap: 20px;
-    row-gap: 10px;
-    padding: 20px 20px 20px 16px;
+@container deck (min-width: 560px) {
+  .game-grid {
+    grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
   }
 }
 
-@container deck (min-width: 1000px) {
-  .deck-entry {
-    grid-template-columns: 56px 212px minmax(0, 1fr) minmax(300px, 0.8fr);
-    grid-template-areas: "idx art body modes";
-    grid-template-rows: auto;
-    column-gap: 28px;
-    padding: 22px 24px 22px 18px;
-  }
-}
-
-/* Corner index: rank over suit, like the corner of a card */
-.deck-cindex {
-  grid-area: idx;
+.game-tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  color: var(--color-text);
-  line-height: 0.9;
-}
-
-.deck-entry { --suit: var(--color-spade); }
-.deck-entry[data-suit="H"] { --suit: var(--color-heart); }
-.deck-entry[data-suit="D"] { --suit: var(--color-diamond); }
-.deck-entry[data-suit="C"] { --suit: var(--color-club); }
-
-.deck-cindex {
-  color: var(--suit);
-}
-
-/* The dealt suit's ink runs down the left edge of the hovered or focused entry */
-.deck-entry::before {
-  content: "";
-  position: absolute;
-  inset: -1px auto 0 -1px;
-  width: 3px;
-  background-color: var(--suit);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.deck-entry:hover::before,
-.deck-entry:focus-within::before {
-  transform: scaleY(1);
-}
-
-.deck-cindex-rank {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-}
-
-@container deck (min-width: 600px) {
-  .deck-cindex-rank {
-    font-size: 38px;
-  }
-}
-
-.deck-art {
-  grid-area: art;
-  position: relative;
-  height: 78px;
-  border-radius: var(--radius-card);
+  min-width: 0;
   overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  transition: border-color 0.16s ease;
 }
 
-/* On phones the scene is drawn at desktop size and scaled into the thumbnail */
-@container deck (max-width: 599px) {
-  .deck-art > .lobby-art {
-    inset: 0 auto auto 0;
-    width: calc(100% / 0.6);
-    height: calc(100% / 0.6);
-    transform: scale(0.6);
-    transform-origin: 0 0;
-  }
+.game-tile:hover,
+.game-tile:focus-within {
+  border-color: var(--color-line-strong);
 }
 
-@container deck (min-width: 600px) {
-  .deck-art {
-    height: 124px;
-    align-self: start;
-  }
+.game-tile-art {
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
 }
 
-@container deck (min-width: 1000px) {
-  .deck-art {
-    height: 128px;
-  }
-}
-
-.deck-art > .lobby-art {
+.game-tile-art > .lobby-art {
   position: absolute;
   inset: 0;
 }
 
-/* The fan opens when the entry is hovered or focused */
-.deck-entry:hover .lobby-art-card:nth-child(2),
-.deck-entry:focus-within .lobby-art-card:nth-child(2) {
+/* The fan opens a little when the tile is hovered or focused */
+.game-tile:hover .lobby-art-card:nth-child(2),
+.game-tile:focus-within .lobby-art-card:nth-child(2) {
   translate: -56% -53%;
 }
 
-.deck-entry:hover .lobby-art-card:last-child,
-.deck-entry:focus-within .lobby-art-card:last-child {
+.game-tile:hover .lobby-art-card:last-child,
+.game-tile:focus-within .lobby-art-card:last-child {
   translate: -42% -54%;
 }
 
-.deck-body {
-  grid-area: body;
+.game-tile-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
-  align-self: center;
+  padding: 14px 16px 4px;
 }
 
-@container deck (min-width: 600px) {
-  .deck-body {
-    align-self: start;
-  }
-}
-
-@container deck (min-width: 1000px) {
-  .deck-body {
-    padding-top: 6px;
-  }
-}
-
-.deck-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.65rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+.game-tile-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--color-text);
   overflow-wrap: break-word;
 }
 
-/* Narrowest phones: a smaller thumbnail leaves the long Georgian titles room */
-@container deck (max-width: 339px) {
-  .deck-entry {
-    grid-template-columns: 26px minmax(0, 1fr) 84px;
-    column-gap: 10px;
-    padding-inline: 12px;
-  }
-  .deck-art {
-    height: 62px;
-  }
-  .deck-title {
-    font-size: 1.2rem;
-  }
+html[lang="ka"] .game-tile-title {
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 
-html[lang="ka"] .deck-title {
-  letter-spacing: -0.008em;
-  line-height: 1.2;
-}
-
-.deck-tag {
+.game-tile-tag {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--color-muted);
 }
 
-.deck-desc {
-  margin-top: 4px;
-  max-width: 56ch;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--color-text-2);
+/* The whole upper tile is one link */
+.game-tile-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
-@container deck (max-width: 599px) {
-  .deck-desc {
-    display: none;
+.game-tile-main:focus-visible {
+  outline-offset: -3px;
+}
+
+.game-tile-main:hover .game-tile-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+/* One quiet line of secondary ways in: practice, rules, modes */
+.game-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  padding: 0 10px 10px;
+}
+
+.game-tile-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-2);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.game-tile-link:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.game-tile-modes {
+  margin-left: auto;
+}
+
+@media (pointer: coarse) {
+  .game-tile-link {
+    min-height: 44px;
   }
 }
 
-.deck-leader {
+/* A game's modes, opened on demand in the top layer (Popover API) */
+.modes-pop {
+  width: min(92vw, 420px);
+  max-height: min(80dvh, 560px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.35);
+}
+
+.modes-pop::backdrop {
+  background-color: rgb(0 0 0 / 0.32);
+}
+
+.modes-pop:popover-open {
+  animation: disclose 0.18s ease-out;
+}
+
+.modes-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.modes-pop-head h4 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.modes-pop .lobby-modes {
+  padding: 0 16px 8px;
+}
+
+@keyframes disclose {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ============================================================================
+ * How to play — one sheet per game. A row of game names to switch, a short
+ * contents list that stays in view on wide screens, and the rules themselves
+ * set for reading: one column, 68ch at most.
+ * ============================================================================ */
+.rules-page {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.rules-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.rules-pick {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rules-pick:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.rules-pick[aria-current="page"] {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.rules-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
   min-width: 0;
-  margin-top: 6px;
+}
+
+@media (min-width: 1024px) {
+  .rules-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .rules-toc {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.rules-toc {
+  border-left: 3px solid var(--color-line);
+  padding: 2px 0 2px 14px;
+}
+
+.rules-toc-title {
+  margin-bottom: 6px;
   font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.rules-toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .rules-toc ol {
+    flex-direction: column;
+  }
+}
+
+.rules-toc button {
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--color-text-2);
+  text-align: left;
+}
+
+.rules-toc button:hover {
+  color: var(--color-text);
+}
+
+.rules-sheet {
+  display: grid;
+  gap: 32px;
+  max-width: 68ch;
+  min-width: 0;
+}
+
+.rules-section {
+  scroll-margin-top: 88px;
+}
+
+.rules-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+html[lang="ka"] .rules-section h2 {
+  font-size: 1.15rem;
+  letter-spacing: 0;
+}
+
+.rules-section p {
+  font-size: 15.5px;
+  line-height: 1.65;
   color: var(--color-text-2);
 }
 
-.deck-leader b {
-  margin-left: 2px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-gold);
+.rules-section p + p,
+.rules-section p + .rules-list,
+.rules-section .rules-list + p,
+.rules-section .rules-note {
+  margin-top: 10px;
 }
 
-.deck-modes {
-  grid-area: modes;
-  align-self: start;
+.rules-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules-list li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--color-text-2);
+}
+
+.rules-list li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.66em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--color-muted);
+}
+
+.rules-note {
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-marigold);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--color-text-2);
+}
+
+.rules-note-label {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 700;
+  color: var(--color-marigold);
 }
 
 /* In-app confirm dialog (ConfirmDialog) */
@@ -1644,78 +1724,107 @@ html[lang="ka"] .deck-title {
   }
 }
 
-/* Rooms page: create a room or join with a code — a ruled strip, red index rule */
-.rooms-cta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
-  padding: 18px;
-  border: 1px solid var(--color-line);
-  border-left: 4px solid var(--color-primary);
-  border-radius: var(--radius-panel);
-  background-color: var(--color-surface);
+/* Rooms page: create and join sit in the header line; on phones they share one row */
+@media (max-width: 559px) {
+  .rooms-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .rooms-actions > button {
+    justify-content: center;
+  }
 }
 
-.rooms-cta-text h2 {
-  font-family: var(--font-display);
-  font-size: clamp(18px, 1.6vw + 10px, 23px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+/* Create a room: the basics, then one fold for everything with a default */
+.create-more {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.create-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.create-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.create-more > summary:hover {
   color: var(--color-text);
 }
 
-.rooms-cta-text p {
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-2);
+.create-more-chevron,
+.ledger-more-chevron {
+  transition: rotate 0.18s ease;
 }
 
-.rooms-cta-actions {
+.create-more[open] .create-more-chevron,
+.ledger-more[open] .ledger-more-chevron {
+  rotate: 180deg;
+}
+
+.create-more-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 16px;
+  padding: 4px 14px 16px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 14px;
 }
 
-.rooms-cta-actions > .btn-lg {
-  justify-content: center;
-  white-space: nowrap;
+.create-more-legend {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
 }
 
-@media (min-width: 560px) {
-  .rooms-cta-actions {
-    grid-template-columns: auto auto;
-    justify-content: start;
-  }
+.create-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-2);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  cursor: pointer;
 }
 
-@media (min-width: 900px) {
-  .rooms-cta {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 20px 24px;
-  }
-
-  .rooms-cta-actions > .btn-lg {
-    min-width: 180px;
-  }
+.create-check:hover {
+  border-color: var(--color-line-strong);
 }
 
-/* Mode rows: one line per way to play; name left, actions right */
+/* The dashboard's "online now" list, folded to a count */
+.ledger-more > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.ledger-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Mode rows inside a tile's disclosure: name left, actions right */
 .lobby-modes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  border-top: 1px solid var(--color-line);
-}
-
-@container deck (min-width: 1000px) {
-  .lobby-modes {
-    border-top: 0;
-    border-left: 1px solid var(--color-line);
-    padding-left: 20px;
-  }
 }
 
 .lobby-mode {
@@ -1726,7 +1835,7 @@ html[lang="ka"] .deck-title {
   min-width: 0;
   min-height: 48px;
   padding: 6px 0;
-  border-bottom: 1px dashed var(--color-line);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .lobby-mode:last-child {
@@ -1743,28 +1852,14 @@ html[lang="ka"] .deck-title {
 .lobby-mode-actions > a {
   justify-content: center;
   white-space: nowrap;
-  min-height: 36px;
-}
-
-/* Row actions stay quiet (outline) until hovered, then fill with the entry's suit ink */
-.lobby-mode-actions > .mode-play {
-  min-width: 96px;
-  border-color: var(--color-text);
-}
-
-.lobby-mode-actions > .mode-play:hover {
-  color: var(--color-on-accent);
-  background-color: var(--suit, var(--color-ink));
-  border-color: var(--suit, var(--color-ink));
 }
 
 .lobby-mode-name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text);
   line-height: 1.3;
   overflow-wrap: break-word;
-  hyphens: manual;
 }
 
 .lobby-mode-note {

@@ -4,6 +4,8 @@ import type { GameHostCommand, GameType, SeatInfo } from "@corpo/shared/client";
 import { useT } from "../i18n";
 import { AdminBadge, Avatar, Countdown } from "../components/ui";
 import { ACTED_FLASH_MS, paced } from "./ui/pace";
+import { InGameBar } from "./ui/GameBarSlot";
+import { GameInfoButton } from "./ui/GameInfo";
 
 export interface BoardProps<V = unknown> {
   gameType: GameType;
@@ -57,13 +59,22 @@ export function TurnBar({ toAct, mySeat, deadline, seats, extra }: { toAct: numb
   const mine = toAct !== null && toAct === mySeat;
   const state = toAct === null ? "over" : mine ? "mine" : "wait";
   return (
-    <div className="hud" aria-live="polite">
-      <span className="turn-pill" data-state={state}>
-        {toAct === null ? t("game.finished") : mine ? t("game.yourTurn") : t("game.waitingFor", { name: name(toAct) })}
-      </span>
-      <Countdown deadline={deadline} />
-      <div className="hud-info">{extra}</div>
-    </div>
+    <InGameBar>
+      <div className="hud">
+        <span className="turn-pill" data-state={state} aria-live="polite">
+          {toAct === null ? t("game.finished") : mine ? t("game.yourTurn") : t("game.waitingFor", { name: name(toAct) })}
+        </span>
+        <Countdown deadline={deadline} />
+        {/* The game facts are one tap away, so the bar stays one line */}
+        {extra && (
+          <span className="hud-tools">
+            <GameInfoButton>
+              <div className="hud-info">{extra}</div>
+            </GameInfoButton>
+          </span>
+        )}
+      </div>
+    </InGameBar>
   );
 }
 

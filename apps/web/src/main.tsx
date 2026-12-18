@@ -2,6 +2,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+import { applyTheme, storedTheme } from "./lib/theme";
+import { applyDeck, storedDeck } from "./lib/deck";
+
+// Apply a stored light/dark choice before the first render, so the page does not flash.
+applyTheme(storedTheme());
+applyDeck(storedDeck());
 
 // After a deploy, a tab that was already open still points at the previous build's file names.
 // Those files are gone, so opening another screen fails to load its code (Vite reports this as

@@ -391,7 +391,7 @@
   position: relative;
   padding: var(--rail);
   border-radius: calc(var(--felt-r) + var(--rail));
-  background-color: #1a1f1d;
+  background-color: #142035;
   border: 1px solid var(--color-line-strong);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
@@ -2058,7 +2058,7 @@
 .gbar {
   container: gbar / inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
@@ -2205,6 +2205,114 @@
 
 .gbar-note + .gbar-actions {
   margin-left: 0;
+}
+
+/* One header per game: the board's status (whose turn, the timer, the game facts) sits inside the
+   page bar between the game name and the bar's buttons, without a panel of its own. */
+.room-bar-playing {
+  container: gbar / inline-size;
+}
+
+.gbar-hud {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+}
+
+.gbar-hud:empty {
+  display: none;
+}
+
+.gbar-hud > .hud,
+.gbar-hud > .phud {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* In the bar: the turn, the board's buttons as icons, and the info button; never a second row */
+.gbar-hud .phud-actions,
+.gbar-hud .hud-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.gbar-hud .phud-btn {
+  height: 33px;
+  min-width: 33px;
+  justify-content: center;
+  padding: 0 9px;
+}
+
+.gbar-hud .phud-btn:not([data-keep-label]) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gbar-hud .phud-turn,
+.gbar-hud .turn-pill {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The info window: the game facts as a wrapping list */
+.phud-info {
+  display: grid;
+  gap: 12px;
+}
+
+.phud-info-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.phud-info .phud-chips,
+.phud-info .hud-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  overflow: visible;
+}
+
+.phud-info .phud-chip,
+.phud-info .phud-chip[data-optional="true"] {
+  display: inline-flex;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+}
+
+.phud-info .phud-chip-label {
+  display: inline;
+}
+
+.room-bar-title {
+  flex: 0 1 auto;
+  max-width: 34cqi;
+}
+
+/* Narrow bars stay one row: the game name gives way to the turn status */
+@container gbar (max-width: 759px) {
+  .gbar-title,
+  .room-bar-title {
+    max-width: 26cqi;
+  }
 }
 
 @container gbar (max-width: 1099px) {
@@ -2963,3 +3071,7 @@
     row-gap: 8px;
   }
 }
+
+/* A rule that limits what the player may do now (Crawford) stays in the bar as one small badge. */
+.phud-flags { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; }
+.phud-flags .phud-chip { white-space: nowrap; padding: 2px 8px; font-size: 12px; min-height: 0; }

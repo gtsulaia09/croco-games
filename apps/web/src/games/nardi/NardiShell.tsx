@@ -47,6 +47,7 @@ export function NardiShell({
   score,
   matchLength,
   chips,
+  flags,
   notice,
   children,
 }: {
@@ -61,6 +62,7 @@ export function NardiShell({
   score: readonly number[];
   matchLength: number;
   chips?: ReactNode;
+  flags?: ReactNode;
   notice: TableNotice | null;
   children: ReactNode;
 }) {
@@ -91,6 +93,7 @@ export function NardiShell({
             toAct={active}
             mySeat={mySeat}
             seats={seats}
+            flags={flags}
             chips={
               <>
                 <HudFact

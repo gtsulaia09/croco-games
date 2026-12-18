@@ -91,7 +91,7 @@
 
 /* Printed-deck index: plain grotesque numerals, slightly condensed */
 .pc-rank {
-  font: 700 28px/1 "Helvetica Neue", Helvetica, Arial, "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font: 700 28px/1 "Helvetica Neue", Helvetica, Arial, "Archivo Variable", system-ui, sans-serif;
   letter-spacing: -0.04em;
 }
 
@@ -293,4 +293,25 @@ button.pcard:focus-visible {
   .pcard[data-highlight="latest"] {
     animation: none;
   }
+}
+
+/* Four-colour deck (Settings on the poker table): diamonds blue, clubs green. Suit inks read
+   these variables; without data-deck the cards keep the classic red and black. */
+:root[data-deck="four"] {
+  --ink-D: #1f5fbf;
+  --ink-C: #1d7a3a;
+}
+
+/* A card that is part of your current best hand */
+.pcard[data-highlight="used"] {
+  z-index: 2;
+  translate: 0 -6px;
+  box-shadow:
+    0 0 0 2px #4cbf7a,
+    0 10px 20px -6px rgba(0, 0, 0, 0.5);
+}
+
+/* Board cards that played no part in the winning hand, after a showdown */
+.pcard.pc-dim {
+  opacity: 0.45;
 }

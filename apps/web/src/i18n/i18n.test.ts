@@ -5,10 +5,11 @@ import { BOT_CHAT_LINES, botChatDelay, BOT_CHAT_TIMER } from "@corpo/shared/clie
 import { en as enBase } from "./en";
 import { ka as kaBase } from "./ka";
 import { mafiaGame } from "./fragments/mafiaGame";
+import { howto } from "./fragments/howto";
 import { mergeDictionaries } from "./merge";
 
 // Text loaded lazily with its screens counts too.
-const LAZY = [mafiaGame];
+const LAZY = [mafiaGame, howto];
 const en = mergeDictionaries(enBase, LAZY.map((f) => f.en));
 const ka = mergeDictionaries(kaBase, LAZY.map((f) => f.ka));
 
@@ -26,7 +27,7 @@ const walk = (dir: string) => {
 };
 walk(join(import.meta.dirname, ".."));
 
-const ALLOWED_NON_GEORGIAN_KEYS = new Set(["app.name", "common.admin", "leaderboard.rank", "ui.sb", "ui.bb", "opt.values.classic", "opt.values.none"]);
+const ALLOWED_NON_GEORGIAN_KEYS = new Set(["app.name", "common.admin", "leaderboard.rank", "ui.sb", "ui.bb", "gx.poker.btn", "opt.values.classic", "opt.values.none"]);
 
 describe("translations", () => {
   const enKeys = new Map(flat(en as unknown as Tree));

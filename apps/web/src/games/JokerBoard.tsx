@@ -381,7 +381,7 @@ export default function JokerBoard({ view, mySeat, seats, deadline, onAction }: 
           </>
         }
         actions={
-          <button type="button" className="phud-btn" onClick={() => setSheet(true)}>
+          <button type="button" className="phud-btn" onClick={() => setSheet(true)} title={t("joker.sheet")}>
             <ClipboardList size={15} /> <span>{t("joker.sheet")}</span>
           </button>
         }

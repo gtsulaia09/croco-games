@@ -19,6 +19,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Practice = lazy(() => import("./pages/Practice"));
 const Invite = lazy(() => import("./pages/Invite"));
+const HowToPlay = lazy(() => import("./pages/HowToPlay"));
 
 /** Client-side routing guard (UX only — every permission is enforced by the server). */
 function RequireReady({ children }: { children: ReactNode }) {
@@ -63,6 +64,8 @@ const router = createHashRouter([
       { path: "/admin", element: page(<Admin />) },
       { path: "/practice", element: page(<Practice />, false) },
       { path: "/practice/:gameType", element: page(<Practice />, false) },
+      { path: "/rules", element: page(<HowToPlay />, false) },
+      { path: "/rules/:gameType", element: page(<HowToPlay />, false) },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

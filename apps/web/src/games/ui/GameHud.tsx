@@ -3,10 +3,13 @@ import type { SeatInfo } from "@corpo/shared/client";
 import { useT } from "../../i18n";
 import { SuitIcon, suitSymbol } from "../../components/ui";
 import { isRedSuit, useSeatName } from "../common";
+import { InGameBar } from "./GameBarSlot";
+import { GameInfoButton } from "./GameInfo";
 
 /**
- * Status bar above the table: whose turn it is, then the game facts (chips) and the board's
- * own controls (e.g. the score sheet button) on the right.
+ * The game's status in the page bar: whose turn it is and the board's own controls, on one line.
+ * The game facts (score, deal, stake, trump, clock rules) are one tap away in the info window,
+ * so the bar never wraps into a block of chips.
  */
 export function GameHud({
   toAct,
@@ -14,6 +17,7 @@ export function GameHud({
   seats,
   title,
   chips,
+  flags,
   actions,
 }: {
   toAct: number | null;
@@ -21,6 +25,8 @@ export function GameHud({
   seats: SeatInfo[];
   title?: ReactNode;
   chips?: ReactNode;
+  /** A rule that changes what the player may do right now (e.g. Crawford): stays visible in the bar. */
+  flags?: ReactNode;
   actions?: ReactNode;
 }) {
   const t = useT();
@@ -28,15 +34,26 @@ export function GameHud({
   const mine = toAct !== null && toAct === mySeat;
   const state = toAct === null ? "over" : mine ? "mine" : "wait";
   return (
-    <header className="phud">
-      <span className="phud-turn" data-state={state} aria-live="polite">
-        <i aria-hidden="true" />
-        <span>{toAct === null ? t("game.finished") : mine ? t("game.yourTurn") : t("game.waitingFor", { name: name(toAct) })}</span>
-      </span>
-      {title && <span className="phud-title">{title}</span>}
-      <div className="phud-chips">{chips}</div>
-      {actions && <div className="phud-actions">{actions}</div>}
-    </header>
+    <InGameBar>
+      <div className="phud">
+        <span className="phud-turn" data-state={state} aria-live="polite">
+          <i aria-hidden="true" />
+          <span>{toAct === null ? t("game.finished") : mine ? t("game.yourTurn") : t("game.waitingFor", { name: name(toAct) })}</span>
+        </span>
+        {(actions || chips || title || flags) && (
+          <div className="phud-actions">
+            {flags && <span className="phud-flags">{flags}</span>}
+            {actions}
+            {(chips || title) && (
+              <GameInfoButton>
+                {title && <p className="phud-info-title">{title}</p>}
+                {chips && <div className="phud-chips">{chips}</div>}
+              </GameInfoButton>
+            )}
+          </div>
+        )}
+      </div>
+    </InGameBar>
   );
 }
 

@@ -446,7 +446,12 @@ describe("3-card Bura: var and hand scoring", () => {
   it("var is declared in the post-trick window (before refill), not on a later lead/respond turn", () => {
     const s = varWith(["AH", "TH", "TS"]);
     expect(E.legalActions(s, 0)).toEqual(expect.arrayContaining([{ type: "var" }, { type: "pass" }]));
-    expect(E.legalActions(s, 1)).toContainEqual({ type: "var" }); // either seat may call
+    // Only the player who has just taken the trick may call var; the other player sees no option.
+    expect(E.legalActions(s, 1).some((a) => a.type === "var")).toBe(false);
+    expect(E.apply(s, 1, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
+    expect(E.view(s, 1).you!.canVar).toBe(false);
+    expect(E.view(s, 0).you!.canVar).toBe(true);
+    expect(E.actors(s)).toEqual([0]);
     expect(E.legalActions(s, 1).some((a) => a.type === "pass")).toBe(false); // only the trick winner declines
     // During lead/respond there is no var.
     const lead = bura3With([["JD", "JC", "QH"], ["KD", "QC", "KH"]]);
@@ -456,11 +461,13 @@ describe("3-card Bura: var and hand scoring", () => {
     const led = ok(E.apply(lead, 0, { type: "lead", cards: ["JD"] }, testCtx()));
     expect(E.apply(led, 0, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
     expect(E.apply(led, 1, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
-    // After the trick, before refill, the loser may also call var.
+    // After the trick, before refill, the player who lost it may not call var.
     led.captured[1] = ["AS", "TS", "TD"];
     const after = ok(E.apply(led, 1, { type: "discard", cards: ["KD"] }, testCtx()));
     expect(after.phase).toBe("var");
-    expect(ok(E.apply(after, 1, { type: "var" }, testCtx())).lastHand).toMatchObject({ reason: "var", winner: 1 });
+    expect(after.leader).toBe(0);
+    expect(E.apply(after, 1, { type: "var" }, testCtx())).toEqual({ ok: false, error: "var_not_available" });
+    expect(ok(E.apply(after, 0, { type: "var" }, testCtx())).lastHand).toMatchObject({ reason: "var", winner: 0 });
   });
 
   it("reaching 31 is not automatic: play goes on until someone calls", () => {

@@ -41,6 +41,11 @@
   min-width: 0;
 }
 
+/* Its status moved into the page bar */
+.nd-hud:empty {
+  display: none;
+}
+
 .nd-hud .phud {
   justify-content: space-between;
 }

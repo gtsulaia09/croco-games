@@ -44,7 +44,9 @@ All of this is decided by the server from the room's configuration.
   ends. After the hand they are revealed in the hand result.
 
 ## Ending a hand
-- **Var** (ვარ): only on your own turn (when leading or answering). The server counts your whole
+- **Var** (ვარ): only the player who has just taken the trick may call var, in the window right
+  after that trick and before the stock is drawn (or pass, and play goes on). The other player
+  cannot call it. The server counts the caller's whole
   pile, face-down cards included: 31 or more wins the hand, fewer loses it (the opponent scores).
   Nothing happens automatically at 31.
 - **Bura** (ბურა, three trumps in hand): may be shown at any time — on your turn, out of turn,
@@ -105,7 +107,8 @@ ignored (live colour call, 20-card pack and face-down surrender are the rule).
 - **Deal order**: the opponent of the hand's starter receives the first card (first hand: the caller's opponent).
 - **Drawn hand**: the player who started it starts the next one.
 - **Hidden cards and the thrower**: hidden from all views, the thrower's included (strictest reading).
-- **Var timing**: allowed whenever it is your turn (leading or answering), not only after a won trick.
+- **Var timing**: only right after you take a trick, before the stock is drawn (the owner's rule,
+  2026-12-18); never while answering, never by the player who lost the trick.
 - **No var before the cards run out**: more points win, equal is a draw (previous behaviour kept).
 - **Bura is a choice** (button, also out of turn) so a player may first raise the stakes; royal
   bura is automatic and resolved before an ordinary bura can be shown.
