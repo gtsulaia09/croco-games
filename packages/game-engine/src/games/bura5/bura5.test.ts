@@ -50,6 +50,8 @@ function withHands(hands: string[][], o: { trump?: string; stock?: string[]; lea
   s.captured = o.captured ?? hands.map(() => []);
   s.tricksWon = hands.map((_, i) => (s.captured[i]!.length > 0 ? 1 : 0));
   s.leader = o.leader ?? 0;
+  // A leader holding captured cards has just taken the last trick (the var window).
+  s.lastTrick = s.captured[s.leader]!.length > 0 ? { plays: [], winner: s.leader } : null;
   s.trick = null;
   s.color = { chooser: 1, guess: "black", card: s.trumpCard, actual: "black", correct: true, starter: s.leader };
   return s;
@@ -423,6 +425,21 @@ describe("scoring and var", () => {
     expect(err(answering, 1, { type: "var" })).toBe("var_not_allowed");
   });
 
+  it("only the player who has just taken the trick may call var, before leading", () => {
+    // Seat 1 takes the trick: from then on it may call var, seat 0 may not.
+    const s = withHands([["6H", "7H"], ["8H", "9H"]], { captured: [[], POINTS_61], stock: ["TC", "KC"] });
+    const taken = ok(act(ok(act(s, 0, { type: "lead", cards: ["6H"] })), 1, { type: "beat", cards: ["8H"] }));
+    expect(taken.leader).toBe(1);
+    expect(E.legalActions(taken, 1)).toContainEqual({ type: "var" });
+    expect(E.view(taken, 1).you!.canVar).toBe(true);
+    expect(E.view(taken, 0).you!.canVar).toBe(false);
+    // A seat leading without having taken the last trick (e.g. the hand's first lead) cannot.
+    const notTaken = withHands([["6H"], ["7H"]], { captured: [POINTS_61, []] });
+    notTaken.lastTrick = { plays: [], winner: 1 };
+    expect(E.legalActions(notTaken, 0).some((a) => a.type === "var")).toBe(false);
+    expect(err(notTaken, 0, { type: "var" })).toBe("var_not_allowed");
+  });
+
   it("2 v 2: var counts the team's points together", () => {
     const s = withHands([["6H"], ["7H"], ["8H"], ["9H"]], { captured: [["AH", "AD", "AC", "TH"], [], ["TD", "KH", "JH", "JD"], []] });
     const r = ok(act(s, 0, { type: "var" }));
@@ -591,6 +608,7 @@ describe("Crawford rule", () => {
     s.hands = Array.from({ length: s.players }, (_, i) => [`${["6", "7", "8", "9"][i]}H`]);
     s.captured = Array.from({ length: s.players }, (_, i) => (i === team ? [...POINTS_61] : []));
     s.tricksWon = Array.from({ length: s.players }, (_, i) => (i === team ? 1 : 0));
+    s.lastTrick = { plays: [], winner: team };
     return ok(act(s, team, { type: "var" }));
   }
 

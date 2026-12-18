@@ -14,7 +14,7 @@
  *    of a trick are face up, so both sides see exactly which cards were taken;
  *  - malutka (five cards of one suit) — table mode "outOfTurn" or "byTurn"; bura (five trumps) is
  *    always playable out of turn and wins the hand at once;
- *  - var: the side with 61+ captured points declares var on its lead and wins the hand; a false var
+ *  - var: right after taking a trick (before leading) a player with 61+ for the side declares var and wins the hand; a false var
  *    (under 61) gives the hand to the opponents. 60 : 60 is a drawn hand;
  *  - calls in a Party Davi game (the default; a Normal game has none): davi 2, se 3, chari 4,
  *    fanji 5, shashi 6 in sequence, on your own turn. The next opponent accepts, counter-calls the
@@ -343,9 +343,12 @@ export function canOffer(state: Bura5State, seat: number): boolean {
 /** A pending call may be answered with the next level while shashi has not been reached. */
 export const canCounter = (state: Bura5State) => state.phase === "offer" && state.offer !== null && state.offer.to < MAX_VALUE;
 
-/** Var: on the side's own lead, i.e. right after winning a trick (never before the first trick). */
+/**
+ * Var: only by the player who has just taken the trick, before they lead again (never before the
+ * first trick, and not after taking the lead with a malutka).
+ */
 export function canVar(state: Bura5State, seat: number): boolean {
-  return state.phase === "lead" && state.leader === seat && state.tricksWon.some((n) => n > 0);
+  return state.phase === "lead" && state.leader === seat && state.lastTrick?.winner === seat;
 }
 
 /**

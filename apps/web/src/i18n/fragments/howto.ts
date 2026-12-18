@@ -77,7 +77,7 @@ export const howto: FragmentPair = {
           },
           var: {
             t: "Var and bura",
-            b: "After each trick, before anyone draws, either player may call var. If the caller's tricks hold 31 points or more, they win the hand; if not, they lose it. Cards given face down count for whoever took them.\nBura is three trumps. Show it at any time to win the hand at once.\n! Room option: royal bura, three aces including the trump ace, wins the whole match.\nIf the cards run out with no call, more points wins; 60 to 60 is a draw.",
+            b: "Only the player who has just taken a trick may call var, before anyone draws. If the caller's tricks hold 31 points or more, they win the hand; if not, they lose it. Cards given face down count for whoever took them.\nBura is three trumps. Show it at any time to win the hand at once.\n! Room option: royal bura, three aces including the trump ace, wins the whole match.\nIf the cards run out with no call, more points wins; 60 to 60 is a draw.",
           },
           davi: {
             t: "Raising the stake",
@@ -96,7 +96,7 @@ export const howto: FragmentPair = {
           },
           var: {
             t: "Var, bura and malutka",
-            b: "On your own lead after your side has taken a trick you may call var. With 61 or more points your side wins the hand; with fewer you lose it. Reaching 61 does nothing until you call.\nBura is five trumps: show it at any moment to win the hand.\nMalutka is five cards of one plain suit. Laid over a trick, it makes everyone answer with five cards. By room option it can be laid out of turn or only on your turn.\nIf the cards run out with no call, 61 or more wins; 60 to 60 is a draw.",
+            b: "Right after you take a trick, before you lead, you may call var. With 61 or more points your side wins the hand; with fewer you lose it. Reaching 61 does nothing until you call.\nBura is five trumps: show it at any moment to win the hand.\nMalutka is five cards of one plain suit. Laid over a trick, it makes everyone answer with five cards. By room option it can be laid out of turn or only on your turn.\nIf the cards run out with no call, 61 or more wins; 60 to 60 is a draw.",
           },
           davi: {
             t: "Raising the stake",
@@ -272,7 +272,7 @@ export const howto: FragmentPair = {
           },
           var: {
             t: "ვარი და ბურა",
-            b: "ყოველი ტიკის შემდეგ, სანამ დასტიდან აიღებენ, ორივე მოთამაშეს შეუძლია თქვას ვარი. თუ მთქმელის ტიკებში 31 ან მეტი ქულაა, ხელს იგებს, თუ არა, აგებს. დახურულად მიცემული კარტები მას ეთვლება, ვინც ისინი აიღო.\nბურა სამი კოზირია. ნებისმიერ დროს აჩვენე და ხელი მაშინვე შენია.\n! ოთახის პარამეტრი: სამეფო ბურა, სამი ტუზი კოზირის ტუზის ჩათვლით, მთელ მატჩს იგებს.\nთუ კარტი თქმის გარეშე ამოიწურა, მეტი ქულა იგებს; 60 : 60 ფრეა.",
+            b: "ვარის თქმა მხოლოდ იმ მოთამაშეს შეუძლია, ვინც ახლახან აიღო ტიკი, სანამ დასტიდან აიღებენ. თუ მთქმელის ტიკებში 31 ან მეტი ქულაა, ხელს იგებს, თუ არა, აგებს. დახურულად მიცემული კარტები მას ეთვლება, ვინც ისინი აიღო.\nბურა სამი კოზირია. ნებისმიერ დროს აჩვენე და ხელი მაშინვე შენია.\n! ოთახის პარამეტრი: სამეფო ბურა, სამი ტუზი კოზირის ტუზის ჩათვლით, მთელ მატჩს იგებს.\nთუ კარტი თქმის გარეშე ამოიწურა, მეტი ქულა იგებს; 60 : 60 ფრეა.",
           },
           davi: {
             t: "ფსონის აწევა",
@@ -291,7 +291,7 @@ export const howto: FragmentPair = {
           },
           var: {
             t: "ვარი, ბურა და მალუტკა",
-            b: "შენს სვლაზე, როცა შენმა მხარემ ტიკი აიღო, შეგიძლია თქვა ვარი. 61 ან მეტი ქულით შენი მხარე ხელს იგებს, ნაკლებით აგებს. 61-ის მიღწევა თავისთავად არაფერს ნიშნავს, სანამ არ იტყვი.\nბურა ხუთი კოზირია: ნებისმიერ მომენტში აჩვენე და ხელი შენია.\nმალუტკა ერთი არაკოზირი მასტის ხუთი კარტია. ტიკზე დადებისას ყველამ ხუთი კარტით უნდა უპასუხოს. ოთახის პარამეტრით ის რიგგარეშეც შეიძლება დაიდოს, ან მხოლოდ შენს სვლაზე.\nთუ კარტი თქმის გარეშე ამოიწურა, 61 ან მეტი იგებს; 60 : 60 ფრეა.",
+            b: "ტიკის აღებისთანავე, სანამ შემდეგ სვლას გააკეთებ, შეგიძლია თქვა ვარი. 61 ან მეტი ქულით შენი მხარე ხელს იგებს, ნაკლებით აგებს. 61-ის მიღწევა თავისთავად არაფერს ნიშნავს, სანამ არ იტყვი.\nბურა ხუთი კოზირია: ნებისმიერ მომენტში აჩვენე და ხელი შენია.\nმალუტკა ერთი არაკოზირი მასტის ხუთი კარტია. ტიკზე დადებისას ყველამ ხუთი კარტით უნდა უპასუხოს. ოთახის პარამეტრით ის რიგგარეშეც შეიძლება დაიდოს, ან მხოლოდ შენს სვლაზე.\nთუ კარტი თქმის გარეშე ამოიწურა, 61 ან მეტი იგებს; 60 : 60 ფრეა.",
           },
           davi: {
             t: "ფსონის აწევა",

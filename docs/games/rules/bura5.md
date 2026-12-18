@@ -54,7 +54,7 @@ Board: `apps/web/src/games/Bura5Board.tsx`. Source: `game-rulesPrompt.md`, "5-Ca
 - It wins the hand immediately, whatever the points, for the hand's current value.
 
 ## Winning a hand
-- **Var**: on your own lead after your side has won a trick (the trick winner leads, so: right after winning a trick),
+- **Var**: only by the player who has just won the trick, before they lead (not after taking the lead with a malutka),
   you may declare var. With 61+ captured points (team total in 2 v 2) your side wins the hand; with fewer the opponents win it.
   Var is never automatic — reaching 61 does nothing by itself.
 - **Bura**: see above.

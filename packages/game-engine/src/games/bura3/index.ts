@@ -13,7 +13,7 @@
  *    trick only if every led card is beaten one-for-one by a distinct higher card of its suit or a
  *    trump; otherwise the leader takes it. Cards that do not beat are surrendered FACE DOWN: nobody
  *    (not even the taker) sees them until the hand ends; they still count for the taker;
- *  - "var" immediately after taking a trick, before refill: 31+ captured points (hidden cards
+ *  - "var" only by the player who has just taken a trick, before refill: 31+ captured points (hidden cards
  *    included) win the hand, fewer lose it. Nothing is automatic at 31. Decline with "pass" to
  *    draw/refill and continue. If the cards run out without a var, more points win (equal: draw);
  *  - bura (three trumps in hand) may be shown at any time, even out of turn: it wins the hand;
@@ -480,7 +480,7 @@ function currentActor(state: Bura3State): number | null {
     case "respond":
       return state.trick?.pending[0] ?? null;
     case "var":
-      return state.leader; // trick winner is timed; either seat may still declare var
+      return state.leader; // only the trick winner may declare var (or pass)
     default:
       return state.leader;
   }
@@ -491,8 +491,8 @@ const inPlay = (state: Bura3State) => state.phase === "lead" || state.phase === 
 /** Bura may be shown at any time of the play, also out of turn and while an offer / var window is pending. */
 const canShowBura = (state: Bura3State, seat: number) => (inPlay(state) || state.phase === "offer" || state.phase === "var") && hasBura(state, seat);
 
-/** "Var" is declared in the post-trick window, before refill — either seat may call it. */
-const canVar = (state: Bura3State, seat: number) => state.phase === "var" && (seat === 0 || seat === 1);
+/** "Var" only by the player who has just taken the trick, in the window before refill. */
+const canVar = (state: Bura3State, seat: number) => state.phase === "var" && seat === state.leader;
 
 /** Calls (Party Davi only, never in the Crawford hand): own turn, next level, the accepting side calls next. */
 function canOffer(state: Bura3State, seat: number): boolean {
