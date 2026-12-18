@@ -241,8 +241,11 @@ export default function Bura3Board({ view, mySeat, seats, deadline, onAction }: 
               )}
             </div>
             <div className="pbura-info">
-              <span className="pj-plaque-label">{t("bura.points")}</span>
-              <span className="pbura-values">{t("bura.cardValues")}</span>
+              <span className="pj-plaque-label">{t("game.score")}</span>
+              <b className="pbura-score" aria-label={`${name(me)} ${view.scores[me]}, ${name(opp)} ${view.scores[opp]}`}>
+                {view.scores[me]}:{view.scores[opp]}
+              </b>
+              <span className="pbura-values">{t("table.target", { n: view.targetPoints })}</span>
               {knownPts !== null && <Meter value={knownPts} max={31} tone={knownPts >= 31 ? "gold" : "brand"} label={`${t("ui.toward31")} · ${t("bura.knownPoints", { n: knownPts })}`} />}
               {you && you.hiddenInPile > 0 && <span className="pbura-values">{t("gx.bura3.hidden", { n: you.hiddenInPile })}</span>}
             </div>

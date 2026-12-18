@@ -39,6 +39,9 @@ export function BuraRulesModal({ open, onClose, kind, rules }: { open: boolean; 
             {t("table.target", { n: rules.targetPoints })}
           </li>
           <li>
+            {t("bura.points")}: {t("bura.cardValues")}
+          </li>
+          <li>
             <b>{t(optionKey(kind, "value", rules.gameType))}</b>
           </li>
           <li>
