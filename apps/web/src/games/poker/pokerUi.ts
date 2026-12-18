@@ -132,3 +132,25 @@ export function isSplit(last: HandSummary | null): boolean {
   }
   return false;
 }
+
+/**
+ * A hand's name with the ranks that decide it, the way poker sites say it: "Flush, Ace high",
+ * "Two pair, Kings and Sevens", "Full house, Kings full of Sevens". Display only.
+ */
+export function handDetail(hand: { category: HandCategory; cards: readonly string[] }, t: (key: string, params?: Record<string, string | number>) => string): string {
+  const value = (c: string) => "23456789TJQKA".indexOf(c[0] ?? "") + 2;
+  const ranks = hand.cards.map(value).sort((x, y) => y - x);
+  const counts = new Map<number, number>();
+  for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
+  const groups = [...counts.entries()].sort((x, y) => y[1] - x[1] || y[0] - x[0]).map((g) => g[0]);
+  const straight = hand.category === "straight" || hand.category === "straight_flush";
+  // In a straight the ace plays low in A-2-3-4-5, which is five high.
+  const a = straight && ranks[0] === 14 && ranks[1] === 5 ? 5 : (groups[0] ?? ranks[0] ?? 14);
+  const b = groups[1] ?? a;
+  return t(`gx.poker.why.${hand.category}`, {
+    a: t(`gx.poker.rank.${a}`),
+    as: t(`gx.poker.ranks.${a}`),
+    b: t(`gx.poker.rank.${b}`),
+    bs: t(`gx.poker.ranks.${b}`),
+  });
+}

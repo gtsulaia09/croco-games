@@ -142,6 +142,11 @@ engine decides every amount, every legal action and the pot-limit maximum.
 - **Betting panel:** best hand and to-call, then sizing, then actions. While waiting it shrinks to
   the hint and the pre-action toggles; a player who is out of chips gets no panel. Presets: Min, ½, ⅔ and ¾ Pot, Pot, All-in. A send locks the panel until
   the server answers.
+- **Hand result:** a banner on the felt says who won, how much and the hand with the ranks that
+  decide it ("Flush, Ace high", "Two pair, Kings and Sevens"). Your own win takes the orange fill
+  ("You won +340") and a larger "+amount" under your avatar. The winning five stay lit on the board
+  and in the winner's hand, the rest dim, the five are repeated as hand + board, and a line names
+  the best losing hand ("Beaten: …"). Split pots and side pots are listed per winner.
 - **Motion:** deal and flop staggers, turn and river flips, bets sliding in, the sweep to the pot
   and the award to the winner. A "Reduced" setting in the drawer, or the device setting, removes
   movement but keeps every state visible.

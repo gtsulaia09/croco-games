@@ -95,7 +95,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
           <div className="pk-felt" style={{ "--pk-ar": layout.aspect } as CSSProperties}>
             <div className="pk-line" aria-hidden="true" />
 
-            <Center view={view} box={layout.center} result={result} runout={ev.runout} lit={lit} used={usedBoard} name={name} motion={motion} live={ev.live} />
+            <Center view={view} box={layout.center} result={result} runout={ev.runout} lit={lit} used={usedBoard} name={name} mySeat={you ? mySeat : null} motion={motion} live={ev.live} />
 
             {view.players.map((p) => {
               const s = p.seat;
@@ -120,7 +120,7 @@ export default function PokerBoard({ view, mySeat, seats, deadline, onAction }: 
                   holeCount={p.holeCount}
                   own={mine ? sortHand(you!.hole) : null}
                   shown={shown}
-                  lit={shown ? lit : null}
+                  lit={shown || (mine && result) ? lit : null}
                   used={mine ? usedHole : EMPTY}
                   shownHand={hand ? t(`poker.hands.${hand.category}`) : null}
                   mucked={Boolean(result?.mucked?.includes(s))}

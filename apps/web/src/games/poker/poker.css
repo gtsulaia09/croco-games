@@ -606,27 +606,100 @@
   color: rgb(236 235 230 / 0.64);
 }
 
-.pk-headline {
+/* The finished hand's result: who won, how much, with which hand.
+   Your own win takes the orange fill so it reads at a glance. */
+.pk-result {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.3em 0.5em;
-  padding: 0.32em 0.9em;
+  gap: 0.25em 0.55em;
+  max-width: 100%;
+  padding: 0.4em 1em;
   border-radius: 999px;
-  font-size: clamp(11px, 1.2cqw, 15px);
+  font-size: clamp(12px, 1.45cqw, 18px);
   font-weight: 600;
-  color: var(--pk-text);
-  background: rgb(0 0 0 / 0.5);
-  border: 1px solid var(--pk-gold);
+  line-height: 1.15;
+  color: #fff;
+  background: rgb(36 36 44 / 0.9);
+  border: 1px solid var(--pk-ui-edge);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(6px);
 }
 
-.pk-headline > svg {
-  color: var(--pk-gold);
+.pk-result-icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  color: var(--pk-accent);
 }
 
-.pk-headline b {
-  color: var(--pk-gold);
+.pk-result-hand {
+  font-weight: 700;
+  color: var(--pk-accent-hi);
+}
+
+.pk-result[data-you="won"] {
+  gap: 0.2em 0.6em;
+  padding: 0.45em 1.3em;
+  font-size: clamp(15px, 2.3cqw, 30px);
+  font-weight: 800;
+  color: #1b1b20;
+  background: var(--pk-accent-fill);
+  border-color: var(--pk-accent-hi);
+  box-shadow:
+    0 0 0 3px rgb(248 150 26 / 0.25),
+    0 0 40px -4px rgb(248 150 26 / 0.85),
+    0 10px 24px -8px rgb(0 0 0 / 0.6);
+}
+
+.pk-result[data-you="won"] .pk-result-icon {
+  color: #1b1b20;
+}
+
+.pk-result[data-you="won"] .pk-result-hand {
+  font-size: 0.62em;
+  font-weight: 700;
+  padding: 0.25em 0.65em;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(27 27 32 / 0.85);
+}
+
+.pk[data-shape="tall"] .pk-result[data-you="won"] {
+  font-size: clamp(15px, 3.6cqw, 24px);
+}
+
+.pk[data-motion="full"] .pk-result[data-you="won"] {
+  animation: pk-you-won 0.6s var(--pk-ease) both;
+}
+
+@keyframes pk-you-won {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* Your seat repeats it: a larger "+amount" under your avatar */
+.pk-seat[data-bottom][data-state="winner"] .pk-tag[data-tone="winner"] {
+  padding: 0.35em 0.75em;
+  border-radius: 6px;
+  font-size: clamp(12px, 1.5cqw, 19px);
+  box-shadow:
+    0 0 18px -2px rgb(248 150 26 / 0.9),
+    0 3px 8px rgb(0 0 0 / 0.5);
+}
+
+.pk-seat[data-bottom][data-state="winner"] .pk-avatar {
+  box-shadow: 0 0 26px 2px rgb(248 150 26 / 0.8);
 }
 
 .pk-five {
@@ -674,6 +747,14 @@
   gap: 4px;
   font-size: clamp(10px, 0.95cqw, 12px);
   color: rgb(236 235 230 / 0.78);
+}
+
+/* What the winner beat at the showdown */
+.pk-beaten {
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  color: #d7d8de;
+  background: rgb(36 36 44 / 0.8);
 }
 
 /* The winning cards stay lit; the rest step back */
@@ -930,7 +1011,7 @@
   }
 }
 
-.pk[data-motion="reduced"] :is(.pcard, .pk-bet, .pk-flight, .pk-fold, .pk-plate) {
+.pk[data-motion="reduced"] :is(.pcard, .pk-bet, .pk-flight, .pk-fold, .pk-plate, .pk-result) {
   animation: none !important;
 }
 
